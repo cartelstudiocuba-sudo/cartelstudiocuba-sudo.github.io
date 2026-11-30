@@ -98,7 +98,7 @@ function editTaskDate(t){
   const previous=btn('‹','plan-icon',()=>{viewMonth=moveMonth(viewMonth,-1);void fetchMonth()}),next=btn('›','plan-icon',()=>{viewMonth=moveMonth(viewMonth,1);void fetchMonth()});
   previous.setAttribute('aria-label','Mes anterior');next.setAttribute('aria-label','Mes siguiente');header.append(previous,monthPicker,next);
   monthPicker.onchange=()=>{if(/^\d{4}-\d{2}$/.test(monthPicker.value)&&monthPicker.value>=minimum.slice(0,7)){viewMonth=monthPicker.value+'-01';void fetchMonth();}else monthPicker.value=viewMonth.slice(0,7);};
-  const clear=btn('Por distribuir','plan-secondary',()=>{chosen='';draw()});form.append(selection,header,feedback,grid,dayList,clear);
+  form.append(selection,header,feedback,grid,dayList);
   function draw(){
    selection.textContent=chosen?'Fecha: '+human(chosen,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Sin fecha asignada';
    previous.disabled=viewMonth<=monthOf(minimum);monthPicker.value=viewMonth.slice(0,7);
