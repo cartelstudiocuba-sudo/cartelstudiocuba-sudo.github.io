@@ -20,7 +20,7 @@ function canEditTask(p,t){return p.can_manage||(p.is_self&&p.role_code==='gestor
 function technicalPilot(){return data.people.some(p=>p.is_self&&p.role_code==='gestor_tecnico');}
 function globalTasks(){return (data.global||[]).filter(t=>!person||t.worker_id===person);}
 function overdueTask(t){return (t.scheduled_on||shift(t.week_start,6))<today();}
-function tasksForKey(key){const global=globalTasks();if(key==='today')return global.filter(t=>t.scheduled_on===today());if(key==='late')return global.filter(overdueTask);if(key==='undated')return global.filter(t=>!t.scheduled_on);if(key==='global')return global;return filteredTasks(visibleTasks(),key);}
+function tasksForKey(key){const global=globalTasks();if(key==='today')return filteredTasks(global.filter(t=>t.scheduled_on===today()),'all');if(key==='late')return filteredTasks(global.filter(overdueTask),'all');if(key==='undated')return filteredTasks(global.filter(t=>!t.scheduled_on),'all');if(key==='global')return filteredTasks(global,'all');return filteredTasks(visibleTasks(),key);}
 function render(){
  period.textContent=human(week,{day:'numeric',month:'short'})+' – '+human(shift(week,6),{day:'numeric',month:'short',year:'numeric'});
  people.hidden=technicalPilot()&&data.people.length===1;people.replaceChildren();if(data.people.length>1)people.append(personButton('Todos los planes','',null));for(const p of data.people)people.append(personButton(p.is_self?'Mi plan':p.full_name,p.user_id,p));
