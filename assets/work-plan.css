@@ -81,3 +81,12 @@
 .plan-priority-check{font-size:21px;color:#ffda03;text-align:center}
 .plan-priority-choice:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
 .plan-priority-dialog .plan-message:empty{display:none}
+
+.plan-month-calendar{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.plan-month-weekday{text-align:center;color:#aabcca;font-size:11px;font-weight:750;padding:4px 0}
+.plan-month-picker{width:auto!important;min-width:0;max-width:65%!important;text-align:center;font-weight:700!important}
+.plan-month-calendar .plan-date-cell{min-height:64px;padding:5px;gap:2px}
+.plan-month-calendar .plan-date-cell strong{font-size:16px}
+.plan-month-calendar .plan-month-empty{min-height:64px}
+.plan-month-calendar .plan-date-preview{font-size:10px;-webkit-line-clamp:1}
+@media(max-width:550px){.plan-month-calendar{gap:3px}.plan-month-calendar .plan-date-cell{min-height:60px;padding:4px 2px}.plan-month-calendar .plan-date-preview{display:none}.plan-month-calendar .plan-date-cell small,.plan-month-calendar .plan-date-load{font-size:9px}}
