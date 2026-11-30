@@ -228,3 +228,10 @@
 .plan-quick-actions .plan-quick-complete{border-color:#49b77e;background:linear-gradient(145deg,#236846,#164b35);color:#91f6b7;font-weight:800}
 .plan-quick-error{flex-basis:100%;margin:0;color:#ff9ea9;font-size:12px}
 .plan-quick-task:has(.plan-quick-error){flex-wrap:wrap}
+
+.plan-quick-state{min-height:36px;max-width:122px;padding:5px 6px;border:1px solid #52616d;border-radius:9px;background:#14232e;color:#dce7ef;font:650 11px system-ui;cursor:pointer;color-scheme:dark}
+.plan-quick-state[data-status=in_progress]{border-color:#4d8fc2;color:#a6d8ff;background:#173c56}
+.plan-quick-state[data-status=done]{border-color:#49b77e;color:#91f6b7;background:#164b35}
+.plan-quick-state:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+.plan-pilot-tabs .plan-kpi-color[aria-pressed=true]{border-color:var(--kpi-edge);box-shadow:inset 0 0 0 2px #ffffff75,0 0 0 1px var(--kpi-edge),0 5px 15px #0004}
+@media(max-width:500px){.plan-quick-state{min-height:32px;max-width:105px}}
