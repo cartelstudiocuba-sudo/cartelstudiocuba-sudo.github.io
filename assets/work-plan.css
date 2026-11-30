@@ -372,3 +372,10 @@
 @keyframes plan-live-wave{0%{transform:scaleY(.28)}100%{transform:scaleY(1.15)}}
 .plan-dictation-field:has(.plan-dictation-mic[aria-pressed=true]) input,.plan-dictation-field:has(.plan-dictation-mic[aria-pressed=true]) textarea{border-color:#ff8996;box-shadow:0 0 0 1px #ff899633}
 @media(prefers-reduced-motion:reduce){.plan-dictation-feedback[data-phase=listening] .plan-dictation-wave i{animation:none;transform:scaleY(.85)}}
+
+/* Keep inline task rows compact; status is shown in the actionable selector. */
+.plan-inline-list{gap:6px}
+.plan-popup-task.plan-quick-task{padding:6px 10px;gap:8px}
+.plan-quick-task .plan-popup-task-copy{gap:3px}
+.plan-quick-task .plan-popup-task-copy strong{line-height:1.3}
+@media(max-width:500px){.plan-popup-task.plan-quick-task{padding:7px 9px;gap:5px}}
