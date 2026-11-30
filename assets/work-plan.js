@@ -285,21 +285,31 @@ function select(options,value){const s=$('select');for(const [v,t] of options){c
 function modal(title,setup){const dialog=$('dialog','','plan-dialog');dialog.setAttribute('aria-label',title);const head=$('header','','plan-dialog-head');head.append($('h2',title),btn('×','plan-icon',()=>{if(!busy)dialog.close()}));const form=$('form','','plan-form'),error=$('p','','plan-message');error.setAttribute('role','status');const submit=$('button','Guardar','plan-primary');submit.type='submit';const action=setup(form,dialog);form.append(error,submit);dialog.append(head,form);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;submit.disabled=true;error.textContent='Guardando…';try{await action();dialog.close();await load();}catch(e){error.textContent=e.message;}finally{busy=false;submit.disabled=false;}};dialog.showModal();}
 function enableTaskDictation(form,dialog,input,label){
  const container=$('div','','plan-dictation-field'),parent=input.parentElement;parent.insertBefore(container,input);container.append(input);
- const microphone=btn('','plan-dictation-mic',()=>{if(form.activeDictation===stop){try{recognition.stop();status.textContent='Finalizando dictado…';}catch{stop();}return;}start();});
- microphone.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>';microphone.setAttribute('aria-label','Dictar '+label);microphone.setAttribute('aria-pressed','false');container.append(microphone);
- const status=$('small','','plan-dictation-status');status.setAttribute('role','status');parent.append(status);
- const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;let recognition=null,base='',generation=0;
- function finish(){recognition=null;if(form.activeDictation===stop)form.activeDictation=null;microphone.setAttribute('aria-pressed','false');input.readOnly=false;}
- function stop(){const current=recognition;if(!current)return;generation++;finish();try{current.abort();}catch{}status.textContent='';}
+ const micIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>';
+ const stopIcon='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+ const microphone=btn('','plan-dictation-mic',()=>{if(form.activeDictation===stop){if(!recognition||phase==='finishing')return;setPhase('finishing','Finalizando transcripción…');try{recognition.stop();}catch{stop();}return;}start();});
+ microphone.innerHTML=micIcon;microphone.setAttribute('aria-label','Dictar '+label);microphone.setAttribute('aria-pressed','false');container.append(microphone);
+ const feedback=$('div','','plan-dictation-feedback'),wave=$('span','','plan-dictation-wave'),status=$('small','','plan-dictation-status'),clock=$('span','00:00','plan-dictation-clock');
+ wave.setAttribute('aria-hidden','true');clock.setAttribute('aria-hidden','true');
+ for(let i=0;i<12;i++){const bar=$('i');bar.style.setProperty('--wave-delay',(-i*0.11)+'s');bar.style.setProperty('--wave-height',(8+(i*7%15))+'px');wave.append(bar);}
+ status.setAttribute('role','status');feedback.append(wave,status,clock);feedback.hidden=true;parent.append(feedback);
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;let recognition=null,base='',generation=0,timer=null,started=0,phase='idle',heard=false;
+ function setPhase(next,message){phase=next;feedback.dataset.phase=next;status.textContent=message;feedback.hidden=!message;const active=next==='starting'||next==='listening'||next==='finishing';microphone.setAttribute('aria-pressed',String(active));microphone.setAttribute('aria-label',active?'Detener dictado de '+label:'Dictar '+label);microphone.innerHTML=active?stopIcon:micIcon;const submit=form.querySelector('button[type=submit]');if(submit)submit.disabled=active; }
+ function updateClock(){const seconds=Math.floor((Date.now()-started)/1000);clock.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
+ function finish(message=''){recognition=null;clearInterval(timer);timer=null;if(form.activeDictation===stop)form.activeDictation=null;input.readOnly=false;setPhase(message?'ready':'idle',message);}
+ function stop(){const current=recognition;if(!current)return;generation++;finish();try{current.abort();}catch{}}
  function start(){
-  if(!Speech){status.textContent='El navegador no admite dictado directo. Usa el micrófono del teclado.';input.focus();return;}
+  if(!Speech){setPhase('error','El navegador no admite dictado directo. Usa el micrófono del teclado.');input.focus();return;}
   if(form.activeDictation)form.activeDictation();
-  base=input.value.trimEnd();const token=++generation,session=new Speech();recognition=session;form.activeDictation=stop;input.readOnly=true;microphone.setAttribute('aria-pressed','true');status.textContent='Escuchando… toca de nuevo para detener.';
+  base=input.value.trimEnd();heard=false;const token=++generation,session=new Speech();recognition=session;form.activeDictation=stop;input.readOnly=true;clock.textContent='00:00';setPhase('starting','Activando micrófono…');
   session.lang='es-CU';session.interimResults=true;session.continuous=true;session.maxAlternatives=1;
-  session.onresult=e=>{if(token!==generation)return;let spoken='';for(let i=0;i<e.results.length;i++)spoken+=' '+(e.results[i][0]?.transcript||'');input.value=(base+(base?' ':'')+spoken.trim()).slice(0,input.maxLength>0?input.maxLength:3000);};
-  session.onerror=e=>{if(token!==generation)return;finish();status.textContent=({'not-allowed':'Permite el acceso al micrófono.','service-not-allowed':'El dictado no está disponible en este navegador.','network':'No se pudo conectar al servicio de dictado.','no-speech':'No se detectó voz. Inténtalo de nuevo.','audio-capture':'No se encontró micrófono.'})[e.error]||'No se pudo transcribir. Inténtalo de nuevo.';};
-  session.onend=()=>{if(token!==generation)return;finish();if(status.textContent.startsWith('Escuchando')||status.textContent==='Finalizando dictado…')status.textContent='';};
-  try{session.start();}catch{finish();status.textContent='No se pudo iniciar el micrófono.';}
+  session.onstart=()=>{if(token!==generation||phase==='finishing')return;started=Date.now();updateClock();timer=setInterval(updateClock,1000);setPhase('listening','Escuchando · toca para detener');};
+  session.onspeechstart=()=>{if(token===generation&&phase==='listening')feedback.dataset.speech='true';};
+  session.onspeechend=()=>{if(token===generation)feedback.dataset.speech='false';};
+  session.onresult=e=>{if(token!==generation)return;let spoken='';for(let i=0;i<e.results.length;i++)spoken+=' '+(e.results[i][0]?.transcript||'');spoken=spoken.trim();if(!spoken)return;heard=true;input.value=(base+(base?' ':'')+spoken).slice(0,input.maxLength>0?input.maxLength:3000);input.scrollTop=input.scrollHeight;if(phase==='listening')status.textContent='Transcribiendo · toca para detener';};
+  session.onerror=e=>{if(token!==generation)return;generation++;finish();setPhase('error',({'not-allowed':'Permite el acceso al micrófono.','service-not-allowed':'El dictado no está disponible en este navegador.','network':'No se pudo conectar al servicio de dictado.','no-speech':'No se detectó voz. Inténtalo de nuevo.','audio-capture':'No se encontró micrófono.'})[e.error]||'No se pudo transcribir. Inténtalo de nuevo.');};
+  session.onend=()=>{if(token!==generation)return;finish(heard?'✓ Dictado listo. Puedes editar o guardar.':'No se detectó texto. Toca el micrófono para volver a intentar.');};
+  try{session.start();}catch{generation++;finish();setPhase('error','No se pudo iniciar el micrófono.');}
  }
  dialog.addEventListener('close',stop);form.addEventListener('submit',stop,{capture:true});
 }

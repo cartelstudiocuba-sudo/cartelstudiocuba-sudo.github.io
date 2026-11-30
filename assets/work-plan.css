@@ -353,3 +353,22 @@
 .plan-task-text-heading .plan-task-menu-title{flex:1;min-width:0;overflow-wrap:anywhere}
 .plan-task-text-edit{flex:0 0 38px;height:38px;border:1px solid #687b8c;border-radius:10px;background:linear-gradient(145deg,#344c60,#20313f);color:#ffda03;font:750 22px system-ui;cursor:pointer;display:grid;place-items:center;box-shadow:inset 0 1px #ffffff18}
 .plan-task-text-edit:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+
+/* Live dictation feedback, shared by new and existing tasks. */
+.plan-dictation-feedback{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:4px;padding:9px 11px;border:1px solid #47596a;border-radius:10px;background:#16242e;min-width:0}
+.plan-dictation-feedback[hidden]{display:none}
+.plan-dictation-feedback .plan-dictation-status{font-size:12px;line-height:1.35;color:#d0dce7}
+.plan-dictation-feedback[data-phase=listening]{background:linear-gradient(125deg,#46262e,#22313d);border-color:#a95161}
+.plan-dictation-feedback[data-phase=listening] .plan-dictation-status{color:#ffe4e8}
+.plan-dictation-feedback[data-phase=error]{border-color:#9a5963;color:#ffc3cc}
+.plan-dictation-feedback[data-phase=ready] .plan-dictation-status{color:#8ce8ad}
+.plan-dictation-wave{display:flex;align-items:center;justify-content:center;gap:3px;width:67px;height:28px}
+.plan-dictation-wave i{display:block;width:3px;height:var(--wave-height);border-radius:3px;background:#ff889a;transform:scaleY(.35);transform-origin:center}
+.plan-dictation-feedback[data-phase=listening] .plan-dictation-wave i{animation:plan-live-wave .8s ease-in-out infinite alternate;animation-delay:var(--wave-delay)}
+.plan-dictation-feedback[data-phase=listening][data-speech=true] .plan-dictation-wave i{background:#ffb3be;animation-duration:.48s}
+.plan-dictation-clock{font-size:12px;font-variant-numeric:tabular-nums;font-weight:750;color:#ffb3bd;white-space:nowrap}
+.plan-dictation-feedback[data-phase=starting] .plan-dictation-clock,.plan-dictation-feedback[data-phase=ready] .plan-dictation-wave,.plan-dictation-feedback[data-phase=ready] .plan-dictation-clock,.plan-dictation-feedback[data-phase=error] .plan-dictation-wave,.plan-dictation-feedback[data-phase=error] .plan-dictation-clock{display:none}
+.plan-dictation-feedback[data-phase=ready],.plan-dictation-feedback[data-phase=error]{grid-template-columns:1fr}
+@keyframes plan-live-wave{0%{transform:scaleY(.28)}100%{transform:scaleY(1.15)}}
+.plan-dictation-field:has(.plan-dictation-mic[aria-pressed=true]) input,.plan-dictation-field:has(.plan-dictation-mic[aria-pressed=true]) textarea{border-color:#ff8996;box-shadow:0 0 0 1px #ff899633}
+@media(prefers-reduced-motion:reduce){.plan-dictation-feedback[data-phase=listening] .plan-dictation-wave i{animation:none;transform:scaleY(.85)}}
