@@ -93,7 +93,7 @@
 
 #work-plan [hidden]{display:none!important}
 #work-plan.plan-pilot-tabs{padding-bottom:110px}
-.plan-bottom-nav{position:fixed;z-index:20;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;border:1px solid #ffffff2b;border-radius:24px;padding:7px;width:min(620px,calc(100% - 30px));background:#232b32ee;backdrop-filter:blur(24px);box-shadow:0 8px 30px #0006}
+.plan-bottom-nav{position:fixed;z-index:20;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;border:1px solid #ffffff2b;border-radius:24px;padding:7px;width:min(620px,calc(100% - 30px));background:#232b32ee;backdrop-filter:blur(24px);box-shadow:0 8px 30px #0006}
 .plan-bottom-tab{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:650 12px system-ui;border-radius:17px;min-height:52px;padding:7px 3px;color:#b9c6d0;cursor:pointer}
 .plan-bottom-tab[aria-current=page]{color:#ffda03;background:#ffffff09}
 .plan-bottom-icon{font-size:23px;line-height:1}
