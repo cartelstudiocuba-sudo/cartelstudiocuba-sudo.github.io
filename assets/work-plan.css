@@ -113,3 +113,14 @@
 .plan-hero-actions>button[hidden]{display:none!important}
 .plan-pilot-tabs .plan-stats{margin-top:12px}
 @media(max-width:650px){.plan-hero{flex-wrap:wrap;gap:12px}.plan-hero-copy{flex-basis:100%}.plan-hero-actions{width:100%;justify-content:flex-end}.plan-hero-actions>button{flex:1;max-width:180px;width:auto}.plan-pilot-tabs .plan-stats{margin-top:9px}}
+
+.plan-dictation-field{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.plan-dictation-field input,.plan-dictation-field textarea{flex:1;min-width:0}
+.plan-dictation-mic{display:grid;place-items:center;flex:0 0 42px;height:42px;border:1px solid #536777;border-radius:11px;background:linear-gradient(145deg,#344857,#22333f);color:#ffda03;cursor:pointer}
+.plan-dictation-mic svg{width:22px;height:22px}
+.plan-dictation-mic[aria-pressed=true]{background:#622e39;border-color:#ff8996;color:#ffb3bd;animation:plan-dictation-pulse 1.2s infinite}
+.plan-dictation-mic:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+.plan-dictation-status{font-size:11px;color:#c0d1df;font-weight:500}
+.plan-dictation-status:empty{display:none}
+@keyframes plan-dictation-pulse{50%{box-shadow:0 0 0 5px #ff64742b}}
+@media(prefers-reduced-motion:reduce){.plan-dictation-mic[aria-pressed=true]{animation:none}}
