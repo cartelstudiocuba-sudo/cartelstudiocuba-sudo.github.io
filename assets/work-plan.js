@@ -14,7 +14,7 @@ const people=$('div','','plan-people'),calendar=$('div','','plan-calendar'),stat
 async function rpc(name,args){const {data,error}=await client.rpc(name,args);if(error)throw Error(error.message);return data;}
 function move(n){week=shift(week,n);selectedDay='';void load();}
 function visibleTasks(){return data.tasks.filter(t=>!person||t.worker_id===person);}
-const rank={urgent:0,high:1,normal:2,low:3,none:4};let taskListDialog=null,section=incomingWeek?'calendar':'start',startFilter='this_week',pendingFilter='all',pendingQuery='',historyFilter='done',historyQuery='';const bottomNav=$('nav','','plan-bottom-nav');bottomNav.setAttribute('aria-label','Secciones del plan de trabajo');bottomNav.hidden=true;root.append(bottomNav);
+const rank={urgent:0,high:1,normal:2,low:3,none:4};let taskListDialog=null,section=incomingWeek?'calendar':'start',startFilter='this_week',pendingFilter='all',pendingQuery='',historyFilter='all',historyQuery='',historyAll=true;const bottomNav=$('nav','','plan-bottom-nav');bottomNav.setAttribute('aria-label','Secciones del plan de trabajo');bottomNav.hidden=true;root.append(bottomNav);
 function canCreateTask(p){return p.can_manage||(p.is_self&&p.role_code==='gestor_tecnico');}
 function canEditTask(p,t){return p.can_manage||(p.is_self&&p.role_code==='gestor_tecnico'&&t.created_by===p.user_id&&!['done','cancelled','deleted'].includes(t.status));}
 function technicalPilot(){return data.people.some(p=>p.is_self&&p.role_code==='gestor_tecnico');}
@@ -32,7 +32,7 @@ function render(){
  add.hidden=!data.people.some(p=>canCreateTask(p)&&(!person||p.user_id===person));list.replaceChildren();
  const result=filteredTasks(rows,'all');refreshTaskList();
  const pilot=technicalPilot();bottomNav.hidden=!pilot;root.classList.toggle('plan-pilot-tabs',pilot);
- if(pilot){renderBottomNav();toolbar.hidden=section==='start'||section==='pending';stats.hidden=section!=='start';
+ if(pilot){renderBottomNav();toolbar.hidden=section==='start'||section==='pending'||(section==='history'&&historyAll);stats.hidden=section!=='start';
  if(section==='start'){renderStart(rows);return;}
  if(section==='pending'){renderPending();return;}
  if(section==='history'){renderHistory(rows);return;}
@@ -108,11 +108,56 @@ function renderPending(){
  function draw(){filters.replaceChildren();for(const [key,label] of [['all','Todas'],['late','Atrasadas'],['undated','Sin fecha'],['scheduled','Programadas'],['urgent','Urgentes'],['high','Alta'],['normal','Normal'],['low','Baja'],['none','Sin prioridad'],['in_progress','En proceso']]){const b=btn(label+' · '+all.filter(matches[key]).length,'plan-secondary',()=>{pendingFilter=key;draw()});b.setAttribute('aria-pressed',String(pendingFilter===key));filters.append(b);}rows.replaceChildren();const q=pendingQuery.toLocaleLowerCase('es');const found=all.filter(t=>matches[pendingFilter](t)&&(t.title+' '+(t.description||'')).toLocaleLowerCase('es').includes(q)).sort((a,b)=>(a.scheduled_on||'9999').localeCompare(b.scheduled_on||'9999')||rank[a.priority]-rank[b.priority]);appendTaskRows(rows,found,'No hay tareas con este filtro.');}
  search.oninput=()=>{pendingQuery=search.value.trim();draw()};draw();
 }
-function renderHistory(rows){
- const header=$('div','','plan-board-heading');header.append($('h2','Historial semanal'),$('span',period.textContent,'plan-muted'));list.append(header);
- const filters=$('div','','plan-section-filters'),search=$('input');search.type='search';search.placeholder='Buscar en esta semana…';search.className='plan-task-search';search.value=historyQuery;const result=$('div','','plan-inline-list');list.append(filters,search,result);
- function draw(){filters.replaceChildren();for(const [key,label] of [['done','Completadas'],['cancelled','Canceladas'],['deleted','Eliminadas']]){const b=btn(label+' · '+rows.filter(t=>t.status===key).length,'plan-secondary',()=>{historyFilter=key;draw()});b.setAttribute('aria-pressed',String(key===historyFilter));filters.append(b);}result.replaceChildren();appendTaskRows(result,filteredTasks(rows,historyFilter).filter(t=>(t.title+' '+(t.description||'')).toLocaleLowerCase('es').includes(historyQuery.toLocaleLowerCase('es'))),'No hay tareas de este estado en la semana.');}
- search.oninput=()=>{historyQuery=search.value.trim();draw()};draw();
+const historyFields={title:'Título',description:'Indicaciones',status:'Estado',priority:'Prioridad',scheduled_on:'Fecha',week_start:'Semana',original_week:'Semana original',progress_note:'Observación',start_time:'Hora de inicio',end_time:'Hora de fin',reminder_minutes:'Aviso',repeat_kind:'Repetición',repeat_interval:'Intervalo',repeat_until:'Fin de repetición',repeat_parent:'Tarea de origen',reminder_sent_at:'Recordatorio enviado',worker_id:'Trabajador'};
+function historyValue(key,value){
+ if(value==null||value==='')return 'Sin asignar';
+ if(key==='status')return labels[value]||value;
+ if(key==='priority')return priorities[value]||value;
+ if(key==='repeat_kind')return repeats[value]||value;
+ if(['scheduled_on','week_start','original_week','repeat_until'].includes(key))return human(value,{day:'numeric',month:'short',year:'numeric'});
+ if(key==='reminder_minutes')return value===0?'A la hora':value+' min antes';
+ if(key==='reminder_sent_at')return new Intl.DateTimeFormat('es-CU',{dateStyle:'short',timeStyle:'short',timeZone:'America/Havana'}).format(new Date(value));
+ if(key==='start_time'||key==='end_time')return String(value).slice(0,5);
+ return String(value);
+}
+function historyEventTitle(event){
+ if(event.event==='baseline')return 'Registro previo · '+(labels[event.snapshot_status]||event.snapshot_status);
+ if(event.event==='created')return 'Tarea creada';
+ if(event.event==='deleted')return 'Tarea eliminada';
+ const fields=Object.keys(event.changes||{});
+ if(fields.includes('status'))return 'Estado cambiado a '+(labels[event.snapshot_status]||event.snapshot_status);
+ if(fields.includes('scheduled_on')||fields.includes('week_start'))return 'Fecha de tarea modificada';
+ if(fields.includes('priority'))return 'Prioridad modificada';
+ if(fields.includes('title')||fields.includes('description'))return 'Texto de tarea editado';
+ if(fields.includes('reminder_sent_at'))return 'Recordatorio actualizado';
+ return 'Configuración de tarea modificada';
+}
+function renderHistory(){
+ const header=$('div','','plan-board-heading');header.append($('h2','Historial de movimientos'),$('span',historyAll?'Todas las fechas':period.textContent,'plan-muted'));list.append(header);
+ const range=$('div','','plan-section-filters');
+ for(const [all,label] of [[true,'Todas las fechas'],[false,'Por semana']]){const b=btn(label,'plan-secondary',()=>{historyAll=all;if(!all&&week!==monday(today())){week=monday(today());void load();}else render();});b.setAttribute('aria-pressed',String(historyAll===all));range.append(b);}
+ const filters=$('div','','plan-section-filters'),search=$('input');search.type='search';search.placeholder='Buscar tarea, cambio o responsable…';search.className='plan-task-search';search.value=historyQuery;
+ const info=$('p','Los movimientos nuevos guardan los cambios exactos. Los registros anteriores muestran el último estado disponible.','plan-history-note');
+ const result=$('div','','plan-history-list');const feedback=$('p','','plan-muted');feedback.setAttribute('role','status');
+ const more=btn('Cargar más','plan-secondary',()=>void fetchEvents(false));more.hidden=true;list.append(range,filters,search,info,result,feedback,more);
+ let offset=0,request=0,timer=null,previousDay='';
+ function drawFilters(){filters.replaceChildren();for(const [key,label] of [['all','Todos'],['created','Creadas'],['changed','Cambios'],['done','Completadas'],['cancelled','Canceladas'],['deleted','Eliminadas']]){const b=btn(label,'plan-secondary',()=>{historyFilter=key;drawFilters();void fetchEvents(true);});b.setAttribute('aria-pressed',String(key===historyFilter));filters.append(b);}}
+ function appendEvent(event){
+  const when=new Date(event.occurred_at),day=new Intl.DateTimeFormat('es-CU',{dateStyle:'long',timeZone:'America/Havana'}).format(when);
+  if(day!==previousDay){result.append($('h3',day,'plan-history-day'));previousDay=day;}
+  const card=$('article','','plan-history-event'),mark=$('span',event.event==='created'?'＋':event.snapshot_status==='deleted'?'×':event.snapshot_status==='done'?'✓':'↻','plan-history-icon');mark.dataset.kind=event.snapshot_status;
+  const body=$('div','','plan-history-body'),top=$('div','','plan-history-top');top.append($('strong',historyEventTitle(event)),$('time',new Intl.DateTimeFormat('es-CU',{hour:'2-digit',minute:'2-digit',timeZone:'America/Havana'}).format(when)));body.append(top,$('h4',event.title),$('small',event.actor_name+(person?'':' · '+event.worker_name),'plan-muted'));
+  const details=$('details','','plan-history-details');details.append($('summary','Ver detalles'));
+  for(const [key,change] of Object.entries(event.changes||{})){const row=$('div','','plan-history-change');row.append($('strong',historyFields[key]||key),$('span',(Object.hasOwn(change,'before')?historyValue(key,change.before)+' → ':'')+historyValue(key,change.after)));details.append(row);}
+  if(details.childElementCount>1)body.append(details);card.append(mark,body);result.append(card);
+ }
+ async function fetchEvents(reset){
+  if(!result.isConnected)return;const token=++request;if(reset){offset=0;previousDay='';result.replaceChildren();}more.hidden=true;feedback.textContent='Cargando movimientos…';
+  try{const events=await rpc('work_plan_history',{p_week:historyAll?null:week,p_worker:person||null,p_kind:historyFilter,p_search:historyQuery,p_offset:offset});if(token!==request||!result.isConnected)return;
+   const page=(events||[]).slice(0,100);page.forEach(appendEvent);offset+=page.length;more.hidden=events.length<=100;feedback.textContent=offset?offset+' movimientos mostrados':'No hay movimientos con estos filtros.';
+  }catch(e){if(token===request&&result.isConnected){feedback.textContent=e.message||'No se pudo consultar el historial.';more.hidden=false;}}
+ }
+ search.oninput=()=>{historyQuery=search.value.trim();clearTimeout(timer);timer=setTimeout(()=>void fetchEvents(true),250);};drawFilters();void fetchEvents(true);
 }
 function filteredTasks(rows,key){return rows.filter(t=>key==='all'?!['cancelled','deleted'].includes(t.status):Object.hasOwn(rank,key)?!['cancelled','deleted'].includes(t.status)&&t.priority===key:t.status===key).sort((a,b)=>(a.scheduled_on||'9999').localeCompare(b.scheduled_on||'9999')||rank[a.priority]-rank[b.priority]||String(a.created_at||'').localeCompare(String(b.created_at||'')));}
 function taskDialog(title,cls){
