@@ -320,7 +320,10 @@ async function configurePersonalNavigation(user,data){
    if(!planError&&plan?.people?.length)grouped.set('Organización',[{group:'Organización',title:'Plan de trabajo',url:'/plan-trabajo.html',icon:'▤'}]);
   }catch(e){console.warn('Plan de trabajo no disponible',e);}
   grouped.set('Protocolos',[{group:'Protocolos',title:'Biblioteca de protocolos',url:'/protocolos.html',icon:'▤'}]);
-  grouped.forEach((items,name)=>{
+  const menuOrder=['Organización','Inventario','Finanzas','Protocolos'];
+  const menuGroups=[...grouped];
+  if(data.home_role==='gestor_tecnico'||data.fridge_technical===true){const rank=name=>{const i=menuOrder.indexOf(name);return i<0?menuOrder.length:i;};menuGroups.sort(([a],[b])=>rank(a)-rank(b));}
+  menuGroups.forEach(([name,items])=>{
    const wrap=document.createElement('div');wrap.className='personal-nav-group';
    const parent=document.createElement('button');parent.type='button';parent.className='nav-parent';parent.innerHTML='<span class="ico">'+items[0].icon+'</span><span>'+name+'</span><span class="chev">⌄</span>';
    const sub=document.createElement('div');sub.className='submenu open';
