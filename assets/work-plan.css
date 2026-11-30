@@ -344,3 +344,7 @@
 .plan-state-choice[data-status=deleted]{color:#ff9dab}
 .plan-stat[data-status=deleted] .plan-stat-icon{color:#ff8496}
 .plan-quick-state[data-status=deleted]{color:#ff9dab;border-color:#82515b}
+
+/* Match the space above and below the weekly progress chart. */
+.plan-pilot-tabs .plan-stats>.plan-progress-d{margin-bottom:6px}
+@media(max-width:650px){.plan-pilot-tabs .plan-stats>.plan-progress-d{margin-bottom:3px}}
