@@ -133,3 +133,6 @@
 
 .plan-undated-banner{display:block;margin:12px 0;width:100%;text-align:left;padding:12px;color:#ffc48a;background:#503925;border:1px solid #a86a35;border-radius:12px;font:650 13px system-ui;cursor:pointer}
 .plan-undated-banner:focus-visible{outline:2px solid #ffad59;outline-offset:2px}
+
+.plan-start-alerts{display:grid;gap:6px;margin:0 0 12px}
+.plan-start-alerts .plan-late-banner,.plan-start-alerts .plan-undated-banner{margin:0;padding:10px 12px}
