@@ -34,7 +34,9 @@ function render(){
   lane.ondragover=e=>{if(dragged){e.preventDefault();e.dataTransfer.dropEffect='move';lane.classList.add('drop-target');}};lane.ondragleave=e=>{if(!lane.contains(e.relatedTarget))lane.classList.remove('drop-target');};lane.ondrop=e=>{e.preventDefault();lane.classList.remove('drop-target');const id=dragged;dragged=null;const task=[...data.tasks,...(data.global||[])].find(t=>t.id===id);if(task)void schedule(task,date);};
   board.append(lane);
  }
- calendarPanel.append(board);layout.append(calendarPanel);list.append(layout);
+ calendarPanel.append(board);
+ const undatedHistory=result.filter(t=>!t.scheduled_on&&['done','cancelled'].includes(t.status));if(undatedHistory.length){const history=$('details','','plan-global-group');history.append($('summary','Historial sin fecha asignada ('+undatedHistory.length+')'));for(const t of undatedHistory){const p=data.people.find(x=>x.user_id===t.worker_id);if(p)history.append(taskCard(t,p));}calendarPanel.append(history);}
+ layout.append(calendarPanel);list.append(layout);
 }
 function taskCard(t,p,global=false){
  const card=$('article','','plan-board-card');card.dataset.priority=t.priority;card.dataset.status=t.status;
