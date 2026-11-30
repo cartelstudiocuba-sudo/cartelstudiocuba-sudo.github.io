@@ -61,14 +61,26 @@ function startMetricIcon(key){
  const icons={today:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 10h18M8 14h1m6 0h1m-8 3h1m6 0h1"/>',late:'<path d="M10.3 4.8 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.8a2 2 0 0 0-3.4 0ZM12 9v4m0 4h.01"/>',undated:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',done:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'};
  const icon=$('span','','plan-kpi-watermark');icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[key]+'</svg>';return icon;
 }
-function animateMetricCount(node,count,delay){
+function animateMetricCount(node,count,delay,suffix=''){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!count)return;
- node.textContent='0';const started=performance.now()+delay;
- function tick(now){if(!node.isConnected)return;const p=Math.max(0,Math.min(1,(now-started)/650));node.textContent=String(Math.round(count*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(tick);}
+ node.textContent='0'+suffix;const started=performance.now()+delay;
+ function tick(now){if(!node.isConnected)return;const p=Math.max(0,Math.min(1,(now-started)/650));node.textContent=String(Math.round(count*(1-Math.pow(1-p,3))))+suffix;if(p<1)requestAnimationFrame(tick);}
  requestAnimationFrame(tick);
 }
+function weeklyProgressD(rows){
+ const active=rows.filter(t=>t.status!=='cancelled'),total=active.length,done=active.filter(t=>t.status==='done').length,urgent=active.filter(t=>t.status!=='done'&&t.priority==='urgent').length,remaining=total-done-urgent,pct=total?Math.round(done/total*100):0;
+ const panel=$('section','','plan-progress plan-progress-d'),left=$('div','','plan-progress-d-left');left.append($('h2','Avance semanal'),$('p',done+' de '+total+' completadas','plan-progress-d-summary'));
+ const metrics=$('div','','plan-progress-d-metrics');
+ for(const [kind,label,count,icon] of [['urgent','Urgentes pendientes',urgent,'ϟ'],['pending','Resto por completar',remaining,'◷'],['done','Completadas',done,'✓']]){
+  const row=$('div','','plan-progress-d-row');row.dataset.kind=kind;const mark=$('span',icon,'plan-progress-d-icon');mark.setAttribute('aria-hidden','true');const body=$('div','','plan-progress-d-body'),track=$('div','','plan-progress-d-track'),fill=$('span');fill.style.width=(total?count/total*100:0)+'%';track.append(fill);body.append($('strong',label),track);const number=$('strong',String(count),'plan-progress-d-count');row.append(mark,body,number);metrics.append(row);animateMetricCount(number,count,100);
+ }
+ left.append(metrics);
+ const gauge=$('div','','plan-progress-d-gauge');gauge.setAttribute('role','img');gauge.setAttribute('aria-label',pct+' por ciento completado, '+done+' de '+total+' tareas');
+ const ring=$('div','','plan-progress-d-ring');ring.innerHTML='<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="plan-ring-track" cx="60" cy="60" r="51"/><circle class="plan-ring-fill" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="100" stroke-dashoffset="'+(100-(total?done/total*100:0))+'" style="--ring-offset:'+(100-(total?done/total*100:0))+'"/></svg>';
+ const readout=$('div','','plan-progress-d-readout'),percent=$('strong',pct+'%');readout.append(percent,$('small',done+' de '+total+' completadas'));ring.append(readout);gauge.append(ring);panel.append(left,gauge);animateMetricCount(percent,pct,100,'%');return panel;
+}
 function renderStart(rows){
- const progress=stats.querySelector('.plan-progress');stats.replaceChildren();
+ stats.replaceChildren();const progress=weeklyProgressD(rows);
  const global=globalTasks(),todays=global.filter(t=>t.scheduled_on===today()).sort((a,b)=>(a.start_time||'99').localeCompare(b.start_time||'99')||rank[a.priority]-rank[b.priority]),late=global.filter(overdueTask);
  for(const [key,label,icon,count] of [['today','Para hoy','▦',todays.length],['late','Atrasadas','!',late.length],['undated','Por distribuir','◷',global.filter(t=>!t.scheduled_on).length],['done','Completadas semana','✓',rows.filter(t=>t.status==='done').length]]){const b=btn('','plan-stat plan-kpi-color',()=>openTaskList(key,label));b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label',label+': '+count+' tareas');b.dataset.status=key;const copy=$('div','','plan-kpi-copy'),number=$('strong',String(count));copy.append($('small',label),number);b.append(copy,startMetricIcon(key));const delay=stats.childElementCount*75;b.style.setProperty('--kpi-delay',delay+'ms');stats.append(b);animateMetricCount(number,count,delay);}
  if(progress)stats.append(progress);
