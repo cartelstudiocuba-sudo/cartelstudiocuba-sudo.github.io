@@ -339,3 +339,8 @@
 .plan-board-card[data-priority=none] .plan-priority-tag,.plan-popup-task[data-priority=none] .plan-priority-tag{background:#303942;color:#c3cbd4}
 .plan-stat[data-priority=low] .plan-stat-icon{color:#6ed8aa}
 .plan-stat[data-priority=none] .plan-stat-icon{color:#c3cbd4}
+
+.plan-state-choice[data-status=deleted] .plan-state-menu-icon,.plan-quick-state[data-status=deleted] .plan-state-menu-icon{color:#ff8496}
+.plan-state-choice[data-status=deleted]{color:#ff9dab}
+.plan-stat[data-status=deleted] .plan-stat-icon{color:#ff8496}
+.plan-quick-state[data-status=deleted]{color:#ff9dab;border-color:#82515b}
