@@ -57,10 +57,20 @@ function inlineTask(t){
  const p=data.people.find(x=>x.user_id===t.worker_id);if(!p)return null;const row=btn('','plan-popup-task',()=>openTaskMenu(t,p));row.dataset.priority=t.priority;const text=$('span','','plan-popup-task-copy');text.append($('strong',t.title));const meta=$('span','','plan-card-tags');meta.append($('span',priorities[t.priority],'plan-priority-tag'),$('span',labels[t.status],'plan-status-tag'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Por distribuir','plan-card-date'));if(t.start_time)meta.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));text.append(meta);row.append(text,$('span','›','plan-card-chevron'));return row;
 }
 function appendTaskRows(target,rows,empty){for(const t of rows){const row=inlineTask(t);if(row)target.append(row);}if(!rows.length)target.append($('p',empty,'plan-drop-empty'));}
+function startMetricIcon(key){
+ const icons={today:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 10h18M8 14h1m6 0h1m-8 3h1m6 0h1"/>',late:'<path d="M10.3 4.8 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.8a2 2 0 0 0-3.4 0ZM12 9v4m0 4h.01"/>',undated:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',done:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'};
+ const icon=$('span','','plan-kpi-watermark');icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[key]+'</svg>';return icon;
+}
+function animateMetricCount(node,count,delay){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||!count)return;
+ node.textContent='0';const started=performance.now()+delay;
+ function tick(now){if(!node.isConnected)return;const p=Math.max(0,Math.min(1,(now-started)/650));node.textContent=String(Math.round(count*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(tick);}
+ requestAnimationFrame(tick);
+}
 function renderStart(rows){
  const progress=stats.querySelector('.plan-progress');stats.replaceChildren();
  const global=globalTasks(),todays=global.filter(t=>t.scheduled_on===today()).sort((a,b)=>(a.start_time||'99').localeCompare(b.start_time||'99')||rank[a.priority]-rank[b.priority]),late=global.filter(overdueTask);
- for(const [key,label,icon,count] of [['today','Para hoy','▦',todays.length],['late','Atrasadas','!',late.length],['undated','Por distribuir','◷',global.filter(t=>!t.scheduled_on).length],['done','Completadas semana','✓',rows.filter(t=>t.status==='done').length]]){const b=btn('','plan-stat',()=>openTaskList(key,label));b.setAttribute('aria-haspopup','dialog');b.dataset.status=key;const copy=$('div');copy.append($('small',label),$('strong',String(count)));b.append($('span',icon,'plan-stat-icon'),copy);stats.append(b);}
+ for(const [key,label,icon,count] of [['today','Para hoy','▦',todays.length],['late','Atrasadas','!',late.length],['undated','Por distribuir','◷',global.filter(t=>!t.scheduled_on).length],['done','Completadas semana','✓',rows.filter(t=>t.status==='done').length]]){const b=btn('','plan-stat plan-kpi-color',()=>openTaskList(key,label));b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label',label+': '+count+' tareas');b.dataset.status=key;const copy=$('div','','plan-kpi-copy'),number=$('strong',String(count));copy.append($('small',label),number);b.append(copy,startMetricIcon(key));const delay=stats.childElementCount*75;b.style.setProperty('--kpi-delay',delay+'ms');stats.append(b);animateMetricCount(number,count,delay);}
  if(progress)stats.append(progress);
  const alertGroup=$('div','','plan-start-alerts');
  function alertRow(key,label,icon,count,cls,title){const b=btn('','plan-start-alert '+cls,()=>openTaskList(key,title));const symbol=$('span',icon,'plan-start-alert-icon');symbol.setAttribute('aria-hidden','true');b.append(symbol,$('span',label,'plan-start-alert-label'),$('strong',String(count),'plan-start-alert-count'),$('span','›','plan-start-alert-arrow'));b.setAttribute('aria-label',count+' '+label+' · Revisar');b.setAttribute('aria-haspopup','dialog');return b;}
