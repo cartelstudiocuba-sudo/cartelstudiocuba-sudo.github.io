@@ -63,9 +63,10 @@ function renderStart(rows){
  for(const [key,label,icon,count] of [['today','Para hoy','▦',todays.length],['late','Atrasadas','!',late.length],['undated','Por distribuir','◷',global.filter(t=>!t.scheduled_on).length],['done','Completadas semana','✓',rows.filter(t=>t.status==='done').length]]){const b=btn('','plan-stat',()=>openTaskList(key,label));b.setAttribute('aria-haspopup','dialog');b.dataset.status=key;const copy=$('div');copy.append($('small',label),$('strong',String(count)));b.append($('span',icon,'plan-stat-icon'),copy);stats.append(b);}
  if(progress)stats.append(progress);
  const alertGroup=$('div','','plan-start-alerts');
- if(late.length){const alert=btn('! '+late.length+' tareas atrasadas · Revisar','plan-late-banner',()=>openTaskList('late','Tareas atrasadas'));alertGroup.append(alert);}
- const undated=global.filter(t=>!t.scheduled_on).length;if(undated){alertGroup.append(btn('◷ '+undated+' '+(undated===1?'tarea pendiente':'tareas pendientes')+' por distribuir · Revisar','plan-undated-banner',()=>openTaskList('undated','Tareas por distribuir')));}
- if(alertGroup.childElementCount)list.append(alertGroup);
+ function alertRow(key,label,icon,count,cls,title){const b=btn('','plan-start-alert '+cls,()=>openTaskList(key,title));const symbol=$('span',icon,'plan-start-alert-icon');symbol.setAttribute('aria-hidden','true');b.append(symbol,$('span',label,'plan-start-alert-label'),$('strong',String(count),'plan-start-alert-count'),$('span','›','plan-start-alert-arrow'));b.setAttribute('aria-label',count+' '+label+' · Revisar');b.setAttribute('aria-haspopup','dialog');return b;}
+ if(late.length)alertGroup.append(alertRow('late','Tareas atrasadas','!',late.length,'plan-late-banner','Tareas atrasadas'));
+ const undated=global.filter(t=>!t.scheduled_on).length;if(undated)alertGroup.append(alertRow('undated','Pendientes por distribuir','◷',undated,'plan-undated-banner','Tareas por distribuir'));
+ if(alertGroup.childElementCount)stats.append(alertGroup);
  const heading=$('div','','plan-board-heading');heading.append($('h2','Para hoy'),$('span',human(today(),{weekday:'long',day:'numeric',month:'long'}),'plan-muted'));list.append(heading);
  const daily=$('div','','plan-inline-list');appendTaskRows(daily,todays,'No tienes tareas programadas para hoy.');list.append(daily);
  const go=btn('▦ Organizar mi semana','plan-primary',()=>{section='calendar';week=monday(today());void load();});list.append(go);
