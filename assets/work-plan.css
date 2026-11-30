@@ -235,3 +235,13 @@
 .plan-quick-state:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
 .plan-pilot-tabs .plan-kpi-color[aria-pressed=true]{border-color:var(--kpi-edge);box-shadow:inset 0 0 0 2px #ffffff75,0 0 0 1px var(--kpi-edge),0 5px 15px #0004}
 @media(max-width:500px){.plan-quick-state{min-height:32px;max-width:105px}}
+
+.plan-quick-actions .plan-quick-state{max-width:none;min-width:105px;justify-content:flex-start;gap:5px}
+.plan-state-menu-icon{font-size:20px;line-height:1;font-weight:800;color:#f3bc64}
+.plan-state-choice[data-status=in_progress] .plan-state-menu-icon,.plan-quick-state[data-status=in_progress] .plan-state-menu-icon{color:#79c8ff}
+.plan-state-choice[data-status=done] .plan-state-menu-icon,.plan-quick-state[data-status=done] .plan-state-menu-icon{color:#65e49a}
+.plan-state-choice[data-status=pending] .plan-state-menu-icon,.plan-quick-state[data-status=pending] .plan-state-menu-icon{color:#ffc369}
+.plan-state-choice[data-status=pending][aria-pressed=true]{border-color:#bf9257}
+.plan-state-choice[data-status=in_progress][aria-pressed=true]{border-color:#5f9ad0}
+.plan-state-choice[data-status=done][aria-pressed=true]{border-color:#51b67c}
+.plan-state-chevron{font-size:14px;color:#b7c7d4;margin-left:auto}
