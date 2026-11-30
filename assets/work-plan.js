@@ -61,7 +61,7 @@ function inlineTask(t){
  const quick=$('div','','plan-quick-actions'),editable=(p.is_self||p.can_manage)&&!['done','cancelled'].includes(t.status);
  const flag=btn('','plan-quick-flag',()=>editTaskPriority(t));flag.dataset.priority=t.priority;flag.append($('span','⚑','plan-priority-flag'),$('span',priorities[t.priority]));flag.setAttribute('aria-label','Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||p.role_code==='gestor_tecnico');
  const date=btn('','plan-quick-date',()=>editTaskDate(t));date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
- quick.append(flag,date);row.append(quick);return row;
+ quick.append(flag,date);if(editable){const complete=btn('✓ Completar','plan-quick-complete',async()=>{if(busy)return;busy=true;complete.disabled=true;try{await rpc('work_plan_status',{p_id:t.id,p_status:'done',p_note:t.progress_note||'',p_expected:t.revision});await load();}catch(e){let error=row.querySelector('.plan-quick-error');if(!error){error=$('p','','plan-quick-error');error.setAttribute('role','status');row.append(error);}error.textContent=e.message;}finally{busy=false;complete.disabled=false;}});complete.setAttribute('aria-label','Completar '+t.title);quick.append(complete);}row.append(quick);return row;
 }
 function appendTaskRows(target,rows,empty){for(const t of rows){const row=inlineTask(t);if(row)target.append(row);}if(!rows.length)target.append($('p',empty,'plan-drop-empty'));}
 function startMetricIcon(key){
