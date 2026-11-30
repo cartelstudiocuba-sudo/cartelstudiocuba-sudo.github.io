@@ -79,7 +79,14 @@ function openTaskMenu(t,p){
  body.append(menu);if(editable){const result=$('p','','plan-message');result.setAttribute('role','status');const done=btn('✓ Completar tarea','plan-primary plan-complete-task',async()=>{if(busy)return;busy=true;done.disabled=true;result.textContent='Guardando…';try{await rpc('work_plan_status',{p_id:t.id,p_status:'done',p_note:t.progress_note||'',p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;done.disabled=false;}});body.append(done,result);}dialog.showModal();
 }
 function editTaskPriority(t){
- modal('Cambiar prioridad',form=>{form.append($('p',t.title,'plan-muted'));const priority=field(form,'Prioridad',select(Object.entries(priorities),t.priority));return ()=>rpc('work_plan_priority',{p_id:t.id,p_priority:priority.value,p_expected:t.revision});});
+ const {dialog,body}=taskDialog('Cambiar prioridad','plan-priority-dialog');
+ const choices=$('div','','plan-priority-choices'),result=$('p','','plan-message');result.setAttribute('role','status');
+ for(const key of ['urgent','high','normal']){
+  const selected=key===t.priority;
+  const option=btn('','plan-priority-choice',async()=>{if(busy)return;if(selected){dialog.close();return;}busy=true;choices.querySelectorAll('button').forEach(b=>b.disabled=true);result.textContent='Guardando…';try{await rpc('work_plan_priority',{p_id:t.id,p_priority:key,p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;choices.querySelectorAll('button').forEach(b=>b.disabled=false);}});
+  option.dataset.priority=key;option.setAttribute('aria-pressed',String(selected));const flag=$('span','⚑','plan-priority-flag');flag.setAttribute('aria-hidden','true');option.append(flag,$('span',key==='urgent'?'Urgente':'Prioridad '+priorities[key].toLowerCase()),$('span',selected?'✓':'','plan-priority-check'));choices.append(option);
+ }
+ body.append(choices,result);dialog.showModal();
 }
 function editTaskDate(t){
  modal('Cambiar fecha',(form,dialog)=>{dialog.classList.add('plan-date-dialog');
