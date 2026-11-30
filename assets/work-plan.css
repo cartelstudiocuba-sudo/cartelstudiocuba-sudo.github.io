@@ -124,3 +124,9 @@
 .plan-dictation-status:empty{display:none}
 @keyframes plan-dictation-pulse{50%{box-shadow:0 0 0 5px #ff64742b}}
 @media(prefers-reduced-motion:reduce){.plan-dictation-mic[aria-pressed=true]{animation:none}}
+
+.plan-priority-field{display:grid;gap:6px}
+.plan-priority-field-label{font-weight:650;font-size:13px;color:#c5d0db}
+.plan-priority-trigger{border:1px solid #536777;background:#101c25;min-height:45px;padding:8px 11px;font-size:14px;grid-template-columns:26px 1fr 23px}
+.plan-priority-trigger .plan-priority-flag{font-size:23px}
+.plan-priority-trigger .plan-priority-check{color:#c0d1df;font-size:17px}
