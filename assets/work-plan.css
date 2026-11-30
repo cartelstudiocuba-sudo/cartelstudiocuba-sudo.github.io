@@ -329,3 +329,13 @@
 
 .plan-date-concept-c .plan-date-suggestion:has(button:not(:disabled)){cursor:pointer}
 @media(max-height:620px){.plan-date-concept-c .plan-date-suggestion{min-height:0;padding:7px 10px}.plan-date-concept-c .plan-date-suggestion b{font-size:17px}.plan-date-concept-c .plan-date-suggestion small{font-size:11px}.plan-date-concept-c .plan-month-calendar .plan-date-cell,.plan-date-concept-c .plan-month-calendar .plan-month-empty{height:32px}.plan-date-concept-c .plan-form{gap:5px}.plan-date-concept-c .plan-form>button[type=submit]{min-height:36px;padding:7px}.plan-date-concept-c .plan-date-legend-panel{gap:2px}}
+
+/* Additional work-plan priority levels. */
+.plan-priority-choice[data-priority=low] .plan-priority-flag,.plan-quick-flag[data-priority=low] .plan-priority-flag{color:#6ed8aa}
+.plan-priority-choice[data-priority=none] .plan-priority-flag,.plan-quick-flag[data-priority=none] .plan-priority-flag{color:#c3cbd4}
+.plan-board-card[data-priority=low],.plan-popup-task[data-priority=low]{border-left-color:#6ed8aa}
+.plan-board-card[data-priority=none],.plan-popup-task[data-priority=none]{border-left-color:#8996a3}
+.plan-board-card[data-priority=low] .plan-priority-tag,.plan-popup-task[data-priority=low] .plan-priority-tag{background:#204638;color:#9ce8c6}
+.plan-board-card[data-priority=none] .plan-priority-tag,.plan-popup-task[data-priority=none] .plan-priority-tag{background:#303942;color:#c3cbd4}
+.plan-stat[data-priority=low] .plan-stat-icon{color:#6ed8aa}
+.plan-stat[data-priority=none] .plan-stat-icon{color:#c3cbd4}

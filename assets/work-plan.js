@@ -2,7 +2,7 @@
 const root=document.getElementById('work-plan');const client=CartelLoad.createClient('https://jhumvctocphyiwhszeaz.supabase.co','sb_publishable_ZHV-5dlsjfamQpfUOsgumg_G-vN84Gn',{auth:{persistSession:true,autoRefreshToken:true,storage:localStorage}});
 const $=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
 const btn=(text,cls,click)=>{const b=$('button',text,cls);b.type='button';b.onclick=click;return b;};
-const labels={pending:'Pendiente',in_progress:'En curso',done:'Completada',cancelled:'Cancelada'},priorities={normal:'Normal',high:'Alta',urgent:'Urgente'};
+const labels={pending:'Pendiente',in_progress:'En curso',done:'Completada',cancelled:'Cancelada'},priorities={normal:'Normal',high:'Alta',urgent:'Urgente',low:'Baja',none:'Sin prioridad'};
 const today=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');};
 const shift=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const monday=date=>shift(date,-((new Date(date+'T12:00:00Z').getUTCDay()+6)%7));
@@ -14,7 +14,7 @@ const people=$('div','','plan-people'),calendar=$('div','','plan-calendar'),stat
 async function rpc(name,args){const {data,error}=await client.rpc(name,args);if(error)throw Error(error.message);return data;}
 function move(n){week=shift(week,n);selectedDay='';void load();}
 function visibleTasks(){return data.tasks.filter(t=>!person||t.worker_id===person);}
-const rank={urgent:0,high:1,normal:2};let taskListDialog=null,section=incomingWeek?'calendar':'start',startFilter='today',pendingFilter='all',pendingQuery='',historyFilter='done',historyQuery='';const bottomNav=$('nav','','plan-bottom-nav');bottomNav.setAttribute('aria-label','Secciones del plan de trabajo');bottomNav.hidden=true;root.append(bottomNav);
+const rank={urgent:0,high:1,normal:2,low:3,none:4};let taskListDialog=null,section=incomingWeek?'calendar':'start',startFilter='today',pendingFilter='all',pendingQuery='',historyFilter='done',historyQuery='';const bottomNav=$('nav','','plan-bottom-nav');bottomNav.setAttribute('aria-label','Secciones del plan de trabajo');bottomNav.hidden=true;root.append(bottomNav);
 function canCreateTask(p){return p.can_manage||(p.is_self&&p.role_code==='gestor_tecnico');}
 function canEditTask(p,t){return p.can_manage||(p.is_self&&p.role_code==='gestor_tecnico'&&t.created_by===p.user_id&&!['done','cancelled'].includes(t.status));}
 function technicalPilot(){return data.people.some(p=>p.is_self&&p.role_code==='gestor_tecnico');}
@@ -25,7 +25,7 @@ function render(){
  period.textContent=human(week,{day:'numeric',month:'short'})+' – '+human(shift(week,6),{day:'numeric',month:'short',year:'numeric'});
  people.hidden=technicalPilot()&&data.people.length===1;people.replaceChildren();if(data.people.length>1)people.append(personButton('Todos los planes','',null));for(const p of data.people)people.append(personButton(p.is_self?'Mi plan':p.full_name,p.user_id,p));
  const rows=visibleTasks(),active=rows.filter(t=>t.status!=='cancelled'),done=active.filter(t=>t.status==='done').length;
- stats.replaceChildren();for(const [key,name,icon] of [['all','Tareas de la semana','▤'],['pending','Pendientes','◷'],['in_progress','En proceso','↻'],['done','Completadas','✓'],['cancelled','Canceladas','×'],['urgent','Urgentes','!'],['high','Prioridad alta','⚑'],['normal','Prioridad normal','○']]){
+ stats.replaceChildren();for(const [key,name,icon] of [['all','Tareas de la semana','▤'],['pending','Pendientes','◷'],['in_progress','En proceso','↻'],['done','Completadas','✓'],['cancelled','Canceladas','×'],['urgent','Urgentes','!'],['high','Prioridad alta','⚑'],['normal','Prioridad normal','○'],['low','Prioridad baja','⚑'],['none','Sin prioridad','⚐']]){
   const isPriority=Object.hasOwn(rank,key);const count=key==='all'?active.length:isPriority?active.filter(t=>t.priority===key).length:rows.filter(t=>t.status===key).length;const b=btn('','plan-stat',()=>openTaskList(key,name));b.setAttribute('aria-haspopup','dialog');b.dataset.status=key;if(isPriority)b.dataset.priority=key;const label=$('div');label.append($('small',name),$('strong',String(count)));b.append($('span',icon,'plan-stat-icon'),label);stats.append(b);
  }
  const progressBar=$('div','','plan-progress');const progressLabel=$('div','','plan-progress-label');const pct=active.length?Math.round(done/active.length*100):0;progressLabel.append($('strong','Avance semanal'),$('span',done+' de '+active.length+' completadas · '+pct+'%'));const track=$('div','','plan-progress-track');const urgent=active.filter(t=>t.status!=='done'&&t.priority==='urgent').length;const remaining=active.length-done-urgent;for(const [kind,count] of [['urgent',urgent],['pending',remaining],['done',done]]){const fill=$('span');fill.dataset.segment=kind;fill.style.width=(active.length?count/active.length*100:0)+'%';track.append(fill);}const legend=$('div','','plan-progress-legend');legend.append($('span','● Urgentes pendientes: '+urgent),$('span','● Resto por completar: '+remaining),$('span','● Completadas: '+done));progressBar.append(progressLabel,track,legend);stats.append(progressBar);
@@ -59,7 +59,7 @@ function inlineTask(t){
  const open=btn('','plan-quick-task-open',()=>openTaskMenu(t,p)),text=$('span','','plan-popup-task-copy');text.append($('strong',t.title));
  const meta=$('span','','plan-card-tags');meta.append($('span',labels[t.status],'plan-status-tag'));if(t.start_time)meta.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)meta.append($('span',p.full_name,'plan-card-date'));text.append(meta);open.append(text,$('span','›','plan-card-chevron'));row.append(open);
  const quick=$('div','','plan-quick-actions'),editable=(p.is_self||p.can_manage)&&!['done','cancelled'].includes(t.status);
- const flag=btn('','plan-quick-flag',()=>editTaskPriority(t));flag.dataset.priority=t.priority;flag.append($('span','⚑','plan-priority-flag'),$('span',priorities[t.priority]));flag.setAttribute('aria-label','Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||p.role_code==='gestor_tecnico');
+ const flag=btn('','plan-quick-flag',()=>editTaskPriority(t));flag.dataset.priority=t.priority;flag.append($('span',t.priority==='none'?'⚐':'⚑','plan-priority-flag'),$('span',priorities[t.priority]));flag.setAttribute('aria-label','Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||p.role_code==='gestor_tecnico');
  const date=btn('','plan-quick-date',()=>editTaskDate(t));date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
  quick.append(flag,date);
  const state=btn('','plan-quick-state',()=>editTaskStatus(t));state.dataset.status=t.status;state.setAttribute('aria-label','Cambiar estado de '+t.title);state.setAttribute('aria-haspopup','dialog');state.disabled=!(p.is_self||p.can_manage)||t.status==='cancelled';state.append($('span',statusIcons[t.status]||'×','plan-state-menu-icon'),$('span',statusNames[t.status]||labels[t.status]),$('span','⌄','plan-state-chevron'));
@@ -104,8 +104,8 @@ function renderPending(){
  const all=globalTasks();const head=$('div','','plan-board-heading');head.append($('h2','Pendientes'),$('span',String(all.length),'plan-lane-count'));list.append(head);
  const search=$('input');search.type='search';search.placeholder='Buscar tarea…';search.className='plan-task-search';search.value=pendingQuery;
  const filters=$('div','','plan-section-filters'),rows=$('div','','plan-inline-list');list.append(search,filters,rows);
- const matches={all:()=>true,late:overdueTask,undated:t=>!t.scheduled_on,scheduled:t=>!!t.scheduled_on&&!overdueTask(t),urgent:t=>t.priority==='urgent',high:t=>t.priority==='high',normal:t=>t.priority==='normal',in_progress:t=>t.status==='in_progress'};
- function draw(){filters.replaceChildren();for(const [key,label] of [['all','Todas'],['late','Atrasadas'],['undated','Sin fecha'],['scheduled','Programadas'],['urgent','Urgentes'],['high','Alta'],['normal','Normal'],['in_progress','En proceso']]){const b=btn(label+' · '+all.filter(matches[key]).length,'plan-secondary',()=>{pendingFilter=key;draw()});b.setAttribute('aria-pressed',String(pendingFilter===key));filters.append(b);}rows.replaceChildren();const q=pendingQuery.toLocaleLowerCase('es');const found=all.filter(t=>matches[pendingFilter](t)&&(t.title+' '+(t.description||'')).toLocaleLowerCase('es').includes(q)).sort((a,b)=>(a.scheduled_on||'9999').localeCompare(b.scheduled_on||'9999')||rank[a.priority]-rank[b.priority]);appendTaskRows(rows,found,'No hay tareas con este filtro.');}
+ const matches={all:()=>true,late:overdueTask,undated:t=>!t.scheduled_on,scheduled:t=>!!t.scheduled_on&&!overdueTask(t),urgent:t=>t.priority==='urgent',high:t=>t.priority==='high',normal:t=>t.priority==='normal',low:t=>t.priority==='low',none:t=>t.priority==='none',in_progress:t=>t.status==='in_progress'};
+ function draw(){filters.replaceChildren();for(const [key,label] of [['all','Todas'],['late','Atrasadas'],['undated','Sin fecha'],['scheduled','Programadas'],['urgent','Urgentes'],['high','Alta'],['normal','Normal'],['low','Baja'],['none','Sin prioridad'],['in_progress','En proceso']]){const b=btn(label+' · '+all.filter(matches[key]).length,'plan-secondary',()=>{pendingFilter=key;draw()});b.setAttribute('aria-pressed',String(pendingFilter===key));filters.append(b);}rows.replaceChildren();const q=pendingQuery.toLocaleLowerCase('es');const found=all.filter(t=>matches[pendingFilter](t)&&(t.title+' '+(t.description||'')).toLocaleLowerCase('es').includes(q)).sort((a,b)=>(a.scheduled_on||'9999').localeCompare(b.scheduled_on||'9999')||rank[a.priority]-rank[b.priority]);appendTaskRows(rows,found,'No hay tareas con este filtro.');}
  search.oninput=()=>{pendingQuery=search.value.trim();draw()};draw();
 }
 function renderHistory(rows){
@@ -165,14 +165,14 @@ async function refreshOpenTaskMenus(){
  }
 }
 function paintPriorityOption(option,key,selected){
- option.dataset.priority=key;option.setAttribute('aria-pressed',String(selected));const flag=$('span','⚑','plan-priority-flag');flag.setAttribute('aria-hidden','true');option.append(flag,$('span',key==='urgent'?'Urgente':'Prioridad '+priorities[key].toLowerCase()),$('span',selected?'✓':'','plan-priority-check'));
+ option.dataset.priority=key;option.setAttribute('aria-pressed',String(selected));const flag=$('span',key==='none'?'⚐':'⚑','plan-priority-flag');flag.setAttribute('aria-hidden','true');option.append(flag,$('span',key==='urgent'||key==='none'?priorities[key]:'Prioridad '+priorities[key].toLowerCase()),$('span',selected?'✓':'','plan-priority-check'));
 }
 function priorityField(form,initial){
  const fieldWrapper=$('div','','plan-priority-field'),value=$('input');value.type='hidden';value.value=initial;
  fieldWrapper.append($('span','Prioridad','plan-priority-field-label'),value);
  const trigger=btn('','plan-priority-choice plan-priority-trigger',()=>{
   if(busy)return;const {dialog,body}=taskDialog('Prioridad','plan-priority-dialog');const choices=$('div','','plan-priority-choices');
-  for(const key of ['urgent','high','normal']){const option=btn('','plan-priority-choice',()=>{value.value=key;paint();dialog.close();});paintPriorityOption(option,key,key===value.value);choices.append(option);}
+  for(const key of ['urgent','high','normal','low','none']){const option=btn('','plan-priority-choice',()=>{value.value=key;paint();dialog.close();});paintPriorityOption(option,key,key===value.value);choices.append(option);}
   body.append(choices);dialog.showModal();
  });trigger.setAttribute('aria-haspopup','dialog');
  function paint(){trigger.replaceChildren();paintPriorityOption(trigger,value.value,false);trigger.removeAttribute('aria-pressed');trigger.lastElementChild.textContent='⌄';trigger.setAttribute('aria-label','Prioridad: '+priorities[value.value]);}
@@ -191,7 +191,7 @@ function editTaskStatus(t){
 function editTaskPriority(t){
  const {dialog,body}=taskDialog('Cambiar prioridad','plan-priority-dialog');
  const choices=$('div','','plan-priority-choices'),result=$('p','','plan-message');result.setAttribute('role','status');
- for(const key of ['urgent','high','normal']){
+ for(const key of ['urgent','high','normal','low','none']){
   const selected=key===t.priority;
   const option=btn('','plan-priority-choice',async()=>{if(busy)return;if(selected){dialog.close();return;}busy=true;choices.querySelectorAll('button').forEach(b=>b.disabled=true);result.textContent='Guardando…';try{await rpc('work_plan_priority',{p_id:t.id,p_priority:key,p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;choices.querySelectorAll('button').forEach(b=>b.disabled=false);}});
   paintPriorityOption(option,key,selected);choices.append(option);
