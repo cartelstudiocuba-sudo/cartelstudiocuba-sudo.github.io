@@ -130,3 +130,6 @@
 .plan-priority-trigger{border:1px solid #536777;background:#101c25;min-height:45px;padding:8px 11px;font-size:14px;grid-template-columns:26px 1fr 23px}
 .plan-priority-trigger .plan-priority-flag{font-size:23px}
 .plan-priority-trigger .plan-priority-check{color:#c0d1df;font-size:17px}
+
+.plan-undated-banner{display:block;margin:12px 0;width:100%;text-align:left;padding:12px;color:#ffc48a;background:#503925;border:1px solid #a86a35;border-radius:12px;font:650 13px system-ui;cursor:pointer}
+.plan-undated-banner:focus-visible{outline:2px solid #ffad59;outline-offset:2px}
