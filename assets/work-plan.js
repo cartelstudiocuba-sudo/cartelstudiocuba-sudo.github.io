@@ -134,12 +134,20 @@ function historyEventTitle(event){
 }
 function renderHistory(){
  const header=$('div','','plan-board-heading');header.append($('h2','Historial de movimientos'));list.append(header);
- const filters=$('div','','plan-section-filters'),search=$('input');search.type='search';search.placeholder='Buscar tarea, cambio o responsable…';search.className='plan-task-search';search.value=historyQuery;
+ const filters=$('div','','plan-history-filters'),search=$('input');search.type='search';search.placeholder='Buscar tarea, cambio o responsable…';search.className='plan-task-search';search.value=historyQuery;
  const info=$('p','Los movimientos nuevos guardan los cambios exactos. Los registros anteriores muestran el último estado disponible.','plan-history-note');
  const result=$('div','','plan-history-list');const feedback=$('p','','plan-muted');feedback.setAttribute('role','status');
  const more=btn('Cargar más','plan-secondary',()=>void fetchEvents(false));more.hidden=true;list.append(filters,search,info,result,feedback,more);
  let offset=0,request=0,timer=null,previousDay='';
- function drawFilters(){filters.replaceChildren();for(const [key,label] of [['all','Todos'],['created','Creadas'],['changed','Cambios'],['done','Completadas'],['cancelled','Canceladas'],['deleted','Eliminadas']]){const b=btn(label,'plan-secondary',()=>{historyFilter=key;drawFilters();void fetchEvents(true);});b.setAttribute('aria-pressed',String(key===historyFilter));filters.append(b);}}
+ function drawFilters(){
+  filters.replaceChildren();
+  const icons={all:'<path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6h.1M3 12h.1M3 18h.1"/>',created:'<path d="M12 5v14M5 12h14"/>',changed:'<path d="M4 7h16l-4-4m4 4-4 4M20 17H4l4-4m-4 4 4 4"/>',done:'<path d="m4 12 5 5L20 6"/>',cancelled:'<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/>',deleted:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>'};
+  for(const [key,label] of [['all','Todos'],['created','Creadas'],['changed','Cambios'],['done','Completadas'],['cancelled','Canceladas'],['deleted','Eliminadas']]){
+   const b=btn('','plan-history-filter',()=>{historyFilter=key;drawFilters();void fetchEvents(true);});b.dataset.kind=key;b.setAttribute('aria-pressed',String(key===historyFilter));
+   const icon=$('span','','plan-history-filter-icon');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg>';
+   b.append(icon,$('span',label));filters.append(b);
+  }
+ }
  function appendEvent(event){
   const when=new Date(event.occurred_at),day=new Intl.DateTimeFormat('es-CU',{dateStyle:'long',timeZone:'America/Havana'}).format(when);
   if(day!==previousDay){result.append($('h3',day,'plan-history-day'));previousDay=day;}

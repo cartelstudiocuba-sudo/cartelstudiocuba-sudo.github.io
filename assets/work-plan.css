@@ -397,3 +397,20 @@
 .plan-history-change{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,3fr);gap:8px;padding:7px 0;border-top:1px solid #405362;white-space:pre-wrap;overflow-wrap:anywhere}
 .plan-history-change strong{color:#dce7ef}
 @media(max-width:500px){.plan-history-event{padding:9px;gap:8px}.plan-history-icon{flex-basis:29px;height:29px}.plan-history-change{grid-template-columns:1fr;gap:3px}}
+
+/* History filter proposal A: individual tactile cards. */
+.plan-history-filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:8px 0 12px}
+.plan-history-filter{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:76px;padding:10px 5px;border:1px solid #42576b;border-radius:12px;background:linear-gradient(145deg,#263b4e,#1a2a39);color:#f3f7fc;font:750 13px system-ui;cursor:pointer;box-shadow:inset 0 1px #ffffff16,0 3px 7px #0003;transition:transform .18s,background .18s,border-color .18s}
+.plan-history-filter-icon{display:grid;place-items:center;color:var(--history-accent,#b7c9da)}
+.plan-history-filter-icon svg{width:26px;height:26px}
+.plan-history-filter[data-kind=created]{--history-accent:#54db76}
+.plan-history-filter[data-kind=changed]{--history-accent:#4ba8f5}
+.plan-history-filter[data-kind=done]{--history-accent:#54db76}
+.plan-history-filter[data-kind=cancelled]{--history-accent:#ff747f}
+.plan-history-filter[data-kind=deleted]{--history-accent:#bba0ff}
+.plan-history-filter[aria-pressed=true]{background:linear-gradient(145deg,#ffe65a,#ffcf00);border-color:#ffde34;color:#15191d;box-shadow:inset 0 1px #fff9,0 4px 12px #0004}
+.plan-history-filter[aria-pressed=true] .plan-history-filter-icon{color:#15191d}
+.plan-history-filter:active{transform:scale(.97)}
+.plan-history-filter:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+@media(max-width:650px){.plan-history-filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.plan-history-filter{min-height:62px;font-size:12px;gap:4px}.plan-history-filter-icon svg{width:22px;height:22px}}
+@media(prefers-reduced-motion:reduce){.plan-history-filter{transition:none}}
