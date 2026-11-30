@@ -237,3 +237,24 @@ body:has(#orders-root[data-approval="true"]){background:#101215}
 @media(min-width:801px){#orders-root:not([data-approval="true"]) .ops-status-grid{grid-template-columns:repeat(5,minmax(0,1fr))}#orders-root:not([data-approval="true"]) .ops-status-grid button{padding:15px 12px;gap:10px}}
 @media(max-width:800px){#orders-root[data-approval="true"] .ops-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#orders-root #detail-actions>#order-return{flex-basis:100%}}
+
+#orders-root .funding-blocked{margin:0;padding:12px;border:1px solid #ce727c;border-radius:10px;background:#47282e;color:#ffd1d6;font-size:13px;line-height:1.45}
+#orders-root .funding-blocked[hidden]{display:none}
+@media(max-width:620px){
+ #orders-root[data-approval="true"] .approval-table-wrap{overflow:visible}
+ #orders-root[data-approval="true"] .approval-table{min-width:0;width:100%;display:block}
+ #orders-root[data-approval="true"] .approval-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #orders-root[data-approval="true"] .approval-table tbody{display:block}
+ #orders-root[data-approval="true"] .approval-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(118px,1.6fr);gap:4px;padding:9px;border-bottom:1px solid #40434a}
+ #orders-root[data-approval="true"] .approval-table tr:last-child{border-bottom:0}
+ #orders-root[data-approval="true"] .approval-table td{display:block;padding:4px 0;border:0;min-width:0}
+ #orders-root[data-approval="true"] .approval-table td:first-child{grid-column:1/-1;min-width:0;max-width:none}
+ #orders-root[data-approval="true"] .approval-table td:nth-child(n+2)::before{display:block;font-size:10px;color:#c4c9d1;margin-bottom:4px}
+ #orders-root[data-approval="true"] .approval-table td:nth-child(2)::before{content:'Solicitado'}
+ #orders-root[data-approval="true"] .approval-table td:nth-child(3)::before{content:'Disponible'}
+ #orders-root[data-approval="true"] .approval-table td:nth-child(4)::before{content:'Autorizado'}
+ #orders-root[data-approval="true"] .approval-qty-controls{gap:3px;max-width:100%}
+ #orders-root[data-approval="true"] .approval-qty-controls button{width:32px;height:36px;min-height:36px}
+ #orders-root[data-approval="true"] .approval-qty-controls input[type="number"]{width:48px;min-width:0;height:36px;min-height:36px;padding:3px}
+ #orders-root[data-approval="true"] .approval-authorize{gap:4px}
+}
