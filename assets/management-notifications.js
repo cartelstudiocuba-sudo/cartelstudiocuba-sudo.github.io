@@ -3,7 +3,7 @@ const root=document.documentElement;
 let userId=null,dialog,button,badge,list,deviceButton,status,loading=false,ready=false,mounting=false,registration=null;
 let tab='new',records=[],unread=0,historyPage=0,hasMore=false,tabs,headerCount,all,more,deviceState,refreshAgain=false;
 const bindingKey='cartel-management-push-user';
-const allowed=new Set(['/inventario-presupuesto.html','/inventario-aprobaciones.html','/inventario-solicitud.html','/cuadre-nevera.html','/tesoreria.html','/inventario-insumos.html','/inventario-pedidos.html','/dashboard.html']);
+const allowed=new Set(['/inventario-presupuesto.html','/inventario-aprobaciones.html','/inventario-solicitud.html','/cuadre-nevera.html','/tesoreria.html','/inventario-insumos.html','/inventario-pedidos.html','/plan-trabajo.html','/dashboard.html']);
 const el=(tag,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node;};
 async function rpc(name,args={}){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data;}
 async function currentUser(){const {data,error}=await sb.auth.getUser();if(error||!data.user||data.user.id!==userId)throw Error('La sesión cambió');return data.user;}
