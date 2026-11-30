@@ -69,3 +69,15 @@
 @media(max-width:360px){.plan-date-calendar{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .plan-date-dialog{width:min(880px,calc(100vw - 24px))}
+
+.plan-priority-dialog{width:min(400px,calc(100vw - 28px));border-radius:20px;background:linear-gradient(155deg,#273640,#18242d)}
+.plan-priority-dialog .plan-popup-body{padding:12px;gap:4px}
+.plan-priority-choices{display:grid;gap:5px}
+.plan-priority-choice{display:grid;grid-template-columns:32px 1fr 26px;gap:10px;align-items:center;text-align:left;width:100%;min-height:58px;padding:12px;border:1px solid transparent;border-radius:11px;background:transparent;color:#f5f7fa;font:600 16px system-ui;cursor:pointer}
+.plan-priority-choice:hover,.plan-priority-choice[aria-pressed=true]{background:#344551;border-color:#536777}
+.plan-priority-flag{font-size:28px;line-height:1;color:#75a6ff}
+.plan-priority-choice[data-priority=urgent] .plan-priority-flag{color:#ff6474}
+.plan-priority-choice[data-priority=high] .plan-priority-flag{color:#ffda03}
+.plan-priority-check{font-size:21px;color:#ffda03;text-align:center}
+.plan-priority-choice:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+.plan-priority-dialog .plan-message:empty{display:none}
