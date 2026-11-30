@@ -62,9 +62,7 @@ function inlineTask(t){
  const flag=btn('','plan-quick-flag',()=>editTaskPriority(t));flag.dataset.priority=t.priority;flag.append($('span','⚑','plan-priority-flag'),$('span',priorities[t.priority]));flag.setAttribute('aria-label','Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||p.role_code==='gestor_tecnico');
  const date=btn('','plan-quick-date',()=>editTaskDate(t));date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
  quick.append(flag,date);
- const state=select([['pending','Pendiente'],['in_progress','En proceso'],['done','Completada']],t.status);state.className='plan-quick-state';state.dataset.status=t.status;state.setAttribute('aria-label','Estado de '+t.title);state.disabled=!(p.is_self||p.can_manage)||t.status==='cancelled';
- if(t.status==='cancelled'){const option=$('option','Cancelada');option.value='cancelled';state.append(option);state.value='cancelled';}
- state.onchange=async()=>{if(busy){state.value=t.status;return;}const value=state.value;if(value===t.status)return;busy=true;state.disabled=true;try{await rpc('work_plan_status',{p_id:t.id,p_status:value,p_note:t.progress_note||'',p_expected:t.revision});await load();}catch(e){state.value=t.status;let error=row.querySelector('.plan-quick-error');if(!error){error=$('p','','plan-quick-error');error.setAttribute('role','status');row.append(error);}error.textContent=e.message;}finally{busy=false;state.disabled=false;}};
+ const state=btn('','plan-quick-state',()=>editTaskStatus(t));state.dataset.status=t.status;state.setAttribute('aria-label','Cambiar estado de '+t.title);state.setAttribute('aria-haspopup','dialog');state.disabled=!(p.is_self||p.can_manage)||t.status==='cancelled';state.append($('span',statusIcons[t.status]||'×','plan-state-menu-icon'),$('span',statusNames[t.status]||labels[t.status]),$('span','⌄','plan-state-chevron'));
  quick.append(state);row.append(quick);return row;
 }
 function appendTaskRows(target,rows,empty){for(const t of rows){const row=inlineTask(t);if(row)target.append(row);}if(!rows.length)target.append($('p',empty,'plan-drop-empty'));}
@@ -93,9 +91,11 @@ function weeklyProgressD(rows){
 function renderStart(rows){
  stats.replaceChildren();const progress=weeklyProgressD(rows);
  const global=globalTasks(),todays=global.filter(t=>t.scheduled_on===today()).sort((a,b)=>rank[a.priority]-rank[b.priority]||(a.start_time||'99').localeCompare(b.start_time||'99')),late=global.filter(overdueTask);
- for(const [key,label,icon,count] of [['today','Para hoy','▦',todays.length],['late','Atrasadas','!',late.length],['undated','Por distribuir','◷',global.filter(t=>!t.scheduled_on).length],['done','Completadas semana','✓',rows.filter(t=>t.status==='done').length]]){const b=btn('','plan-stat plan-kpi-color',()=>{startFilter=key;render();});b.setAttribute('aria-pressed',String(startFilter===key));b.setAttribute('aria-label',label+': '+count+' tareas');b.dataset.status=key;const copy=$('div','','plan-kpi-copy'),number=$('strong',String(count));copy.append($('small',label),number);b.append(copy,startMetricIcon(key));const delay=stats.childElementCount*75;b.style.setProperty('--kpi-delay',delay+'ms');stats.append(b);animateMetricCount(number,count,delay);}
- if(progress)stats.append(progress);
- const names={today:'Para hoy',late:'Tareas atrasadas',undated:'Por distribuir',done:'Completadas esta semana'},selected=tasksForKey(startFilter);
+ for(const [key,label,icon,count] of [['today','Para hoy','▦',todays.length],['late','Atrasadas','!',late.length],['undated','Por distribuir','◷',global.filter(t=>!t.scheduled_on).length],['done','Completadas semana','✓',rows.filter(t=>t.status==='done').length]]){const b=btn('','plan-stat plan-kpi-color',()=>{startFilter=key;stats.querySelectorAll('.plan-kpi-color').forEach(tile=>tile.setAttribute('aria-pressed',String(tile.dataset.status===key)));renderStartList();});b.setAttribute('aria-pressed',String(startFilter===key));b.setAttribute('aria-label',label+': '+count+' tareas');b.dataset.status=key;const copy=$('div','','plan-kpi-copy'),number=$('strong',String(count));copy.append($('small',label),number);b.append(copy,startMetricIcon(key));const delay=stats.childElementCount*75;b.style.setProperty('--kpi-delay',delay+'ms');stats.append(b);animateMetricCount(number,count,delay);}
+ if(progress)stats.append(progress);renderStartList();
+}
+function renderStartList(){
+ list.replaceChildren();const names={today:'Para hoy',late:'Tareas atrasadas',undated:'Por distribuir',done:'Completadas esta semana'},selected=tasksForKey(startFilter);
  const heading=$('div','','plan-board-heading');heading.append($('h2',names[startFilter]),$('span',startFilter==='today'?human(today(),{weekday:'long',day:'numeric',month:'long'}):selected.length+' tareas','plan-muted'));list.append(heading);
  const daily=$('div','','plan-inline-list');appendTaskRows(daily,selected,startFilter==='today'?'No tienes tareas programadas para hoy.':'No hay tareas en esta categoría.');list.append(daily);
  const go=btn('▦ Organizar mi semana','plan-primary',()=>{section='calendar';week=monday(today());void load();});list.append(go);
@@ -177,6 +177,16 @@ function priorityField(form,initial){
  });trigger.setAttribute('aria-haspopup','dialog');
  function paint(){trigger.replaceChildren();paintPriorityOption(trigger,value.value,false);trigger.removeAttribute('aria-pressed');trigger.lastElementChild.textContent='⌄';trigger.setAttribute('aria-label','Prioridad: '+priorities[value.value]);}
  paint();fieldWrapper.append(trigger);form.append(fieldWrapper);return value;
+}
+const statusIcons={pending:'◷',in_progress:'↻',done:'✓',cancelled:'×'},statusNames={pending:'Pendiente',in_progress:'En proceso',done:'Completada',cancelled:'Cancelada'};
+function editTaskStatus(t){
+ const {dialog,body}=taskDialog('Cambiar estado','plan-priority-dialog plan-status-dialog');
+ const choices=$('div','','plan-priority-choices'),result=$('p','','plan-message');result.setAttribute('role','status');
+ for(const key of ['pending','in_progress','done']){
+  const selected=key===t.status;const option=btn('','plan-priority-choice plan-state-choice',async()=>{if(busy)return;if(selected){dialog.close();return;}busy=true;choices.querySelectorAll('button').forEach(b=>b.disabled=true);result.textContent='Guardando…';try{await rpc('work_plan_status',{p_id:t.id,p_status:key,p_note:t.progress_note||'',p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;choices.querySelectorAll('button').forEach(b=>b.disabled=false);}});
+  option.dataset.status=key;option.setAttribute('aria-pressed',String(selected));const mark=$('span',statusIcons[key],'plan-state-menu-icon');mark.setAttribute('aria-hidden','true');option.append(mark,$('span',statusNames[key]),$('span',selected?'✓':'','plan-priority-check'));choices.append(option);
+ }
+ body.append(choices,result);dialog.showModal();
 }
 function editTaskPriority(t){
  const {dialog,body}=taskDialog('Cambiar prioridad','plan-priority-dialog');
