@@ -104,3 +104,12 @@
 .plan-pilot-tabs .plan-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
 .plan-pilot-tabs .plan-list>.plan-primary{margin-top:12px}
 @media(max-width:550px){.plan-pilot-tabs .plan-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.plan-bottom-nav{width:calc(100% - 18px);gap:3px;padding:5px}.plan-bottom-tab{font-size:11px}}
+
+.plan-hero-copy{min-width:0;flex:1}
+.plan-hero-heading{display:flex;align-items:center;gap:10px}
+.plan-title-icon{color:#ffda03;font-size:.92em;line-height:1;flex:0 0 auto;font-weight:500;background:none;border:0;box-shadow:none}
+.plan-hero-actions{gap:9px}
+.plan-hero-actions>button{min-height:42px;width:148px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:10px 12px;font:700 13px system-ui;border-radius:11px}
+.plan-hero-actions>button[hidden]{display:none!important}
+.plan-pilot-tabs .plan-stats{margin-top:12px}
+@media(max-width:650px){.plan-hero{flex-wrap:wrap;gap:12px}.plan-hero-copy{flex-basis:100%}.plan-hero-actions{width:100%;justify-content:flex-end}.plan-hero-actions>button{flex:1;max-width:180px;width:auto}.plan-pilot-tabs .plan-stats{margin-top:9px}}
