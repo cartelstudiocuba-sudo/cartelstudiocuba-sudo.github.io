@@ -276,3 +276,56 @@
 .plan-date-dialog .plan-date-cell:disabled{opacity:.45}
 .plan-date-dialog button:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
 @media(max-width:520px){.plan-date-quick{gap:5px}.plan-date-shortcut{flex-direction:column;gap:4px;min-height:48px}.plan-date-shortcut strong{font-size:10px}.plan-date-suggestion{gap:7px;padding:8px}.plan-date-ai-icon{flex-basis:30px;height:30px;font-size:20px}.plan-date-suggestion button{font-size:11px;padding:6px}.plan-date-legend{gap:5px 10px}.plan-date-dialog .plan-month-calendar .plan-date-cell{min-height:48px}.plan-date-star{font-size:12px}}
+
+/* Approved concept C: prominent recommendation, compact calendar and load dots. */
+.plan-date-dialog.plan-date-concept-c{width:min(570px,calc(100vw - 24px));max-height:calc(100dvh - 20px);background:#121922;border-color:#65717e;overflow:auto;scrollbar-width:thin;color:#f6f7f9}
+.plan-date-concept-c .plan-dialog-head{position:sticky;top:0;z-index:2;background:#161e27;padding:12px 16px;border-bottom:1px solid #343d48}
+.plan-date-concept-c .plan-form{padding:12px 16px 14px;gap:9px}
+.plan-date-concept-c .plan-date-suggestion{position:relative;overflow:hidden;min-height:78px;padding:12px 14px;gap:12px;border-color:#8cdd72;background:radial-gradient(ellipse at 100% 100%,#34551e 0%,transparent 45%),linear-gradient(120deg,#203e2d,#10271f 75%);box-shadow:inset 0 1px #ffffff12}
+.plan-date-concept-c .plan-date-ai-icon{background:none;box-shadow:none;color:#a6f282;flex-basis:46px;height:46px}
+.plan-date-ai-icon svg{width:42px;height:42px}
+.plan-date-concept-c .plan-date-suggestion>div{gap:3px}
+.plan-date-concept-c .plan-date-suggestion strong{font-size:15px;color:#fff}
+.plan-date-concept-c .plan-date-suggestion b{color:#a4f180;font-size:19px;line-height:1.2}
+.plan-date-concept-c .plan-date-suggestion small{color:#e1e9e3;font-size:12px;line-height:1.25}
+.plan-date-concept-c .plan-date-suggestion-action{align-self:flex-start;padding:0;border:0;background:transparent;cursor:pointer;min-width:32px;min-height:32px;box-shadow:none}
+.plan-date-sparkles{font-size:29px;color:#ffda03;line-height:1;display:block}
+.plan-date-quick-title{margin:0;font-size:16px}
+.plan-date-concept-c .plan-date-quick{gap:5px}
+.plan-date-concept-c .plan-date-shortcut{background:linear-gradient(145deg,#202932,#141a22);border-color:#59636f;gap:6px;padding:5px;min-height:43px;flex-direction:row}
+.plan-date-concept-c .plan-date-shortcut-icon{display:grid;place-items:center;color:inherit}
+.plan-date-shortcut-icon svg{width:19px;height:19px}
+.plan-date-concept-c .plan-date-shortcut strong{font-size:12px;line-height:1.2}
+.plan-date-concept-c .plan-date-shortcut[aria-pressed=true]{background:linear-gradient(#ffe14b,#ffce00);color:#14191e;border-color:#ffe14b}
+.plan-date-calendar-panel{border:1px solid #515d68;border-radius:12px;overflow:hidden;background:#101720}
+.plan-date-concept-c .plan-date-calendar-head{padding:6px 10px}
+.plan-date-concept-c .plan-date-calendar-head .plan-icon{min-width:32px;padding:4px 8px;font-size:20px;background:#28313b;box-shadow:none;border:0}
+.plan-date-concept-c .plan-month-picker{border:0;background:transparent;padding:4px!important;font-size:16px!important}
+.plan-date-concept-c .plan-month-calendar{grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:0}
+.plan-date-concept-c .plan-month-weekday{color:#e3e6e8;font-size:12px;font-weight:500;padding:5px}
+.plan-date-concept-c .plan-month-calendar .plan-date-cell,.plan-date-concept-c .plan-month-calendar .plan-month-empty{min-height:0;height:42px;border:1px solid #303943;border-radius:0;background:linear-gradient(145deg,#1b232c,#141a21);padding:3px;display:grid;justify-items:center;align-content:center;gap:2px;text-align:center;box-shadow:none}
+.plan-date-concept-c .plan-date-number{justify-content:center}
+.plan-date-concept-c .plan-month-calendar .plan-date-cell strong{font-size:16px;line-height:1}
+.plan-date-concept-c .plan-date-load{font-size:12px;line-height:1.1;display:flex;align-items:center;gap:4px;color:#ffdc4b}
+.plan-date-concept-c .plan-date-load::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--load-color)}
+.plan-date-concept-c [data-level=light]{--load-color:#65ce43}
+.plan-date-concept-c [data-level=medium]{--load-color:#ffd43b}
+.plan-date-concept-c [data-level=heavy]{--load-color:#ff821e}
+.plan-date-concept-c .plan-date-star{font-size:11px}
+.plan-date-concept-c .plan-month-calendar .plan-date-cell[aria-pressed=true]{border:2px solid #ffda03;border-radius:9px;background:#51451e;box-shadow:inset 0 0 12px #ffda031e}
+.plan-date-concept-c .plan-date-cell[data-recommended=true]:not([aria-pressed=true]){border-color:#8cdd72}
+.plan-date-concept-c .plan-date-legend-panel{display:grid;gap:5px}
+.plan-date-concept-c .plan-date-legend-panel>small{font-size:12px;color:#eee}
+.plan-date-concept-c .plan-date-legend{justify-content:space-between;font-size:12px;color:#eee}
+.plan-date-concept-c .plan-date-legend span::before{border-radius:50%;width:10px;height:10px}
+.plan-date-concept-c .plan-date-selection{font-size:12px}
+.plan-date-concept-c .plan-muted:empty,.plan-date-concept-c .plan-message:empty,.plan-date-concept-c .plan-date-day-list:empty{display:none}
+.plan-date-concept-c .plan-date-day-list{display:block;font-size:12px}
+.plan-date-concept-c .plan-date-day-list summary{cursor:pointer;color:#bac9d6}
+.plan-date-concept-c .plan-date-day-list:not([open])>*:not(summary){display:none}
+.plan-date-concept-c .plan-form>button[type=submit]{position:sticky;bottom:0;z-index:1;background:linear-gradient(#ffdc28,#ffcb00);font-size:16px;min-height:42px;box-shadow:0 -4px 12px #101720,0 3px 7px #0005}
+@media(max-width:420px){.plan-date-concept-c .plan-form{padding:10px;gap:7px}.plan-date-concept-c .plan-date-shortcut{gap:3px}.plan-date-concept-c .plan-date-shortcut strong{font-size:10px}.plan-date-shortcut-icon svg{width:16px;height:16px}.plan-date-concept-c .plan-date-suggestion b{font-size:16px}.plan-date-concept-c .plan-date-ai-icon{flex-basis:32px}.plan-date-ai-icon svg{width:32px;height:32px}.plan-date-concept-c .plan-date-legend{font-size:10px}}
+@media(max-height:680px){.plan-date-concept-c .plan-form{gap:6px;padding-top:8px;padding-bottom:8px}.plan-date-concept-c .plan-date-suggestion{min-height:66px;padding:8px 10px}.plan-date-concept-c .plan-month-calendar .plan-date-cell,.plan-date-concept-c .plan-month-calendar .plan-month-empty{height:35px}.plan-date-concept-c .plan-dialog-head{padding:7px 12px}.plan-date-concept-c .plan-date-shortcut{min-height:36px}.plan-date-concept-c .plan-month-weekday{padding:3px}.plan-date-concept-c .plan-date-calendar-head{padding:3px 8px}}
+
+.plan-date-concept-c .plan-date-suggestion:has(button:not(:disabled)){cursor:pointer}
+@media(max-height:620px){.plan-date-concept-c .plan-date-suggestion{min-height:0;padding:7px 10px}.plan-date-concept-c .plan-date-suggestion b{font-size:17px}.plan-date-concept-c .plan-date-suggestion small{font-size:11px}.plan-date-concept-c .plan-month-calendar .plan-date-cell,.plan-date-concept-c .plan-month-calendar .plan-month-empty{height:32px}.plan-date-concept-c .plan-form{gap:5px}.plan-date-concept-c .plan-form>button[type=submit]{min-height:36px;padding:7px}.plan-date-concept-c .plan-date-legend-panel{gap:2px}}
