@@ -8,3 +8,21 @@
 
 .plan-form [hidden]{display:none!important}
 .plan-form input[type=time],.plan-form input[type=date]{min-width:0;box-sizing:border-box}
+
+/* Collapsed task summaries keep the board useful even with large backlogs. */
+.plan-board-card .plan-card-top{flex-wrap:nowrap;align-items:center;gap:5px}
+.plan-board-card .plan-card-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;min-width:0;width:100%;padding:2px 0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.plan-card-summary{display:grid;gap:5px;min-width:0;flex:1}
+.plan-card-title{font-size:13px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.plan-card-toggle[aria-expanded=true] .plan-card-title{display:block;overflow:visible}
+.plan-card-tags{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.plan-card-tags .plan-priority-tag,.plan-card-tags .plan-status-tag{padding:2px 5px;font-size:10px}
+.plan-card-date{font-size:10px;color:#c0d1df}
+.plan-card-chevron{font-size:17px;color:#adbfcc;flex:0 0 auto;padding:3px}
+.plan-card-details{margin-top:8px;padding-top:8px;border-top:1px solid #52616d;display:grid;gap:6px}
+.plan-card-details[hidden]{display:none!important}
+.plan-card-details .plan-muted{display:block}
+.plan-card-details p{margin:2px 0}
+.plan-global-group .plan-board-card{margin:6px;padding:7px}
+.plan-board-card .plan-grip{flex:0 0 27px;min-width:27px;padding:2px}
+.plan-card-toggle:focus-visible{outline:2px solid #ffda03;outline-offset:3px;border-radius:5px}
