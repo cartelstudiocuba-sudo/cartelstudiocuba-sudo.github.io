@@ -205,3 +205,22 @@
 .plan-hero-gold .plan-hero-create{background:linear-gradient(145deg,#ffe85a,#ffda03);box-shadow:inset 0 1px #fff5,0 4px 12px #0005;color:#13171a}
 @media(max-width:820px){.plan-hero-gold{gap:12px}.plan-hero-gold .plan-title-icon{width:44px;height:50px;flex-basis:57px;padding-right:11px}.plan-hero-gold .plan-title-icon svg{width:43px;height:43px}}
 @media(max-width:650px){.plan-hero-gold .plan-hero-copy{flex-basis:0;flex:1}.plan-hero-gold .plan-hero-actions{width:100%;justify-content:flex-end}.plan-hero-gold .plan-title-icon{height:48px}.plan-hero-gold::before{opacity:.65}}
+
+.plan-task-list-dialog .plan-dialog-head h2{display:flex;align-items:center;gap:10px}
+.plan-popup-heading-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:#ffda03;background:#ffffff10;font-size:23px}
+.plan-popup-heading-icon[data-kind=undated]{color:#ffb15f;background:#6d441f}
+.plan-popup-heading-icon[data-kind=late]{color:#ff8491;background:#5b2a36}
+.plan-popup-heading-icon[data-kind=done]{color:#58e894;background:#204b37}
+.plan-quick-task{display:flex;gap:10px;align-items:center;cursor:default}
+.plan-quick-task-open{display:flex;align-items:center;gap:8px;min-width:0;flex:1;border:0;background:none;color:inherit;text-align:left;padding:0;font:inherit;cursor:pointer}
+.plan-quick-task-open .plan-card-chevron{display:none}
+.plan-quick-actions{display:flex;gap:6px;align-items:center;flex:0 0 auto}
+.plan-quick-actions button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:5px 8px;border:1px solid #52616d;border-radius:9px;background:#14232e;color:#e3edf4;font:650 11px system-ui;cursor:pointer;white-space:nowrap}
+.plan-quick-actions button:disabled{cursor:default;opacity:.75}
+.plan-quick-flag .plan-priority-flag{font-size:19px}
+.plan-quick-flag[data-priority=urgent] .plan-priority-flag{color:#ff6474}
+.plan-quick-flag[data-priority=high] .plan-priority-flag{color:#ffda03}
+.plan-quick-flag[data-priority=normal] .plan-priority-flag{color:#75a6ff}
+.plan-quick-calendar-icon{font-size:17px;color:#ffbd79}
+.plan-quick-actions button:focus-visible,.plan-quick-task-open:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+@media(max-width:500px){.plan-quick-task{flex-wrap:wrap;gap:7px}.plan-quick-task-open{flex-basis:100%}.plan-quick-actions{margin-left:auto}.plan-quick-actions button{min-height:32px}}
