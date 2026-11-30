@@ -145,3 +145,22 @@
 .plan-start-alert-count{border-radius:8px;background:#ffffff13;padding:4px 9px;font-size:15px;font-weight:850}
 .plan-start-alert-arrow{font-size:21px;line-height:1}
 .plan-pilot-tabs>.plan-message:empty{display:none}
+
+/* Selected concept B: colored, volumetric task counters. */
+.plan-pilot-tabs .plan-kpi-color{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:flex-start;justify-content:flex-start;min-height:108px;padding:13px 15px;border:1px solid var(--kpi-edge);border-radius:15px;background:linear-gradient(145deg,var(--kpi-light),var(--kpi-dark));color:#fff;box-shadow:inset 0 1px 0 #ffffff40,inset 0 -1px 0 #ffffff12,0 5px 15px #0004;animation:plan-kpi-enter .45s ease both;animation-delay:var(--kpi-delay,0ms)}
+.plan-kpi-color[data-status=today]{--kpi-light:#a78007;--kpi-dark:#765000;--kpi-edge:#ffda03;--kpi-mark:#ffe36d}
+.plan-kpi-color[data-status=late]{--kpi-light:#a83f52;--kpi-dark:#692c3b;--kpi-edge:#ff7180;--kpi-mark:#ffa1a9}
+.plan-kpi-color[data-status=undated]{--kpi-light:#ba650f;--kpi-dark:#863909;--kpi-edge:#ffa84b;--kpi-mark:#ffbd79}
+.plan-kpi-color[data-status=done]{--kpi-light:#168b52;--kpi-dark:#115a39;--kpi-edge:#43df82;--kpi-mark:#8bf9b7}
+.plan-kpi-copy{position:relative;z-index:1;min-width:0;text-shadow:0 1px 2px #0004}
+.plan-kpi-color .plan-kpi-copy small{font-size:13px;font-weight:750;color:#fff;line-height:1.2}
+.plan-kpi-color .plan-kpi-copy strong{font-size:clamp(32px,4vw,44px);font-weight:850;line-height:1;letter-spacing:-.03em;margin-top:8px;font-variant-numeric:tabular-nums}
+.plan-kpi-watermark{position:absolute;right:-6px;bottom:-9px;width:80px;height:80px;color:var(--kpi-mark);opacity:.28;pointer-events:none}
+.plan-kpi-watermark svg{width:100%;height:100%}
+.plan-kpi-color:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.plan-kpi-color:active{transform:scale(.98)}
+.plan-pilot-tabs .plan-progress-track{transform-origin:left;animation:plan-progress-fill .85s cubic-bezier(.16,1,.3,1) both}
+@keyframes plan-kpi-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes plan-progress-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:550px){.plan-pilot-tabs .plan-kpi-color{min-height:94px;padding:10px 12px}.plan-kpi-color .plan-kpi-copy small{font-size:12px}.plan-kpi-watermark{width:66px;height:66px}}
+@media(prefers-reduced-motion:reduce){.plan-pilot-tabs .plan-kpi-color,.plan-pilot-tabs .plan-progress-track{animation:none}}
