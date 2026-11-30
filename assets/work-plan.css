@@ -26,3 +26,26 @@
 .plan-global-group .plan-board-card{margin:6px;padding:7px}
 .plan-board-card .plan-grip{flex:0 0 27px;min-width:27px;padding:2px}
 .plan-card-toggle:focus-visible{outline:2px solid #ffda03;outline-offset:3px;border-radius:5px}
+
+.plan-task-list-dialog{width:min(760px,calc(100vw - 24px));height:min(76dvh,800px);overflow:hidden}
+.plan-task-list-dialog[open],.plan-task-menu-dialog[open]{display:flex;flex-direction:column}
+.plan-task-menu-dialog{width:min(560px,calc(100vw - 24px));overflow:hidden}
+.plan-task-list-dialog .plan-dialog-head,.plan-task-menu-dialog .plan-dialog-head{flex:0 0 auto}
+.plan-popup-body{padding:16px;min-height:0;overflow:auto;display:grid;gap:12px}
+.plan-task-list-dialog .plan-popup-body{display:flex;flex:1;flex-direction:column;overflow:hidden}
+.plan-task-search{flex:0 0 auto;width:100%;min-width:0;padding:12px;border:1px solid #536777;border-radius:11px;background:#101c25;color:#fff;font:inherit}
+.plan-task-popup-list{display:grid;align-content:start;gap:8px;overflow:auto;min-height:0;overscroll-behavior:contain;padding:0 3px 8px}
+.plan-popup-task,.plan-task-menu-item{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid #52616d;border-radius:12px;padding:12px;background:linear-gradient(145deg,#304352,#26323d);color:#fff;cursor:pointer;font:inherit;width:100%;min-width:0}
+.plan-popup-task{border-left:3px solid #8ba2b4}
+.plan-popup-task[data-priority=urgent]{border-left-color:#ff6375}
+.plan-popup-task[data-priority=high]{border-left-color:#ffda03}
+.plan-popup-task-copy{display:grid;gap:6px;flex:1;min-width:0;overflow-wrap:anywhere}
+.plan-popup-task-copy strong{font-size:14px}
+.plan-task-menu-title{margin:0;overflow-wrap:anywhere;font-size:18px}
+.plan-task-description{white-space:pre-wrap;overflow-wrap:anywhere;color:#c6d2dc;font-size:13px;margin:0}
+.plan-task-menu{display:grid;gap:8px}
+.plan-task-menu-item>span:nth-child(2){display:grid;gap:5px;flex:1;min-width:0}
+.plan-task-menu-item small{font-size:12px;color:#b8c7d3;overflow-wrap:anywhere}
+.plan-task-menu-icon{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:10px;background:#182631;color:#ffda03;font-size:20px}
+.plan-popup-body>.plan-muted{margin:0}
+.plan-popup-task:focus-visible,.plan-task-menu-item:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
