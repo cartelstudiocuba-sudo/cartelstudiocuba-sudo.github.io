@@ -82,7 +82,7 @@
  function renderList() {
   const chief=isChiefBudgetView(),manager=isManagerBudgetView();
   const query=normalize($('budget-search').value);
-  const visible=(manager?window.CartelBudgetManager.filtered(requests):requests).filter(r=>(filter==='all'||r.status===filter||(filter==='pending'&&['chief_pending','manager_pending'].includes(r.status)))&&normalize([r.product,r.area,r.requester_name,requesterRole(r),r.reason,moneyText(requestTotals(r)),...(r.items||[]).map(item=>item.name)].join(' ')).includes(query));
+  const visible=(manager?window.CartelBudgetManager.filtered(requests):requests).filter(r=>(filter==='all'||r.status===filter||(filter==='pending'&&(manager?r.status==='manager_pending':['chief_pending','manager_pending'].includes(r.status))))&&normalize([r.product,r.area,r.requester_name,requesterRole(r),r.reason,moneyText(requestTotals(r)),...(r.items||[]).map(item=>item.name)].join(' ')).includes(query));
   if(chief||manager){
    const order=$('budget-sort').value;
    const newest=(a,b)=>new Date(b.created_at)-new Date(a.created_at);
@@ -254,7 +254,7 @@
    const {data,error}=await client.from('purchase_budget_requests').select('*').order('created_at',{ascending:false}).order('id').range(offset,offset+size-1);
    if(error)throw error;rows.push(...data);if(data.length<size)break;
   }
-  requests=rows;updateStats();renderList();if(window.parent!==window)window.parent.postMessage({type:'purchase-budget-changed'},location.origin);
+  requests=isManagerBudgetView()?rows.filter(window.CartelBudgetManager.isVisible):rows;updateStats();renderList();if(window.parent!==window)window.parent.postMessage({type:'purchase-budget-changed'},location.origin);
  }
  function itemInput(label,name,type,value,attrs={}) {
   const wrap=node('label',label),input=node('input');input.name=name;input.type=type;input.value=value;

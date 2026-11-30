@@ -9,11 +9,13 @@
  const money=(value)=>new Intl.NumberFormat('es-CU',{style:'currency',currency:state.currency,currencyDisplay:'code'}).format(value);
  function amount(r,totals){const t=totals(r),own=Number(t[state.currency]||0),other=Number(t[state.currency==='USD'?'CUP':'USD']||0),rate=Number(r.details?.exchange_rate);return other&&!(rate>0&&Number.isFinite(rate))?null:own+(other?(state.currency==='USD'?other/rate:other*rate):0);}
  function sum(rows,totals){return rows.reduce((a,r)=>{const v=amount(r,totals);if(v===null)a.missing++;else a.value+=v;return a;},{value:0,missing:0});}
- function filtered(rows){return rows.filter(r=>monthOf(r.created_at)===state.month&&(!state.area||r.area===state.area)&&(!state.category||category(r)===state.category)&&(!state.priority||r.priority===state.priority));}
+ function isVisible(r){return (r.direct_to_manager===true||r.chief_at!=null)&&r.status!=='chief_pending'&&(r.status!=='rejected'||r.manager_at!=null);}
+ function filtered(rows){return rows.filter(r=>isVisible(r)&&monthOf(r.created_at)===state.month&&(!state.area||r.area===state.area)&&(!state.category||category(r)===state.category)&&(!state.priority||r.priority===state.priority));}
  function select(label,values,current,change){const wrap=el('label',label),input=el('select');for(const [value,title] of values){const o=el('option',title);o.value=value;input.append(o);}input.value=current;input.onchange=()=>change(input.value);wrap.append(input);return wrap;}
  const shift=(key,n)=>{const [y,m]=key.split('-').map(Number),d=new Date(Date.UTC(y,m-1+n,1));return d.toISOString().slice(0,7);};
  const labelMonth=key=>new Intl.DateTimeFormat('es',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(key+'-01T12:00:00Z'));
  function render({container,requests,totals,selected,selectFilter,onChange}){
+  requests=requests.filter(isVisible);
   const change=(key,value)=>{state[key]=value;onChange();};
   const months=[...new Set([state.month,monthOf(Date.now()),...requests.map(r=>monthOf(r.created_at))])].sort().reverse();
   const areas=[...new Set(requests.map(r=>r.area).filter(Boolean))].sort();
@@ -22,7 +24,7 @@
   toolbar.append(select('Período',months.map(m=>[m,labelMonth(m)]),state.month,v=>change('month',v)),select('Área',[['','Todas las áreas'],...areas.map(v=>[v,v])],state.area,v=>change('area',v)),select('Categoría',[['','Todas las categorías'],...categories.map(v=>[v,v])],state.category,v=>change('category',v)),select('Prioridad',[['','Todas'],...['Normal','Urgente','Crítica'].map(v=>[v,v])],state.priority,v=>change('priority',v)),select('Moneda',[['USD','USD'],['CUP','CUP']],state.currency,v=>change('currency',v)));
   const rows=filtered(requests),cards=el('div','','manager-kpis');
   for(const [key,title,icon,color] of [['all','Solicitado','▤','#ffda03'],['pending','Por aprobar','◷','#70b8ff'],['approved','Aprobado','✓','#52df85'],['rejected','No aprobado','×','#ff7474']]){
-   const list=rows.filter(r=>key==='all'||r.status===key||(key==='pending'&&['chief_pending','manager_pending'].includes(r.status))),value=sum(list,totals);
+   const list=rows.filter(r=>key==='all'||r.status===key||(key==='pending'&&r.status==='manager_pending')),value=sum(list,totals);
    const b=el('button','','manager-kpi');b.type='button';b.style.setProperty('--metric',color);b.setAttribute('aria-pressed',String(selected===key));b.onclick=()=>selectFilter(key);
    const copy=el('span');copy.append(el('small',title),el('strong',money(value.value)),el('small',list.length+' solicitudes'+(key==='pending'?' · '+list.filter(r=>r.status==='manager_pending').length+' para el Manager':'')+(value.missing?' · '+value.missing+' sin tasa':'')));b.append(el('span',icon,'manager-kpi-icon'),copy);cards.append(b);
   }
@@ -47,5 +49,5 @@
   panels.append(trend,breakdown);const note=el('p','Importes equivalentes según la tasa registrada en cada solicitud. '+(sum(rows,totals).missing?'Las solicitudes sin tasa se conservan en la lista; su importe equivalente queda excluido.':''),'manager-note');
   container.replaceChildren(toolbar,cards,panels,note);
  }
- window.CartelBudgetManager={render,filtered};
+ window.CartelBudgetManager={render,filtered,isVisible};
 })();
