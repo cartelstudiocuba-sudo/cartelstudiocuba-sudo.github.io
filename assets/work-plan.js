@@ -65,6 +65,7 @@ function renderStart(rows){
  const heading=$('div','','plan-board-heading');heading.append($('h2','Para hoy'),$('span',human(today(),{weekday:'long',day:'numeric',month:'long'}),'plan-muted'));list.append(heading);
  const daily=$('div','','plan-inline-list');appendTaskRows(daily,todays,'No tienes tareas programadas para hoy.');list.append(daily);
  if(late.length){const alert=btn('! '+late.length+' tareas atrasadas · Revisar','plan-late-banner',()=>openTaskList('late','Tareas atrasadas'));list.append(alert);}
+ const undated=global.filter(t=>!t.scheduled_on).length;if(undated){list.append(btn('◷ '+undated+' '+(undated===1?'tarea pendiente':'tareas pendientes')+' por distribuir · Revisar','plan-undated-banner',()=>openTaskList('undated','Tareas por distribuir')));}
  const go=btn('▦ Organizar mi semana','plan-primary',()=>{section='calendar';week=monday(today());void load();});list.append(go);
 }
 function renderPending(){
