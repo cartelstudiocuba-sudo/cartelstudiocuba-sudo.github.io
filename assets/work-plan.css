@@ -414,3 +414,55 @@
 .plan-history-filter:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
 @media(max-width:650px){.plan-history-filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.plan-history-filter{min-height:62px;font-size:12px;gap:4px}.plan-history-filter-icon svg{width:22px;height:22px}}
 @media(prefers-reduced-motion:reduce){.plan-history-filter{transition:none}}
+
+/* Weekly time grid, approved concept C. */
+.plan-agenda-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.plan-agenda-heading h2{font-size:19px;margin:0}
+.plan-agenda-scroll{overflow-x:auto;border:1px solid #405364;border-radius:14px;background:#111c26;scrollbar-width:thin}
+.plan-agenda-grid{--agenda-hour-height:39px;display:grid;grid-template-columns:58px repeat(7,minmax(102px,1fr));min-width:780px}
+.plan-agenda-labels,.plan-agenda-day{display:grid;grid-template-rows:76px 104px calc(var(--agenda-hours)*var(--agenda-hour-height));min-width:0}
+.plan-agenda-day{border-left:1px solid #384a58;position:relative;transition:background .15s}
+.plan-agenda-day[data-selected=true]{background:#ffda0310;box-shadow:inset 0 0 0 1px #ffda0370}
+.plan-agenda-day.drop-target{background:#ffda0329;box-shadow:inset 0 0 0 2px #ffda03}
+.plan-agenda-day-head{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 3px;border:0;border-bottom:1px solid #40515f;background:#1a2935;color:#e8eff5;font:inherit;text-align:center;min-width:0}
+button.plan-agenda-day-head{cursor:pointer}
+.plan-agenda-day-head strong{font-size:14px;text-transform:capitalize}
+.plan-agenda-day-head>span:not(.plan-agenda-load){font-size:11px;text-transform:capitalize}
+.plan-agenda-day-head small{font-size:11px;color:#c0cfdb}
+.plan-agenda-day[data-selected=true] .plan-agenda-day-head{color:#ffda03;background:#50451b;border:1px solid #ffda03;border-radius:7px 7px 0 0}
+.plan-agenda-day[data-today=true] .plan-agenda-day-head strong{color:#ffda03}
+.plan-agenda-load{height:5px;width:66%;background:#536372;border-radius:6px;overflow:hidden;margin-top:3px}
+.plan-agenda-load i{display:block;height:100%;background:linear-gradient(90deg,#35b87a,#7ce1a4);border-radius:6px}
+.plan-agenda-unset-label{display:grid;place-items:center;font-size:10px;color:#b7c7d4;border-bottom:1px solid #40515f;padding:4px;text-align:center;background:#15232e}
+.plan-agenda-unset{min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:5px 3px;border-bottom:1px solid #40515f;scrollbar-width:thin;background:#ffffff05}
+.plan-agenda-empty{color:#6e8596;text-align:center;font-size:13px;margin:auto}
+.plan-agenda-clock,.plan-agenda-slots{position:relative;display:grid;grid-template-rows:repeat(var(--agenda-hours),var(--agenda-hour-height))}
+.plan-agenda-hour{display:flex;align-items:flex-start;justify-content:center;padding-top:4px;color:#c6d4df;font-size:10px;border-bottom:1px solid #293946}
+.plan-agenda-slot{border-bottom:1px solid #2e3e4b}
+.plan-agenda-task{display:flex;align-items:stretch;gap:2px;min-width:0;min-height:31px;border:1px solid #4c6374;border-left:3px solid #7799ba;border-radius:6px;background:linear-gradient(140deg,#293e4d,#1c2c39);color:#f0f5fa;overflow:hidden;box-shadow:0 2px 4px #0003}
+.plan-agenda-task[data-priority=urgent]{border-left-color:#ff6076}
+.plan-agenda-task[data-priority=high]{border-left-color:#ffda03}
+.plan-agenda-task[data-priority=low]{border-left-color:#6bd5a8}
+.plan-agenda-task[data-priority=none]{border-left-color:#a3adb7}
+.plan-agenda-task[data-status=done]{background:#1d3c31;border-color:#3d735a;border-left-color:#6de2a0}
+.plan-agenda-task-open{border:0;background:none;color:inherit;text-align:left;font:inherit;flex:1;min-width:0;padding:4px 4px 4px 1px;cursor:pointer;overflow:hidden}
+.plan-agenda-task-open strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+.plan-agenda-task-open small{display:block;font-size:9px;color:#c3d6e4;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan-agenda-grip{border:0;background:none;color:#acc1d0;padding:2px;width:17px;flex:0 0 17px;font-size:15px;touch-action:none;cursor:grab}
+.plan-agenda-task.dragging{opacity:.48}
+.plan-agenda-timed{position:absolute;z-index:1;min-height:26px;max-height:100%;box-shadow:0 2px 6px #0005}
+.plan-agenda-drawer{border:1px solid #445969;background:linear-gradient(145deg,#243744,#182530);border-radius:14px;padding:12px;margin-top:12px}
+.plan-agenda-drawer-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}.plan-agenda-drawer-head h3{margin:0;font-size:15px}
+.plan-agenda-filters{display:flex;flex-wrap:wrap;gap:6px}
+.plan-agenda-filter{border:1px solid #617588;border-radius:20px;background:#1a2c38;color:#e0e9f1;padding:7px 10px;font:650 11px system-ui;cursor:pointer}
+.plan-agenda-filter[data-kind=late]{color:#ff9ba8;border-color:#b45360}
+.plan-agenda-filter[data-kind=current]{color:#ffdf57;border-color:#a79338}
+.plan-agenda-filter[aria-pressed=true]{background:#ffda03;color:#131920;border-color:#ffda03}
+.plan-agenda-filter[data-kind=late][aria-pressed=true]{background:#a73b4c;color:#fff;border-color:#ff9ba8}
+.plan-agenda-drawer-cards{display:flex;overflow-x:auto;gap:8px;min-height:45px;padding:2px 1px 5px;scrollbar-width:thin}
+.plan-agenda-drawer-cards .plan-agenda-task{flex:0 0 165px;min-height:48px}
+.plan-agenda-drawer-cards .plan-agenda-task-open strong{font-size:12px}
+.plan-agenda-drawer-cards .plan-agenda-grip{width:24px;flex-basis:24px}
+.plan-agenda-unset .plan-agenda-task{flex-shrink:0}
+.plan-agenda-day-head:focus-visible,.plan-agenda-task-open:focus-visible,.plan-agenda-grip:focus-visible,.plan-agenda-filter:focus-visible{outline:2px solid #ffda03;outline-offset:-2px}
+@media(max-width:650px){.plan-agenda-grid{--agenda-hour-height:37px;grid-template-columns:49px repeat(7,minmax(102px,1fr));min-width:765px}.plan-agenda-heading h2{font-size:16px}.plan-agenda-drawer{padding:9px}.plan-agenda-drawer-cards .plan-agenda-task{flex-basis:145px}}
