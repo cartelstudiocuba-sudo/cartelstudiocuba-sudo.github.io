@@ -287,6 +287,7 @@ async function configurePersonalNavigation(user,data){
    planWrap.querySelector('a').onclick=e=>{e.preventDefault();showModule('/plan-trabajo.html',e.currentTarget);};nav.append(planWrap);
    const supplierLink=document.createElement('a');supplierLink.href='/proveedores-audiovisuales.html';supplierLink.className='personal-view-link';supplierLink.textContent='Proveedores audiovisuales';supplierLink.onclick=e=>{e.preventDefault();showModule(supplierLink.href,supplierLink);};planWrap.querySelector('.submenu').append(supplierLink);
    const investmentLink=document.createElement('a');investmentLink.href='/propuestas-inversion.html';investmentLink.className='personal-view-link';investmentLink.textContent='Propuestas de inversión';investmentLink.onclick=e=>{e.preventDefault();showModule(investmentLink.href,investmentLink);};planWrap.querySelector('.submenu').append(investmentLink);
+   const accessLink=document.createElement('a');accessLink.href='/accesos.html';accessLink.className='personal-view-link';accessLink.textContent='Accesos';accessLink.onclick=e=>{e.preventDefault();showModule(accessLink.href,accessLink);};planWrap.querySelector('.submenu').append(accessLink);
    window.cartelPersonalNavigationReady=true;window.dispatchEvent(new Event('cartel-navigation-ready'));return;}
   const chiefHome=['jefe_audiovisuales','jefe_grafica'].includes(data.home_role);
   const views=Array.isArray(data.views)?data.views:[];
@@ -328,6 +329,7 @@ async function configurePersonalNavigation(user,data){
   }catch(e){console.warn('Plan de trabajo no disponible',e);}
   try{const {data:canSuppliers,error}=await client.rpc('audiovisual_suppliers_access');if(!error&&canSuppliers===true){if(!grouped.has('Organización'))grouped.set('Organización',[]);grouped.get('Organización').push({group:'Organización',title:'Proveedores audiovisuales',url:'/proveedores-audiovisuales.html',icon:'♧'});}}catch(e){console.warn('Proveedores audiovisuales no disponibles',e);}
   try{const {data:investmentCaps,error}=await client.rpc('investment_proposal_caps');if(!error&&investmentCaps?.access){if(!grouped.has('Organización'))grouped.set('Organización',[]);grouped.get('Organización').push({group:'Organización',title:'Propuestas de inversión',url:'/propuestas-inversion.html',icon:'▥'});}}catch(e){console.warn('Propuestas de inversión no disponibles',e);}
+  try{const {data:canAccess,error}=await client.rpc('technical_access_allowed');if(!error&&canAccess===true){if(!grouped.has('Organización'))grouped.set('Organización',[]);grouped.get('Organización').push({group:'Organización',title:'Accesos',url:'/accesos.html',icon:'⚿'});}}catch(e){console.warn('Accesos no disponibles',e);}
   grouped.set('Protocolos',[{group:'Protocolos',title:'Biblioteca de protocolos',url:'/protocolos.html',icon:'▤'}]);
   const menuOrder=['Organización','Inventario','Finanzas','Protocolos'];
   const menuGroups=[...grouped];
