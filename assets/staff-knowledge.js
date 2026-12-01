@@ -11,7 +11,9 @@ async function getLibrary(client){const {data,error}=await client.rpc('staff_pro
 const symbols={'Protocolos':'▤','Funciones y rutinas':'◷','Normas y políticas':'✓','Régimen disciplinario':'⚖','Información institucional':'◆'};
 const energyProtocolId='4d7f95c1-7b3a-4dce-9e61-47b1e553a502';
 const isEnergyProtocol=doc=>String(doc.id||'').endsWith(':protocol:'+energyProtocolId);
+const isIceProtocol=doc=>String(doc.id||'').endsWith(':protocol:c29bb0e4-3ac5-4c3d-91ea-121a9938b2a1');
 function openEnergyDocument(doc){
+ const ice=isIceProtocol(doc);
  const chunks=doc.body.split(/\n\s*\n/),steps=[];
  for(const line of doc.body.split('\n')){
   const match=line.match(/^\d+\.\s+(\d+)\s*\|\s*([^|]+)\s*\|\s*([^|]+)\s*\|\s*(.*)$/);
@@ -22,17 +24,17 @@ function openEnergyDocument(doc){
  steps.push({chapter:lastChapter+1,name:'Criterio de cierre',title:'Criterio de cierre',body:chunks[chunks.length-1].replace(/^Criterio de cierre:\s*/,''),kind:'closure'});
  steps.push({chapter:lastChapter+2,name:'Documentación de referencia',title:'Documentación de referencia',body:'Consulta los manuales del fabricante y las recomendaciones de seguridad.',kind:'sources'});
  const chapters=[...new Map(steps.map(step=>[step.chapter,step.name])).entries()];
- const modal=el('dialog','','knowledge-dialog energy-dialog');modal.setAttribute('aria-label',doc.title);
+ const modal=el('dialog','','knowledge-dialog energy-dialog'+(ice?' ice-dialog':''));modal.setAttribute('aria-label',doc.title);
  const head=el('header','','energy-head');const close=button('× Cerrar','energy-close',()=>modal.close());head.append(close,el('h2',doc.title),el('span',doc.scope,'energy-role'));
  const scroll=el('div','','energy-scroll'),hero=el('section','','energy-hero'),heroText=el('div','','energy-hero-copy');
- heroText.append(el('span','En revisión técnica','energy-review'),el('h3','Objetivo'),el('p',chunks[0].replace(/^VERSIÓN EN REVISIÓN TÉCNICA\.\s*/,'')));const cover=el('div','','energy-photo');cover.dataset.chapter='1';cover.setAttribute('aria-hidden','true');hero.append(heroText,cover);
+ heroText.append(el('span',ice?'Protocolo operativo':'En revisión técnica','energy-review'),el('h3','Objetivo'),el('p',chunks[0].replace(/^VERSIÓN EN REVISIÓN TÉCNICA\.\s*/,'')));const cover=el('div','','energy-photo');cover.dataset.chapter='1';cover.setAttribute('aria-hidden','true');hero.append(heroText,cover);
  const layout=el('div','','energy-layout'),sidebar=el('nav','','energy-chapters');sidebar.setAttribute('aria-label','Capítulos del protocolo');
  const main=el('section','','energy-step'),photo=el('div','','energy-photo');photo.setAttribute('aria-hidden','true');
  const photoCaption=el('small','Imagen ilustrativa','energy-caption'),counter=el('p','','energy-counter'),title=el('h3'),description=el('p','','energy-instruction'),stepButtons=el('div','','energy-step-buttons'),progress=el('progress');progress.max=steps.length;progress.setAttribute('aria-label','Avance de lectura');
  const nav=el('div','','energy-nav'),prev=button('‹ Anterior','energy-prev',()=>choose(index-1)),next=button('Siguiente ›','energy-next',()=>choose(index+1));nav.append(prev,next);
  main.append(photo,photoCaption,counter,title,description,stepButtons,progress,nav);layout.append(sidebar,main);
  const sources=el('div','','energy-reference-links');
- for(const [label,url] of [['Manual Westinghouse iGen2200 / iGen2500','https://cdn.westinghouseoutdoorpower.com/owners_manuals/iGen2200_2500_manual_web.pdf'],['Guía rápida del fabricante','https://cdn.westinghouseoutdoorpower.com/quick_start/iGen2200_2500_quick_start.pdf'],['Seguridad de generadores portátiles · CPSC','https://www.cpsc.gov/Safety-Education/Safety-Guides/Carbon-Monoxide-Home/Generators-and-Engine-Driven-Tools']]){const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';sources.append(a);}
+ for(const [label,url] of (ice?[['Ficha de la máquina Simzlife','https://simzlife.com/products/simzlife-ice-maker-countertop-9-cubes-ready-in-6-mins-26lbs-in-24hrs-self-cleaning-ice-machine-with-ice-scoop-and-basket-2-sizes-of-bullet-ice-for-home-kitchen-office-bar-party-1'],['Producto de referencia · Walmart','https://www.walmart.com/ip/17777267759'],['Manipulación higiénica del hielo · FDA','https://www.fda.gov/food/buy-store-serve-safe-food/fda-regulates-safety-packaged-ice']]:[['Manual Westinghouse iGen2200 / iGen2500','https://cdn.westinghouseoutdoorpower.com/owners_manuals/iGen2200_2500_manual_web.pdf'],['Guía rápida del fabricante','https://cdn.westinghouseoutdoorpower.com/quick_start/iGen2200_2500_quick_start.pdf'],['Seguridad de generadores portátiles · CPSC','https://www.cpsc.gov/Safety-Education/Safety-Guides/Carbon-Monoxide-Home/Generators-and-Engine-Driven-Tools']])){const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';sources.append(a);}
  description.after(sources);scroll.append(hero,layout);modal.append(head,scroll);document.body.append(modal);modal.addEventListener('close',()=>modal.remove());
  let index=0;
  function choose(i){
@@ -44,8 +46,8 @@ function openEnergyDocument(doc){
  }
  choose(0);modal.showModal();return true;
 }
-function openDocument(doc){if(isEnergyProtocol(doc)&&openEnergyDocument(doc))return;const modal=el('dialog','','knowledge-dialog');modal.setAttribute('aria-label',doc.title);const head=el('header','','knowledge-dialog-head');head.append(el('div',doc.category,'knowledge-eyebrow'),button('×','knowledge-close',()=>modal.close()));const body=el('div','','knowledge-document');body.append(el('h2',doc.title),el('p',doc.scope+' · '+date(doc.updated_at),'knowledge-meta'),el('p',doc.body,'knowledge-full-text'));modal.append(head,body);document.body.append(modal);modal.addEventListener('close',()=>modal.remove());modal.showModal();}
-function protocolArt(doc){if(isEnergyProtocol(doc))return 'energy';const title=norm(doc.title);if(/apertura|cierre|instalacion|acceso|sede/.test(title))return 'operation';if(/almacen|insumo|inventario|equipamiento|material|proveedor/.test(title))return 'warehouse';if(/uniforme|imagen|presencia|vestimenta/.test(title))return 'uniform';if(/inciden|mantenim|reparaci|seguridad|emergencia|contingencia/.test(title))return 'incident';if(/video|foto|rodaje|produccion|proyecto|cliente|agenda/.test(title))return 'studio';return 'routine';}
+function openDocument(doc){if((isEnergyProtocol(doc)||isIceProtocol(doc))&&openEnergyDocument(doc))return;const modal=el('dialog','','knowledge-dialog');modal.setAttribute('aria-label',doc.title);const head=el('header','','knowledge-dialog-head');head.append(el('div',doc.category,'knowledge-eyebrow'),button('×','knowledge-close',()=>modal.close()));const body=el('div','','knowledge-document');body.append(el('h2',doc.title),el('p',doc.scope+' · '+date(doc.updated_at),'knowledge-meta'),el('p',doc.body,'knowledge-full-text'));modal.append(head,body);document.body.append(modal);modal.addEventListener('close',()=>modal.remove());modal.showModal();}
+function protocolArt(doc){if(isIceProtocol(doc))return 'ice';if(isEnergyProtocol(doc))return 'energy';const title=norm(doc.title);if(/apertura|cierre|instalacion|acceso|sede/.test(title))return 'operation';if(/almacen|insumo|inventario|equipamiento|material|proveedor/.test(title))return 'warehouse';if(/uniforme|imagen|presencia|vestimenta/.test(title))return 'uniform';if(/inciden|mantenim|reparaci|seguridad|emergencia|contingencia/.test(title))return 'incident';if(/video|foto|rodaje|produccion|proyecto|cliente|agenda/.test(title))return 'studio';return 'routine';}
 async function mountLibrary(client,root){
  const state=el('p','Cargando tu biblioteca…','knowledge-status');root.append(state);
  try{
@@ -112,8 +114,32 @@ function mountVoiceInput({panel,form,question,submit,ask}){
  form.addEventListener('submit',()=>{if(session)stop(true);},true);
  question.addEventListener('input',()=>{if(!session)message('');});
 }
+function makeAssistantMovable(launch){
+ const storageKey='cartel.assistant.position.v1';let position=null,gesture=null,suppressClick=false;
+ const margin=8;
+ function clamp(x,y){const rect=launch.getBoundingClientRect();return {x:Math.max(margin,Math.min(x,Math.max(margin,window.innerWidth-rect.width-margin))),y:Math.max(margin,Math.min(y,Math.max(margin,window.innerHeight-rect.height-margin)))};}
+ function place(x,y){position=clamp(x,y);launch.style.left=position.x+'px';launch.style.top=position.y+'px';launch.style.right='auto';launch.style.bottom='auto';}
+ function save(){if(position)try{localStorage.setItem(storageKey,JSON.stringify(position))}catch{}}
+ try{const stored=JSON.parse(localStorage.getItem(storageKey)||'null');if(stored&&Number.isFinite(stored.x)&&Number.isFinite(stored.y))place(stored.x,stored.y)}catch{}
+ launch.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  suppressClick=false;const rect=launch.getBoundingClientRect();gesture={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top,moved:false};
+  try{launch.setPointerCapture(e.pointerId)}catch{}
+ });
+ launch.addEventListener('pointermove',e=>{
+  if(!gesture||gesture.id!==e.pointerId)return;
+  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+  if(!gesture.moved&&Math.hypot(dx,dy)<7)return;
+  gesture.moved=true;launch.classList.add('assistant-dragging');place(gesture.left+dx,gesture.top+dy);e.preventDefault();
+ });
+ function finish(e){if(!gesture||gesture.id!==e.pointerId)return;const moved=gesture.moved;gesture=null;launch.classList.remove('assistant-dragging');if(moved){suppressClick=true;save();}}
+ launch.addEventListener('pointerup',finish);launch.addEventListener('pointercancel',finish);launch.addEventListener('lostpointercapture',finish);
+ launch.addEventListener('click',e=>{if(suppressClick&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
+ function fit(){if(position&&!gesture?.moved)place(position.x,position.y);}
+ window.addEventListener('resize',fit);if(typeof ResizeObserver==='function')new ResizeObserver(fit).observe(launch);
+}
 function mountAssistant(client,openModule){if(document.getElementById('cartel-assistant-launch'))return;const launch=button('','cartel-assistant-launch',()=>{if(!panel.open){panel.showModal();if(matchMedia('(pointer: fine)').matches)question.focus();}});launch.id='cartel-assistant-launch';launch.setAttribute('aria-label','Pregúntame lo que quieras');launch.append(el('span','✦','assistant-star'),el('span','Pregúntame','assistant-launch-label'));
-const panel=el('dialog','','cartel-assistant');panel.setAttribute('aria-label','Asistente Cartel');const head=el('header','','assistant-head');const branding=el('div');branding.append(el('strong','Asistente Cartel'),el('small','Consulta tus protocolos y módulos'));head.append(el('span','✦','assistant-star'),branding,button('×','knowledge-close',()=>panel.close()));const log=el('div','','assistant-log');log.setAttribute('role','log');const welcome=el('div','¡Hola! Pregúntame lo que quieras. 👋','assistant-answer');log.append(welcome);const quick=el('div','','assistant-quick');const form=el('form','','assistant-form'),question=el('input');question.type='text';question.placeholder='Escribe tu pregunta';question.maxLength=500;question.required=true;question.setAttribute('aria-label','Pregunta');const submit=el('button','↑','assistant-send');submit.type='submit';submit.setAttribute('aria-label','Enviar pregunta');form.append(question,submit);panel.append(head,log,quick,form);document.body.append(launch,panel);
+const panel=el('dialog','','cartel-assistant');panel.setAttribute('aria-label','Asistente Cartel');const head=el('header','','assistant-head');const branding=el('div');branding.append(el('strong','Asistente Cartel'),el('small','Consulta tus protocolos y módulos'));head.append(el('span','✦','assistant-star'),branding,button('×','knowledge-close',()=>panel.close()));const log=el('div','','assistant-log');log.setAttribute('role','log');const welcome=el('div','¡Hola! Pregúntame lo que quieras. 👋','assistant-answer');log.append(welcome);const quick=el('div','','assistant-quick');const form=el('form','','assistant-form'),question=el('input');question.type='text';question.placeholder='Escribe tu pregunta';question.maxLength=500;question.required=true;question.setAttribute('aria-label','Pregunta');const submit=el('button','↑','assistant-send');submit.type='submit';submit.setAttribute('aria-label','Enviar pregunta');form.append(question,submit);panel.append(head,log,quick,form);document.body.append(launch,panel);makeAssistantMovable(launch);
 function navigate(path){panel.close();openModule(path);}
 async function ask(input,{voice=false}={}){if(submit.disabled)return;const q=input.trim();if(!q)return;log.append(el('div',q,'assistant-question'));question.value='';submit.disabled=true;quick.hidden=true;const reply=el('div','Consultando tu información…','assistant-answer');log.append(reply);log.scrollTop=log.scrollHeight;try{const data=await getLibrary(client);const matches=find(data.documents||[],q).slice(0,3);const links=authorizedLinks();const relevant=find(links.map(a=>({title:a.textContent.trim(),body:'',link:a})),q).slice(0,2);reply.replaceChildren();if(matches.length){reply.append(el('strong','Encontré información relacionada:'));for(const doc of matches){const block=el('section','','assistant-source');block.append(el('h4',doc.title),el('p',excerpt(doc,q)),button('Leer documento completo ›','assistant-source-link',()=>navigate('/protocolos.html?doc='+encodeURIComponent(doc.id))));reply.append(block);}}else reply.append(el('p','No encontré una respuesta directa en los documentos disponibles para tu plaza.'));for(const {link} of relevant)reply.append(button('Abrir '+link.textContent.trim()+' ›','assistant-source-link',()=>{panel.close();link.click();}));if(!matches.length&&!relevant.length)reply.append(el('small','Prueba con una palabra clave o consulta tu biblioteca de protocolos.'));}catch(e){reply.textContent='No pude consultar tu información. Inténtalo nuevamente.';}finally{submit.disabled=false;log.scrollTop=log.scrollHeight;if(!voice&&panel.open)question.focus();}}
 mountVoiceInput({panel,form,question,submit,ask});
