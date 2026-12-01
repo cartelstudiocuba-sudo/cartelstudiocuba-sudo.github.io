@@ -479,3 +479,19 @@
 .plan-agenda-task-open:focus-visible,.plan-agenda-grip:focus-visible,.plan-month-mode:focus-visible{outline:2px solid #ffda03;outline-offset:-2px}
 @media(min-width:650px) and (max-height:750px){.plan-month-active .plan-hero{padding:9px 14px;margin-bottom:8px}.plan-month-cell{min-height:75px}.plan-month-cell-tasks{max-height:75px}.plan-month-dayname{padding:6px 1px}}
 @media(max-width:650px){.plan-month-layout{grid-template-columns:1fr}.plan-month-drawer{max-height:210px}.plan-month-drawer-list{grid-template-columns:repeat(2,minmax(0,1fr))}.plan-month-controls{gap:7px}.plan-month-navigation{flex:1;justify-content:center}.plan-month-navigation strong{font-size:14px}.plan-month-cell{padding:3px;min-height:70px}.plan-month-dayname{font-size:8px}.plan-month-cell-head strong{font-size:12px}.plan-month-cell-tasks{max-height:70px}.plan-agenda-task-open strong{font-size:9px}.plan-month-today{display:none}.plan-agenda-grip{width:12px;flex-basis:12px}.plan-month-grid[data-mode=list] .plan-month-cell{grid-template-columns:95px minmax(0,1fr)}}
+
+/* Plan section navigation in the header. */
+#work-plan.plan-pilot-tabs{padding-bottom:max(40px,env(safe-area-inset-bottom))}
+.plan-hero-home{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:left;cursor:pointer;line-height:inherit}
+.plan-hero-home:disabled{cursor:default}
+.plan-hero-home:focus-visible{outline:2px solid #ffda03;outline-offset:4px;border-radius:4px}
+.plan-hero-navigation .plan-hero-actions{flex-shrink:1;gap:8px}
+.plan-hero-navigation .plan-hero-actions>button{width:auto;min-width:104px;min-height:42px;padding:9px 13px;gap:6px;font-size:13px;flex:1}
+.plan-hero-navigation .plan-hero-calendar{background:linear-gradient(145deg,#3189d9,#195590);border:1px solid #6bb5f5;color:#fff;box-shadow:inset 0 1px #fff4,0 4px 12px #0005}
+.plan-hero-navigation .plan-hero-history{background:linear-gradient(145deg,#9767d9,#65429a);border:1px solid #bb9aef;color:#fff;box-shadow:inset 0 1px #fff4,0 4px 12px #0005}
+.plan-hero-action-icon{display:inline-grid;place-items:center;flex-shrink:0}
+.plan-hero-action-icon svg{width:17px;height:17px}
+.plan-hero-navigation .plan-hero-actions>button[aria-current=page]{box-shadow:inset 0 0 0 2px #ffffffab,0 4px 12px #0005}
+@media(max-width:900px){.plan-hero-navigation .plan-hero-actions>button{min-width:0;padding:8px 10px;font-size:12px}.plan-hero-navigation .plan-hero-actions{gap:6px}}
+@media(max-width:650px){.plan-hero-navigation .plan-hero-actions{width:100%;flex-direction:row;justify-content:stretch}.plan-hero-navigation .plan-hero-actions>button{min-height:40px;max-width:none;flex:1}}
+@media(max-width:360px){.plan-hero-navigation .plan-hero-actions>button{font-size:11px;padding:7px 5px;gap:4px}.plan-hero-action-icon svg{width:14px;height:14px}}
