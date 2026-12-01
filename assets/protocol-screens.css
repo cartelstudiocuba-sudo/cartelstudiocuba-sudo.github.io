@@ -1,0 +1,8 @@
+.energy-screen-gallery{min-width:0;display:grid;gap:10px}
+.energy-screen-figure{margin:0;display:grid;gap:7px;min-width:0}
+.energy-screen-figure img{display:block;width:100%;height:auto;max-height:58vh;object-fit:contain;background:#101923;border:1px solid #52687a;border-radius:10px}
+.energy-screen-figure figcaption{color:#ffda03;font-size:13px;font-weight:650}
+.energy-screen-controls{display:flex;justify-content:center;align-items:center;gap:12px;color:#dce8f3;font-size:13px}
+.energy-screen-status{margin:0;color:#aebfce;font-size:13px}
+.energy-screen-status[hidden]{display:none}
+@media(max-width:620px){.energy-screen-figure img{max-height:none}}
