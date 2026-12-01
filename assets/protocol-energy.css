@@ -45,3 +45,8 @@
 .energy-sources h3{margin:0}
 .energy-sources a{color:#ffda03;overflow-wrap:anywhere}
 @media(max-width:620px){.energy-dialog{width:calc(100vw - 12px);max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px)}.energy-head{gap:8px;padding:9px}.energy-role{display:none}.energy-head h2{font-size:16px;margin-right:45px}.energy-scroll{padding:8px;gap:8px}.energy-hero{grid-template-columns:1fr}.energy-hero .energy-photo{display:none}.energy-hero-copy{padding:13px}.energy-layout{grid-template-columns:1fr}.energy-chapters{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.energy-chapter{padding:8px;gap:6px}.energy-chapter strong{font-size:11px}.energy-chapter span{font-size:14px}.energy-step{padding:10px}.energy-step .energy-photo{width:min(100%,300px)}.energy-instruction{font-size:14px}}
+
+.energy-reference-links{display:grid;gap:8px;margin:3px 0}
+.energy-reference-links a{display:block;padding:10px 12px;border:1px solid #405263;border-radius:9px;background:#243543;color:#ffda03;overflow-wrap:anywhere;text-decoration:none;line-height:1.4}
+.energy-reference-links a:hover,.energy-reference-links a:focus-visible{border-color:#ffda03;text-decoration:underline}
+.energy-step [hidden]{display:none!important}
