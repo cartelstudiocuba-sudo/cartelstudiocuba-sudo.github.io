@@ -69,9 +69,28 @@ function openEnergyDocument(doc,client){
   }
   void load();
  }
+ function renderWorkFolders(chapter){
+  const root='Gestor de Recursos Técnicos';
+  const admin='Administrativas';
+  const views={
+   1:{path:[root,'Plantillas'],files:['Acta de entrega de equipamiento','Reporte – Día de la Técnica','Reporte de incidencias','Reporte diario de movimientos de almacén','Reporte Semanal Gestor Técnico','Documentos de términos']},
+   2:{path:[root,admin,'Modelos de inventario por Wacal']},
+   3:{path:[root,'Reportes de movimientos almacén']},
+   4:{path:[root,admin],folders:['Excels Administrativos','Fotos de equipamiento','Modelos de inventario por Wacal','Recursos Humanos']},
+   5:{path:[root,admin,'Recursos Humanos']},
+   6:{path:[root],folders:[admin,'Plantillas','Reportes de movimientos almacén'],files:['Control Gestor de Recursos Técnicos (salva)@cartelstudiocuba','Icono Perfil de Whatsapp - Gestor Técnico','Inventario arte','Inventario equipamiento audiovisual@cartelstudiocuba','Wallpaper CartelStudio']}
+  };
+  const view=views[chapter];if(!view)return false;
+  guide.hidden=false;guide.append(el('small','Estructura del servidor · referencia visual'));
+  const path=el('div','','work-folder-path');for(const [n,name] of view.path.entries()){if(n)path.append(el('span','›'));path.append(el('strong',name));}guide.append(path);
+  const list=el('ul','','work-folder-list');
+  for(const [icon,names] of [['📁',view.folders||[]],['📄',view.files||[]]])for(const name of names){const row=el('li');const symbol=el('span',icon);symbol.setAttribute('aria-hidden','true');row.append(symbol,el('span',name));list.append(row);}
+  if(list.children.length)guide.append(list);
+  return true;
+ }
  function choose(i){
   if(i<0||i>=steps.length)return;index=i;const step=steps[i],chapterSteps=steps.filter(s=>s.chapter===step.chapter),position=chapterSteps.indexOf(step);
-  const route=operational?.guide?.[step.chapter-1],keys=protocolScreenSteps[operational?.art]?.[step.chapter-1]?.[position]||[];guide.hidden=!route;guide.replaceChildren();if(keys.length&&client){renderScreens(keys,route,i);}else if(route){const [url,...labels]=route;guide.append(el('small','Recorrido del módulo · guía de navegación'));const flow=el('div','','energy-module-flow');labels.forEach((label,n)=>{if(n)flow.append(el('i','›'));flow.append(el('span',label));});const link=el('a','Abrir módulo ↗');link.href=url;link.target='_blank';link.rel='noopener noreferrer';guide.append(flow,link);}photo.dataset.chapter=String(step.chapter);photo.dataset.kind=step.kind||'step';photo.dataset.art=protocolArt(doc);photo.hidden=photoCaption.hidden=step.kind==='sources'||Boolean(route)||Boolean(keys.length);sources.hidden=step.kind!=='sources';counter.textContent='Capítulo '+step.chapter+' · Paso '+(position+1)+' de '+chapterSteps.length+' · '+(i+1)+'/'+steps.length;
+  const route=operational?.guide?.[step.chapter-1],keys=protocolScreenSteps[operational?.art]?.[step.chapter-1]?.[position]||[];guide.hidden=!route;guide.replaceChildren();const folderGuide=operational?.art==='work-folders'&&step.kind!=='closure'&&renderWorkFolders(step.chapter);if(!folderGuide&&keys.length&&client){renderScreens(keys,route,i);}else if(!folderGuide&&route){const [url,...labels]=route;guide.append(el('small','Recorrido del módulo · guía de navegación'));const flow=el('div','','energy-module-flow');labels.forEach((label,n)=>{if(n)flow.append(el('i','›'));flow.append(el('span',label));});const link=el('a','Abrir módulo ↗');link.href=url;link.target='_blank';link.rel='noopener noreferrer';guide.append(flow,link);}photo.dataset.chapter=String(step.chapter);photo.dataset.kind=step.kind||'step';photo.dataset.art=protocolArt(doc);photo.hidden=photoCaption.hidden=step.kind==='sources'||Boolean(route)||Boolean(keys.length)||Boolean(folderGuide);sources.hidden=step.kind!=='sources';counter.textContent='Capítulo '+step.chapter+' · Paso '+(position+1)+' de '+chapterSteps.length+' · '+(i+1)+'/'+steps.length;
   title.textContent=step.title;description.textContent=step.body;progress.value=i+1;prev.disabled=i===0;next.disabled=i===steps.length-1;
   sidebar.replaceChildren();for(const [num,name] of chapters){const b=button('','energy-chapter',()=>choose(steps.findIndex(s=>s.chapter===num)));b.setAttribute('aria-current',num===step.chapter?'step':'false');b.append(el('span',String(num).padStart(2,'0')),el('strong',name));sidebar.append(b);}
   stepButtons.replaceChildren();for(const [n,item] of chapterSteps.entries()){const b=button(String(n+1),'energy-step-button',()=>choose(steps.indexOf(item)));b.setAttribute('aria-label','Paso '+(n+1)+': '+item.title);b.setAttribute('aria-current',item===step?'step':'false');stepButtons.append(b);}
