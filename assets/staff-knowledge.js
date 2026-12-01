@@ -18,6 +18,9 @@ function openEnergyDocument(doc){
   if(match)steps.push({chapter:Number(match[1]),name:match[2].trim(),title:match[3].trim(),body:match[4].trim()});
  }
  if(!steps.length)return false;
+ const lastChapter=Math.max(...steps.map(step=>step.chapter));
+ steps.push({chapter:lastChapter+1,name:'Criterio de cierre',title:'Criterio de cierre',body:chunks[chunks.length-1].replace(/^Criterio de cierre:\s*/,''),kind:'closure'});
+ steps.push({chapter:lastChapter+2,name:'Documentación de referencia',title:'Documentación de referencia',body:'Consulta los manuales del fabricante y las recomendaciones de seguridad.',kind:'sources'});
  const chapters=[...new Map(steps.map(step=>[step.chapter,step.name])).entries()];
  const modal=el('dialog','','knowledge-dialog energy-dialog');modal.setAttribute('aria-label',doc.title);
  const head=el('header','','energy-head');const close=button('× Cerrar','energy-close',()=>modal.close());head.append(close,el('h2',doc.title),el('span',doc.scope,'energy-role'));
@@ -27,16 +30,14 @@ function openEnergyDocument(doc){
  const main=el('section','','energy-step'),photo=el('div','','energy-photo');photo.setAttribute('aria-hidden','true');
  const photoCaption=el('small','Imagen ilustrativa','energy-caption'),counter=el('p','','energy-counter'),title=el('h3'),description=el('p','','energy-instruction'),stepButtons=el('div','','energy-step-buttons'),progress=el('progress');progress.max=steps.length;progress.setAttribute('aria-label','Avance de lectura');
  const nav=el('div','','energy-nav'),prev=button('‹ Anterior','energy-prev',()=>choose(index-1)),next=button('Siguiente ›','energy-next',()=>choose(index+1));nav.append(prev,next);
- const notice=el('div','','energy-notice');notice.append(el('strong','Seguridad y validación'),el('p','Consulta el capítulo de seguridad antes de utilizar el equipo. Esta versión requiere aprobación del responsable técnico.'));
- main.append(photo,photoCaption,counter,title,description,stepButtons,progress,nav,notice);layout.append(sidebar,main);
- const closure=el('section','','energy-closure');closure.append(el('h3','Criterio de cierre'),el('p',chunks[chunks.length-1].replace(/^Criterio de cierre:\s*/,'')));
- const sources=el('section','','energy-sources');sources.append(el('h3','Documentación de referencia'));
+ main.append(photo,photoCaption,counter,title,description,stepButtons,progress,nav);layout.append(sidebar,main);
+ const sources=el('div','','energy-reference-links');
  for(const [label,url] of [['Manual Westinghouse iGen2200 / iGen2500','https://cdn.westinghouseoutdoorpower.com/owners_manuals/iGen2200_2500_manual_web.pdf'],['Guía rápida del fabricante','https://cdn.westinghouseoutdoorpower.com/quick_start/iGen2200_2500_quick_start.pdf'],['Seguridad de generadores portátiles · CPSC','https://www.cpsc.gov/Safety-Education/Safety-Guides/Carbon-Monoxide-Home/Generators-and-Engine-Driven-Tools']]){const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';sources.append(a);}
- scroll.append(hero,layout,closure,sources);modal.append(head,scroll);document.body.append(modal);modal.addEventListener('close',()=>modal.remove());
+ description.after(sources);scroll.append(hero,layout);modal.append(head,scroll);document.body.append(modal);modal.addEventListener('close',()=>modal.remove());
  let index=0;
  function choose(i){
   if(i<0||i>=steps.length)return;index=i;const step=steps[i],chapterSteps=steps.filter(s=>s.chapter===step.chapter),position=chapterSteps.indexOf(step);
-  photo.dataset.chapter=String(step.chapter);counter.textContent='Capítulo '+step.chapter+' · Paso '+(position+1)+' de '+chapterSteps.length+' · '+(i+1)+'/'+steps.length;
+  photo.dataset.chapter=String(step.chapter);photo.hidden=photoCaption.hidden=Boolean(step.kind);sources.hidden=step.kind!=='sources';counter.textContent='Capítulo '+step.chapter+' · Paso '+(position+1)+' de '+chapterSteps.length+' · '+(i+1)+'/'+steps.length;
   title.textContent=step.title;description.textContent=step.body;progress.value=i+1;prev.disabled=i===0;next.disabled=i===steps.length-1;
   sidebar.replaceChildren();for(const [num,name] of chapters){const b=button('','energy-chapter',()=>choose(steps.findIndex(s=>s.chapter===num)));b.setAttribute('aria-current',num===step.chapter?'step':'false');b.append(el('span',String(num).padStart(2,'0')),el('strong',name));sidebar.append(b);}
   stepButtons.replaceChildren();for(const [n,item] of chapterSteps.entries()){const b=button(String(n+1),'energy-step-button',()=>choose(steps.indexOf(item)));b.setAttribute('aria-label','Paso '+(n+1)+': '+item.title);b.setAttribute('aria-current',item===step?'step':'false');stepButtons.append(b);}
