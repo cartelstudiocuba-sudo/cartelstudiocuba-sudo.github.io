@@ -15,3 +15,5 @@ header .primary{margin-left:76px}
 @media(max-width:680px){header{min-height:170px;padding:16px;gap:14px;background-position:67% center}.hero{max-width:100%}.hero h1{font-size:25px}.hero-icon{width:42px;height:42px}header .primary{margin-left:0;align-self:flex-start}.category-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}.category-button{min-height:76px;padding:10px}.category-button strong{font-size:28px}.category-button svg{width:40px;height:40px}.icon-grid{grid-template-columns:repeat(4,minmax(0,1fr));max-height:250px}.icon-heading{flex-wrap:wrap}.icon-heading input{max-width:none}}
 
 .hero-icon svg{width:32px;height:32px}@media(max-width:680px){.hero-icon svg{width:25px;height:25px}}
+
+.fields .choice-field{display:grid;gap:8px;min-width:0;align-content:start}.fields .choice-field select{width:100%;max-width:100%;min-height:44px;color:var(--text)}.fields .choice-field label[hidden]{display:none!important}
