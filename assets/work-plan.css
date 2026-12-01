@@ -508,8 +508,8 @@
 .plan-section-history{width:min(1120px,calc(100vw - 24px))}
 @media(max-width:650px){.plan-section-dialog{width:calc(100vw - 12px);max-width:calc(100vw - 12px);height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);border-radius:12px}.plan-section-dialog .plan-dialog-head{padding:9px 12px}.plan-section-dialog .plan-popup-body{padding:8px}.plan-section-calendar .plan-month-drawer{max-height:210px}}
 
-/* Reserve the upper-right corner for the platform notification bell. */
-.plan-section-dialog .plan-dialog-head{padding-inline-end:88px;gap:12px}
-.plan-section-dialog .plan-dialog-head h2{min-width:0}
-.plan-section-dialog .plan-dialog-head>.plan-icon{flex:0 0 44px;min-height:40px;display:grid;place-items:center;padding:4px 10px}
-@media(max-width:650px){.plan-section-dialog .plan-dialog-head{padding-inline-end:76px;gap:8px}.plan-section-dialog .plan-dialog-head h2{font-size:18px}}
+/* Keep the close control beside the title, away from the shell's floating bell. */
+.plan-section-dialog .plan-dialog-head{justify-content:flex-start;gap:12px;padding-inline-end:76px}
+.plan-section-dialog .plan-dialog-head h2{min-width:0;flex:0 1 auto}
+.plan-section-dialog .plan-dialog-head>.plan-icon{order:-1;flex:0 0 auto;min-width:44px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;font-size:14px;white-space:nowrap}
+@media(max-width:650px){.plan-section-dialog .plan-dialog-head{gap:8px}.plan-section-dialog .plan-dialog-head h2{font-size:17px}.plan-section-dialog .plan-dialog-head>.plan-icon{padding:6px 9px;font-size:13px}}
