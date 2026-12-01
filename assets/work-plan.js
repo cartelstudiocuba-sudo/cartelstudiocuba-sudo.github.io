@@ -131,6 +131,8 @@ function renderSectionPopup(){
  if(!sectionPopup?.dialog.open){
   const key=section,popup=taskDialog(key==='calendar'?'Calendario':'Historial de movimientos','plan-section-dialog plan-section-'+key);
   popup.key=key;
+  const closeButton=popup.dialog.querySelector('.plan-dialog-head > .plan-icon');
+  closeButton.textContent='× Cerrar';closeButton.setAttribute('aria-label','Cerrar '+(key==='calendar'?'calendario':'historial'));
   const status=$('p','','plan-section-status');status.setAttribute('role','status');
   const target=$('div','','plan-section-content');
   popup.body.append(status,target);popup.target=target;sectionPopup=popup;
