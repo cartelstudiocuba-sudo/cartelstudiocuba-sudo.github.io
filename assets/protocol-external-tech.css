@@ -1,0 +1,15 @@
+.external-tech-dialog .energy-photo,.knowledge-art[data-art=external-tech]{background:#172635 url('/assets/protocol-external-tech.webp') 0% 0%/300% 300% no-repeat;aspect-ratio:1}
+.external-tech-dialog .energy-hero{grid-template-columns:1fr minmax(150px,25%)}
+.external-tech-dialog .energy-step .energy-photo{width:min(100%,340px)}
+.external-tech-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="1"]{background-position:0% 0%}
+.external-tech-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="2"]{background-position:50% 0%}
+.external-tech-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="3"]{background-position:100% 0%}
+.external-tech-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="4"]{background-position:0% 50%}
+.external-tech-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="5"]{background-position:50% 50%}
+.external-tech-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="6"]{background-position:100% 50%}
+.external-tech-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="4"][data-position="0"]{background-position:0% 100%}
+.external-tech-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="6"][data-position="1"]{background-position:50% 100%}
+.external-tech-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="6"][data-position="2"]{background-position:0% 100%}
+.energy-dialog.external-tech-dialog .energy-step .energy-photo[data-kind="closure"][data-art="external-tech"]{background-image:url('/assets/protocol-external-tech.webp');background-size:300% 300%;background-position:100% 100%}
+.external-tech-dialog .energy-review{border-color:#4e9475;background:#203c36;color:#86e7b0}
+@media(max-width:620px){.external-tech-dialog .energy-hero{grid-template-columns:1fr}.external-tech-dialog .energy-step .energy-photo{width:min(100%,280px)}}
