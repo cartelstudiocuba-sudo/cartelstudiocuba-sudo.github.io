@@ -1,0 +1,53 @@
+.maintenance-plan-dialog .energy-photo,.knowledge-art[data-art=maintenance-plan]{background:#172635 url('/assets/protocol-maintenance-a.webp') 0% 0%/300% 300% no-repeat;aspect-ratio:1}
+.maintenance-plan-dialog .energy-hero{grid-template-columns:1fr minmax(150px,25%)}
+.maintenance-plan-dialog .energy-review{border-color:#4e9475;background:#203c36;color:#86e7b0}
+.maintenance-summary{display:inline-block;margin-top:9px;color:#ffda03}
+.maintenance-plan-dialog .energy-step .energy-photo{width:min(100%,360px)}
+.maintenance-plan-dialog .maintenance-navigation{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%;margin:0 0 15px}
+.maintenance-plan-dialog .maintenance-navigation[hidden]{display:none}
+.maintenance-select-label{display:grid;gap:5px;color:#b9c9d6;font-size:13px;font-weight:700;min-width:0}
+.maintenance-select-label select{width:100%;min-width:0;border:1px solid #657787;background:#172635;color:#fff;padding:11px;border-radius:9px;font:inherit}
+.maintenance-select-label select:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+.maintenance-checklist{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.maintenance-checklist li{display:flex;align-items:flex-start;gap:10px;padding:12px;background:#20323f;border:1px solid #405868;border-radius:10px;line-height:1.48;overflow-wrap:anywhere;color:#f0f5fa}
+.maintenance-check-icon{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#ffda0320;color:#ffda03;font-weight:800}
+@media(max-width:620px){.maintenance-plan-dialog .energy-hero{grid-template-columns:1fr}.maintenance-plan-dialog .energy-step .energy-photo{width:min(100%,280px)}.maintenance-plan-dialog .maintenance-navigation{grid-template-columns:1fr}}
+
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Planificación"]{background-image:url('/assets/protocol-maintenance-a.webp');background-size:300% 300%;background-position:0% 0%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Cámaras"]{background-image:url('/assets/protocol-maintenance-a.webp');background-size:300% 300%;background-position:50% 0%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Lentes"]{background-image:url('/assets/protocol-maintenance-a.webp');background-size:300% 300%;background-position:100% 0%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Cámara formato medio"]{background-image:url('/assets/protocol-maintenance-a.webp');background-size:300% 300%;background-position:0% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Equipamiento fotográfico"]{background-image:url('/assets/protocol-maintenance-a.webp');background-size:300% 300%;background-position:50% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Maquillaje"]{background-image:url('/assets/protocol-maintenance-a.webp');background-size:300% 300%;background-position:100% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Medios logísticos"]{background-image:url('/assets/protocol-maintenance-a.webp');background-size:300% 300%;background-position:0% 100%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Extras"]{background-image:url('/assets/protocol-maintenance-a.webp');background-size:300% 300%;background-position:50% 100%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Almacén"]{background-image:url('/assets/protocol-maintenance-a.webp');background-size:300% 300%;background-position:100% 100%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Puesto de carga"]{background-image:url('/assets/protocol-maintenance-b.webp');background-size:300% 300%;background-position:0% 0%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Wacales y fundas"]{background-image:url('/assets/protocol-maintenance-b.webp');background-size:300% 300%;background-position:50% 0%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Extensiones"]{background-image:url('/assets/protocol-maintenance-b.webp');background-size:300% 300%;background-position:100% 0%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Ventiladores"]{background-image:url('/assets/protocol-maintenance-b.webp');background-size:300% 300%;background-position:100% 0%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Comunicaciones"]{background-image:url('/assets/protocol-maintenance-b.webp');background-size:300% 300%;background-position:0% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Luces"]{background-image:url('/assets/protocol-maintenance-b.webp');background-size:300% 300%;background-position:50% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Gripería"]{background-image:url('/assets/protocol-maintenance-b.webp');background-size:300% 300%;background-position:100% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Herramientas"]{background-image:url('/assets/protocol-maintenance-b.webp');background-size:300% 300%;background-position:0% 100%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Sonido"]{background-image:url('/assets/protocol-maintenance-b.webp');background-size:300% 300%;background-position:50% 100%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Reporte"]{background-image:url('/assets/protocol-maintenance-b.webp');background-size:300% 300%;background-position:100% 100%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Mejoras"]{background-image:url('/assets/protocol-maintenance-b.webp');background-size:300% 300%;background-position:100% 100%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Televisores y equipos"]{background-image:url('/assets/protocol-studio-spaces.webp');background-size:300% 300%;background-position:100% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Set de maquillaje"]{background-image:url('/assets/protocol-studio-spaces.webp');background-size:300% 300%;background-position:100% 0%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Oficina de edición"]{background-image:url('/assets/protocol-studio-spaces.webp');background-size:300% 300%;background-position:100% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Pantry"]{background-image:url('/assets/protocol-studio-spaces.webp');background-size:300% 300%;background-position:50% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Generales"]{background-image:url('/assets/protocol-studio-spaces.webp');background-size:300% 300%;background-position:0% 100%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Baño"]{background-image:url('/assets/protocol-studio-spaces.webp');background-size:300% 300%;background-position:50% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Balcón"]{background-image:url('/assets/protocol-studio-terrace.webp');background-size:cover;background-position:center}
+.maintenance-plan-dialog .energy-step .energy-photo[data-category="Patio"]{background-image:url('/assets/protocol-studio-terrace.webp');background-size:cover;background-position:center}
+.energy-dialog.maintenance-plan-dialog .energy-step .energy-photo[data-kind="closure"][data-art="maintenance-plan"]{background-image:url('/assets/protocol-maintenance-b.webp');background-size:300% 300%;background-position:100% 100%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-chapter="5"][data-category="Planificación"]{background-image:url('/assets/protocol-maintenance-c.webp');background-size:300% 300%;background-position:0% 0%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-chapter="5"][data-category="Televisores y equipos"]{background-image:url('/assets/protocol-maintenance-c.webp');background-size:300% 300%;background-position:50% 0%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-chapter="5"][data-category="Balcón"]{background-image:url('/assets/protocol-maintenance-c.webp');background-size:300% 300%;background-position:100% 0%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-chapter="5"][data-category="Set de maquillaje"]{background-image:url('/assets/protocol-maintenance-c.webp');background-size:300% 300%;background-position:0% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-chapter="5"][data-category="Oficina de edición"]{background-image:url('/assets/protocol-maintenance-c.webp');background-size:300% 300%;background-position:50% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-chapter="5"][data-category="Pantry"]{background-image:url('/assets/protocol-maintenance-c.webp');background-size:300% 300%;background-position:100% 50%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-chapter="5"][data-category="Patio"]{background-image:url('/assets/protocol-maintenance-c.webp');background-size:300% 300%;background-position:0% 100%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-chapter="5"][data-category="Baño"]{background-image:url('/assets/protocol-maintenance-c.webp');background-size:300% 300%;background-position:50% 100%}
+.maintenance-plan-dialog .energy-step .energy-photo[data-chapter="5"][data-category="Generales"]{background-image:url('/assets/protocol-maintenance-c.webp');background-size:300% 300%;background-position:100% 100%}
