@@ -495,3 +495,15 @@
 @media(max-width:900px){.plan-hero-navigation .plan-hero-actions>button{min-width:0;padding:8px 10px;font-size:12px}.plan-hero-navigation .plan-hero-actions{gap:6px}}
 @media(max-width:650px){.plan-hero-navigation .plan-hero-actions{width:100%;flex-direction:row;justify-content:stretch}.plan-hero-navigation .plan-hero-actions>button{min-height:40px;max-width:none;flex:1}}
 @media(max-width:360px){.plan-hero-navigation .plan-hero-actions>button{font-size:11px;padding:7px 5px;gap:4px}.plan-hero-action-icon svg{width:14px;height:14px}}
+
+/* Calendar and history retain their existing layouts inside spacious dialogs. */
+.plan-section-dialog{width:min(1440px,calc(100vw - 24px));max-width:calc(100vw - 24px);height:min(900px,calc(100dvh - 28px));max-height:calc(100dvh - 28px);overflow:hidden;background:#142130}
+.plan-section-dialog[open]{display:flex;flex-direction:column}
+.plan-section-dialog .plan-dialog-head{flex:0 0 auto;background:#1c2c3e;padding:12px 16px}
+.plan-section-dialog .plan-popup-body{flex:1;min-height:0;overflow:auto;padding:14px 16px;display:block}
+.plan-section-content{min-width:0}
+.plan-section-status{color:#ffdc65;font-size:12px;margin:0 0 8px}
+.plan-section-status[hidden]{display:none}
+.plan-section-calendar .plan-month-drawer{max-height:calc(100dvh - 130px)}
+.plan-section-history{width:min(1120px,calc(100vw - 24px))}
+@media(max-width:650px){.plan-section-dialog{width:calc(100vw - 12px);max-width:calc(100vw - 12px);height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);border-radius:12px}.plan-section-dialog .plan-dialog-head{padding:9px 12px}.plan-section-dialog .plan-popup-body{padding:8px}.plan-section-calendar .plan-month-drawer{max-height:210px}}
