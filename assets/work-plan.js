@@ -8,13 +8,13 @@ const shift=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTC
 const monday=date=>shift(date,-((new Date(date+'T12:00:00Z').getUTCDay()+6)%7));
 const human=(date,options)=>new Intl.DateTimeFormat('es-CU',{...options,timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
 const incoming=new URLSearchParams(location.search),incomingWeek=incoming.get('week');let requestedTask=incoming.get('task');const openGroups=new Set();let calendarMode='month',calendarAnchor=incomingWeek&&/^\d{4}-\d{2}-\d{2}$/.test(incomingWeek)&&Number.isFinite(new Date(incomingWeek+'T12:00:00Z').getTime())?incomingWeek:today(),calendarTasks=[],calendarReady=false;let week=incomingWeek&&/^\d{4}-\d{2}-\d{2}$/.test(incomingWeek)&&Number.isFinite(new Date(incomingWeek+'T12:00:00Z').getTime())?monday(incomingWeek):monday(today()),selectedDay='',person=incoming.get('person')||'',dragged=null,globalOpen=true,data={people:[],tasks:[],global:[]},busy=false,serial=0;
-const hero=$('header','','plan-hero plan-hero-gold'),copy=$('div','','plan-hero-copy'),heading=$('h1','Plan de trabajo','plan-hero-heading'),heroIcon=$('span','','plan-title-icon');heroIcon.setAttribute('aria-hidden','true');heroIcon.innerHTML='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 9H11a4 4 0 0 0-4 4v28a4 4 0 0 0 4 4h26a4 4 0 0 0 4-4V13a4 4 0 0 0-4-4h-6"/><path d="M17 7h2a5 5 0 0 1 10 0h2v8H17zM20 24h12M20 31h12M20 38h12M14 24h.1M14 31h.1M14 38h.1"/></svg>';copy.append($('small','EL CARTEL STUDIO'),heading,$('p','Distribuye las prioridades de tu semana'));hero.append(heroIcon,copy);
+const hero=$('header','','plan-hero plan-hero-gold'),copy=$('div','','plan-hero-copy'),heading=$('h1','','plan-hero-heading'),homeTitle=btn('Plan de trabajo','plan-hero-home',()=>navigatePlan('start')),heroIcon=$('span','','plan-title-icon');heroIcon.setAttribute('aria-hidden','true');heroIcon.innerHTML='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 9H11a4 4 0 0 0-4 4v28a4 4 0 0 0 4 4h26a4 4 0 0 0 4-4V13a4 4 0 0 0-4-4h-6"/><path d="M17 7h2a5 5 0 0 1 10 0h2v8H17zM20 24h12M20 31h12M20 38h12M14 24h.1M14 31h.1M14 38h.1"/></svg>';heading.append(homeTitle);copy.append($('small','EL CARTEL STUDIO'),heading,$('p','Distribuye las prioridades de tu semana'));hero.append(heroIcon,copy);
 const toolbar=$('div','','plan-toolbar'),prev=btn('‹','plan-icon',()=>move(-7)),next=btn('›','plan-icon',()=>move(7)),period=$('strong'),nowButton=btn('Hoy','plan-secondary',()=>{week=monday(today());selectedDay=today();void load();});prev.setAttribute('aria-label','Semana anterior');next.setAttribute('aria-label','Semana siguiente');toolbar.append(prev,period,next,nowButton);
-const people=$('div','','plan-people'),calendar=$('div','','plan-calendar'),stats=$('div','','plan-stats'),list=$('div','','plan-list'),message=$('p','','plan-message');message.setAttribute('role','status');const add=btn('＋ Nueva tarea','plan-primary plan-hero-create',()=>edit(null));add.hidden=true;const refresh=btn('↻ Actualizar','plan-secondary plan-hero-refresh',()=>void load());const heroActions=$('div','','plan-hero-actions');heroActions.append(refresh,add);hero.append(heroActions);root.append(hero,toolbar,people,stats,message,list);
+const people=$('div','','plan-people'),calendar=$('div','','plan-calendar'),stats=$('div','','plan-stats'),list=$('div','','plan-list'),message=$('p','','plan-message');message.setAttribute('role','status');const add=btn('＋ Nueva tarea','plan-primary plan-hero-create',()=>edit(null));add.hidden=true;const refresh=btn('↻ Actualizar','plan-secondary plan-hero-refresh',()=>void load());const heroActions=$('div','','plan-hero-actions');const calendarButton=btn('','plan-hero-calendar',()=>navigatePlan('calendar')),historyButton=btn('','plan-hero-history',()=>navigatePlan('history'));for(const [button,label,svg] of [[calendarButton,'Calendario','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>'],[historyButton,'Historial','<path d="M3 12a9 9 0 1 1 3 6.7M3 12V5m0 7h7M12 7v5l3 2"/>']]){const icon=$('span','','plan-hero-action-icon');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+svg+'</svg>';button.append(icon,$('span',label));button.hidden=true;}heroActions.append(refresh,add,calendarButton,historyButton);hero.append(heroActions);root.append(hero,toolbar,people,stats,message,list);
 async function rpc(name,args){const {data,error}=await client.rpc(name,args);if(error)throw Error(error.message);return data;}
 function move(n){week=shift(week,n);selectedDay='';void load();}
 function visibleTasks(){return data.tasks.filter(t=>!person||t.worker_id===person);}
-const rank={urgent:0,high:1,normal:2,low:3,none:4};let taskListDialog=null,section=incomingWeek?'calendar':'start',startFilter=['this_week','late','undated','done'].includes(incoming.get('filter'))?incoming.get('filter'):'this_week',historyFilter='all',historyQuery='';const bottomNav=$('nav','','plan-bottom-nav');bottomNav.setAttribute('aria-label','Secciones del plan de trabajo');bottomNav.hidden=true;root.append(bottomNav);
+const rank={urgent:0,high:1,normal:2,low:3,none:4};let taskListDialog=null,section=incomingWeek?'calendar':'start',startFilter=['this_week','late','undated','done'].includes(incoming.get('filter'))?incoming.get('filter'):'this_week',historyFilter='all',historyQuery='';
 const chiefRoles=['jefe_audiovisuales','jefe_grafica'];
 const selfPlanRoles=['gestor_tecnico',...chiefRoles];
 const schedulingRoles=[...selfPlanRoles,'gestor_operativo_audiovisual','gestor_comercial_grafica'];
@@ -36,8 +36,8 @@ function render(){
  const progressBar=$('div','','plan-progress');const progressLabel=$('div','','plan-progress-label');const pct=active.length?Math.round(done/active.length*100):0;progressLabel.append($('strong','Avance semanal'),$('span',done+' de '+active.length+' completadas · '+pct+'%'));const track=$('div','','plan-progress-track');const urgent=active.filter(t=>t.status!=='done'&&t.priority==='urgent').length;const remaining=active.length-done-urgent;for(const [kind,count] of [['urgent',urgent],['pending',remaining],['done',done]]){const fill=$('span');fill.dataset.segment=kind;fill.style.width=(active.length?count/active.length*100:0)+'%';track.append(fill);}const legend=$('div','','plan-progress-legend');legend.append($('span','● Urgentes pendientes: '+urgent),$('span','● Resto por completar: '+remaining),$('span','● Completadas: '+done));progressBar.append(progressLabel,track,legend);stats.append(progressBar);
  add.hidden=!data.people.some(p=>canCreateTask(p)&&(!person||p.user_id===person));list.replaceChildren();
  const result=filteredTasks(rows,'all');refreshTaskList();
- const pilot=technicalPilot();bottomNav.hidden=!pilot;root.classList.toggle('plan-pilot-tabs',pilot);root.classList.toggle('plan-month-active',pilot&&section==='calendar');
- if(pilot){renderBottomNav();toolbar.hidden=true;stats.hidden=section!=='start';
+ const pilot=technicalPilot();refresh.hidden=pilot;calendarButton.hidden=historyButton.hidden=!pilot;homeTitle.disabled=!pilot;hero.classList.toggle('plan-hero-navigation',pilot);root.classList.toggle('plan-pilot-tabs',pilot);root.classList.toggle('plan-month-active',pilot&&section==='calendar');
+ if(pilot){renderHeroNavigation();toolbar.hidden=true;stats.hidden=section!=='start';
  if(section==='start'){renderStart(rows);return;}
  if(section==='history'){renderHistory(rows);return;}
  if(section==='calendar'){renderAgenda();return;}
@@ -115,8 +115,20 @@ function renderAgenda(){
  panel.append(grid);layout.append(panel);list.append(layout);
  if(!calendarReady)panel.prepend($('p','Consultando calendario…','plan-muted'));
 }
-function renderBottomNav(){
- bottomNav.replaceChildren();for(const [key,label,icon] of [['start','Comenzar','⌂'],['calendar','Calendario','▦'],['history','Historial','✓']]){const b=btn('','plan-bottom-tab',()=>{if(busy)return;section=key;if(key==='calendar'){void load();window.scrollTo(0,0);return;}if(key==='start'&&week!==monday(today())){week=monday(today());void load();}else render();window.scrollTo(0,0);});b.setAttribute('aria-current',section===key?'page':'false');b.append($('span',icon,'plan-bottom-icon'),$('span',label));bottomNav.append(b);}
+function navigatePlan(key){
+ if(busy)return;
+ section=key;
+ if(key==='calendar'){void load();}
+ else if(key==='start'){week=monday(today());void load();}
+ else render();
+ window.scrollTo(0,0);
+}
+function renderHeroNavigation(){
+ calendarButton.setAttribute('aria-current',section==='calendar'?'page':'false');
+ historyButton.setAttribute('aria-current',section==='history'?'page':'false');
+ homeTitle.setAttribute('aria-current',section==='start'?'page':'false');
+ homeTitle.title='Volver al resumen del plan de trabajo';
+ homeTitle.textContent=section==='start'?'Plan de trabajo':'‹ Plan de trabajo';
 }
 function inlineTask(t){
  const p=data.people.find(x=>x.user_id===t.worker_id);if(!p)return null;
