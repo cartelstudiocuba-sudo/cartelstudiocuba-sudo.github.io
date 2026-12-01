@@ -507,3 +507,9 @@
 .plan-section-calendar .plan-month-drawer{max-height:calc(100dvh - 130px)}
 .plan-section-history{width:min(1120px,calc(100vw - 24px))}
 @media(max-width:650px){.plan-section-dialog{width:calc(100vw - 12px);max-width:calc(100vw - 12px);height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);border-radius:12px}.plan-section-dialog .plan-dialog-head{padding:9px 12px}.plan-section-dialog .plan-popup-body{padding:8px}.plan-section-calendar .plan-month-drawer{max-height:210px}}
+
+/* Reserve the upper-right corner for the platform notification bell. */
+.plan-section-dialog .plan-dialog-head{padding-inline-end:88px;gap:12px}
+.plan-section-dialog .plan-dialog-head h2{min-width:0}
+.plan-section-dialog .plan-dialog-head>.plan-icon{flex:0 0 44px;min-height:40px;display:grid;place-items:center;padding:4px 10px}
+@media(max-width:650px){.plan-section-dialog .plan-dialog-head{padding-inline-end:76px;gap:8px}.plan-section-dialog .plan-dialog-head h2{font-size:18px}}
