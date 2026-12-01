@@ -9,7 +9,7 @@
   approved:{label:'Aprobadas',color:'#52df85',icon:'✓',detail:'Aprobada'},
   rejected:{label:'No aprobadas',color:'#ff7474',icon:'×',detail:'No aprobada'}
  };
- let rateGeneration=0,rateSource='manual',rateDate=null;
+ let rateGeneration=0,rateSource='manual',rateDate=null,proposalContext=null;
  let caps, user, requests=[], filter='all', limit=25, step=0, unlocked=0, busy=false, attempt=null, catalog=null;
  const direct = () => ['Administrador','Jefe de Área'].includes(caps.request_role_title);
  const canSubmit = () => caps.request || direct();
@@ -130,10 +130,11 @@
    confirmationField('Área',request.area||'—','area'),
    confirmationField('Fecha',new Date(request.created_at).toLocaleDateString('es-CU'),'calendar'),
    status,confirmationField('Prioridad',request.priority||'—',null,true));
-  for(const [label,value] of [['Proveedor',details.supplier],['Fecha requerida',details.needed_on],['Observaciones',details.observations],['Referencia',details.reference],['Observación jefe de área',request.chief_note],['Observación Manager General',request.manager_note]]){
+  for(const [label,value] of [['Proveedor',details.supplier],['Fecha requerida',details.needed_on],['Observaciones',details.observations],['Referencia',details.reference],['Categoría de inversión',details.category],['Marca / modelo',details.model],['Fecha de propuesta',details.proposal_date],['Observaciones de la propuesta',details.proposal_notes],['Observación jefe de área',request.chief_note],['Observación Manager General',request.manager_note]]){
    if(value){const field=confirmationField(label,value,'note');field.classList.add('budget-detail-wide');grid.append(field);}
   }
   info.append(confirmationHeading('Información de la solicitud','person'),grid);
+  if(details.investment_proposal_id){const link=node('a','Ver propuesta de inversión ↗','secondary');link.href='/propuestas-inversion.html?proposal='+encodeURIComponent(details.investment_proposal_id);info.append(link);if(details.purchase_url){try{const url=new URL(details.purchase_url);if(['http:','https:'].includes(url.protocol)){const purchase=node('a','Abrir enlace de compra ↗','secondary');purchase.href=url.href;purchase.target='_blank';purchase.rel='noopener noreferrer';info.append(purchase);}}catch{}}}
   const products=node('section','','confirmation-section'),table=node('table','','budget-detail-table');
   const head=node('thead'),heading=node('tr');
   for(const label of ['Producto o servicio','Cantidad','Precio unitario','Importe']){const th=node('th',label);th.scope='col';heading.append(th);}
@@ -414,7 +415,7 @@
   for(const product of catalog.filter(product=>normalize(product.name).includes(query)).slice(0,12))results.append(button(product.name+' · '+product.stock+' disponibles','catalog-choice',()=>{addItem(product);$('catalog-search').value='';results.replaceChildren();}));
  }
  function openForm(){
-  form.reset();rateGeneration++;rateSource='manual';rateDate=null;$('budget-rate-refresh').disabled=false;$('budget-rate-status').textContent='Consultando referencia…';attempt=null;unlocked=0;$('budget-items').replaceChildren();$('catalog-results').replaceChildren();configureArea();typeChanged();priorityChanged();addItem();dialog.showModal();move(0);
+  proposalContext=null;field('kind').disabled=false;form.reset();rateGeneration++;rateSource='manual';rateDate=null;$('budget-rate-refresh').disabled=false;$('budget-rate-status').textContent='Consultando referencia…';attempt=null;unlocked=0;$('budget-items').replaceChildren();$('catalog-results').replaceChildren();configureArea();typeChanged();priorityChanged();addItem();dialog.showModal();move(0);
  }
  const discard=$('budget-discard');
  function cancel(){if(busy||discard.open)return;discard.showModal();}
@@ -434,7 +435,7 @@
   const values=payload(),fingerprint=JSON.stringify(values);
   if(attempt?.fingerprint!==fingerprint)attempt={fingerprint,id:crypto.randomUUID()};
   $('budget-send').disabled=true;
-  try{await rpc('purchase_budget_submit_form',{p_id:attempt.id,p_form:values});attempt=null;dialog.close();await load();report('Solicitud enviada al '+recipient()+'.');}
+  try{if(proposalContext){await rpc('investment_proposal_action',{p_action:'budget',p_id:proposalContext.id,p_data:{request_id:attempt.id,form:values}});}else await rpc('purchase_budget_submit_form',{p_id:attempt.id,p_form:values});attempt=null;proposalContext=null;dialog.close();await load();report('Solicitud enviada al '+recipient()+'.');}
   finally{$('budget-send').disabled=false;}
  });};
  $('budget-detail-close').onclick=()=>{if(!busy)detailDialog.close();};detailDialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
@@ -451,6 +452,20 @@
   window.addEventListener('focus',refreshPending);
   document.addEventListener('visibilitychange',refreshPending);
   setInterval(refreshPending,30000);
+  const proposalId=new URLSearchParams(location.search).get('proposal');
+  if(proposalId){
+   const back=node('a','← Propuestas de inversión','secondary');back.href='/propuestas-inversion.html';$('budget-message').before(back);
+   if(!canSubmit()||caps.request_area!=='Audiovisual'){report('Tu perfil no puede solicitar presupuestos audiovisuales.');return;}
+   const directory=await rpc('investment_proposal_list');
+   const proposal=directory.proposals.find(p=>p.id===proposalId);
+   if(!proposal||(!directory.caps.review&&proposal.created_by!==user.id)||!(proposal.status==='planned'||proposal.status==='requested'&&proposal.budget_status==='rejected')){report('La propuesta no está disponible para solicitar presupuesto.');return;}
+   openForm();proposalContext=proposal;field('kind').value='Inversión';field('kind').disabled=true;typeChanged();
+   field('priority').value=proposal.priority==='Urgente'?'Crítica':proposal.priority==='Alta'?'Urgente':'Normal';priorityChanged();
+   field('reason').value=proposal.justification;
+   $('budget-items').replaceChildren();addItem({name:[proposal.equipment,proposal.model].filter(Boolean).join(' · ').slice(0,160),cost:proposal.unit_price});
+   const item=$('budget-items').firstElementChild;item.querySelector('[name=item_quantity]').value=proposal.quantity;item.querySelector('[name=item_currency]').value=proposal.currency;updateTotals();
+   report('Propuesta de inversión vinculada. Revisa los datos y confirma el envío.');
+  }
   const requestedId=new URLSearchParams(location.search).get('request');
   const requested=requests.find(request=>request.id===requestedId);
   if(requested){
