@@ -1,0 +1,14 @@
+.project-equipment-dialog .energy-photo,.knowledge-art[data-art=project-equipment]{background:#172635 url('/assets/protocol-project-equipment.webp') 0% 0%/300% 300% no-repeat;aspect-ratio:1}
+.project-equipment-dialog .energy-hero{grid-template-columns:1fr minmax(150px,25%)}
+.project-equipment-dialog .energy-step .energy-photo{width:min(100%,340px)}
+.project-equipment-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="1"]{background-position:0% 0%}
+.project-equipment-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="2"]{background-position:50% 0%}
+.project-equipment-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="3"]{background-position:100% 0%}
+.project-equipment-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="4"]{background-position:0% 50%}
+.project-equipment-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="5"]{background-position:50% 50%}
+.project-equipment-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="6"]{background-position:100% 50%}
+.project-equipment-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="7"]{background-position:0% 100%}
+.project-equipment-dialog .energy-step .energy-photo[data-kind="step"][data-chapter="8"]{background-position:50% 100%}
+.energy-dialog.project-equipment-dialog .energy-step .energy-photo[data-kind="closure"][data-art="project-equipment"]{background-image:url('/assets/protocol-project-equipment.webp');background-size:300% 300%;background-position:100% 100%}
+.project-equipment-dialog .energy-review{border-color:#4e9475;background:#203c36;color:#86e7b0}
+@media(max-width:620px){.project-equipment-dialog .energy-hero{grid-template-columns:1fr}.project-equipment-dialog .energy-step .energy-photo{width:min(100%,280px)}}
