@@ -31,3 +31,5 @@
 .energy-module-guide a:focus-visible,.energy-module-guide a:hover{text-decoration:underline}
 .cleaning-dialog .energy-review,.stock-guide-dialog .energy-review,.budget-guide-dialog .energy-review,.plan-guide-dialog .energy-review{border-color:#4e9475;background:#203c36;color:#86e7b0}
 @media(max-width:620px){.cleaning-dialog .energy-hero,.stock-guide-dialog .energy-hero{grid-template-columns:1fr}.cleaning-dialog .energy-step .energy-photo,.stock-guide-dialog .energy-step .energy-photo{width:min(100%,280px)}}
+
+.knowledge-art[data-art="stock-guide"],.stock-guide-dialog .energy-hero .energy-photo[data-chapter="1"],.stock-guide-dialog .energy-step .energy-photo[data-chapter="1"]{background:#e6d5c6 url('/assets/protocol-fridge-cover.webp') center/contain no-repeat;aspect-ratio:1}
