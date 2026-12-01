@@ -1,0 +1,7 @@
+.coffee-guide-dialog .energy-photo,.knowledge-art[data-art=coffee-guide]{background:#fff url('https://secpoedrcoffee.com/cdn/shop/files/1_7e1a3d8f-3f89-4b98-8544-43895c33a2e7.jpg?v=1788442753&width=3840') center/contain no-repeat;aspect-ratio:1}
+.coffee-guide-dialog .energy-step .energy-photo{width:min(100%,340px)}
+.coffee-guide-dialog .energy-hero{grid-template-columns:1fr minmax(150px,25%)}
+.coffee-guide-dialog .energy-review{border-color:#4e9475;background:#203c36;color:#86e7b0}
+.coffee-guide-dialog .energy-photo[data-chapter="2"],.coffee-guide-dialog .energy-photo[data-chapter="3"]{background-image:url('https://secpoedrcoffee.com/cdn/shop/files/2_3b2921a2-3e9d-4883-9b5a-749c3e9e92d6.jpg?v=1788442753&width=3840')}
+.coffee-guide-dialog .energy-photo[data-chapter="5"]{background-image:url('https://secpoedrcoffee.com/cdn/shop/files/4_ad5d96b0-1d8f-49f3-9500-655ed747f367.jpg?v=1788442753&width=3840')}
+@media(max-width:620px){.coffee-guide-dialog .energy-hero{grid-template-columns:1fr}.coffee-guide-dialog .energy-step .energy-photo{width:min(100%,280px)}}
