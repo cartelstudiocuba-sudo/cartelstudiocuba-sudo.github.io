@@ -328,7 +328,6 @@ function editItem(p){
   const detail=equipmentSection(root,'Cantidad, valor y foto','equipment-detail');
   if(!p)field(detail,'Cantidad inicial','quantity',1,'number',{required:true,min:1,step:1,max:99999});
   field(detail,'Valor unitario USD','unit_value',p?.unit_value||0,'number',{required:true,min:0,step:0.01});
-  field(detail,'Observaciones','notes',p?.notes||'','textarea',{wide:true});
   if(!p){
     let problem;
     equipmentChoice(detail,'Estado del equipo','initial_condition','good',[
@@ -342,6 +341,7 @@ function editItem(p){
     detail.append(state);
   }
   const box=n('div',null,'wide'),preview=n('img',null,'preview-photo'),message=n('p',null,'muted'),input=n('input');preview.hidden=!image;if(image)preview.src=image;input.type='file';input.accept='image/*';const lab=n('label','Foto del equipo');lab.append(input);const epoch=dialogEpoch;input.onchange=async()=>{if(!input.files[0])return;processing=true;$('save').disabled=true;message.textContent='Comprimiendo imagen…';try{const result=await compressed(input.files[0]);if(epoch!==dialogEpoch)return;image=result;preview.src=image;preview.hidden=false;message.textContent='Imagen preparada · '+Math.round(image.length*0.75/1000)+' KB';}catch(e){if(epoch===dialogEpoch)message.textContent=e.message;}finally{if(epoch===dialogEpoch){processing=false;$('save').disabled=false;}}};box.append(lab,preview,message,b('Quitar foto','',()=>{if(processing)return;image='';input.value='';preview.hidden=true;message.textContent='';}));detail.append(box);
+  field(detail,'Observaciones','notes',p?.notes||'','textarea',{wide:true});
   activeEquipmentWizard=startEquipmentWizard(root,[classification,identity,storage,detail],index=>{
     if(index===2){
       const draft=values();containerPath.apply(draft);
