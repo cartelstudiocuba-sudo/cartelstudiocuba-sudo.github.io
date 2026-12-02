@@ -182,7 +182,7 @@ function equipmentContainerPath(root,initial){
   root.append(area);
   function draw(){
     area.replaceChildren();
-    const count=Math.max(3,chosen.length+1);
+    const count=Math.max(3,chosen.length);
     for(let index=0;index<count;index++){
       const parent=index?chosen[index-1]:'';
       if(index&&!parent)break;
