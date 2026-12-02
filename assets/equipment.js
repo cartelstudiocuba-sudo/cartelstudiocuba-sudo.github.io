@@ -139,13 +139,13 @@ function equipmentSection(root,title,cls=''){
   const section=n('section',null,'equipment-section '+cls);
   section.append(n('h3',title));root.append(section);return section;
 }
-function equipmentChoice(root,label,name,initial,options){
+function equipmentChoice(root,label,name,initial,options,onChange){
   const wrap=n('div',null,'equipment-choice wide'),input=n('input');
   input.type='hidden';input.name=name;input.value=initial;
   const details=n('details',null,'equipment-select'),summary=n('summary',initial||'Seleccionar…'),list=n('div',null,'equipment-options');
   const choices=options.some(([key])=>key===initial)||!initial?options:[[initial,initial],...options];
   function choose(key,text){input.value=key;summary.textContent=text;details.open=false;for(const option of list.children)option.setAttribute('aria-pressed',String(option.dataset.value===key));}
-  for(const [key,text] of choices){const option=b(text,'equipment-option',()=>choose(key,text));option.dataset.value=key;list.append(option);}
+  for(const [key,text] of choices){const option=b(text,'equipment-option',()=>{choose(key,text);onChange?.(key);});option.dataset.value=key;list.append(option);}
   choose(initial,choices.find(([key])=>key===initial)?.[1]||'Seleccionar…');
   details.append(summary,list);wrap.append(n('span',label,'equipment-label'),input,details);root.append(wrap);return input;
 }
@@ -184,6 +184,8 @@ function editItem(p){
       payload.container_id='';
     }
     delete payload.new_group_name;delete payload.new_group_code;delete payload.new_group_kind;
+    if(!p&&payload.initial_condition!=='good'&&!payload.initial_problem?.trim())throw Error('Describe el problema del equipo.');
+    if(payload.initial_condition==='good')delete payload.initial_problem;
     try{await mutate('item',p?.id,payload);}
     catch(error){
       if(!p&&/código ya existe|duplicate key/i.test(error.message||'')){
@@ -218,6 +220,18 @@ function editItem(p){
   if(!p)field(detail,'Cantidad inicial','quantity',1,'number',{required:true,min:1,step:1,max:99999});
   field(detail,'Valor unitario USD','unit_value',p?.unit_value||0,'number',{required:true,min:0,step:0.01});
   field(detail,'Observaciones','notes',p?.notes||'','textarea',{wide:true});
+  if(!p){
+    let problem;
+    equipmentChoice(detail,'Estado del equipo','initial_condition','good',[
+      ['good','🟢 Buen estado'],['issue','🟠 Con incidencia'],['maintenance','🔴 En reparación']
+    ],value=>{problem.parentElement.style.display=value==='good'?'none':'';problem.required=value!=='good';});
+    problem=field(detail,'Descripción del problema','initial_problem','','textarea',{wide:true});
+    problem.parentElement.style.display='none';
+    problem.placeholder='Describe la avería o defecto detectado';
+  }else{
+    const state=n('p','Estado del equipo: '+(conditionNames[p.condition]||'Buen estado'),'wide muted');
+    detail.append(state);
+  }
   const box=n('div',null,'wide'),preview=n('img',null,'preview-photo'),message=n('p',null,'muted'),input=n('input');preview.hidden=!image;if(image)preview.src=image;input.type='file';input.accept='image/*';const lab=n('label','Foto del equipo');lab.append(input);const epoch=dialogEpoch;input.onchange=async()=>{if(!input.files[0])return;processing=true;$('save').disabled=true;message.textContent='Comprimiendo imagen…';try{const result=await compressed(input.files[0]);if(epoch!==dialogEpoch)return;image=result;preview.src=image;preview.hidden=false;message.textContent='Imagen preparada · '+Math.round(image.length*0.75/1000)+' KB';}catch(e){if(epoch===dialogEpoch)message.textContent=e.message;}finally{if(epoch===dialogEpoch){processing=false;$('save').disabled=false;}}};box.append(lab,preview,message,b('Quitar foto','',()=>{if(processing)return;image='';input.value='';preview.hidden=true;message.textContent='';}));detail.append(box);}
 
 function qrImage(code){const img=n('img',null,'qr');try{const q=qrcode(0,'M');q.addData(code);q.make();img.src=q.createDataURL(4,4);img.alt='Código QR '+code;}catch{img.alt='Código no disponible';}return img;}
