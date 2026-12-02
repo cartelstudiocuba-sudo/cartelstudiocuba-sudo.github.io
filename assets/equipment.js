@@ -342,7 +342,7 @@ function editItem(p){
   const kitPanel=n('div',null,'wide equipment-kit-picker'),combo=n('div',null,'equipment-kit-combo'),chips=n('div',null,'equipment-kit-chips'),newKitName=n('input'),menu=n('div',null,'equipment-kit-menu');
   kitPanel.append(n('h3','Kit operativo'));
   newKitName.type='text';newKitName.name='kit_name_draft';newKitName.placeholder='Selecciona o escribe un nuevo kit';newKitName.setAttribute('aria-label','Kit operativo');newKitName.setAttribute('aria-expanded','false');newKitName.autocomplete='off';
-  const toggle=b('▾','equipment-kit-toggle',()=>{if(menu.hidden){openKitMenu();newKitName.focus();}else closeKitMenu();});toggle.setAttribute('aria-label','Desplegar kits operativos');toggle.setAttribute('aria-expanded','false');
+  const toggle=b('⌄','equipment-kit-toggle',()=>{if(menu.hidden){openKitMenu();newKitName.focus();}else closeKitMenu();});toggle.setAttribute('aria-label','Desplegar kits operativos');toggle.setAttribute('aria-expanded','false');
   function updateKitChips(){
     chips.replaceChildren();for(const kit of data.kits||[]){if(!selectedKits.has(kit.id))continue;const chip=b(kit.name+' ×','equipment-kit-chip',()=>{selectedKits.delete(kit.id);updateKitChips();drawKitOptions();});chip.setAttribute('aria-label','Quitar '+kit.name);chips.append(chip);}
     chips.hidden=!chips.children.length;
@@ -351,17 +351,21 @@ function editItem(p){
     if(selectedKits.has(kit.id))selectedKits.delete(kit.id);else selectedKits.add(kit.id);
     newKitName.value='';updateKitChips();drawKitOptions();closeKitMenu();newKitName.focus();
   }
+  function kitOption(text,selected,action,create=false){
+    const option=b('','equipment-option equipment-kit-option'+(create?' equipment-option-create':''),action);
+    const copy=n('span',null,'equipment-option-copy'),mark=n('span','✓','equipment-option-check');copy.append(n('strong',text));mark.setAttribute('aria-hidden','true');option.append(copy,mark);option.setAttribute('aria-pressed',String(selected));return option;
+  }
   function drawKitOptions(){
     const query=newKitName.value.trim().toLocaleLowerCase('es');menu.replaceChildren();
     const matches=(data.kits||[]).filter(k=>!query||k.name.toLocaleLowerCase('es').includes(query));
-    if(!query){const none=b('Sin kit','equipment-kit-option',()=>{selectedKits.clear();newKitName.value='';updateKitChips();closeKitMenu();});menu.append(none);}
-    for(const kit of matches){const option=b((selectedKits.has(kit.id)?'✓  ':'')+kit.name,'equipment-kit-option',()=>selectKit(kit));option.setAttribute('aria-pressed',String(selectedKits.has(kit.id)));menu.append(option);}
+    if(!query){const none=kitOption('Sin kit',!selectedKits.size,()=>{selectedKits.clear();newKitName.value='';updateKitChips();closeKitMenu();});menu.append(none);}
+    for(const kit of matches){const option=kitOption(kit.name,selectedKits.has(kit.id),()=>selectKit(kit));menu.append(option);}
     if(query&&!(data.kits||[]).some(k=>k.name.trim().toLocaleLowerCase('es')===query)){
-      menu.append(b('＋ Crear «'+newKitName.value.trim()+'»','equipment-kit-option equipment-kit-create',()=>{closeKitMenu();newKitName.focus();}));
+      menu.append(kitOption('＋ Crear «'+newKitName.value.trim()+'»',false,()=>{closeKitMenu();newKitName.focus();},true));
     }else if(!matches.length)menu.append(n('p','Todavía no hay kits registrados.','muted'));
   }
-  function openKitMenu(){drawKitOptions();menu.hidden=false;newKitName.setAttribute('aria-expanded','true');toggle.setAttribute('aria-expanded','true');}
-  function closeKitMenu(){menu.hidden=true;newKitName.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');}
+  function openKitMenu(){drawKitOptions();menu.hidden=false;combo.classList.add('open');newKitName.setAttribute('aria-expanded','true');toggle.setAttribute('aria-expanded','true');}
+  function closeKitMenu(){menu.hidden=true;combo.classList.remove('open');newKitName.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');}
   newKitName.oninput=()=>openKitMenu();newKitName.onclick=()=>openKitMenu();
   newKitName.onkeydown=event=>{
     if(event.key==='ArrowDown'){event.preventDefault();openKitMenu();menu.querySelector('button')?.focus();}
