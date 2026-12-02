@@ -20,3 +20,25 @@ body.compact #dock .extra{display:none}body.compact #dock .compact-more{display:
 .hero-action:hover{filter:brightness(1.1)}.hero-action:active{transform:translateY(1px)}
 @media(max-width:1220px){.hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:420px}.hero-action{white-space:normal}}
 @media(max-width:660px){.hero{flex-direction:column;align-items:stretch;gap:14px}.hero-actions{max-width:none;width:100%;justify-content:stretch}.hero-action{padding:10px 8px;min-width:0}}
+
+/* Visual equipment registration */
+dialog.equipment-editor{width:min(1080px,calc(100% - 20px));padding:18px}
+#fields.equipment-editor-fields{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start;gap:14px}
+.equipment-section{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;border:1px solid #405c73;border-radius:12px;background:linear-gradient(145deg,#213b51,#192d40)}
+.equipment-section h3{grid-column:1/-1;font-size:16px;padding-bottom:7px;border-bottom:1px solid #3b536b;color:#f5f8fb}
+.equipment-category-grid,.equipment-position-tabs,.equipment-position-grid,.equipment-position-current,.equipment-label{grid-column:1/-1;min-width:0}
+.equipment-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.equipment-category-button{display:grid;justify-items:center;align-content:center;gap:7px;min-height:82px;padding:8px 4px;line-height:1.12;font-size:12px;overflow-wrap:anywhere;background:linear-gradient(145deg,#2c485f,#162b3e)}
+.equipment-category-icon svg{width:27px;height:27px}
+.equipment-category-button[aria-pressed=true],.equipment-position-button[aria-pressed=true],.equipment-position-tab[aria-pressed=true]{border-color:var(--y);background:linear-gradient(145deg,#fff47e,#ffda03);color:#1b230f;box-shadow:0 0 0 1px #ffda0360}
+.equipment-label{font-size:13px;color:var(--muted);font-weight:700}
+.equipment-choice{display:grid;gap:5px;min-width:0}
+.equipment-select{position:relative;min-width:0}.equipment-select summary{cursor:pointer;list-style:none;min-height:42px;border:1px solid #58748c;background:#112538;border-radius:9px;padding:10px 28px 10px 12px;position:relative}
+.equipment-select summary::-webkit-details-marker{display:none}.equipment-select summary:after{content:'⌄';position:absolute;right:12px;color:var(--y)}
+.equipment-select[open] summary{border-color:var(--y)}.equipment-options{max-height:220px;overflow:auto;display:grid;gap:4px;padding:5px;background:#102336;border:1px solid #52708d;border-radius:10px;margin-top:4px}
+.equipment-option{text-align:left;background:#203a51;font-size:13px;min-height:40px}.equipment-option[aria-pressed=true]{color:var(--y);border-color:var(--y)}
+.equipment-position-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:5px}.equipment-position-tab{padding:8px 4px;font-size:12px}
+.equipment-position-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.equipment-position-grid.shelves{grid-template-columns:repeat(4,minmax(0,1fr))}
+.equipment-position-button{min-width:0;padding:7px 5px;font-size:12px;min-height:40px;line-height:1.15}.equipment-position-current{font-size:12px;color:var(--y)}
+.equipment-detail input[type=file]{width:100%;min-width:0;font-size:12px}.equipment-editor-fields input,.equipment-editor-fields textarea{min-width:0;width:100%}
+@media(max-width:600px){#fields.equipment-editor-fields{grid-template-columns:minmax(0,1fr)}.equipment-section{padding:10px}.equipment-category-button{min-height:72px}dialog.equipment-editor{padding:12px}}
