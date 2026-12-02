@@ -159,18 +159,21 @@ function equipmentCategory(root,initial){
 }
 function equipmentShelf(root,initial,onChange){
   const input=n('input');input.type='hidden';input.name='shelf';input.value=initial;
-  const tabs=n('div',null,'equipment-position-tabs'),grid=n('div',null,'equipment-position-grid'),current=n('p',initial||'Sin posición asignada','equipment-position-current');
+  const tabs=n('div',null,'equipment-position-tabs'),panel=n('div',null,'equipment-position-panel'),panelTitle=n('h4',null,'equipment-position-panel-title'),grid=n('div',null,'equipment-position-grid'),current=n('p','Posición seleccionada: '+(initial||'Sin posición asignada'),'equipment-position-current');
+  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Tipo de ubicación');panel.append(panelTitle,grid);
   const groups=equipmentPositions.map(([label,options])=>[label,[...options]]);
   if(initial&&!groups.some(([,options])=>options.includes(initial)))groups.push(['Actual',[initial]]);
-  const choose=value=>{const changed=input.value!==value;input.value=value;current.textContent=value||'Sin posición asignada';for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.value===value));if(changed)onChange?.();};
+  const choose=value=>{const changed=input.value!==value;input.value=value;current.textContent='Posición seleccionada: '+(value||'Sin posición asignada');for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.value===value));if(changed)onChange?.();};
   function show(index){
     for(const [i,button] of Array.from(tabs.children).entries())button.setAttribute('aria-pressed',String(i===index));
+    panelTitle.textContent=groups[index][0]+' disponibles';
     grid.replaceChildren();grid.className='equipment-position-grid'+(index===0?' shelves':'');
     for(const value of groups[index][1]){const label=value.replace(' del clóset','')||'Sin posición asignada';const button=b(label,'equipment-position-button',()=>choose(value));button.dataset.value=value;button.setAttribute('aria-pressed',String(input.value===value));grid.append(button);}
   }
-  groups.forEach(([name],i)=>tabs.append(b(name,'equipment-position-tab',()=>show(i))));
+  const icons=['▤','▣','▦','⋯','⌖'];
+  groups.forEach(([name],i)=>{const button=b('','equipment-position-tab',()=>show(i));const icon=n('span',icons[i]||'⌖','equipment-position-tab-icon');icon.setAttribute('aria-hidden','true');button.append(icon,n('span',name));tabs.append(button);});
   show(initial?Math.max(0,groups.findIndex(([,options])=>options.includes(initial))):0);
-  root.append(input,n('span','Estante y nivel','equipment-label'),tabs,grid,current);return input;
+  root.append(input,n('span','Estante y nivel','equipment-label'),tabs,panel,current);return input;
 }
 function containerDisplay(c){
   const linked=c.equipment_item_id&&item(c.equipment_item_id);
