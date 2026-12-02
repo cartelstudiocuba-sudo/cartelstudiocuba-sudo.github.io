@@ -184,7 +184,7 @@ function containerBreadcrumb(id){
   while(id&&!seen.has(id)){seen.add(id);const current=container(id);if(!current)break;path.unshift(current);id=current.parent_id;}
   return path;
 }
-function equipmentContainerPath(root,initial,location,shelf,excludedContainer){
+function equipmentContainerPath(root,initial,location,shelf,excludedContainer,onRootChange){
   const original=containerBreadcrumb(initial);
   const chosen=['','',''],drafts=new Map(),area=n('div',null,'equipment-container-path wide');
   if(original.length){chosen[0]=original[0].id;for(const entry of original.slice(1)){if(entry.kind==='pack')chosen[2]=entry.id;else chosen[1]=entry.id;}}
@@ -192,7 +192,8 @@ function equipmentContainerPath(root,initial,location,shelf,excludedContainer){
   const normalizedLocation=value=>value==='Almacén'?'Almacén tecnológico':value;
   const labels=['Maleta / guacal','Submaleta','Pack'];
   function draw(){
-    area.replaceChildren(n('h3','Agrupación física'),n('p','Selecciona los contenedores de esta ubicación, de fuera hacia dentro.','muted'));
+    const selectedRoot=container(chosen[0]);onRootChange?.(selectedRoot);
+    area.replaceChildren(n('h3','Agrupación física'),n('p','Selecciona la maleta o guacal para heredar su ubicación.','muted'));
     for(let index=0;index<3;index++){
       const parent=index===0?'':index===1?chosen[0]:chosen[1]||chosen[0];
       const label=(index+1)+'. '+labels[index];
@@ -200,10 +201,10 @@ function equipmentContainerPath(root,initial,location,shelf,excludedContainer){
         const unavailable=n('div',null,'equipment-path-unavailable');unavailable.append(n('span',label,'equipment-label'),n('p','Selecciona primero una maleta o guacal','muted'));area.append(unavailable);continue;
       }
       const kindMatches=x=>index===0?['maleta','guacal'].includes(x.kind):index===1?x.kind==='submaleta':x.kind==='pack';
-      const children=parent==='__new__'?[]:data.containers.filter(x=>x.id!==excludedContainer&&(!excludedContainer||!containerBreadcrumb(x.id).some(parent=>parent.id===excludedContainer))&&(x.parent_id||'')===parent&&kindMatches(x)&&(index>0||(normalizedLocation(x.location)===location.value&&(x.shelf||'')===shelf.value)));
+      const children=parent==='__new__'?[]:data.containers.filter(x=>x.id!==excludedContainer&&(!excludedContainer||!containerBreadcrumb(x.id).some(parent=>parent.id===excludedContainer))&&(x.parent_id||'')===parent&&kindMatches(x));
       const current=container(chosen[index]);
       if(current&&!children.some(x=>x.id===current.id))children.push(current);
-      equipmentChoice(area,label,'path_level_'+index,chosen[index],[['',index===0?'Sin maleta o guacal':index===1?'Sin submaleta':'Sin pack'],...children.map(x=>[x.id,containerDisplay(x)]),['__new__','＋ Crear '+labels[index].toLowerCase()]],value=>{
+      equipmentChoice(area,label,'path_level_'+index,chosen[index],[['',index===0?'Sin maleta o guacal':index===1?'Sin submaleta':'Sin pack'],...children.map(x=>[x.id,containerDisplay(x)+(index===0?' · '+[normalizedLocation(x.location),x.shelf].filter(Boolean).join(' / '):'')]),['__new__','＋ Crear '+labels[index].toLowerCase()]],value=>{
         if(chosen[index]===value)return;
         chosen[index]=value;for(let next=index+1;next<3;next++)chosen[next]='';for(const key of drafts.keys())if(key>=index)drafts.delete(key);draw();
       });
@@ -215,14 +216,15 @@ function equipmentContainerPath(root,initial,location,shelf,excludedContainer){
       if(index===0)equipmentChoice(editor,'Tipo','path_kind_'+index,draft.kind,[['maleta','Maleta'],['guacal','Guacal']],value=>draft.kind=value);
       area.append(editor);
     }
-    const names=[shelf.value||'Sin estante',...chosen.filter(Boolean).map((id)=>id==='__new__'?'Nueva agrupación':container(id)?.name||'Agrupación')];
+    const names=[selectedRoot?.shelf||(!selectedRoot?shelf.value:'')||'Sin estante',...chosen.filter(Boolean).map((id)=>id==='__new__'?'Nueva agrupación':container(id)?.name||'Agrupación')];
     area.append(n('p',names.join(' › '),'equipment-path-preview'));
   }
   draw();
   return {
-    reset(){chosen.fill('');drafts.clear();draw();},
+    refresh(){draw();},
     apply(payload){
       for(const key of Object.keys(payload))if(key.startsWith('path_'))delete payload[key];
+      const selectedRoot=container(chosen[0]);if(selectedRoot){payload.location=normalizedLocation(selectedRoot.location);payload.shelf=selectedRoot.shelf||'';}
       let parent='';const newContainers=[];
       for(let i=0;i<chosen.length;i++){
         if(!chosen[i])continue;
@@ -271,9 +273,12 @@ function editItem(p){
     containerPath.apply(payload);
     if(isContainer.checked)payload.physical_container_kind=containerKind.value;
     delete payload.physical_container_type;
-    payload.direct_kit_ids=[...selectedKits];
-    payload.removed_kit_ids=[...initialKits].filter(id=>!selectedKits.has(id));
-    if(newKitName.value.trim())payload.new_kit_name=newKitName.value.trim();
+    const kitName=newKitName.value.trim();
+    const existingKit=(data.kits||[]).find(k=>k.name.trim().toLocaleLowerCase('es')===kitName.toLocaleLowerCase('es'));
+    const requestedKits=new Set(selectedKits);if(kitName&&existingKit)requestedKits.add(existingKit.id);
+    payload.direct_kit_ids=[...requestedKits];
+    payload.removed_kit_ids=[...initialKits].filter(id=>!requestedKits.has(id));
+    if(kitName&&!existingKit)payload.new_kit_name=kitName;
     delete payload.kit_name_draft;
     if(!p&&payload.initial_condition!=='good'&&!payload.initial_problem?.trim())throw Error('Describe el problema del equipo.');
     if(payload.initial_condition==='good')delete payload.initial_problem;
@@ -305,26 +310,32 @@ function editItem(p){
   isContainer.onchange=()=>{kindPanel.hidden=!isContainer.checked;};
   physical.append(toggleLabel,kindPanel,n('p','Al guardarlo podrás seleccionarlo como contenedor de otros equipos.','muted'));identity.append(physical);
   const storage=equipmentSection(root,'Ubicación y resguardo','equipment-storage');
-  let resetContainerPath=()=>{};
-  let currentLocation=p?.location==='Almacén'?'Almacén tecnológico':p?.location||'Almacén tecnológico';
-  const loc=equipmentChoice(storage,'Ubicación habitual','location',currentLocation,equipmentLocations.map(x=>[x,x]),value=>{if(value!==currentLocation){currentLocation=value;resetContainerPath();}});
+  const manual=n('div',null,'wide equipment-manual-location'),inheritedLocation=n('p',null,'wide equipment-inherited-location');
+  let refreshPath=()=>{};
+  const currentLocation=p?.location==='Almacén'?'Almacén tecnológico':p?.location||'Almacén tecnológico';
+  const loc=equipmentChoice(manual,'Ubicación habitual','location',currentLocation,equipmentLocations.map(x=>[x,x]),()=>refreshPath());
+  const shelf=equipmentShelf(manual,p?.shelf||containerBreadcrumb(p?.container_id)[0]?.shelf||'',()=>refreshPath());
+  const containerPath=equipmentContainerPath(storage,p?.container_id,loc,shelf,linkedContainer?.id,selected=>{
+    manual.hidden=!!selected;inheritedLocation.hidden=!selected;
+    inheritedLocation.textContent=selected?'✓ Ubicación heredada: '+[selected.location==='Almacén'?'Almacén tecnológico':selected.location,selected.shelf||'Sin estante'].filter(Boolean).join(' › '):'';
+  });
+  refreshPath=()=>containerPath.refresh();
+  storage.append(inheritedLocation,manual);
   const selectedKits=new Set((data.kits||[]).filter(k=>k.members?.some(m=>m.kind==='item'&&m.id===p?.id)).map(k=>k.id));
   const initialKits=new Set(selectedKits);
-  const kitPanel=n('div',null,'wide');
-  kitPanel.append(n('h3','Kit operativo'),n('p','Grupo de equipos para un proyecto. Puedes pertenecer a varios kits.','muted'));
+  const kitPanel=n('div',null,'wide equipment-kit-picker'),kitDetails=n('details',null,'equipment-select'),kitSummary=n('summary'),kitOptions=n('div',null,'equipment-options');
+  kitPanel.append(n('h3','Kit operativo'));
+  const newKitName=field(kitPanel,'Nombre del nuevo kit (opcional)','kit_name_draft','');
+  newKitName.placeholder='Escribe para crear un kit';
+  function updateKitSummary(){const names=(data.kits||[]).filter(k=>selectedKits.has(k.id)).map(k=>k.name);kitSummary.textContent=names.length?names.join(' · '):'Seleccionar kit existente / Sin kit';}
   for(const kit of data.kits||[]){
     const label=n('label',null,'kit-order-option'),check=n('input');check.type='checkbox';check.checked=selectedKits.has(kit.id);
-    check.onchange=()=>{if(check.checked)selectedKits.add(kit.id);else selectedKits.delete(kit.id);};
+    check.onchange=()=>{if(check.checked)selectedKits.add(kit.id);else selectedKits.delete(kit.id);updateKitSummary();};
     const inherited=p&&kit.members?.some(m=>m.kind==='container'&&containerBreadcrumb(p.container_id).some(c=>c.id===m.id));
-    label.append(check,n('span',kit.name+(inherited?' · incluido por agrupación':'')));kitPanel.append(label);
+    label.append(check,n('span',kit.name+(inherited?' · incluido por agrupación':'')));kitOptions.append(label);
   }
-  if(!(data.kits||[]).length)kitPanel.append(n('p','Sin kits creados','muted'));
-  const newKitName=field(kitPanel,'Crear kit (opcional)','kit_name_draft','');
-  newKitName.placeholder='Nombre del nuevo kit';
-  storage.append(kitPanel);
-  const shelf=equipmentShelf(storage,p?.shelf||containerBreadcrumb(p?.container_id)[0]?.shelf||'',()=>resetContainerPath());
-  const containerPath=equipmentContainerPath(storage,p?.container_id,loc,shelf,linkedContainer?.id);
-  resetContainerPath=()=>containerPath.reset();
+  if(!(data.kits||[]).length)kitOptions.append(n('p','Todavía no hay kits registrados.','muted'));
+  updateKitSummary();kitDetails.append(kitSummary,kitOptions);kitPanel.append(kitDetails);storage.append(kitPanel);
   const detail=equipmentSection(root,'Cantidad, valor y foto','equipment-detail');
   if(!p)field(detail,'Cantidad inicial','quantity',1,'number',{required:true,min:1,step:1,max:99999});
   field(detail,'Valor unitario USD','unit_value',p?.unit_value||0,'number',{required:true,min:0,step:0.01});
