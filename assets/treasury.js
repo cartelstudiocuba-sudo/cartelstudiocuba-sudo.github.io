@@ -63,7 +63,7 @@
  function period(){return chartYear.value+'-'+chartMonth.value.padStart(2,'0');}
  function setPeriod(year,month){chartYear.value=String(year);chartMonth.value=String(month);$('chart-prev').disabled=year===1900&&month===1;$('chart-next').disabled=year===currentYear+1&&month===12;}
  setPeriod(currentYear,currentMonth);
- $('treasury-overview').hidden=workers;
+ $('treasury-overview').hidden=workers;$('treasury-charts').hidden=workers;
  const icons={fixed:'▤',investment:'↗',supplies:'◇',stimulus:'★',profit:'$',surplus:'＋',advertising:'◁',workers:'♙'};
  async function rpc(name,args={}){const {data,error}=await client.rpc(name,args);if(error)throw error;return data;}
  async function run(fn){if(busy)return;busy=true;$('treasury-save').disabled=true;try{await fn();}catch(e){$( $('treasury-dialog').open?'treasury-error':'treasury-message').textContent=e.message||'No se pudo completar';}finally{busy=false;$('treasury-save').disabled=false;}}
@@ -348,11 +348,58 @@
  if(!workers&&!selected){animateDashboard($('treasury-funds'),{entrance:true});animateDashboard($('treasury-kpis'),{entrance:true});animateDashboard($('treasury-distribution'));}
  updateHistoryEquivalents();
  await Promise.all([history(),selected?loadFundStatistics(selected):Promise.resolve()]);
- if(!workers){await loadFlow(!selected);await refreshActivity();}
+ if(!workers){await Promise.all([refreshAssets(),loadFlow(!selected),refreshActivity()]);}
  }
  async function refreshRate(){try{const ref=await CartelExchangeRates.read(client);rate=Number(ref.value);rateDate=ref.source_date||new Date(ref.fetched_at).toLocaleDateString('es-CU');$('treasury-rate').textContent='Referencia del día · 1 USD = '+rate+' CUP · '+CartelExchangeRates.label(ref);}catch{rate=null;rateDate=null;$('treasury-rate').textContent='Tasa del día no disponible.';}}
 
- function renderOverview(funds){
+ const assetDefinitions=[
+  {label:'Inventario de insumos',detail:'Existencias a precio de costo',route:'/inventario-insumos.html',color:'#48b9ff',icon:'supplies',load:inventoryAsset},
+  {label:'Inversión en equipamiento',detail:'Equipos y medios básicos activos',route:'/equipamiento.html',color:'#b49aff',icon:'investment',load:equipmentAsset},
+  {label:'Inventario de nevera audiovisual',detail:'Existencias a precio de costo',route:'/nevera-audiovisual.html',color:'#ffb15e',icon:'fixed',load:fridgeAsset}
+ ];
+ function assetNumber(value){
+  if(value==null||value===''||!Number.isFinite(Number(value)))throw Error('Valor de inventario incompleto');
+  return Number(value);
+ }
+ async function inventoryAsset(){
+  const totals={USD:0,CUP:0};
+  for(let offset=0;;offset+=500){
+   const result=await client.from('inventory_products').select('id,stock,unit_cost,currency').is('deleted_at',null).order('id').range(offset,offset+499);
+   if(result.error)throw result.error;
+   for(const p of result.data){const stock=assetNumber(p.stock);if(stock<=0)continue;const currency=p.currency||'CUP';if(!(currency in totals))throw Error('Moneda no disponible');totals[currency]+=stock*assetNumber(p.unit_cost);}
+   if(result.data.length<500)return totals;
+  }
+ }
+ async function equipmentAsset(){
+  const snapshot=await rpc('equipment_list');
+  if(!Array.isArray(snapshot.items))throw Error('Inventario no disponible');
+  return {USD:snapshot.items.reduce((total,p)=>{const quantity=Math.max(0,assetNumber(p.quantity)-assetNumber(p.retired));return total+(quantity?quantity*assetNumber(p.unit_value):0);},0),CUP:0};
+ }
+ async function fridgeAsset(){
+  const snapshot=await rpc('fridge_state');
+  if(!Array.isArray(snapshot.products))throw Error('Inventario no disponible');
+  return {USD:snapshot.products.reduce((total,p)=>{const stock=assetNumber(p.stock);return total+(stock>0?stock*assetNumber(p.cost):0);},0),CUP:0};
+ }
+ let assetRequest=0;
+ async function refreshAssets(){
+  const request=++assetRequest,target=$('treasury-assets');target.replaceChildren();
+  const cards=assetDefinitions.map(def=>{
+   const card=el('a','','treasury-asset-card');card.href=def.route;card.style.setProperty('--asset-color',def.color);
+   const icon=el('span','','treasury-asset-icon');icon.append(fundGlyph(def.icon));icon.setAttribute('aria-hidden','true');
+   const heading=el('div','','treasury-asset-heading');heading.append(icon,el('strong',def.label),el('span','›','treasury-asset-chevron'));
+   const amount=el('div','','treasury-asset-amount');amount.append(el('span','Consultando…'));
+   card.append(heading,amount,el('small',def.detail,'treasury-asset-detail'));target.append(card);return amount;
+  });
+  await Promise.allSettled(assetDefinitions.map(async(def,i)=>{
+   const amount=cards[i];
+   try{
+    const totals=await def.load();if(request!==assetRequest)return;amount.replaceChildren();
+    if(rate>0){amount.append(el('strong',money(totals.USD+totals.CUP/rate,'USD')),el('small',money(totals.CUP+totals.USD*rate,'CUP')));}
+    else{amount.append(el('strong',money(totals.USD,'USD')),el('small',money(totals.CUP,'CUP')),el('span','Sin tasa de referencia','treasury-asset-rate-note'));}
+   }catch(error){if(request===assetRequest){amount.replaceChildren(el('strong','—'),el('small','No disponible'));}}
+  }));
+ }
+  function renderOverview(funds){
  stopMotion($('treasury-kpis'));stopMotion($('treasury-distribution'));
  const target=$('treasury-kpis');target.replaceChildren();
  const balanceFor=(f,c,available=false)=>{
@@ -369,11 +416,11 @@
  const summary=el('div','','treasury-summary');
  const primary=el('div','','summary-primary');
  primary.append(el('small',rate>0?'Saldo disponible total':'Saldo disponible en CUP'),amountCounter('strong',rate>0?available('USD'):available('CUP'),rate>0?'USD':'CUP'),el('span',rate>0?'Equivalente en USD · '+rateDate:'Tasa de referencia no disponible','summary-reference'));
- const balances=el('div','','summary-balances');balances.append(amountCounter('span',available('CUP'),'CUP'),amountCounter('span',available('USD'),'USD'));primary.append(balances);
+ const balances=el('div','','summary-balances');balances.append(amountCounter('span',rate>0?available('CUP'):available('USD'),rate>0?'CUP':'USD'));primary.append(balances);
  const secondary=el('div','','summary-secondary');
  for(const [label,color,fn] of [['Saldo total de fondos positivos','#d5dfe8',positive],['Comprometido','#65c9ff',committed],['Capital pendiente del CEO','#ff9292',debt]]){
  const row=el('div','','summary-line'),info=el('div'),value=el('div','','summary-value'),cup=fn('CUP'),usd=fn('USD');
- info.append(el('small',label));value.append(amountCounter('strong',rate>0?usd:cup,rate>0?'USD':'CUP'),counter('small',p=>money(cup*p,'CUP')+' · '+money(usd*p,'USD')));value.style.color=color;row.append(info,value);secondary.append(row);}
+ info.append(el('small',label));value.append(amountCounter('strong',usd,'USD'),amountCounter('small',cup,'CUP'));value.style.color=color;row.append(info,value);secondary.append(row);}
  summary.append(primary,secondary);target.append(summary);
  const c=chartCurrency.value,distribution=$('treasury-distribution');distribution.replaceChildren();
  const total=sum(c,b=>Math.max(0,b));for(const f of funds){const amount=Math.max(0,balanceFor(f,c)),pct=total?amount/total*100:0;const row=el('div','','distribution-row'),track=el('div','','distribution-track'),bar=el('span');bar.style.width=pct+'%';bar.style.background=colors[f.code];track.append(bar);row.append(el('span',f.label),counter('strong',p=>(pct*p).toFixed(1)+'% · '+money(amount*p,c)),track);distribution.append(row);}
