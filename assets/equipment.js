@@ -279,6 +279,42 @@ function startEquipmentWizard(root,sections,validateExtra){
   show(0);
   return {advance,show,atEnd:()=>step===sections.length-1,validateAll:()=>sections.every((_,index)=>validate(index)),destroy(){progress.remove();caption.remove();back.remove();next.remove();form.noValidate=false;}};
 }
+function accessoriesOf(id){return data.items.filter(x=>x.accessory_parent_id===id);}
+function withRequiredAccessories(quantities){
+ for(const [id,quantity] of [...quantities])for(const accessory of accessoriesOf(id))quantities.set(accessory.id,Math.max(quantities.get(accessory.id)||0,quantity*Number(accessory.accessory_per_unit||1)));
+ return quantities;
+}
+function accessoryEditor(root,parent,open=false){
+ const existing=parent?accessoriesOf(parent.id):[],rows=[],panel=n('section',null,'wide equipment-accessory-editor'),label=n('label',null,'kit-order-option'),check=n('input');check.type='checkbox';check.checked=open||existing.length>0;check.disabled=existing.length>0;
+ label.append(check,n('span','Tiene accesorios'));const body=n('div',null,'equipment-accessory-body'),list=n('div',null,'equipment-accessory-list');
+ panel.append(label,body);body.append(n('p','Cada accesorio tendrá su propio valor, fotografía y ficha. Indica cuántas unidades corresponden a cada equipo.','muted'));
+ for(const accessory of existing){const line=n('div',null,'equipment-accessory-current');line.append(photo(accessory,true),n('span',accessory.name+' · '+accessory.code+' · '+money(accessory.unit_value)));body.append(line);}
+ body.append(list,b('＋ Agregar accesorio','equipment-record-content-action',()=>add()));root.append(panel);
+ function sync(){body.hidden=!check.checked;}check.onchange=()=>{sync();if(check.checked&&!rows.length&&!existing.length)add();};
+ function add(){
+  const row=n('div',null,'equipment-accessory-draft'),entry={row,image:'',processing:false};rows.push(entry);
+  const mode=select([['new','Crear accesorio'],['existing','Vincular producto existente']],'new',()=>syncMode());
+  const picker=select([['','Seleccionar producto'],...data.items.filter(x=>x.id!==parent?.id&&!x.accessory_parent_id&&!accessoriesOf(x.id).length&&x.retired<x.quantity).map(x=>[x.id,x.code+' · '+x.name])],'',()=>{});
+  const name=n('input');name.type='text';name.placeholder='Nombre del accesorio';name.maxLength=200;
+  const qty=n('input');qty.type='number';qty.min=1;qty.step=1;qty.max=99999;qty.value=1;
+  const price=n('input');price.type='number';price.min=0;price.step=.01;price.value='0';
+  function labeled(text,input){const l=n('label',text);l.append(input);return l;}
+  const existingField=labeled('Producto existente',picker),nameField=labeled('Nombre',name),priceField=labeled('Precio unitario USD',price),qtyField=labeled('Cantidad por equipo',qty);
+  const photoLine=n('div',null,'equipment-accessory-photo'),preview=n('img',null,'device-photo'),file=n('input'),status=n('small','Sin foto','muted');file.type='file';file.accept='image/*';file.hidden=true;preview.hidden=true;preview.alt='Foto del accesorio';
+  const upload=b('Seleccionar foto','equipment-photo-select',()=>file.click());const remove=b('Quitar foto','equipment-photo-remove',()=>{entry.image='';preview.hidden=true;remove.hidden=true;status.textContent='Sin foto';});remove.hidden=true;
+  file.onchange=async()=>{const selected=file.files[0];if(!selected)return;file.value='';entry.processing=true;upload.disabled=true;remove.disabled=true;status.textContent='Comprimiendo…';try{entry.image=await compressed(selected);preview.src=entry.image;preview.hidden=false;remove.hidden=false;status.textContent='Imagen preparada';}catch(error){status.textContent=error.message;}finally{entry.processing=false;upload.disabled=false;remove.disabled=false;}};
+  photoLine.append(preview,upload,remove,status,file);
+  function syncMode(){const isNew=mode.value==='new';existingField.hidden=isNew;nameField.hidden=!isNew;priceField.hidden=!isNew;photoLine.hidden=!isNew;}
+  entry.collect=()=>{const per_unit=Number(qty.value);if(!Number.isInteger(per_unit)||per_unit<1||per_unit>99999)throw Error('Indica una cantidad válida por equipo.');if(entry.processing)throw Error('Espera la compresión de la fotografía del accesorio.');if(mode.value==='existing'){if(!picker.value)throw Error('Selecciona el producto que deseas vincular.');return {item_id:picker.value,per_unit};}if(!name.value.trim()||price.value===''||!Number.isFinite(Number(price.value))||Number(price.value)<0)throw Error('Completa el nombre y precio del accesorio.');return {name:name.value.trim(),per_unit,unit_value:Number(price.value),photo:entry.image};};
+  row.append(mode,existingField,nameField,qtyField,priceField,photoLine,b('Quitar accesorio','equipment-photo-remove',()=>{rows.splice(rows.indexOf(entry),1);row.remove();}));list.append(row);syncMode();
+ }
+ sync();if(open&&!existing.length)add();
+ return {collect(){if(!check.checked)return [];const result=rows.map(x=>x.collect());const ids=result.filter(x=>x.item_id).map(x=>x.item_id);if(new Set(ids).size!==ids.length)throw Error('Selecciona cada accesorio existente una sola vez.');return result;}};
+}
+function accessoryDialog(p){
+ const root=showDialog('Accesorios · '+p.name,async()=>{const accessories=editor.collect();if(!accessories.length)throw Error('Agrega al menos un accesorio.');await mutate('accessories',p.id,{accessories});});
+ const editor=accessoryEditor(root,p,true);
+}
 function editItem(p){
   let image=p?.photo||'',processing=false;
   const root=showDialog(p?'Editar equipo':'Nuevo equipo',async()=>{
@@ -286,6 +322,7 @@ function editItem(p){
     const payload={...values(),photo:image};
     if(p){if(Number(payload.quantity)===Number(p.quantity))delete payload.quantity;else payload.expected_quantity=p.quantity;}
     containerPath.apply(payload);
+    const accessories=accessoryDraft?.collect()||[];if(accessories.length)payload.accessories=accessories;
     if(isContainer.checked)payload.physical_container_kind=containerKind.value;
     delete payload.physical_container_type;
     const kitName=newKitName.value.trim();
@@ -320,7 +357,9 @@ function editItem(p){
   serial.parentElement.append(n('small','Escribe la serie del fabricante si el equipo la tiene.','muted'));
   const quantityField=field(identity,p?'Cantidad total':'Cantidad inicial','quantity',p?.quantity||1,'number',{required:true,min:1,step:1,max:99999});
   if(p)quantityField.parentElement.append(n('small','La diferencia se registra como ajuste de inventario.','muted'));
-  field(identity,'Valor unitario USD','unit_value',p?.unit_value||0,'number',{required:true,min:0,step:0.01});
+  field(identity,'Valor unitario USD (sin accesorios)','unit_value',p?.unit_value||0,'number',{required:true,min:0,step:0.01});
+  const accessoryDraft=p?.accessory_parent_id?null:accessoryEditor(identity,p);
+  if(p?.accessory_parent_id)identity.append(n('p','Accesorio de '+(item(p.accessory_parent_id)?.name||'equipo principal'),'wide muted'));
   const storage=equipmentSection(root,'Ubicación y resguardo','equipment-storage');
   equipmentChoice(storage,'Letra asignada','equipment_letter',p?.equipment_letter||'',[['','Sin letra'],...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ').filter(letter=>!data.items.some(item=>item.id!==p?.id&&item.equipment_letter===letter)).map(x=>[x,x])]);
   const linkedContainer=data.containers.find(c=>c.equipment_item_id===p?.id&&p?.id);
@@ -413,6 +452,7 @@ function editItem(p){
   photoActions.append(selectPhoto,removePhoto);copy.append(photoTitle,photoStatus,photoActions);card.append(thumbnail,copy);photoField.append(n('span','Foto del equipo','equipment-label'),card,input);detail.append(photoField);renderPhoto();
   field(detail,'Observaciones','notes',p?.notes||'','textarea',{wide:true});
   activeEquipmentWizard=startEquipmentWizard(root,[classification,identity,storage,detail],index=>{
+    if(index===1)accessoryDraft?.collect();
     if(index===2){
       const draft=values();containerPath.apply(draft);
       if(isContainer.checked){
@@ -461,6 +501,14 @@ function detailItem(p){
     const contentsPanel=panel('Contenido '+(['guacal','pack'].includes(ownContainer.kind)?'del ':'de la ')+(containerNames[ownContainer.kind]||'agrupación').toLowerCase(),'▣'),line=n('div',null,'equipment-record-content-line');
     line.append(n('p',contents(ownContainer).length+' referencias registradas','muted'),b('Ver contenido ›','equipment-record-content-action',()=>{dialog.close();selectedContainer=ownContainer.id;setTab('containers');}));contentsPanel.append(line);box.append(contentsPanel);
   }
+  if(p.accessory_parent_id){const parent=item(p.accessory_parent_id);if(parent){const relation=panel('Equipo principal','▤');relation.append(b(parent.name+' ›','equipment-record-content-action',()=>detailItem(parent)));box.append(relation);}}
+  else{
+    const accessories=accessoriesOf(p.id),accessoryPanel=panel('Accesorios asociados','▣'),accessoryValue=accessories.reduce((sum,a)=>sum+Number(a.unit_value)*Number(a.accessory_per_unit||1),0);
+    if(accessories.length){accessoryPanel.append(facts([['Equipo principal',money(p.unit_value)],['Accesorios por equipo',money(accessoryValue)],['Valor total del conjunto',money(Number(p.unit_value)+accessoryValue)]]));
+      for(const a of accessories){const row=n('div',null,'equipment-accessory-current'),info=n('div',null,'equipment-accessory-info');info.append(n('strong',a.name),n('small',a.code+' · '+a.accessory_per_unit+' por equipo · '+money(a.unit_value)));row.append(photo(a,true),info,b('Ver ficha ›','equipment-record-content-action',()=>detailItem(a)));accessoryPanel.append(row);}
+    }else accessoryPanel.append(n('p','Sin accesorios asociados','muted'));
+    if(manage())accessoryPanel.append(b('＋ Agregar accesorio','equipment-record-content-action',()=>accessoryDialog(p)));box.append(accessoryPanel);
+  }
   const observations=panel('Observaciones','◯');observations.append(n('p',p.notes||'Sin observaciones','equipment-record-notes'));box.append(observations);
   const history=data.movements.filter(m=>m.item_id===p.id);
   if(history.length){const details=n('details',null,'equipment-record-history');details.append(n('summary','Historial de movimientos ('+history.length+')'),movementTable(history));box.append(details);}
@@ -481,7 +529,7 @@ function kitContents(kit){
   if(member.kind==='item'){const p=item(member.id);if(p)quantities.set(p.id,Math.max(quantities.get(p.id)||0,Number(member.quantity)));continue;}
   const box=container(member.id);if(box){const linked=item(box.equipment_item_id);if(linked&&linked.quantity>linked.retired)quantities.set(linked.id,Math.max(quantities.get(linked.id)||0,linked.quantity-linked.retired));for(const p of contents(box))quantities.set(p.id,Math.max(quantities.get(p.id)||0,p.quantity-p.retired));}
  }
- return [...quantities].map(([id,quantity])=>({p:item(id),quantity})).sort((a,b)=>a.p.name.localeCompare(b.p.name,'es'));
+ return [...withRequiredAccessories(quantities)].map(([id,quantity])=>({p:item(id),quantity})).sort((a,b)=>a.p.name.localeCompare(b.p.name,'es'));
 }
 function kitLocation(p){const box=container(p.container_id);return [box?.name,p.shelf||box?.shelf,p.location||box?.location].filter(Boolean).join(' · ')||'Sin ubicación';}
 function editKit(kit){
@@ -530,7 +578,7 @@ function editOrder(initialKit){
  field(root,'Proyecto','project','','text',{required:true});field(root,'Responsable','responsible','','text',{required:true});field(root,'Fecha del pedido','requested_on',today(),'date',{required:true});field(root,'Fecha prevista de devolución','due_on','','date');
  const wrap=n('div',null,'wide'),kitList=n('div',null,'kit-order-options'),lines=n('div',null,'line-list'),preview=n('div',null,'kit-order-preview');
  function manualLines(){return [...lines.children].map(row=>({item_id:row.querySelector('select').value,quantity:Number(row.querySelector('input').value)})).filter(x=>x.item_id);}
- function expanded(){const totals=new Map();for(const x of manualLines())totals.set(x.item_id,(totals.get(x.item_id)||0)+x.quantity);for(const id of chosen){const kit=(data.kits||[]).find(k=>k.id===id);if(kit)for(const {p,quantity} of kitContents(kit))totals.set(p.id,(totals.get(p.id)||0)+quantity);}return [...totals].sort(([a],[b])=>a.localeCompare(b)).map(([item_id,quantity])=>({item_id,quantity}));}
+ function expanded(){const totals=new Map();for(const x of manualLines())totals.set(x.item_id,(totals.get(x.item_id)||0)+x.quantity);for(const id of chosen){const kit=(data.kits||[]).find(k=>k.id===id);if(kit)for(const {p,quantity} of kitContents(kit))totals.set(p.id,(totals.get(p.id)||0)+quantity);}return [...withRequiredAccessories(totals)].sort(([a],[b])=>a.localeCompare(b)).map(([item_id,quantity])=>({item_id,quantity}));}
  function drawPreview(){preview.replaceChildren(n('h3','Contenido del pedido'));const rows=expanded();if(rows.length)preview.append(table(['Equipo','Solicitado','Disponible','Estado'],rows.map(x=>[item(x.item_id)?.name,x.quantity,available(item(x.item_id)),x.quantity<=available(item(x.item_id))?'Disponible':'Insuficiente'])));else preview.append(n('p','Selecciona un kit o equipo.','muted'));}
  for(const k of data.kits||[]){const label=n('label',null,'kit-order-option'),check=n('input');check.type='checkbox';check.checked=chosen.has(k.id);check.onchange=()=>{if(check.checked)chosen.add(k.id);else chosen.delete(k.id);drawPreview();};label.append(check,n('span',k.name+' · '+kitContents(k).length+' referencias'));kitList.append(label);}
  function add(){const row=n('div',null,'line'),sel=select([['','Seleccionar equipo'],...data.items.filter(p=>p.retired<p.quantity).map(p=>[p.id,p.name+' · '+available(p)+' disponibles'])],'',drawPreview),qty=n('input');sel.required=true;qty.type='number';qty.min=1;qty.step=1;qty.required=true;qty.value=1;qty.oninput=drawPreview;row.append(sel,qty,b('×','',()=>{row.remove();drawPreview();}));lines.append(row);}
