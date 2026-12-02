@@ -43,8 +43,8 @@ function openSection(key){
  modal.setAttribute('aria-label',label);modal.append(header,body);modal.showModal();
 }
 function openProtocols(docId){
- const url='/protocolos.html'+(docId?'?doc='+encodeURIComponent(docId):'');
- if(window.parent!==window)window.parent.postMessage({type:'cartel-open-role-protocols',doc:docId||null},location.origin);
+ const roleId=selected?.id;const url='/protocolos.html?'+(roleId?'role='+encodeURIComponent(roleId):'')+(docId?'&doc='+encodeURIComponent(docId):'');
+ if(window.parent!==window)window.parent.postMessage({type:'cartel-open-role-protocols',doc:docId||null,role:roleId||null},location.origin);
  else location.href=url;
 }
 function render(profile){
