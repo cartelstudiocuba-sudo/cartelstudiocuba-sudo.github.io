@@ -187,7 +187,7 @@ function editItem(p){
     try{await mutate('item',p?.id,payload);}
     catch(error){
       if(!p&&/código ya existe|duplicate key/i.test(error.message||'')){
-        const latest=await rpc('equipment_list');const code=root.querySelector('[name="code"]');if(![...latest.items,...latest.containers].some(x=>String(x.code).toLowerCase()===code.value.trim().toLowerCase()))throw error;const serial=root.querySelector('[name="serial"]');if(serial.value==='INT-'+code.value)serial.value='INT-'+nextEquipmentCode(latest);code.value=nextEquipmentCode(latest);throw Error('El código ya fue utilizado. Se ha sugerido el siguiente consecutivo; revisa y guarda nuevamente.');
+        const latest=await rpc('equipment_list');const code=root.querySelector('[name="code"]');if(![...latest.items,...latest.containers].some(x=>String(x.code).toLowerCase()===code.value.trim().toLowerCase()))throw error;code.value=nextEquipmentCode(latest);throw Error('El código ya fue utilizado. Se ha sugerido el siguiente consecutivo; revisa y guarda nuevamente.');
       }
       throw error;
     }
@@ -197,14 +197,12 @@ function editItem(p){
   const classification=equipmentSection(root,'Categoría del equipo','equipment-classification');
   equipmentCategory(classification,p?.category||category||categories[0]);
   const identity=equipmentSection(root,'Identificación','equipment-identity');
-  const inventoryCode=field(identity,'Código de inventario','code',p?.code||nextEquipmentCode(),'text',{required:true});
+  field(identity,'Código de inventario','code',p?.code||nextEquipmentCode(),'text',{required:true});
   field(identity,'Nombre del equipo','name',p?.name||'','text',{required:true});
   field(identity,'Marca / modelo','brand_model',p?.brand_model||'');
-  const serial=field(identity,'Número de serie','serial',p?p.serial||'':'INT-'+inventoryCode.value);
-  serial.placeholder='Serie del fabricante o interna';
-  serial.parentElement.append(n('small','Serie interna sugerida · editable','muted'));
-  let suggested=serial.value;
-  inventoryCode.addEventListener('input',()=>{if(!p&&serial.value===suggested){suggested='INT-'+inventoryCode.value;serial.value=suggested;}});
+  const serial=field(identity,'Número de serie (opcional)','serial',p?.serial||'');
+  serial.placeholder='Sin número de serie';
+  serial.parentElement.append(n('small','Escribe la serie del fabricante si el equipo la tiene.','muted'));
   equipmentChoice(identity,'Letra asignada','equipment_letter',p?.equipment_letter||'',[['','Sin letra'],...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ',x=>[x,x])]);
   const storage=equipmentSection(root,'Ubicación y resguardo','equipment-storage');
   equipmentChoice(storage,'Ubicación habitual','location',p?.location==='Almacén'?'Almacén tecnológico':p?.location||'Almacén tecnológico',equipmentLocations.map(x=>[x,x]));
