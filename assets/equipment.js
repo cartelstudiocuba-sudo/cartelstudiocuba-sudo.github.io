@@ -224,6 +224,7 @@ function editItem(p){
     if(payload.initial_condition==='good')delete payload.initial_problem;
     try{await mutate('item',p?.id,payload);}
     catch(error){
+      if(/equipment_items_unique_assigned_letter/i.test(error.message||''))throw Error('Esta letra ya está asignada a otro equipo. Selecciona otra letra.');
       if(!p&&/código ya existe|duplicate key/i.test(error.message||'')){
         const latest=await rpc('equipment_list');const code=root.querySelector('[name="code"]');if(![...latest.items,...latest.containers].some(x=>String(x.code).toLowerCase()===code.value.trim().toLowerCase()))throw error;code.value=nextEquipmentCode(latest);throw Error('El código ya fue utilizado. Se ha sugerido el siguiente consecutivo; revisa y guarda nuevamente.');
       }
@@ -241,7 +242,7 @@ function editItem(p){
   const serial=field(identity,'Número de serie (opcional)','serial',p?.serial||'');
   serial.placeholder='Sin número de serie';
   serial.parentElement.append(n('small','Escribe la serie del fabricante si el equipo la tiene.','muted'));
-  equipmentChoice(identity,'Letra asignada','equipment_letter',p?.equipment_letter||'',[['','Sin letra'],...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ',x=>[x,x])]);
+  equipmentChoice(identity,'Letra asignada','equipment_letter',p?.equipment_letter||'',[['','Sin letra'],...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ').filter(letter=>!data.items.some(item=>item.id!==p?.id&&item.equipment_letter===letter)).map(x=>[x,x])]);
   const storage=equipmentSection(root,'Ubicación y resguardo','equipment-storage');
   equipmentChoice(storage,'Ubicación habitual','location',p?.location==='Almacén'?'Almacén tecnológico':p?.location||'Almacén tecnológico',equipmentLocations.map(x=>[x,x]));
   const applyContainerPath=equipmentContainerPath(storage,p?.container_id);
