@@ -605,3 +605,17 @@
 .treasury-asset-amount{display:grid;gap:3px;min-width:0}.treasury-asset-amount strong{font-size:clamp(19px,2.6vw,30px);color:var(--asset-color);line-height:1.18;overflow-wrap:break-word;font-variant-numeric:tabular-nums}.treasury-asset-amount small{font-size:13px;color:#d5e3ed;overflow-wrap:break-word}.treasury-asset-detail,.treasury-asset-rate-note{font-size:11px;color:#adc0d0}.treasury-asset-card:hover{border-color:var(--asset-color);filter:brightness(1.08)}
 @media(max-width:760px){.treasury-summary{grid-template-columns:1fr}.summary-secondary{border-left:0;border-top:1px solid #ffffff22}.treasury-assets{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:460px){.treasury-assets{grid-template-columns:1fr}.summary-line{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.summary-value strong{font-size:16px}.summary-value small{font-size:12px}}
+
+/* Unified emerald summary and raised monthly finance cards */
+.treasury-summary .summary-secondary{background:transparent}
+.treasury-summary .summary-line,.treasury-summary .summary-line>div,.treasury-summary .summary-value{background:transparent!important;box-shadow:none!important;border-radius:0}
+.treasury-summary .summary-line{border-bottom:1px solid #d5f6e520}
+.treasury-summary .summary-line:last-child{border-bottom:0}
+.treasury-summary .summary-secondary{border-left:1px solid #d5f6e528}
+.treasury-month-label{font-size:13px;font-weight:650;color:#c8d9e7;text-transform:capitalize}
+.treasury-month-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.treasury-month-card{min-width:0;padding:15px;display:grid;gap:11px;border:1px solid #49677b;border-top:2px solid var(--month-color);border-radius:14px;background:linear-gradient(145deg,#294657,#142b3e);box-shadow:inset 0 1px #ffffff18,0 5px 0 #091825,0 7px 16px #0003}
+.treasury-month-head{display:flex;gap:9px;align-items:center;font-size:14px;font-weight:700;min-width:0}.treasury-month-icon{width:34px;height:34px;border-radius:9px;background:#0d2233;color:var(--month-color);display:grid;place-items:center;flex-shrink:0}.treasury-month-icon svg{width:23px;height:23px}
+.treasury-month-amount{display:grid;gap:4px;min-width:0}.treasury-month-amount strong{color:var(--month-color);font-size:clamp(18px,2.6vw,30px);font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:break-word}.treasury-month-amount small{color:#d1e0ec;font-size:13px;overflow-wrap:break-word}.treasury-month-detail{font-size:11px;color:#b9ccdc}
+@media(max-width:760px){.treasury-summary .summary-secondary{border-left:0;border-top:1px solid #d5f6e528}}
+@media(max-width:550px){.treasury-month-kpis{grid-template-columns:1fr}.treasury-month-card{gap:7px}}

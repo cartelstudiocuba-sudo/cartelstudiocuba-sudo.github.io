@@ -376,9 +376,7 @@
   return {USD:snapshot.items.reduce((total,p)=>{const quantity=Math.max(0,assetNumber(p.quantity)-assetNumber(p.retired));return total+(quantity?quantity*assetNumber(p.unit_value):0);},0),CUP:0};
  }
  async function fridgeAsset(){
-  const snapshot=await rpc('fridge_state');
-  if(!Array.isArray(snapshot.products))throw Error('Inventario no disponible');
-  return {USD:snapshot.products.reduce((total,p)=>{const stock=assetNumber(p.stock);return total+(stock>0?stock*assetNumber(p.cost):0);},0),CUP:0};
+  return {USD:assetNumber(await rpc('treasury_fridge_inventory_value')),CUP:0};
  }
  let assetRequest=0;
  async function refreshAssets(){
@@ -426,8 +424,29 @@
  const total=sum(c,b=>Math.max(0,b));for(const f of funds){const amount=Math.max(0,balanceFor(f,c)),pct=total?amount/total*100:0;const row=el('div','','distribution-row'),track=el('div','','distribution-track'),bar=el('span');bar.style.width=pct+'%';bar.style.background=colors[f.code];track.append(bar);row.append(el('span',f.label),counter('strong',p=>(pct*p).toFixed(1)+'% · '+money(amount*p,c)),track);distribution.append(row);}
  distribution.append(el('p','Saldos positivos por fondo · '+c,'chart-caption'));
  }
- let monthly=[],flowMonth=null,flowRequest=0;
- async function loadFlow(animate=true){stopMotion($('treasury-flow'));const month=period(),request=++flowRequest;const target=$('treasury-flow');target.textContent='Consultando movimientos…';try{const rows=await rpc('treasury_monthly',{p_month:month+'-01',p_workers:false});if(request!==flowRequest)return;monthly=rows;flowMonth=month;renderFlow();if(animate)animateDashboard(target);}catch(e){if(request===flowRequest)target.textContent='No se pudieron consultar los movimientos del período. '+e.message;}}
+ function renderMonthlyCards(rows,month){
+ const target=$('treasury-month-kpis');target.replaceChildren();
+ $('treasury-month-label').textContent=new Intl.DateTimeFormat('es-CU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'));
+ const amounts={income:{USD:0,CUP:0},expense:{USD:0,CUP:0}};
+ if(rows)for(const row of rows){if(row.currency==='USD'||row.currency==='CUP'){amounts.income[row.currency]+=Number(row.income);amounts.expense[row.currency]+=Number(row.expense);}}
+ const net={USD:amounts.income.USD-amounts.expense.USD,CUP:amounts.income.CUP-amounts.expense.CUP};
+ for(const [label,values,color,symbol,detail] of [['Ingreso bruto',amounts.income,'#62e3ad','profit','Ingresos registrados'],['Gastos',amounts.expense,'#ff939e','fixed','Egresos registrados'],['Utilidad del mes',net,'#ffda03','investment','Ingresos menos gastos']]){
+  const card=el('article','','treasury-month-card'),head=el('div','','treasury-month-head'),icon=el('span','','treasury-month-icon');
+  card.style.setProperty('--month-color',color);icon.append(fundGlyph(symbol));icon.setAttribute('aria-hidden','true');head.append(icon,el('strong',label));
+  const moneyBox=el('div','','treasury-month-amount');
+  if(rows===null)moneyBox.append(el('strong','—'),el('small','No disponible'));
+  else if(rows===undefined)moneyBox.append(el('strong','—'),el('small','Consultando…'));
+  else {
+   const usd=rate>0?values.USD+values.CUP/rate:values.USD,cup=rate>0?values.CUP+values.USD*rate:values.CUP;
+   moneyBox.append(amountCounter('strong',usd,'USD'),amountCounter('small',cup,'CUP'));
+   if(label==='Utilidad del mes'&&(rate>0?usd<0:usd<0||cup<0))card.style.setProperty('--month-color','#ff939e');
+   if(!(rate>0))moneyBox.append(el('small','Sin tasa de referencia'));
+  }
+  card.append(head,moneyBox,el('small',detail,'treasury-month-detail'));target.append(card);
+ }
+ }
+  let monthly=[],flowMonth=null,flowRequest=0;
+ async function loadFlow(animate=true){stopMotion($('treasury-flow'));const month=period(),request=++flowRequest;const target=$('treasury-flow');target.textContent='Consultando movimientos…';renderMonthlyCards(undefined,month);try{const rows=await rpc('treasury_monthly',{p_month:month+'-01',p_workers:false});if(request!==flowRequest)return;monthly=rows;flowMonth=month;renderMonthlyCards(rows,month);renderFlow();if(animate){animateDashboard(target);animateDashboard($('treasury-month-kpis'));}}catch(e){if(request===flowRequest){target.textContent='No se pudieron consultar los movimientos del período. '+e.message;renderMonthlyCards(null,month);}}}
  function renderFlow(){
  const c=chartCurrency.value,target=$('treasury-flow');stopMotion(target);target.replaceChildren();if(flowMonth!==period()){target.textContent='Consultando movimientos…';return;}
  const days=new Date(Number(flowMonth.slice(0,4)),Number(flowMonth.slice(5)),0).getDate(),groups=Array.from({length:Math.ceil(days/7)},()=>({income:0,expense:0}));for(const row of monthly){if(row.currency!==c)continue;const g=groups[Math.min(4,Math.floor((Number(row.day.slice(-2))-1)/7))];g.income+=Number(row.income);g.expense+=Number(row.expense);}
