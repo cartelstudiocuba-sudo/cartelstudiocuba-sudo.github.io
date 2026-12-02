@@ -65,3 +65,5 @@ dialog.equipment-editor{width:min(1080px,calc(100% - 20px));padding:18px}
 .equipment-container-path{display:grid;gap:8px;min-width:0}.equipment-container-path .equipment-inline-group{margin-bottom:4px}
 
 .equipment-container-path{border-top:1px solid #45647a;margin-top:4px;padding-top:10px}.equipment-container-path h3{margin:0!important}.equipment-path-unavailable{display:grid;gap:5px;padding:8px;border:1px dashed #526a80;border-radius:9px;opacity:.7}.equipment-path-unavailable p{margin:0;font-size:12px}.equipment-path-preview{padding:9px;border-radius:8px;background:#162c3e;color:#ffda03;font-size:12px;overflow-wrap:anywhere;margin:0}
+
+.equipment-physical-asset{display:grid;gap:8px;border-top:1px solid #45647a;padding-top:10px}.equipment-physical-asset [hidden]{display:none!important}.equipment-physical-asset p{margin:0;font-size:12px}
