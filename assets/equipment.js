@@ -145,7 +145,21 @@ function equipmentChoice(root,label,name,initial,options,onChange){
   const details=n('details',null,'equipment-select'),summary=n('summary',initial||'Seleccionar…'),list=n('div',null,'equipment-options');
   const choices=options.some(([key])=>key===initial)||!initial?options:[[initial,initial],...options];
   function choose(key,text){input.value=key;summary.textContent=text;details.open=false;for(const option of list.children)option.setAttribute('aria-pressed',String(option.dataset.value===key));}
-  for(const [key,text] of choices){const option=b(text,'equipment-option',()=>{choose(key,text);onChange?.(key);});option.dataset.value=key;list.append(option);}
+  for(const [key,text] of choices){const option=b('','equipment-option',()=>{choose(key,text);onChange?.(key);});option.dataset.value=key;
+    const copy=n('span',null,'equipment-option-copy'),parts=String(text).split(' · ');
+    if(name.startsWith('path_level_')&&parts.length>=2&&key&&key!=='__new__'){
+      const identityLength=parts[0].startsWith('Letra ')?2:1,hasLocation=name==='path_level_0'&&parts.length>identityLength+1;
+      const title=parts.slice(identityLength,hasLocation?-1:undefined).join(' · ')||text;
+      copy.append(n('strong',title),n('small',parts.slice(0,identityLength).concat(hasLocation?[parts.at(-1)]:[]).join(' · ')));
+    }else copy.append(n('strong',text));
+    const mark=n('span','✓','equipment-option-check');mark.setAttribute('aria-hidden','true');option.append(copy,mark);if(key==='__new__')option.classList.add('equipment-option-create');list.append(option);
+  }
+  details.addEventListener('toggle',()=>{if(details.open){for(const other of root.closest('#fields')?.querySelectorAll('.equipment-select[open]')||[])if(other!==details)other.open=false;}});
+  details.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&details.open){event.preventDefault();event.stopPropagation();details.open=false;summary.focus();}
+    if(!['ArrowDown','ArrowUp'].includes(event.key))return;
+    event.preventDefault();details.open=true;const rows=[...list.children],index=rows.indexOf(document.activeElement);const next=event.key==='ArrowDown'?Math.min(rows.length-1,index+1):index<0?rows.length-1:Math.max(0,index-1);rows[next]?.focus();
+  });
   choose(initial,choices.find(([key])=>key===initial)?.[1]||'Seleccionar…');
   details.append(summary,list);wrap.append(n('span',label,'equipment-label'),input,details);root.append(wrap);return input;
 }
