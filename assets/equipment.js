@@ -157,12 +157,12 @@ function equipmentCategory(root,initial){
   if(!categories.includes(initial)){const legacy=b(initial,'equipment-category-button',()=>choose(initial));legacy.dataset.value=initial;grid.append(legacy);}
   choose(initial);root.append(input,grid);
 }
-function equipmentShelf(root,initial){
+function equipmentShelf(root,initial,onChange){
   const input=n('input');input.type='hidden';input.name='shelf';input.value=initial;
   const tabs=n('div',null,'equipment-position-tabs'),grid=n('div',null,'equipment-position-grid'),current=n('p',initial||'Sin posición asignada','equipment-position-current');
   const groups=equipmentPositions.map(([label,options])=>[label,[...options]]);
   if(initial&&!groups.some(([,options])=>options.includes(initial)))groups.push(['Actual',[initial]]);
-  const choose=value=>{input.value=value;current.textContent=value||'Sin posición asignada';for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.value===value));};
+  const choose=value=>{const changed=input.value!==value;input.value=value;current.textContent=value||'Sin posición asignada';for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.value===value));if(changed)onChange?.();};
   function show(index){
     for(const [i,button] of Array.from(tabs.children).entries())button.setAttribute('aria-pressed',String(i===index));
     grid.replaceChildren();grid.className='equipment-position-grid'+(index===0?' shelves':'');
@@ -170,48 +170,63 @@ function equipmentShelf(root,initial){
   }
   groups.forEach(([name],i)=>tabs.append(b(name,'equipment-position-tab',()=>show(i))));
   show(initial?Math.max(0,groups.findIndex(([,options])=>options.includes(initial))):0);
-  root.append(input,n('span','Estante y nivel','equipment-label'),tabs,grid,current);
+  root.append(input,n('span','Estante y nivel','equipment-label'),tabs,grid,current);return input;
 }
 function containerBreadcrumb(id){
   const path=[],seen=new Set();
   while(id&&!seen.has(id)){seen.add(id);const current=container(id);if(!current)break;path.unshift(current);id=current.parent_id;}
   return path;
 }
-function equipmentContainerPath(root,initial){
-  const chosen=containerBreadcrumb(initial).map(x=>x.id),drafts=new Map(),area=n('div',null,'equipment-container-path wide');
+function equipmentContainerPath(root,initial,location,shelf){
+  const original=containerBreadcrumb(initial);
+  const chosen=['','',''],drafts=new Map(),area=n('div',null,'equipment-container-path wide');
+  if(original.length){chosen[0]=original[0].id;for(const entry of original.slice(1)){if(entry.kind==='pack')chosen[2]=entry.id;else chosen[1]=entry.id;}}
   root.append(area);
+  const normalizedLocation=value=>value==='Almacén'?'Almacén tecnológico':value;
+  const labels=['Maleta / guacal','Submaleta','Pack'];
   function draw(){
-    area.replaceChildren();
-    const count=Math.max(3,chosen.length);
-    for(let index=0;index<count;index++){
-      const parent=index?chosen[index-1]:'';
-      if(index&&!parent)break;
-      const label=index===0?'Maleta / guacal / agrupación física':index===1?'Submaleta / pack':'Pack / contenedor interior';
-      const children=parent==='__new__'?[]:data.containers.filter(x=>(x.parent_id||'')===parent);
-      equipmentChoice(area,label,'path_level_'+index,chosen[index]||'',[['',index===0?'Sin agrupación':'Sin subdivisión'],...children.map(x=>[x.id,containerNames[x.kind]+' · '+x.code+' · '+x.name]),['__new__','＋ Crear '+(index===0?'agrupación':index===1?'submaleta o pack':'pack')]],value=>{
-        chosen.splice(index,chosen.length-index,value);for(const key of drafts.keys())if(key>=index)drafts.delete(key);draw();
+    area.replaceChildren(n('h3','Agrupación física'),n('p','Selecciona los contenedores de esta ubicación, de fuera hacia dentro.','muted'));
+    for(let index=0;index<3;index++){
+      const parent=index===0?'':index===1?chosen[0]:chosen[1]||chosen[0];
+      const label=(index+1)+'. '+labels[index];
+      if(index&&!chosen[0]){
+        const unavailable=n('div',null,'equipment-path-unavailable');unavailable.append(n('span',label,'equipment-label'),n('p','Selecciona primero una maleta o guacal','muted'));area.append(unavailable);continue;
+      }
+      const kindMatches=x=>index===0?['maleta','guacal'].includes(x.kind):index===1?x.kind==='submaleta':x.kind==='pack';
+      const children=parent==='__new__'?[]:data.containers.filter(x=>(x.parent_id||'')===parent&&kindMatches(x)&&(index>0||(normalizedLocation(x.location)===location.value&&(x.shelf||'')===shelf.value)));
+      const current=container(chosen[index]);
+      if(current&&!children.some(x=>x.id===current.id))children.push(current);
+      equipmentChoice(area,label,'path_level_'+index,chosen[index],[['',index===0?'Sin maleta o guacal':index===1?'Sin submaleta':'Sin pack'],...children.map(x=>[x.id,x.code+' · '+x.name]),['__new__','＋ Crear '+labels[index].toLowerCase()]],value=>{
+        if(chosen[index]===value)return;
+        chosen[index]=value;for(let next=index+1;next<3;next++)chosen[next]='';for(const key of drafts.keys())if(key>=index)drafts.delete(key);draw();
       });
       if(chosen[index]!=='__new__')continue;
-      if(!drafts.has(index))drafts.set(index,{code:'',name:'',kind:index===0?'maleta':index===1?'submaleta':'pack'});
+      if(!drafts.has(index))drafts.set(index,{code:'',name:'',kind:['maleta','submaleta','pack'][index]});
       const draft=drafts.get(index),editor=n('div',null,'equipment-inline-group wide');
       const code=field(editor,'Código / letra','path_code_'+index,draft.code);code.oninput=()=>draft.code=code.value;
       const name=field(editor,'Nombre','path_name_'+index,draft.name);name.oninput=()=>draft.name=name.value;
-      const options=index===0?Object.entries(containerNames).filter(([key])=>key!=='kit'):index===1?Object.entries(containerNames).filter(([key])=>['submaleta','pack'].includes(key)): [['pack','Pack'],['submaleta','Submaleta']];
-      equipmentChoice(editor,'Tipo','path_kind_'+index,draft.kind,options,value=>draft.kind=value);area.append(editor);
+      if(index===0)equipmentChoice(editor,'Tipo','path_kind_'+index,draft.kind,[['maleta','Maleta'],['guacal','Guacal']],value=>draft.kind=value);
+      area.append(editor);
     }
+    const names=[shelf.value||'Sin estante',...chosen.filter(Boolean).map((id)=>id==='__new__'?'Nueva agrupación':container(id)?.name||'Agrupación')];
+    area.append(n('p',names.join(' › '),'equipment-path-preview'));
   }
   draw();
-  return payload=>{
-    for(const key of Object.keys(payload))if(key.startsWith('path_'))delete payload[key];
-    let parent='';const newContainers=[];
-    for(let i=0;i<chosen.length&&chosen[i];i++){
-      if(chosen[i]!=='__new__'){parent=chosen[i];continue;}
-      const draft=drafts.get(i);
-      if(!draft.code.trim()||!draft.name.trim())throw Error('Completa el código y nombre de cada agrupación nueva.');
-      newContainers.push({code:draft.code.trim(),name:draft.name.trim(),kind:draft.kind,location:payload.location,shelf:payload.shelf});
+  return {
+    reset(){chosen.fill('');drafts.clear();draw();},
+    apply(payload){
+      for(const key of Object.keys(payload))if(key.startsWith('path_'))delete payload[key];
+      let parent='';const newContainers=[];
+      for(let i=0;i<chosen.length;i++){
+        if(!chosen[i])continue;
+        if(chosen[i]!=='__new__'){parent=chosen[i];continue;}
+        const draft=drafts.get(i);
+        if(!draft.code.trim()||!draft.name.trim())throw Error('Completa el código y nombre de cada agrupación nueva.');
+        newContainers.push({code:draft.code.trim(),name:draft.name.trim(),kind:draft.kind,location:payload.location,shelf:payload.shelf});
+      }
+      payload.container_id=parent;
+      if(newContainers.length)payload.new_containers=newContainers;
     }
-    payload.container_id=parent;
-    if(newContainers.length)payload.new_containers=newContainers;
   };
 }
 function editItem(p){
@@ -219,7 +234,7 @@ function editItem(p){
   const root=showDialog(p?'Editar equipo':'Nuevo equipo',async()=>{
     if(processing)throw Error('Espera la compresión de la foto');
     const payload={...values(),photo:image};
-    applyContainerPath(payload);
+    containerPath.apply(payload);
     payload.direct_kit_ids=[...selectedKits];
     payload.removed_kit_ids=[...initialKits].filter(id=>!selectedKits.has(id));
     if(newKitName.value.trim())payload.new_kit_name=newKitName.value.trim();
@@ -248,7 +263,9 @@ function editItem(p){
   serial.parentElement.append(n('small','Escribe la serie del fabricante si el equipo la tiene.','muted'));
   equipmentChoice(identity,'Letra asignada','equipment_letter',p?.equipment_letter||'',[['','Sin letra'],...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ').filter(letter=>!data.items.some(item=>item.id!==p?.id&&item.equipment_letter===letter)).map(x=>[x,x])]);
   const storage=equipmentSection(root,'Ubicación y resguardo','equipment-storage');
-  equipmentChoice(storage,'Ubicación habitual','location',p?.location==='Almacén'?'Almacén tecnológico':p?.location||'Almacén tecnológico',equipmentLocations.map(x=>[x,x]));
+  let resetContainerPath=()=>{};
+  let currentLocation=p?.location==='Almacén'?'Almacén tecnológico':p?.location||'Almacén tecnológico';
+  const loc=equipmentChoice(storage,'Ubicación habitual','location',currentLocation,equipmentLocations.map(x=>[x,x]),value=>{if(value!==currentLocation){currentLocation=value;resetContainerPath();}});
   const selectedKits=new Set((data.kits||[]).filter(k=>k.members?.some(m=>m.kind==='item'&&m.id===p?.id)).map(k=>k.id));
   const initialKits=new Set(selectedKits);
   const kitPanel=n('div',null,'wide');
@@ -263,8 +280,9 @@ function editItem(p){
   const newKitName=field(kitPanel,'Crear kit (opcional)','kit_name_draft','');
   newKitName.placeholder='Nombre del nuevo kit';
   storage.append(kitPanel);
-  const applyContainerPath=equipmentContainerPath(storage,p?.container_id);
-  equipmentShelf(storage,p?.shelf||'');
+  const shelf=equipmentShelf(storage,p?.shelf||containerBreadcrumb(p?.container_id)[0]?.shelf||'',()=>resetContainerPath());
+  const containerPath=equipmentContainerPath(storage,p?.container_id,loc,shelf);
+  resetContainerPath=()=>containerPath.reset();
   const detail=equipmentSection(root,'Cantidad, valor y foto','equipment-detail');
   if(!p)field(detail,'Cantidad inicial','quantity',1,'number',{required:true,min:1,step:1,max:99999});
   field(detail,'Valor unitario USD','unit_value',p?.unit_value||0,'number',{required:true,min:0,step:0.01});
