@@ -299,7 +299,8 @@ function editItem(p){
   const identity=equipmentSection(root,'Identificación','equipment-identity');
   field(identity,'Código de inventario','code',p?.code||nextEquipmentCode(),'text',{required:true});
   field(identity,'Nombre del equipo','name',p?.name||'','text',{required:true});
-  field(identity,'Marca / modelo','brand_model',p?.brand_model||'');
+  const brand=field(identity,'Marca / modelo (opcional)','brand_model',p?.brand_model||'');
+  brand.placeholder='Sin marca o modelo';
   const serial=field(identity,'Número de serie (opcional)','serial',p?.serial||'');
   serial.placeholder='Sin número de serie';
   serial.parentElement.append(n('small','Escribe la serie del fabricante si el equipo la tiene.','muted'));
@@ -409,7 +410,7 @@ function detailItem(p){
   const panels=n('div',null,'equipment-record-panels');
   function panel(title,icon){const section=n('section',null,'equipment-record-panel');const header=n('h3');header.append(n('span',icon,'equipment-record-panel-icon'),n('span',title));section.append(header);return section;}
   const idPanel=panel('Identificación','▤'),idBody=n('div',null,'equipment-record-id-body'),idFacts=n('div',null,'equipment-record-facts');
-  for(const [label,value] of [['Marca / modelo',p.brand_model||'—'],['Categoría',p.category],['Número de serie',p.serial||'Sin número de serie'],['Letra asignada',p.equipment_letter||'Sin letra']]){
+  for(const [label,value] of [['Marca / modelo',p.brand_model?.trim()||'Sin marca o modelo'],['Categoría',p.category],['Número de serie',p.serial||'Sin número de serie'],['Letra asignada',p.equipment_letter||'Sin letra']]){
     const row=n('div');row.append(n('small',label),n('strong',String(value)));idFacts.append(row);
   }
   const qrBlock=n('div',null,'equipment-record-qr');qrBlock.append(qrImage(p.code),n('small','Código de inventario'));
