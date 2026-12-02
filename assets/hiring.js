@@ -518,7 +518,8 @@ async function openHiringReview(id,returnTo=null,activeTab='data',embedded=null)
  const {data:h,error}=await sb.from('hr_hiring_cases').select('*').eq('trial_id',t.id).single();if(error)throw error;
  if(!overlay.isConnected||(embedded&&!embedded.active()))return;
  const validation=embedded?.validation===true;
- const reviewData=validation?await hiringRpc('hr_hiring_validation_changes',{p_trial:t.id,p_revision:h.revision}):h.data;
+ const previewForm=validation?null:await hiringRpc('hr_preview_hiring_form',{p_trial:t.id});
+ const reviewData=validation?await hiringRpc('hr_hiring_validation_changes',{p_trial:t.id,p_revision:h.revision}):previewForm?.data||h.data;
  if(!overlay.isConnected||(embedded&&!embedded.active()))return;
  status.textContent='';
  if(!embedded)content.append(hiringReviewProfile(h));
@@ -556,11 +557,11 @@ async function openHiringReview(id,returnTo=null,activeTab='data',embedded=null)
   e.preventDefault();selectTab(target);tabs.get(target).button.focus();
  };
  const groups=[['Identificación','data'],['Contacto y emergencia','contact'],['Escolaridad','education']];
- hiringFields.forEach((fields,index)=>{if(validation){
+ hiringFields.forEach((fields,index)=>{if(!validation&&index===1&&previewForm?.requires_emergency_address)fields=[...fields,['emergency_address','Dirección del contacto de emergencia']];if(validation){
   const available=index===1?[...fields,['emergency_address','Dirección del contacto de emergencia']]:fields;
   fields=available.filter(([key])=>Object.hasOwn(reviewData,key));
   if(!fields.length)return;
- }const section=document.createElement(embedded?'details':'section');section.className='hiring-review-section hiring-data-card';const title=document.createElement(embedded?'summary':'h4');const [group,icon]=groups[index];title.append(hiringReviewIcon(icon),document.createTextNode(group));const details=document.createElement('dl');details.className='hiring-review-grid';for(const [key,label] of fields){const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd'),value=reviewData?.[key];dt.textContent=label.replace(' (opcional)','');const empty=value===null||value===undefined||String(value).trim()==='';const optional=label.includes('(opcional)');dd.textContent=empty?(validation?'Eliminado por el candidato':optional?'No declarado':'Pendiente'):String(value);if(empty)dd.classList.add(optional?'is-missing':'is-pending');if(empty&&!optional){row.classList.add('is-pending');const dot=document.createElement('span');dot.className='hiring-field-pending-dot';dot.setAttribute('aria-hidden','true');dd.prepend(dot);}if(['address','care_responsibilities','planned_absence','alternative_address'].includes(key))row.classList.add('is-wide');row.append(dt,dd);details.append(row);}section.append(title,details);tabs.get('data').panel.append(section);});
+ }const section=document.createElement(embedded?'details':'section');section.className='hiring-review-section hiring-data-card';const title=document.createElement(embedded?'summary':'h4');const [group,icon]=groups[index];title.append(hiringReviewIcon(icon),document.createTextNode(group));const details=document.createElement('dl');details.className='hiring-review-grid';for(const [key,label] of fields){const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd'),value=reviewData?.[key];dt.textContent=label.replace(' (opcional)','');const empty=hiringUndeclared(value);dd.textContent=empty?(validation?'Eliminado por el candidato':'Pendiente'):String(value);if(empty)dd.classList.add('is-pending');if(empty){row.classList.add('is-pending');const dot=document.createElement('span');dot.className='hiring-field-pending-dot';dot.setAttribute('aria-hidden','true');dd.prepend(dot);}if(['address','care_responsibilities','planned_absence','alternative_address'].includes(key))row.classList.add('is-wide');row.append(dt,dd);details.append(row);}section.append(title,details);tabs.get('data').panel.append(section);});
  if(validation&&!tabs.get('data').panel.hasChildNodes()){
   const empty=document.createElement('p');
   empty.textContent='El candidato no añadió ni modificó datos. Puedes revisar la fotografía y los documentos en la otra pestaña.';
@@ -652,6 +653,13 @@ async function openHiringReview(id,returnTo=null,activeTab='data',embedded=null)
  return h.revision;
  }catch(e){status.textContent=e.message;}
 }
+const hiringUndeclared=value=>value==null||['','no declarado','no declarada','pendiente','sin declarar','sin información','sin informacion','no especificado','no especificada'].includes(String(value).trim().toLocaleLowerCase('es'));
+const hiringDisclosures={
+ fixed_phone:['No tengo','Prefiero no declarar'],
+ alternative_address:['No tengo','No aplica','Prefiero no declarar'],
+ care_responsibilities:['No tengo','No aplica','Prefiero no declarar'],
+ planned_absence:['No tengo','No aplica','Prefiero no declarar']
+};
 const hiringFields=[
  [['full_name','Nombre completo'],['identity_number','Número de CI'],['birth_date','Fecha de nacimiento'],['nationality','Nacionalidad'],['province','Provincia'],['municipality','Municipio'],['address','Dirección particular'],['civil_status','Estado civil (opcional)'],['has_children','¿Tienes hijos? (opcional)'],['care_responsibilities','Responsabilidades familiares que requieren coordinar el horario (opcional)'],['planned_absence','Ausencias previstas que necesitas coordinar (opcional)']],
  [['mobile','Teléfono móvil'],['fixed_phone','Teléfono fijo (opcional)'],['email','Correo electrónico'],['alternative_address','Dirección alternativa (opcional)'],['emergency_name','Nombre del contacto de emergencia'],['emergency_relation','Parentesco con el contacto de emergencia'],['emergency_phone','Teléfono de emergencia']],
@@ -678,7 +686,7 @@ function showHiringCandidateForm(root,result,token,preview=false){
  renderHiringForm(root,result,token,preview);
 }
 function renderHiringForm(root,result,token,preview,onComplete){
- const saved=result.data||{},optional=new Set(['fixed_phone','alternative_address','civil_status','has_children','care_responsibilities','planned_absence']);
+ const saved=result.data||{};
  root.innerHTML=`
   <header class="hiring-form-header">
    <div class="hiring-form-brandline">
@@ -718,21 +726,22 @@ function renderHiringForm(root,result,token,preview,onComplete){
  fieldsBySection.forEach((fields,index)=>fields.forEach(([key,label])=>{
   const choices=key==='province'?provinces:key==='municipality'?(hiringLocalities[savedProvince]||[]):hiringChoices[key];
   const input=document.createElement(choices?'select':'input');
-  input.name=key;input.required=!optional.has(key);input.maxLength=1000;
+  input.name=key;input.required=true;input.maxLength=1000;
   if(choices){
-   const value=key==='province'?savedProvince:key==='municipality'?acceptedMunicipality:saved[key];
+   const value=key==='province'?savedProvince:key==='municipality'?acceptedMunicipality:hiringUndeclared(saved[key])?'':saved[key];
    hiringSelectOptions(input,choices,value);
    if(input.required&&!choices.includes(input.value)&&key!=='municipality')input.value='';
   }else{
    input.type=key==='birth_date'?'date':key==='email'?'email':/phone|mobile/.test(key)?'tel':'text';
-   input.value=saved[key]??'';
+   input.value=hiringUndeclared(saved[key])?'':saved[key];
   }
   if(key==='identity_number'){input.pattern='[0-9]{11}';input.inputMode='numeric';input.maxLength=11;}
   if(key==='birth_date'){input.min='1900-01-01';input.max=new Date().toISOString().slice(0,10);}
   const validate=()=>{
    const value=input.value.trim();
    let error='';
-   if(key==='mobile'||key==='emergency_phone'){
+   if(hiringUndeclared(value))error='Completa este campo o selecciona una respuesta aplicable.';
+   else if(key==='mobile'||key==='emergency_phone'){
     if(value&&!/^\+?[0-9 ()-]{8,24}$/.test(value))error='Introduce un teléfono válido.';
    }else if(key==='email'){
     if(value&&!/^[^ @]+@[^ @]+\.[^ @]+$/.test(value))error='Introduce un correo válido.';
@@ -747,16 +756,22 @@ function renderHiringForm(root,result,token,preview,onComplete){
    const hidden=document.createElement('input');hidden.type='hidden';hidden.name=key;hidden.value=accepted;
    form.append(hidden);return;
   }
-  const field=document.createElement('label');field.textContent=label;field.append(input);
+  const field=document.createElement('label');field.textContent=label.replace(' (opcional)','');field.append(input);
   const note=document.createElement('small');note.setAttribute('aria-live','polite');
   const update=()=>{
    validate();
    const ready=input.value.trim()&&input.checkValidity();
-   note.textContent=ready?'Completado por ti':input.required?'Pendiente':'Opcional';
+   note.textContent=ready?'Completado por ti':'Pendiente';
    note.className=ready?'field-ready':'field-pending';
   };
   input.addEventListener('input',update);input.addEventListener('change',update);update();
-  field.append(note);groups[index].append(field);
+  field.append(note);
+  if(hiringDisclosures[key]){
+   const choices=document.createElement('div');choices.className='hiring-declaration-choices';
+   for(const answer of hiringDisclosures[key]){const button=document.createElement('button');button.type='button';button.textContent=answer;button.onclick=e=>{e.preventDefault();input.value=answer;update();};choices.append(button);}
+   field.append(choices);
+  }
+  groups[index].append(field);
  }));
  const province=form.elements.province,municipality=form.elements.municipality;
  if(municipality.tagName==='SELECT'){
@@ -811,7 +826,7 @@ function renderHiringForm(root,result,token,preview,onComplete){
    .hiring-candidate-form-surface #hiringForm input:not([type="checkbox"]),.hiring-candidate-form-surface #hiringForm select{display:block;width:100%;max-width:100%;min-width:0;min-height:46px;margin-top:5px;padding:8px 10px;color:#f2f4f5;background:#22282c;border:1px solid #565e62;border-radius:9px;font:16px system-ui}
    .hiring-candidate-form-surface #hiringForm input[type="date"]::-webkit-date-and-time-value{text-align:left}
    .hiring-candidate-form-surface #hiringForm small{display:block;margin:4px 0 0;font-size:12px;font-weight:500}
-   .hiring-candidate-form-surface .field-pending{color:#dcc975}.hiring-candidate-form-surface .field-ready{color:#91c9ab}
+    .hiring-declaration-choices{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hiring-declaration-choices button{background:#293338;color:#ffe36c;border:1px solid #69613c;border-radius:8px;font-size:12px;min-height:34px;padding:6px 10px;cursor:pointer}.hiring-candidate-form-surface .field-pending{color:#dcc975}.hiring-candidate-form-surface .field-ready{color:#91c9ab}
    .hiring-candidate-form-surface #hiringForm .buttons{display:flex;margin:14px 0}
    .hiring-candidate-form-surface #hiringForm .buttons button{flex:1;min-height:48px;background:linear-gradient(#ffe34d,#ffda03);border:1px solid #ffda03;box-shadow:0 2px 0 #a58a00;color:#111518;border-radius:11px;font:750 15px system-ui}
    .hiring-candidate-form-surface #hiringForm .buttons button span{margin-left:5px}
