@@ -110,7 +110,7 @@
  for(const option of chartMonth.options)historyMonth.append(option.cloneNode(true));
  for(const option of chartYear.options)historyYear.append(option.cloneNode(true));
  function resetHistoryFilters(){
- offset=0;historyKind='all';auditPreviousPeriod=null;historyMonth.setAttribute('aria-label','Mes de movimientos');historyMonth.value=String(currentMonth);historyYear.value=String(currentYear);historyYear.disabled=false;historyCurrency.value='all';$('history-search').value='';$('history-area').replaceChildren(new Option('Todas las áreas',''));
+ offset=0;historyKind='all';auditPreviousPeriod=null;historyMonth.setAttribute('aria-label','Mes de movimientos');historyMonth.value='all';historyYear.value=String(currentYear);historyYear.disabled=true;historyCurrency.value='all';$('history-search').value='';$('history-area').replaceChildren(new Option('Todas las áreas',''));
  for(const button of historyKinds)button.setAttribute('aria-pressed',String(button.dataset.kind==='all'));
  }
  function combinedAmount(cup,usd){
@@ -126,7 +126,7 @@
  body.append(el('small','Saldo actual · equivalente USD'),amount);target.append(body);
  $('fund-wallet-rate').textContent=rate>0?'1 USD = '+rate+' CUP · '+rateDate:'Tasa de referencia no disponible';
  }
- const sourceLabels={excel:'Histórico Excel',bar:'Cuadre de nevera',manual:'Manual',budget:'Solicitud de presupuesto',ceo_dispatch:'Cuadre CEO',transfer:'Traspaso entre fondos'};
+ const sourceLabels={excel:'Histórico Excel',bar:'Cuadre de nevera',manual:'Manual',budget:'Solicitud de presupuesto',ceo_dispatch:'Cuadre CEO',transfer:'Traspaso entre fondos',inventory_order_transfer:'Reposición de insumos por pedido'};
  function movementDisplay(amount,currency){
   const sign=amount>0?'+':amount<0?'−':'',absolute=Math.abs(amount);
   const validRate=Number.isFinite(rate)&&rate>0;
@@ -169,14 +169,22 @@
    const facts=el('div','','movement-detail-facts');
    movementDetailFact(facts,'Fecha',dateLabel(detail.occurred_on));
    movementDetailFact(facts,'Tipo',detail.source==='transfer'?'Traspaso':amount<0?'Retiro':'Ingreso');
-   movementDetailFact(facts,'Origen',sourceLabels[detail.source]||detail.source);
+   movementDetailFact(facts,'Origen',sourceLabels[detail.source]||'Movimiento registrado');
    movementDetailFact(facts,'Área',detail.area);
    movementDetailFact(facts,'Categoría',detail.category);
    movementDetailFact(facts,'Proyecto',detail.project_reference);
    movementDetailFact(facts,'Tasa declarada',detail.declared_rate?detail.declared_rate+' CUP/USD':null);
    target.append(facts);
-   const budget=detail.budget;
+   const budget=detail.budget,order=detail.inventory_order;
    movementDetailSection(target,'Descripción',budget?.reason||detail.concept);
+   if(order){
+    movementDetailSection(target,'Solicitado por',order.requester_name||'No registrado');
+    movementDetailSection(target,'Recibe',order.recipient_name);
+    movementDetailSection(target,'Pedido #'+order.number,order.notes||order.project_reference||'Insumos solicitados');
+    const section=el('section','','movement-detail-section');section.append(el('h3','Insumos solicitados'));
+    for(const item of order.items||[]){const line=el('div','','movement-detail-product'),copy=el('div');copy.append(el('strong',item.name),el('small','Solicitado: '+item.requested+' '+(item.unit||'')));if(item.delivered_this_movement!=null)copy.append(el('small','Entregado en este movimiento: '+item.delivered_this_movement+' '+(item.unit||'')));line.append(copy);section.append(line);}
+    target.append(section);
+   }
    if(budget){
     movementDetailSection(target,'Solicitado por',budget.requester_name);
     movementDetailSection(target,'Observaciones del jefe de área',budget.chief_note);
@@ -209,7 +217,7 @@
  const amount=Number(r.amount),type=r.source==='transfer'?'transfer':amount>0?'income':amount<0?'expense':'neutral';
  const row=el('article','','history-movement '+type),info=el('div','','history-movement-info');
  const title=el('strong',r.concept);
- const detail=[r.area,sourceLabels[r.source]||r.source].filter(Boolean);
+ const detail=[r.area,sourceLabels[r.source]||'Movimiento registrado'].filter(Boolean);
  if(global){
  const badge=el('span',r.fund_label,'activity-fund');badge.style.setProperty('--fund-color',colors[r.fund]||'#a8bdcc');
  const meta=el('div','','activity-meta');meta.append(badge,el('small',detail.join(' · ')));info.append(title,meta);
