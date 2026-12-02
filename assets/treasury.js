@@ -141,7 +141,71 @@
    value.parentElement.querySelector('.history-amount').textContent=display.principal;
   }
  }
- function movementCard(r,global=false){
+ function movementDetailSection(parent,title,text){
+  if(text===null||text===undefined||String(text).trim()==='')return;
+  const section=el('section','','movement-detail-section');
+  section.append(el('h3',title),el('p',String(text)));parent.append(section);
+ }
+ function movementDetailFact(parent,label,value){
+  if(value===null||value===undefined||String(value).trim()==='')return;
+  const fact=el('div','','movement-detail-fact');fact.append(el('small',label),el('strong',String(value)));parent.append(fact);
+ }
+ let movementDetailRequest=0;
+ const movementDetailDialog=$('movement-detail');
+ const movementDetailClose=()=>movementDetailDialog.close();
+ $('movement-detail-close').onclick=$('movement-detail-back').onclick=movementDetailClose;
+ movementDetailDialog.addEventListener('close',()=>{movementDetailRequest++;});
+ async function openMovementDetail(r){
+  const request=++movementDetailRequest,target=$('movement-detail-content');
+  target.replaceChildren(el('p','Consultando detalle…','movement-detail-loading'));
+  if(!movementDetailDialog.open)movementDetailDialog.showModal();
+  try{
+   const detail=await rpc('treasury_movement_detail',{p_id:r.id});
+   if(request!==movementDetailRequest||!movementDetailDialog.open)return;
+   if(!detail)throw Error('El movimiento ya no está disponible.');
+   target.replaceChildren();
+   const amount=Number(detail.amount),display=movementDisplay(amount,detail.currency),hero=el('section','','movement-detail-amount '+(amount<0?'expense':'income'));
+   hero.append(el('span',detail.fund_label),el('h3',detail.concept),el('strong',display.principal),el('small',display.equivalent));target.append(hero);
+   const facts=el('div','','movement-detail-facts');
+   movementDetailFact(facts,'Fecha',dateLabel(detail.occurred_on));
+   movementDetailFact(facts,'Tipo',detail.source==='transfer'?'Traspaso':amount<0?'Retiro':'Ingreso');
+   movementDetailFact(facts,'Origen',sourceLabels[detail.source]||detail.source);
+   movementDetailFact(facts,'Área',detail.area);
+   movementDetailFact(facts,'Categoría',detail.category);
+   movementDetailFact(facts,'Proyecto',detail.project_reference);
+   movementDetailFact(facts,'Tasa declarada',detail.declared_rate?detail.declared_rate+' CUP/USD':null);
+   target.append(facts);
+   const budget=detail.budget;
+   movementDetailSection(target,'Descripción',budget?.reason||detail.concept);
+   if(budget){
+    movementDetailSection(target,'Solicitado por',budget.requester_name);
+    movementDetailSection(target,'Observaciones del jefe de área',budget.chief_note);
+    movementDetailSection(target,'Observaciones del Manager General',budget.manager_note);
+    if(Array.isArray(budget.items)&&budget.items.length){
+     const section=el('section','','movement-detail-section');section.append(el('h3','Productos y servicios'));
+     for(const item of budget.items){
+      const line=el('div','','movement-detail-product'),copy=el('div');
+      copy.append(el('strong',item.name||'Producto'),el('small',[item.quantity,item.unit].filter(x=>x!=null).join(' ')));
+      line.append(copy);
+      if(item.subtotal!=null&&item.currency)line.append(el('strong',money(item.subtotal,item.currency)));
+      section.append(line);
+     }
+     target.append(section);
+    }
+   }
+   if(detail.has_receipt){
+    const receipt=el('button','Ver comprobante','secondary movement-detail-receipt');receipt.type='button';receipt.onclick=()=>downloadMovementReceipt(detail.id,target);target.append(receipt);
+   }
+  }catch(error){if(request===movementDetailRequest&&movementDetailDialog.open)target.replaceChildren(el('p',error.message||'No se pudo consultar el detalle.','movement-detail-loading'));}
+ }
+ async function downloadMovementReceipt(id,target){
+  try{
+   const data=await rpc('treasury_receipt',{p_id:id});if(!data)throw Error('Comprobante no disponible.');
+   const bytes=Uint8Array.from(atob(data.content),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:data.mime})),a=el('a');
+   a.href=url;a.download=data.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(error){target.append(el('p',error.message||'No se pudo descargar el comprobante.','movement-detail-loading'));}
+ }
+  function movementCard(r,global=false){
  const amount=Number(r.amount),type=r.source==='transfer'?'transfer':amount>0?'income':amount<0?'expense':'neutral';
  const row=el('article','','history-movement '+type),info=el('div','','history-movement-info');
  const title=el('strong',r.concept);
@@ -166,6 +230,8 @@
   edit.setAttribute('aria-label','Editar '+r.concept);remove.setAttribute('aria-label','Eliminar '+r.concept);
   edit.onclick=()=>editMovement(r);remove.onclick=()=>deleteMovement(r);actions.append(edit,remove);row.classList.add('has-corrections');row.append(actions);
  }
+ const detailButton=el('button','Ver detalle ›','history-open-detail');detailButton.type='button';detailButton.setAttribute('aria-label','Ver detalle de '+r.concept);detailButton.onclick=()=>openMovementDetail(r);info.append(detailButton);
+ row.classList.add('has-detail');row.addEventListener('click',event=>{if(!event.target.closest('button,a'))openMovementDetail(r);});
  return row;
  }
  function dateLabel(date){return date?new Intl.DateTimeFormat('es-CU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z')):'Sin fecha';}
