@@ -340,7 +340,27 @@ function editItem(p){
     const state=n('p','Estado del equipo: '+(conditionNames[p.condition]||'Buen estado'),'wide muted');
     detail.append(state);
   }
-  const box=n('div',null,'wide'),preview=n('img',null,'preview-photo'),message=n('p',null,'muted'),input=n('input');preview.hidden=!image;if(image)preview.src=image;input.type='file';input.accept='image/*';const lab=n('label','Foto del equipo');lab.append(input);const epoch=dialogEpoch;input.onchange=async()=>{if(!input.files[0])return;processing=true;$('save').disabled=true;message.textContent='Comprimiendo imagen…';try{const result=await compressed(input.files[0]);if(epoch!==dialogEpoch)return;image=result;preview.src=image;preview.hidden=false;message.textContent='Imagen preparada · '+Math.round(image.length*0.75/1000)+' KB';}catch(e){if(epoch===dialogEpoch)message.textContent=e.message;}finally{if(epoch===dialogEpoch){processing=false;$('save').disabled=false;}}};box.append(lab,preview,message,b('Quitar foto','',()=>{if(processing)return;image='';input.value='';preview.hidden=true;message.textContent='';}));detail.append(box);
+  const photoField=n('div',null,'wide equipment-photo-field'),card=n('div',null,'equipment-photo-card'),thumbnail=n('div',null,'equipment-photo-thumbnail'),preview=n('img',null,'equipment-photo-preview'),placeholder=n('span',null,'equipment-photo-placeholder');
+  placeholder.innerHTML=categoryIcons[1];placeholder.setAttribute('aria-hidden','true');preview.alt='Vista previa del equipo';thumbnail.append(placeholder,preview);
+  const copy=n('div',null,'equipment-photo-copy'),photoTitle=n('strong'),photoStatus=n('p',null,'equipment-photo-status'),photoActions=n('div',null,'equipment-photo-actions'),input=n('input');input.type='file';input.accept='image/*';input.hidden=true;
+  photoStatus.setAttribute('role','status');photoStatus.setAttribute('aria-live','polite');
+  const selectPhoto=b('Seleccionar foto','equipment-photo-select',()=>input.click());
+  const removePhoto=b('Quitar','equipment-photo-remove',()=>{if(processing)return;image='';input.value='';renderPhoto();});
+  const epoch=dialogEpoch;
+  function renderPhoto(){
+    preview.hidden=!image;placeholder.hidden=!!image;if(image)preview.src=image;else preview.removeAttribute('src');
+    photoTitle.textContent=image?'Fotografía del equipo':'Añadir fotografía';
+    photoStatus.textContent=image?'✓ Imagen preparada · '+Math.round(image.length*0.75/1000)+' KB':'Selecciona una imagen desde tu dispositivo.';
+    photoStatus.classList.toggle('ready',!!image);photoStatus.classList.remove('error');selectPhoto.textContent=image?'Cambiar foto':'Seleccionar foto';removePhoto.hidden=!image;
+  }
+  input.onchange=async()=>{
+    const file=input.files[0];if(!file)return;input.value='';
+    processing=true;$('save').disabled=true;selectPhoto.disabled=true;removePhoto.disabled=true;photoStatus.classList.remove('ready','error');photoStatus.textContent='Comprimiendo imagen…';
+    try{const result=await compressed(file);if(epoch!==dialogEpoch)return;image=result;renderPhoto();}
+    catch(e){if(epoch===dialogEpoch){photoStatus.textContent=e.message||'No se pudo cargar la foto.';photoStatus.classList.add('error');}}
+    finally{if(epoch===dialogEpoch){processing=false;$('save').disabled=false;selectPhoto.disabled=false;removePhoto.disabled=false;}}
+  };
+  photoActions.append(selectPhoto,removePhoto);copy.append(photoTitle,photoStatus,photoActions);card.append(thumbnail,copy);photoField.append(n('span','Foto del equipo','equipment-label'),card,input);detail.append(photoField);renderPhoto();
   field(detail,'Observaciones','notes',p?.notes||'','textarea',{wide:true});
   activeEquipmentWizard=startEquipmentWizard(root,[classification,identity,storage,detail],index=>{
     if(index===2){
