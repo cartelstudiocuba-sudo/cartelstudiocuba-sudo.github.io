@@ -42,7 +42,24 @@ window.CartelCashClosure={mount({client,trigger}){
  if(view==='report'){renderReport(body,report);foot.append(btn('Historial',history),btn('Imprimir reporte',()=>printReport(report),'primary'));return;}
  if(view==='history'){body.append(el('p','Consultando cuadres…'));foot.append(btn('Nuevo cuadre',reset,'primary'));return;}
  steps.forEach((s,i)=>{const n=el('div','','cash-step'+(i===step?' active':i<step?' done':''));n.append(el('b',i<step?'✓':['▦','☷','✓','⇄','✓'][i]),el('span',s));progress.append(n);});
- if(step===0){body.append(el('h3','Selecciona el período'));const modes=el('div','','cash-modes');modes.append(btn('Por semana',()=>{mode='week';setWeek(today());draw();},mode==='week'?'primary':'secondary'),btn('Por fecha',()=>{mode='date';draw();},mode==='date'?'primary':'secondary'));body.append(modes);const fields=el('div','','cash-dates');if(mode==='week'){fields.append(dateField('Selecciona un día de la semana',week,v=>{if(v){setWeek(v);draw();}}));body.append(fields,el('p',dateText(start)+' — '+dateText(end),'cash-range'));}else{fields.append(dateField('Desde',start,v=>{start=v;}),dateField('Hasta',end,v=>{end=v;}));body.append(fields);}foot.append(btn('Historial de cuadres',history),btn('Consultar movimientos',load,'primary'));return;}
+ if(step===0){
+ const intro=el('div','','cash-period-intro'),icon=el('span','▦','cash-period-icon'),copy=el('div');copy.append(el('h3','Selecciona el período'),el('p','Elige las fechas de los movimientos que vas a conciliar.'));intro.append(icon,copy);body.append(intro);
+ const layout=el('div','','cash-period-layout'),left=el('section','','cash-period-panel'),right=el('section','','cash-period-panel');
+ left.append(el('h4','¿Cómo deseas definirlo?'));const modes=el('div','','cash-mode-options');
+ for(const [key,glyph,label,desc] of [['week','▦','Por semana','Semana completa · lunes a domingo'],['date','◷','Por fecha','Selecciona un rango personalizado']]){
+  const option=btn('',()=>{mode=key;if(key==='week')setWeek(today());draw();},'cash-mode-card');option.setAttribute('aria-pressed',String(mode===key));
+  const top=el('div','','cash-mode-top');top.append(el('span',glyph,'cash-mode-icon'),el('span',mode===key?'✓':'○','cash-mode-state'));
+  option.append(top,el('strong',label),el('small',desc));modes.append(option);
+ }
+ left.append(modes);right.append(el('h4','Período seleccionado'));
+ const range=el('div','','cash-period-range');range.append(el('span','▦','cash-range-icon'),el('strong',dateText(start)+' — '+dateText(end)));right.append(range);
+ if(mode==='week'){
+  const nav=el('div','','cash-week-nav');const shift=delta=>{const d=new Date(week+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+delta*7);setWeek(iso(d));draw();};
+  nav.append(btn('‹',()=>shift(-1),'cash-week-arrow'),dateField('Elegir semana',week,v=>{if(v){setWeek(v);draw();}}),btn('›',()=>shift(1),'cash-week-arrow'));right.append(nav);
+  const calendar=el('div','','cash-week-grid');for(let i=0;i<7;i++){const d=new Date(week+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+i);const tile=el('div','','cash-week-day');if(iso(d)===today())tile.classList.add('today');tile.append(el('small',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i]),el('strong',String(d.getUTCDate())),el('small',new Intl.DateTimeFormat('es-CU',{month:'short',timeZone:'UTC'}).format(d)));calendar.append(tile);}right.append(calendar,btn('Esta semana',()=>{setWeek(today());draw();},'cash-this-week'));
+ }else{const fields=el('div','','cash-dates');const updateRange=()=>{range.querySelector('strong').textContent=(start?dateText(start):'Sin fecha')+' — '+(end?dateText(end):'Sin fecha');};fields.append(dateField('Desde',start,v=>{start=v;updateRange();}),dateField('Hasta',end,v=>{end=v;updateRange();}));right.append(fields);}
+ layout.append(left,right);body.append(layout);foot.append(el('span','Paso 1 de 5 · Período','cash-footer-step'),btn('◷ Historial de cuadres',history),btn('Consultar movimientos ›',load,'primary'));return;
+ }
  body.append(el('p',dateText(start)+' — '+dateText(end),'cash-range'),summary());
  if(step===1){body.append(el('h3','Movimientos por fondo'),list(rows));}
  if(step===2){body.append(el('h3','Marca los movimientos que ya realizaste'),list(rows.filter(r=>!r.settled),true,2));}
