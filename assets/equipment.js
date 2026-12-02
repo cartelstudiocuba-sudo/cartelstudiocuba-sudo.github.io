@@ -299,7 +299,7 @@ function editItem(p){
     if(payload.initial_condition==='good')delete payload.initial_problem;
     try{await mutate('item',p?.id,payload);}
     catch(error){
-      if(/equipment_items_unique_assigned_letter/i.test(error.message||'')){activeEquipmentWizard?.show(1);throw Error('Esta letra ya está asignada a otro equipo. Selecciona otra letra.');}
+      if(/equipment_items_unique_assigned_letter/i.test(error.message||'')){activeEquipmentWizard?.show(2);throw Error('Esta letra ya está asignada a otro equipo. Selecciona otra letra.');}
       if(!p&&/código ya existe|duplicate key/i.test(error.message||'')){
         const latest=await rpc('equipment_list');const code=root.querySelector('[name="code"]');if(![...latest.items,...latest.containers].some(x=>String(x.code).toLowerCase()===code.value.trim().toLowerCase()))throw error;code.value=nextEquipmentCode(latest);activeEquipmentWizard?.show(1);throw Error('El código ya fue utilizado. Se ha sugerido el siguiente consecutivo; revisa y guarda nuevamente.');
       }
