@@ -29,3 +29,5 @@
 /* Drag the floating assistant without triggering its dialog. */
 .cartel-assistant-launch{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 .cartel-assistant-launch.assistant-dragging,.cartel-assistant-launch.assistant-dragging .assistant-launch-label,.cartel-assistant-launch.assistant-dragging .assistant-star{animation:none;cursor:grabbing}
+
+.knowledge-page #knowledge-main{max-width:none}.knowledge-categories .protocol-category{border-color:color-mix(in srgb,var(--protocol-color) 75%,#233747);background:linear-gradient(145deg,color-mix(in srgb,var(--protocol-color) 30%,#1d334a),#152639)}.knowledge-categories .protocol-category .knowledge-category-icon{color:var(--protocol-color)}.knowledge-categories .protocol-category[aria-pressed=true]{border-color:var(--protocol-color);box-shadow:inset 0 0 0 1px var(--protocol-color),0 4px 12px #0005}.knowledge-categories .protocol-category[aria-pressed=true] strong{color:var(--protocol-color)}
