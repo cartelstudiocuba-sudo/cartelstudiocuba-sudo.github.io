@@ -96,7 +96,7 @@
  }
  const f=funds.find(f=>f.code===selected);if(!workers)renderOverview(funds);if(!f)return;$('fund-title').textContent=f.label;renderFundBalance(f);$('fund-dispatch').hidden=f.code!=='profit'||state.owner;$('treasury-dispatches').hidden=f.code!=='profit';renderDispatches();}
  async function openFundDetail(code){
- selected=code;summaryData=null;lastSummaryRender=null;resetHistoryFilters();render();
+ selected=code;summaryData=null;lastSummaryRender=null;fundPeriod=currentFundPeriod();resetHistoryFilters();render();
  const detail=$('treasury-detail');detail.showModal();
  animateDashboard(detail.querySelector('.fund-main-banner'),{entrance:false});
  if(!motionPreference.matches&&!document.hidden&&typeof detail.animate==='function')detail.animate([{opacity:0,transform:'translateY(10px) scale(.985)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.22,.7,.25,1)'});
@@ -107,6 +107,8 @@
  const historyMonth=$('history-month'),historyYear=$('history-year'),historyCurrency=$('history-currency');
  const historyKinds=[...$('history-kinds').querySelectorAll('button')];
  let historyKind='all',historyRequest=0,auditPreviousPeriod=null;
+ const currentFundPeriod=()=>currentYear+'-'+String(currentMonth).padStart(2,'0')+'-01';
+ let fundPeriod=currentFundPeriod();
  for(const option of chartMonth.options)historyMonth.append(option.cloneNode(true));
  for(const option of chartYear.options)historyYear.append(option.cloneNode(true));
  function resetHistoryFilters(){
@@ -248,8 +250,9 @@
  function historyArgs(fund,page){return {p_fund:fund,p_offset:page,p_month:histMonth(),p_kind:historyKind,p_currency:historyCurrency.value,p_search:$('history-search').value.trim(),p_area:$('history-area').value};}
  function monthIndex(date){return Number(date.slice(0,4))*12+Number(date.slice(5,7))-1;}
  function renderFundStatistics(){
- const target=$('fund-statistics'),month=historyKind==='audit'&&auditPreviousPeriod?(auditPreviousPeriod.month==='all'?null:auditPreviousPeriod.year+'-'+auditPreviousPeriod.month.padStart(2,'0')+'-01'):histMonth(),label=$('fund-period-label');
+ const target=$('fund-statistics'),month=fundPeriod,label=$('fund-period-label');
  label.textContent=month?new Intl.DateTimeFormat('es-CU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'T00:00:00Z')):'Todo el histórico';
+ const periodToggle=$('fund-period-all');periodToggle.textContent=month?'Todo el histórico':'Mes actual';periodToggle.setAttribute('aria-pressed',String(!month));
  if(!summaryData||summaryFund!==selected){stopMotion(target);lastSummaryRender=null;target.textContent='Consultando resumen…';return;}
  if(lastSummaryRender?.data===summaryData&&lastSummaryRender.month===month&&lastSummaryRender.rate===rate&&lastSummaryRender.fund===selected)return;
  stopMotion(target);lastSummaryRender={data:summaryData,month,rate,fund:selected};target.replaceChildren();
@@ -323,8 +326,11 @@
  try{const data=await rpc('treasury_fund_summary',{p_fund:fund});if(request!==summaryRequest||selected!==fund)return;summaryData=data;const select=$('history-area'),value=select.value;select.replaceChildren(new Option('Todas las áreas',''));for(const area of data.areas||[])select.append(new Option(area,area));select.value=value;if(select.selectedIndex<0)select.selectedIndex=0;renderFundStatistics();}
  catch(e){if(request===summaryRequest&&selected===fund)$('fund-statistics').textContent='No se pudo consultar el resumen. '+e.message;}
  }
- function shiftFundPeriod(delta){if(historyKind==='audit'&&auditPreviousPeriod){const date=new Date(Date.UTC(Number(auditPreviousPeriod.year),Number(auditPreviousPeriod.month==='all'?currentMonth:auditPreviousPeriod.month)-1+delta,1));auditPreviousPeriod={year:String(date.getUTCFullYear()),month:String(date.getUTCMonth()+1)};renderFundStatistics();return;}const date=new Date(Date.UTC(Number(historyYear.value),Number(historyMonth.value==='all'?currentMonth:historyMonth.value)-1+delta,1));historyYear.value=String(date.getUTCFullYear());historyMonth.value=String(date.getUTCMonth()+1);changeHistoryFilter();}
- $('fund-period-prev').onclick=()=>shiftFundPeriod(-1);$('fund-period-next').onclick=()=>shiftFundPeriod(1);
+ function shiftFundPeriod(delta){
+ const date=new Date((fundPeriod||currentFundPeriod())+'T00:00:00Z');date.setUTCMonth(date.getUTCMonth()+delta);
+ fundPeriod=date.toISOString().slice(0,10);renderFundStatistics();
+ }
+ $('fund-period-prev').onclick=()=>shiftFundPeriod(-1);$('fund-period-next').onclick=()=>shiftFundPeriod(1);$('fund-period-all').onclick=()=>{fundPeriod=fundPeriod?null:currentFundPeriod();renderFundStatistics();};
  $('history-area').onchange=()=>{offset=0;history();};let searchTimer;$('history-search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{offset=0;history();},250);};
  function auditArgs(fund,page){const {p_kind,...args}=historyArgs(fund,page);return args;}
  const auditLabels={created:'Registrado',edited:'Editado',deleted:'Eliminado'};
