@@ -373,7 +373,7 @@ function editItem(p){
     if(event.key==='Enter'){event.preventDefault();const typed=newKitName.value.trim().toLocaleLowerCase('es'),existing=(data.kits||[]).find(k=>k.name.trim().toLocaleLowerCase('es')===typed);if(existing&&!selectedKits.has(existing.id))selectKit(existing);else closeKitMenu();}
   };
   kitPanel.addEventListener('focusout',event=>{if(!kitPanel.contains(event.relatedTarget))closeKitMenu();});
-  combo.append(chips,newKitName,toggle);kitPanel.append(combo,menu);updateKitChips();closeKitMenu();storage.append(kitPanel);
+  combo.append(chips,newKitName,toggle);kitPanel.append(combo,menu);updateKitChips();closeKitMenu();storage.insertBefore(kitPanel,storage.querySelector('.equipment-container-path'));
   const detail=equipmentSection(root,'Cantidad, valor y foto','equipment-detail');
   const quantityField=field(detail,p?'Cantidad total':'Cantidad inicial','quantity',p?.quantity||1,'number',{required:true,min:1,step:1,max:99999});
   if(p)quantityField.parentElement.append(n('small','La diferencia se registra como ajuste de inventario.','muted'));
