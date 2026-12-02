@@ -427,10 +427,9 @@
  function renderMonthlyCards(rows,month){
  const target=$('treasury-month-kpis');target.replaceChildren();
  $('treasury-month-label').textContent=new Intl.DateTimeFormat('es-CU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'));
- const amounts={income:{USD:0,CUP:0},expense:{USD:0,CUP:0}};
- if(rows)for(const row of rows){if(row.currency==='USD'||row.currency==='CUP'){amounts.income[row.currency]+=Number(row.income);amounts.expense[row.currency]+=Number(row.expense);}}
- const net={USD:amounts.income.USD-amounts.expense.USD,CUP:amounts.income.CUP-amounts.expense.CUP};
- for(const [label,values,color,symbol,detail] of [['Ingreso bruto',amounts.income,'#62e3ad','profit','Ingresos registrados'],['Gastos',amounts.expense,'#ff939e','fixed','Egresos registrados'],['Utilidad del mes',net,'#ffda03','investment','Ingresos menos gastos']]){
+ const amounts={income:{USD:0,CUP:0},expense:{USD:0,CUP:0},profit:{USD:0,CUP:0}};
+ if(rows)for(const row of rows){if(row.currency==='USD'||row.currency==='CUP'){amounts.income[row.currency]+=Number(row.income);amounts.expense[row.currency]+=Number(row.expense);amounts.profit[row.currency]+=Number(row.profit_income??0);}}
+ for(const [label,values,color,symbol,detail] of [['Ingreso bruto',amounts.income,'#62e3ad','profit','Ingresos registrados'],['Gastos',amounts.expense,'#ff939e','fixed','Egresos registrados'],['Utilidad del mes',amounts.profit,'#ffda03','investment','Ingresos del fondo de utilidad']]){
   const card=el('article','','treasury-month-card'),head=el('div','','treasury-month-head'),icon=el('span','','treasury-month-icon');
   card.style.setProperty('--month-color',color);icon.append(fundGlyph(symbol));icon.setAttribute('aria-hidden','true');head.append(icon,el('strong',label));
   const moneyBox=el('div','','treasury-month-amount');
@@ -439,7 +438,6 @@
   else {
    const usd=rate>0?values.USD+values.CUP/rate:values.USD,cup=rate>0?values.CUP+values.USD*rate:values.CUP;
    moneyBox.append(amountCounter('strong',usd,'USD'),amountCounter('small',cup,'CUP'));
-   if(label==='Utilidad del mes'&&(rate>0?usd<0:usd<0||cup<0))card.style.setProperty('--month-color','#ff939e');
    if(!(rate>0))moneyBox.append(el('small','Sin tasa de referencia'));
   }
   card.append(head,moneyBox,el('small',detail,'treasury-month-detail'));target.append(card);
