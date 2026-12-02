@@ -203,6 +203,19 @@
      target.append(section);
     }
    }
+   const fridge=detail.fridge_report;
+   if(fridge){
+    movementDetailSection(target,'Cuadre de nevera #'+fridge.number,'Productos y costos del cuadre completo de origen.');
+    movementDetailSection(target,'Preparado por',fridge.created_by_name);
+    movementDetailSection(target,'Confirmado por',fridge.confirmed_by_name);
+    movementDetailSection(target,'Observaciones',fridge.manager_note||fridge.note);
+    const section=el('section','','movement-detail-section');section.append(el('h3','Productos del cuadre'));
+    for(const item of fridge.products||[]){const line=el('div','','movement-detail-product'),copy=el('div');copy.append(el('strong',item.name),el('small','Cantidad: '+item.quantity));line.append(copy);if(item.recovered!=null)line.append(el('strong',money(item.recovered,'USD')));section.append(line);}
+    if(!(fridge.products||[]).length)section.append(el('p','No hay desglose de productos registrado.'));
+    else section.append(el('small','Los importes corresponden al costo recuperado del cuadre completo en USD.'));
+    target.append(section);
+    if((fridge.components||[]).length){const components=el('section','','movement-detail-section');components.append(el('h3','Insumos utilizados'));for(const item of fridge.components){const line=el('div','','movement-detail-product');line.append(el('strong',item.name||item.product_name||'Insumo'),el('small',[item.quantity,item.unit].filter(x=>x!=null).join(' ')));components.append(line);}target.append(components);}
+   }
    if(detail.has_receipt){
     const receipt=el('button','Ver comprobante','secondary movement-detail-receipt');receipt.type='button';receipt.onclick=()=>downloadMovementReceipt(detail.id,target);target.append(receipt);
    }

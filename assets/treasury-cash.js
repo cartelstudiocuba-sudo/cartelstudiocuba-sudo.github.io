@@ -27,7 +27,7 @@ window.CartelCashClosure={mount({client,trigger,openMovementDetail}){
  const container=el('div','','cash-groups'),filters=el('div','','cash-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label','Filtrar por fondo');
  const funds=groups(list);if(fundFilter&&!funds.has(fundFilter))fundFilter='';
  for(const [name,count] of [['',list.length],...[...funds].map(([name,entries])=>[name,entries.length])]){
-  const icons={'':'▦','Gastos fijos':'▤','Insumos':'▣','Inversiones':'↗','Pagos a trabajadores':'♙','Remanentes':'⇄','Utilidad':'$','Publicidad':'◈','Estímulo':'★'};const b=btn('',()=>{const scroll=filters.scrollLeft;fundFilter=name;draw();dialog.querySelector('.cash-filters').scrollLeft=scroll;},'cash-filter');b.append(el('span',icons[name]||'◇','cash-filter-icon'),el('span',name==='Pagos a trabajadores'?'Trabajadores':name||'Todos'),el('span',String(count),'cash-filter-count'));b.title=name||'Todos';b.setAttribute('aria-pressed',String(fundFilter===name));filters.append(b);
+  const icons={'':'▦','Gastos fijos':'▤','Insumos':'▣','Inversiones':'↗','Pagos a trabajadores':'♙','Remanentes':'⇄','Utilidad':'$','Publicidad':'◈','Estímulo':'★'};const b=btn('',()=>{fundFilter=name;draw();},'cash-filter');b.append(el('span',icons[name]||'◇','cash-filter-icon'),el('span',name==='Pagos a trabajadores'?'Trabajadores':name||'Todos'),el('span',String(count),'cash-filter-count'));b.title=name||'Todos';b.setAttribute('aria-pressed',String(fundFilter===name));filters.append(b);
  }
  container.append(filters);const visible=fundFilter?funds.get(fundFilter)||[]:list;
  if(!visible.length)container.append(el('p','No hay movimientos en esta sección.','cash-empty'));
