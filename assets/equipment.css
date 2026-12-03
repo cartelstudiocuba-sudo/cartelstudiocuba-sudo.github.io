@@ -194,3 +194,18 @@ dialog.equipment-move-dialog{width:min(690px,calc(100% - 20px));padding:14px;bor
 .equipment-move-dialog .equipment-option{min-height:44px}
 .equipment-move-dialog .equipment-option[aria-pressed=true]{background:var(--eq-raised);color:var(--y)}
 .equipment-move-dialog .equipment-move-preview{margin:0}
+
+/* Compact incident form, with the equipment fixed and explicit guidance. */
+dialog.equipment-incident-dialog{width:min(690px,calc(100% - 20px));padding:14px;border-radius:16px;background:linear-gradient(145deg,var(--eq-panel),var(--eq-deep))}
+.equipment-incident-dialog .dialog-head{padding:11px 13px;margin:0 0 14px;border:1px solid var(--eq-line);border-radius:12px;background:linear-gradient(115deg,#323b43,#202830 65%,#171f26);box-shadow:inset 0 1px #ffffff19}
+.equipment-incident-dialog .dialog-head h2{display:flex;align-items:center;gap:9px;font-size:20px}
+.equipment-incident-dialog .dialog-head .equipment-record-svg{color:#ffb64a;width:32px;height:32px;padding:4px;border-radius:8px;background:#ffb64a18}
+.equipment-incident-dialog .dialog-head button{min-height:36px;line-height:1}
+.equipment-incident-dialog #fields{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.equipment-incident-code{display:inline-flex;align-items:center;gap:6px;width:fit-content;border:1px solid #ffda0370;border-radius:6px;padding:4px 7px;color:var(--y);font-size:12px;font-weight:800}
+.equipment-incident-code .equipment-record-svg{width:15px;height:15px}
+.equipment-incident-dialog textarea{min-height:82px}
+.equipment-incident-dialog textarea[name=solution]{min-height:100px}
+.equipment-incident-guidance{font-size:12px;line-height:1.5;font-weight:500;color:var(--muted);padding:8px 10px;border-left:3px solid var(--y);background:#ffda030b;border-radius:5px}
+.equipment-incident-dialog footer{border-top:1px solid var(--eq-line);padding-top:12px;margin-top:12px}
+@media(max-width:520px){dialog.equipment-incident-dialog{padding:10px}.equipment-incident-dialog #fields{grid-template-columns:minmax(0,1fr);gap:10px}.equipment-incident-dialog footer button{flex:1}}
