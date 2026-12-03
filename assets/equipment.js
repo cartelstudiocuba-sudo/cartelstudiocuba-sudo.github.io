@@ -563,7 +563,7 @@ function startEquipmentWizard(root,sections,validateExtra){
   const descriptions=['Selecciona la categoría y completa la información del equipo.','Indica letra o número, agrupación física, kit y ubicación.'];
   const progress=n('div',null,'equipment-wizard-progress'),caption=n('p',null,'equipment-wizard-description'),footer=form.querySelector('footer');
   const back=b('‹ Anterior','equipment-wizard-back',()=>show(step-1)),next=b('Continuar ›','primary equipment-wizard-next',()=>advance());
-  const indicators=labels.map((label,index)=>{const chip=n('div',null,'equipment-wizard-step');chip.append(n('span',String(index+1)),n('small',label));progress.append(chip);return chip;});
+  const indicators=labels.map((label,index)=>{const chip=b('','equipment-wizard-step',()=>{if(index<step)show(index);else if(index>step)advance();});chip.append(n('span',String(index+1)),n('small',label));progress.append(chip);return chip;});
   form.insertBefore(progress,root);form.insertBefore(caption,root);footer.insertBefore(back,$('save'));footer.insertBefore(next,$('save'));
   dialog.classList.add('equipment-wizard');form.noValidate=true;
   let step=0;
@@ -755,7 +755,7 @@ function editItem(p){
     const rows=[...menu.querySelectorAll('button')],index=rows.indexOf(document.activeElement);
     rows[event.key==='ArrowDown'?Math.min(rows.length-1,index+1):index<0?rows.length-1:Math.max(0,index-1)]?.focus();
   });
-  updateKitSummary();drawKitOptions();storage.insertBefore(kitPanel,physical);
+  updateKitSummary();drawKitOptions();storage.insertBefore(kitPanel,physicalRow);
   const stateFields=n('div',null,'wide equipment-state-fields');identity.insertBefore(stateFields,valueRow);
   if(!p){
     let problem;
