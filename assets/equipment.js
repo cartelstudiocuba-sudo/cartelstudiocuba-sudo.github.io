@@ -443,7 +443,7 @@ function equipmentShelf(root,initial,onChange,initialLocation){
     for(const [index,[name]] of groups.entries()){
       const button=b('','equipment-position-tab',()=>show(index));const icon=n('span',icons[name],'equipment-position-tab-icon');icon.setAttribute('aria-hidden','true');button.append(icon,n('span',name));tabs.append(button);
     }
-    if(groups.length)show(Math.max(0,groups.findIndex(([,options])=>options.includes(input.value))));
+    if(groups.length)show(input.value?Math.max(0,groups.findIndex(([,options])=>options.includes(input.value))):0);
   }
   section.append(heading,tabs,panel,current);root.append(input,section);setLocation(initialLocation,true);
   return {input,setLocation};
