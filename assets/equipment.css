@@ -1006,3 +1006,7 @@ dialog.equipment-editor.equipment-wizard[open] {
 .equipment-editor .equipment-integrated-photo .equipment-photo-preview{
   object-fit:contain;object-position:center;background:#fff;padding:clamp(3px,1.5%,8px);
 }
+
+.equipment-catalog-grid .equipment-compact-title,
+.equipment-catalog-grid .equipment-compact-status,
+.equipment-catalog-grid .equipment-compact-status span{font-weight:400}
