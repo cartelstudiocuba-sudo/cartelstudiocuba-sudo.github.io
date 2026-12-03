@@ -647,3 +647,109 @@ dialog.equipment-editor.equipment-wizard[open] {
 }
 
 .equipment-location-positions{display:grid;gap:8px;min-width:0}
+
+/* Location step: photographic storage cards and selectable metal shelving. */
+.equipment-editor .equipment-location-map{
+  background:transparent;border:0;box-shadow:none;padding:2px;gap:0;
+}
+.equipment-editor .equipment-location-map .equipment-kit-picker,
+.equipment-editor .equipment-location-map .equipment-storage-top,
+.equipment-editor .equipment-location-map .equipment-container-path,
+.equipment-editor .equipment-location-map .equipment-manual-location{
+  background:transparent;border:0;border-bottom:1px solid #454547;border-radius:0;box-shadow:none;padding:10px 2px;
+}
+.equipment-editor .equipment-location-map .equipment-kit-picker,
+.equipment-editor .equipment-location-map .equipment-storage-top,
+.equipment-editor .equipment-location-map .equipment-manual-location>.equipment-choice{
+  display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;gap:8px;
+}
+.equipment-editor .equipment-location-map .equipment-kit-picker h3{grid-column:1;border:0;padding:0;font-size:14px}
+.equipment-location-map .equipment-kit-menu{grid-column:1/-1}
+.equipment-editor .equipment-location-map .equipment-storage-top>.equipment-choice{grid-column:1/-1;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;gap:8px}
+.equipment-location-map .equipment-choice>.equipment-label{grid-column:auto;color:#f5f5f5;font-size:13px}
+.equipment-location-map .equipment-storage-top>.equipment-physical-asset{grid-column:1/-1;border:0;border-top:1px solid #454547;padding:10px 0 0}
+#fields .equipment-location-map .equipment-storage-switch{flex-direction:row-reverse;justify-content:space-between;color:#f5f5f5}
+.equipment-location-map .equipment-container-path h3{font-size:14px;border:0;padding:0}
+.equipment-location-map .equipment-path-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.equipment-location-map .equipment-path-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:5px;padding:7px;min-width:0;background:linear-gradient(145deg,#353537,#18181a);border-color:#555558}
+.equipment-location-map .equipment-path-card::after{display:none}
+.equipment-location-map .equipment-path-card.selected{border-color:#ffda03;box-shadow:0 0 0 1px #ffda0350}
+.equipment-location-map .equipment-path-card-heading{grid-row:2;grid-column:1;justify-content:center;text-align:center;line-height:1.2}
+.equipment-location-map .equipment-path-card-heading .equipment-record-svg{display:none}
+.equipment-location-map .equipment-path-card-visual{grid-row:1;grid-column:1;height:clamp(46px,11vw,80px)}
+.equipment-location-map .equipment-path-card-visual img{width:100%;height:100%;object-fit:contain;background:transparent}
+.equipment-location-map .equipment-path-card>.equipment-choice,.equipment-location-map .equipment-path-card>.equipment-path-unavailable{grid-row:3;grid-column:1}
+.equipment-location-map .equipment-path-card>.equipment-inline-group{grid-row:auto;grid-column:1}
+.equipment-location-map .equipment-path-card .equipment-select summary{min-height:38px;font-size:11px}
+.equipment-location-map .equipment-path-unavailable{padding:5px;border:0;text-align:center}
+.equipment-location-map .equipment-path-preview{background:transparent;padding:4px 0;color:#c8c8ca}
+.equipment-location-map .equipment-manual-location>.equipment-choice{padding-bottom:10px;border-bottom:1px solid #454547}
+.equipment-location-map .equipment-location-positions>.equipment-label{color:#f5f5f5;font-size:14px}
+.equipment-location-map .equipment-position-tabs{border:1px solid #555;border-radius:18px;padding:0;gap:0;overflow:hidden;background:#222}
+.equipment-location-map .equipment-position-tab{min-height:35px;padding:6px 2px;font-size:12px;border-radius:0;border:0;border-right:1px solid #444;box-shadow:none}
+.equipment-location-map .equipment-position-tab:last-child{border-right:0}
+.equipment-location-map .equipment-position-tab-icon{display:none}
+.equipment-location-map .equipment-position-tab[aria-pressed=true]{background:linear-gradient(#ffe76a,#ffda03);color:#171717;box-shadow:none}
+.equipment-location-map .equipment-position-panel{border:0;background:transparent;padding:0;gap:0}
+.equipment-location-map .equipment-position-panel-title{display:none}
+.equipment-location-map .equipment-position-grid.shelves{
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:4px;
+  background:linear-gradient(90deg,#555,#d4d2ca 35%,#827c70 65%,#393939);
+  border:1px solid #a6a095;border-radius:4px;box-shadow:0 4px 10px #0008;
+}
+.equipment-location-map .shelves .equipment-position-button{
+  display:grid;place-items:center;min-height:48px;aspect-ratio:1.8;padding:4px;border:0;border-radius:0;
+  border-left:3px solid #a7a399;border-right:3px solid #706b62;border-top:3px solid #999287;border-bottom:4px solid #b2a99b;
+  background:linear-gradient(#0005,#0006),url('/assets/equipment-location-maleta.webp') center/auto 100% no-repeat,#181818;
+  box-shadow:inset 0 1px 4px #000,inset 0 -3px 4px #000;position:relative;color:#ffda03;
+}
+.equipment-location-map .shelves .equipment-position-label{
+  display:block;position:relative;z-index:1;padding:2px 6px;background:#131313e8;border:1px solid #716434;border-radius:4px;font-weight:850;font-size:clamp(13px,2vw,18px);line-height:1.2;
+}
+.equipment-location-map .shelves .equipment-position-button[aria-pressed=true]{
+  background:linear-gradient(#ffda0355,#ffda0399),url('/assets/equipment-location-maleta.webp') center/auto 100% no-repeat,#29230b;
+  box-shadow:inset 0 0 0 2px #ffda03,inset 0 0 15px #ffda03;
+}
+.equipment-location-map .shelves .equipment-position-button[aria-pressed=true] .equipment-position-label{background:#ffda03;color:#151515;border-color:#fff29a}
+.equipment-location-map .equipment-position-current{margin:0;background:transparent;padding:4px 0}
+@media(max-width:520px){
+  .equipment-editor .equipment-location-map .equipment-kit-picker,.equipment-editor .equipment-location-map .equipment-storage-top,.equipment-editor .equipment-location-map .equipment-storage-top>.equipment-choice,.equipment-editor .equipment-location-map .equipment-manual-location>.equipment-choice{grid-template-columns:minmax(0,40%) minmax(0,1fr)}
+  .equipment-location-map .equipment-path-card{padding:5px}
+  .equipment-location-map .equipment-path-card-heading{font-size:11px}
+  .equipment-location-map .equipment-path-card .equipment-select summary{padding:6px 17px 6px 5px;font-size:10px}
+  .equipment-location-map .equipment-path-card .equipment-select summary:after{right:4px}
+}
+
+/* Independent form rows and connected search menus for the location wizard. */
+.equipment-editor .equipment-location-map .equipment-storage-top{display:block}
+.equipment-editor .equipment-location-map>.equipment-physical-asset{
+  display:grid;gap:8px;margin:0;padding:11px 2px;border:0;border-bottom:1px solid #454547;
+}
+.equipment-editor .equipment-location-map .equipment-storage-top>.equipment-choice{display:grid}
+.equipment-editor .equipment-location-map .equipment-storage-top>.equipment-choice>.equipment-label,
+.equipment-editor .equipment-location-map .equipment-manual-location>.equipment-choice>.equipment-label,
+.equipment-editor .equipment-location-map .equipment-kit-picker h3{align-self:start;padding-top:12px}
+.equipment-editor .equipment-location-map .equipment-parent-picker summary{
+  min-height:46px;border:0;border-radius:13px;background:transparent;
+  box-shadow:none;padding:10px 35px 10px 12px;outline:0;
+}
+.equipment-editor .equipment-location-map .equipment-parent-picker[open] summary{border-bottom:1px solid #505056;border-radius:13px 13px 0 0}
+.equipment-editor .equipment-location-map .equipment-parent-picker .equipment-option{min-height:48px;padding:9px 8px}
+.equipment-location-map .equipment-kit-option-icon{width:23px;height:23px;flex:none;color:#ffda03}
+.equipment-location-map .equipment-kit-details .equipment-option-copy{flex:1}
+.equipment-editor .equipment-location-map .equipment-position-tabs{border-color:#696969}
+.equipment-editor .equipment-location-map .equipment-location-positions>.equipment-label,
+.equipment-editor .equipment-location-map .equipment-container-path h3{font-weight:750}
+.equipment-editor .equipment-location-map .equipment-path-card{background:linear-gradient(145deg,#363638,#1d1d1f);border-radius:10px}
+.equipment-editor .equipment-location-map .equipment-path-card-visual{height:clamp(62px,11vw,100px)}
+.equipment-editor .equipment-location-map .equipment-path-card-visual img{object-fit:contain;mix-blend-mode:normal}
+.equipment-editor .equipment-location-map .equipment-path-card:not(.selected) .equipment-path-card-visual{opacity:.9}
+.equipment-editor .equipment-location-map .equipment-path-card.selected .equipment-path-card-visual{opacity:1}
+.equipment-editor .equipment-location-map .equipment-path-card.selected{border-color:#ffda03;background:linear-gradient(145deg,#38331a,#211e14)}
+.equipment-editor .equipment-location-map .equipment-path-card .equipment-select summary{background:#222225;border-color:#55555a}
+@media(max-width:520px){
+  .equipment-editor .equipment-location-map .equipment-parent-picker .equipment-search-panel{padding:6px}
+  .equipment-editor .equipment-location-map .equipment-parent-picker .equipment-option{min-height:44px;gap:6px}
+  .equipment-editor .equipment-location-map .equipment-parent-picker .equipment-search-bar{padding:0 8px}
+  .equipment-editor .equipment-location-map .equipment-parent-picker .equipment-search-bar .equipment-choice-search{font-size:12px}
+}
