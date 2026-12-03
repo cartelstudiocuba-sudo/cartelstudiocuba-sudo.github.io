@@ -139,7 +139,7 @@ function drawItems(){
 }
 
 function itemsView(){content.append(heading('Categorías de equipamiento'),categoryGallery(true));const controls=toolbar(searchInput('Buscar equipo, código o referencia…',drawItems),select([['','Todas las categorías'],...categories.map(x=>[x,x])],category,v=>{category=v;render();}),select([['','Todos los estados'],['available','Disponibles'],['stock','En almacén'],['reserved','Reservados'],['out','En proyectos'],['issue','Con incidencias'],['maintenance','En mantenimiento'],['retired','Bajas']],status,v=>{status=v;render();}));if(manage())controls.append(b('＋ Nuevo equipo','primary',()=>editItem()),b('▦ Escanear','',()=>scanDialog()));content.append(controls);const grid=n('div',null,'grid equipment-catalog-grid');grid.id='item-results';content.append(grid);drawItems();}
-function showDialog(title,action){detailReturn=null;$('close').setAttribute('aria-label','Cerrar');activeEquipmentWizard?.destroy();activeEquipmentWizard=null;form.noValidate=false;dialog.classList.remove('equipment-detail-dialog');dialog.classList.remove('equipment-wizard');dialog.classList.remove('equipment-editor');$('fields').classList.remove('equipment-editor-fields');stopScan();dialogEpoch++;submitAction=action;$('dialog-title').textContent=title;$('fields').replaceChildren();$('form-error').textContent='';$('save').hidden=!action;$('save').disabled=false;if(!dialog.open)dialog.showModal();return $('fields');}
+function showDialog(title,action){detailReturn=null;$('close').setAttribute('aria-label','Cerrar');activeEquipmentWizard?.destroy();activeEquipmentWizard=null;form.noValidate=false;dialog.classList.remove('equipment-detail-dialog','equipment-move-dialog');$('save').textContent='Guardar';dialog.classList.remove('equipment-wizard');dialog.classList.remove('equipment-editor');$('fields').classList.remove('equipment-editor-fields');stopScan();dialogEpoch++;submitAction=action;$('dialog-title').textContent=title;$('fields').replaceChildren();$('form-error').textContent='';$('save').hidden=!action;$('save').disabled=false;if(!dialog.open)dialog.showModal();return $('fields');}
 function field(root,label,name,value='',type='text',opts={}){const wrap=n('label',label,opts.wide?'wide':'');let input;if(opts.options){input=n('select');for(const [v,t] of opts.options)input.append(new Option(t,v));}else if(type==='textarea'){input=n('textarea');input.rows=3;}else{input=n('input');input.type=type;}input.name=name;input.value=String(value??'');if(opts.required)input.required=true;if(opts.min!=null)input.min=opts.min;if(opts.step!=null)input.step=opts.step;if(opts.max!=null)input.max=opts.max;if(opts.readonly)input.readOnly=true;wrap.append(input);root.append(wrap);return input;}
 function values(){return Object.fromEntries(new FormData(form).entries());}
 async function compressed(file){if(file.size>15000000)throw Error('La imagen supera 15 MB.');const url=URL.createObjectURL(file),img=new Image();try{await new Promise((ok,fail)=>{img.onload=ok;img.onerror=()=>fail(Error('Imagen no compatible'));img.src=url;});const canvas=n('canvas'),size=720,ratio=size/Math.max(img.width,img.height),width=Math.max(1,Math.round(img.width*ratio)),height=Math.max(1,Math.round(img.height*ratio));canvas.width=size;canvas.height=size;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.drawImage(img,Math.round((size-width)/2),Math.round((size-height)/2),width,height);let result=canvas.toDataURL('image/jpeg',.78);if(result.length>350000)result=canvas.toDataURL('image/jpeg',.45);if(result.length>350000)throw Error('No se pudo comprimir la imagen');return result;}finally{URL.revokeObjectURL(url);}}
@@ -458,6 +458,10 @@ function editItem(p){
 function qrImage(code){const img=n('img',null,'qr');try{const q=qrcode(0,'M');q.addData(code);q.make();img.src=q.createDataURL(4,4);img.alt='Código QR '+code;}catch{img.alt='Código no disponible';}return img;}
 function recordIcon(kind){
   const paths={
+    out:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',
+    return:'<path d="M4 11a8 8 0 1 1 2 6M4 11V4m0 7h7"/>',
+    retire:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
+    transfer:'<path d="M3 8h17m-5-5 5 5-5 5M21 16H4m5-5-5 5 5 5"/>',
     detail:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h10M7 12h10M7 16h6"/>',
     stock:'<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
     value:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
@@ -619,7 +623,51 @@ function ordersView(){content.append(heading('Pedidos de tecnología'));if(canOr
 async function simpleAction(action,id,values={}){if(busy)return;busy=true;try{await mutate(action,id,values);await load();}catch(e){$('message').textContent=e.message||'No se pudo realizar la operación.';}finally{busy=false;}}
 function movementTable(list){return table(['Fecha','Movimiento','Equipo','Cantidad','Proyecto / responsable','Observaciones'],list.map(m=>[new Date(m.occurred_at).toLocaleString('es-CU'),moveNames[m.kind],item(m.item_id)?.name||'—',m.quantity,[m.project,m.responsible].filter(Boolean).join(' · '),m.notes]));}
 function movesView(){content.append(heading('Entradas, salidas y devoluciones'));if(manage())content.append(toolbar(b('▦ Escanear código','primary',()=>scanDialog()),b('Registrar movimiento','',()=>moveDialog())));content.append(data.movements.length?movementTable(data.movements.filter(m=>m.kind!=='retire')):sectionEmpty('Todavía no hay movimientos.'));}
-function moveDialog(p,o){const root=showDialog('Registrar movimiento',async()=>{const v=values(),id=v.item_id;delete v.item_id;await mutate('move',id,{...v,order_id:o?.id||'',replacement_value:v.replacement_value==='yes'});});const choices=o?o.lines.map(l=>[l.item_id,item(l.item_id)?.name||'—']):data.items.map(x=>[x.id,x.code+' · '+x.name]);field(root,'Equipo','item_id',p?.id||'','text',{required:true,options:[['','Seleccionar equipo'],...choices]});field(root,'Tipo de movimiento','kind',o?(o.status==='preparing'?'out':'return'):'out','text',{options:o?[[o.status==='preparing'?'out':'return',o.status==='preparing'?'Salida':'Devolución']]:Object.entries(moveNames).filter(([key])=>!key.startsWith('adjust_'))});field(root,'Cantidad','quantity',1,'number',{required:true,min:1,step:1});field(root,'Proyecto','project',o?.project||'');field(root,'Entrega / responsable','responsible',o?.responsible||'');field(root,'Recibe','received_by','');field(root,'Reposición del valor (baja)','replacement_value','no','text',{options:[['no','No'],['yes','Sí']]});field(root,'Observaciones / motivo de baja','notes','','textarea',{wide:true});}
+function moveDialog(p,o){
+  const root=showDialog('Registrar movimiento',async()=>{
+    const v=values(),id=v.item_id;delete v.item_id;
+    await mutate('move',id,{...v,order_id:o?.id||'',replacement_value:v.kind==='retire'&&v.replacement_value==='yes'});
+  });
+  dialog.classList.add('equipment-move-dialog');
+  $('dialog-title').prepend(recordIcon('transfer'));
+  const choices=o?o.lines.map(l=>[l.item_id,item(l.item_id)?.name||'—']):data.items.map(x=>[x.id,x.code+' · '+x.name]);
+  const selection=field(root,'Equipo','item_id',p?.id||'','text',{required:true,wide:true,options:[['','Seleccionar equipo'],...choices]});
+  const preview=n('section',null,'equipment-move-preview wide');
+  preview.hidden=true;root.append(preview);
+  function updatePreview(){
+    const current=item(selection.value);preview.hidden=!current;preview.replaceChildren();
+    if(!current)return;
+    const picture=n('div',null,'equipment-move-picture');picture.append(photo(current));
+    const copy=n('div',null,'equipment-move-copy');
+    copy.append(n('small',current.code),n('strong',current.name),badge('Disponible: '+available(current),available(current)>0?'good':'maintenance'));
+    preview.append(picture,copy);
+  }
+  selection.addEventListener('change',updatePreview);updatePreview();
+  const kinds=o?[o.status==='preparing'?'out':'return']:['out','return','retire'];
+  const labels={out:'Salida',return:'Devolución',retire:'Baja'};
+  const operations=n('div',null,'equipment-move-operations wide'),operationButtons=n('div',null,'equipment-move-segments');
+  operationButtons.setAttribute('role','group');operationButtons.setAttribute('aria-label','Tipo de movimiento');
+  const kind=n('input');kind.type='hidden';kind.name='kind';kind.value=kinds[0];
+  operations.append(n('span','Tipo de movimiento','equipment-label'),kind,operationButtons);root.append(operations);
+  field(root,'Cantidad','quantity',1,'number',{required:true,min:1,step:1});
+  field(root,'Proyecto','project',o?.project||'');
+  field(root,'Entrega / responsable','responsible',o?.responsible||'');
+  field(root,'Recibe','received_by','');
+  const replacement=field(root,'Reposición del valor (baja)','replacement_value','no','text',{wide:true,options:[['no','No'],['yes','Sí']]});
+  field(root,'Observaciones / motivo de baja','notes','','textarea',{wide:true});
+  function choose(value){
+    kind.value=value;
+    for(const button of operationButtons.children)button.setAttribute('aria-pressed',String(button.dataset.kind===value));
+    replacement.parentElement.hidden=value!=='retire';
+    if(value!=='retire')replacement.value='no';
+    const save=$('save');save.replaceChildren(recordIcon(value),n('span',value==='out'?'Registrar salida':value==='return'?'Registrar devolución':'Registrar baja'));
+  }
+  for(const value of kinds){
+    const button=b('','equipment-move-operation',()=>choose(value));button.dataset.kind=value;
+    button.append(recordIcon(value),n('span',labels[value]));operationButtons.append(button);
+  }
+  choose(kind.value);
+}
 function stopScan(){if(scanTick){clearTimeout(scanTick);scanTick=null;}if(scanStream){for(const track of scanStream.getTracks())track.stop();scanStream=null;}}
 function scanDialog(o){const root=showDialog('Escanear código',null),box=n('div',null,'wide scan'),video=n('video'),canvas=n('canvas'),msg=n('p','Enfoca el QR del equipo o introduce su código.','muted'),input=n('input');video.setAttribute('playsinline','');video.muted=true;video.hidden=true;canvas.hidden=true;input.placeholder='Código de equipo o maleta';const epoch=dialogEpoch;function found(code){const p=data.items.find(x=>x.code.toLowerCase()===code.toLowerCase());if(p){if(o&&!o.lines.some(l=>l.item_id===p.id)){msg.textContent='Este equipo no pertenece al pedido.';return;}moveDialog(p,o);return;}const c=data.containers.find(x=>x.code.toLowerCase()===code.toLowerCase());if(c){if(o){stopScan();const choices=contents(c).filter(p=>o.lines.some(l=>l.item_id===p.id));box.replaceChildren(n('h3',c.name),n('p','Selecciona un componente para verificarlo.','muted'),...choices.map(p=>b(p.name,'',()=>moveDialog(p,o))));if(!choices.length)box.append(sectionEmpty('Ningún componente de este contenedor pertenece al pedido.'));return;}dialog.close();stopScan();selectedContainer=c.id;setTab('containers');return;}msg.textContent='Código no encontrado en el inventario.';}
 async function camera(){try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Cámara no disponible en este navegador.');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(epoch!==dialogEpoch||!dialog.open){stream.getTracks().forEach(t=>t.stop());return;}stopScan();scanStream=stream;video.srcObject=stream;video.hidden=false;await video.play();const context=canvas.getContext('2d',{willReadFrequently:true});async function tick(){if(!scanStream||epoch!==dialogEpoch||!dialog.open)return;if(video.readyState>=2&&video.videoWidth){const scale=Math.min(1,640/video.videoWidth);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);context.drawImage(video,0,0,canvas.width,canvas.height);const pixels=context.getImageData(0,0,canvas.width,canvas.height);const qr=window.jsQR?.(pixels.data,pixels.width,pixels.height,{inversionAttempts:'dontInvert'});if(qr?.data){stopScan();video.hidden=true;found(qr.data);return;}}scanTick=setTimeout(tick,150);}tick();}catch(e){msg.textContent='No se pudo activar la cámara. Puedes introducir el código manualmente.';stopScan();}}box.append(video,canvas,msg,b('Activar cámara','primary',camera),input,b('Buscar código','',()=>found(input.value.trim())));input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();found(input.value.trim());}};root.append(box);}
