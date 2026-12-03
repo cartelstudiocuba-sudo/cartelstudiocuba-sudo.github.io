@@ -513,3 +513,7 @@
 .plan-section-dialog .plan-dialog-head h2{min-width:0;flex:0 1 auto}
 .plan-section-dialog .plan-dialog-head>.plan-icon{order:-1;flex:0 0 auto;min-width:44px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;font-size:14px;white-space:nowrap}
 @media(max-width:650px){.plan-section-dialog .plan-dialog-head{gap:8px}.plan-section-dialog .plan-dialog-head h2{font-size:17px}.plan-section-dialog .plan-dialog-head>.plan-icon{padding:6px 9px;font-size:13px}}
+
+.plan-progress-undated{--progress-color:#ffb95d;--progress-dark:#cc7924;margin-top:5px;padding-top:9px;border-top:1px solid #52616d}
+.plan-progress-undated .plan-progress-d-body small{font-size:11px;line-height:1.35;color:#bac9d5;overflow-wrap:anywhere}
+@media(max-width:550px){.plan-progress-undated .plan-progress-d-body small{font-size:9px}}

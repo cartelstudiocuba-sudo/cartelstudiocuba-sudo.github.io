@@ -35,7 +35,7 @@ function render(){
  stats.replaceChildren();for(const [key,name,icon] of [['all','Tareas de la semana','▤'],['pending','Pendientes','◷'],['in_progress','En proceso','↻'],['done','Completadas','✓'],['cancelled','Canceladas','×'],['deleted','Eliminadas','🗑︎'],['urgent','Urgentes','!'],['high','Prioridad alta','⚑'],['normal','Prioridad normal','○'],['low','Prioridad baja','⚑'],['none','Sin prioridad','⚐']]){
   const isPriority=Object.hasOwn(rank,key);const count=key==='all'?active.length:isPriority?active.filter(t=>t.priority===key).length:rows.filter(t=>t.status===key).length;const b=btn('','plan-stat',()=>openTaskList(key,name));b.setAttribute('aria-haspopup','dialog');b.dataset.status=key;if(isPriority)b.dataset.priority=key;const label=$('div');label.append($('small',name),$('strong',String(count)));b.append($('span',icon,'plan-stat-icon'),label);stats.append(b);
  }
- const progressBar=$('div','','plan-progress');const progressLabel=$('div','','plan-progress-label');const pct=active.length?Math.round(done/active.length*100):0;progressLabel.append($('strong','Avance semanal'),$('span',done+' de '+active.length+' completadas · '+pct+'%'));const track=$('div','','plan-progress-track');const urgent=active.filter(t=>t.status!=='done'&&t.priority==='urgent').length;const remaining=active.length-done-urgent;for(const [kind,count] of [['urgent',urgent],['pending',remaining],['done',done]]){const fill=$('span');fill.dataset.segment=kind;fill.style.width=(active.length?count/active.length*100:0)+'%';track.append(fill);}const legend=$('div','','plan-progress-legend');legend.append($('span','● Urgentes pendientes: '+urgent),$('span','● Resto por completar: '+remaining),$('span','● Completadas: '+done));progressBar.append(progressLabel,track,legend);stats.append(progressBar);
+ const progressBar=$('div','','plan-progress');const progressLabel=$('div','','plan-progress-label');const progress=weeklyProgressCounts(rows,globalTasks(),week);progressLabel.append($('strong','Avance semanal'),$('span',progress.done+' de '+progress.total+' completadas · '+progress.pct+'%'));const track=$('div','','plan-progress-track');for(const [kind,count] of [['urgent',progress.urgent],['pending',progress.remaining],['done',progress.done]]){const fill=$('span');fill.dataset.segment=kind;fill.style.width=(progress.total?count/progress.total*100:0)+'%';track.append(fill);}const legend=$('div','','plan-progress-legend');legend.append($('span','● Urgentes pendientes: '+progress.urgent),$('span','● Resto por completar: '+progress.remaining),$('span','● Completadas: '+progress.done));progressBar.append(progressLabel,track,legend,undistributedProgress(progress.undated));stats.append(progressBar);
  add.hidden=!data.people.some(p=>canCreateTask(p)&&(!person||p.user_id===person));list.replaceChildren();
  const result=filteredTasks(rows,'all');refreshTaskList();
  const pilot=technicalPilot();refresh.hidden=pilot;calendarButton.hidden=historyButton.hidden=!pilot;homeTitle.disabled=true;hero.classList.toggle('plan-hero-navigation',pilot);root.classList.toggle('plan-pilot-tabs',pilot);
@@ -172,14 +172,32 @@ function animateMetricCount(node,count,delay,suffix=''){
  function tick(now){if(!node.isConnected)return;const p=Math.max(0,Math.min(1,(now-started)/650));node.textContent=String(Math.round(count*(1-Math.pow(1-p,3))))+suffix;if(p<1)requestAnimationFrame(tick);}
  requestAnimationFrame(tick);
 }
+function weeklyProgressCounts(rows,global,weekStart){
+ const weekEnd=shift(weekStart,6),active=new Map();
+ for(const task of global){
+  if(task.scheduled_on&&task.scheduled_on<=weekEnd&&['pending','in_progress'].includes(task.status))active.set(task.id,task);
+ }
+ for(const task of rows){
+  if(task.scheduled_on&&task.scheduled_on<=weekEnd&&!['cancelled','deleted'].includes(task.status))active.set(task.id,task);
+ }
+ const tasks=[...active.values()],total=tasks.length,done=tasks.filter(t=>t.status==='done').length,urgent=tasks.filter(t=>t.status!=='done'&&t.priority==='urgent').length;
+ const undated=new Set([...global,...rows].filter(t=>!t.scheduled_on&&['pending','in_progress'].includes(t.status)).map(t=>t.id)).size;
+ return {total,done,urgent,remaining:total-done-urgent,pct:total?Math.round(done/total*100):0,undated};
+}
+function undistributedProgress(count){
+ const row=$('div','','plan-progress-d-row plan-progress-undated');row.dataset.kind='undated';
+ const icon=$('span','◷','plan-progress-d-icon');icon.setAttribute('aria-hidden','true');
+ const body=$('div','','plan-progress-d-body');body.append($('strong','Por distribuir'),$('small','Estas tareas no están contempladas en el porcentaje de completamiento semanal.'));
+ row.append(icon,body,$('strong',String(count),'plan-progress-d-count'));return row;
+}
 function weeklyProgressD(rows){
- const active=rows.filter(t=>!['cancelled','deleted'].includes(t.status)),total=active.length,done=active.filter(t=>t.status==='done').length,urgent=active.filter(t=>t.status!=='done'&&t.priority==='urgent').length,remaining=total-done-urgent,pct=total?Math.round(done/total*100):0;
+ const {total,done,urgent,remaining,pct,undated}=weeklyProgressCounts(rows,globalTasks(),week);
  const panel=$('section','','plan-progress plan-progress-d'),left=$('div','','plan-progress-d-left');left.append($('h2','Avance semanal'),$('p',done+' de '+total+' completadas','plan-progress-d-summary'));
  const metrics=$('div','','plan-progress-d-metrics');
  for(const [kind,label,count,icon] of [['urgent','Urgentes pendientes',urgent,'ϟ'],['pending','Resto por completar',remaining,'◷'],['done','Completadas',done,'✓']]){
   const row=$('div','','plan-progress-d-row');row.dataset.kind=kind;const mark=$('span',icon,'plan-progress-d-icon');mark.setAttribute('aria-hidden','true');const body=$('div','','plan-progress-d-body'),track=$('div','','plan-progress-d-track'),fill=$('span');fill.style.width=(total?count/total*100:0)+'%';track.append(fill);body.append($('strong',label),track);const number=$('strong',String(count),'plan-progress-d-count');row.append(mark,body,number);metrics.append(row);animateMetricCount(number,count,100);
  }
- left.append(metrics);
+ metrics.append(undistributedProgress(undated));left.append(metrics);
  const gauge=$('div','','plan-progress-d-gauge');gauge.setAttribute('role','img');gauge.setAttribute('aria-label',pct+' por ciento completado, '+done+' de '+total+' tareas');
  const ring=$('div','','plan-progress-d-ring');ring.innerHTML='<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="plan-ring-track" cx="60" cy="60" r="51"/><circle class="plan-ring-fill" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="100" stroke-dashoffset="'+(100-(total?done/total*100:0))+'" style="--ring-offset:'+(100-(total?done/total*100:0))+'"/></svg>';
  const readout=$('div','','plan-progress-d-readout'),percent=$('strong',pct+'%');readout.append(percent,$('small',done+' de '+total+' completadas'));ring.append(readout);gauge.append(ring);panel.append(left,gauge);animateMetricCount(percent,pct,100,'%');return panel;
