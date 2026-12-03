@@ -753,3 +753,30 @@ dialog.equipment-editor.equipment-wizard[open] {
   .equipment-editor .equipment-location-map .equipment-parent-picker .equipment-search-bar{padding:0 8px}
   .equipment-editor .equipment-location-map .equipment-parent-picker .equipment-search-bar .equipment-choice-search{font-size:12px}
 }
+
+/* Dropdown layers inside the location step keep the form rows stationary. */
+.equipment-editor .equipment-location-map .equipment-select[open]{
+  z-index:30;overflow:visible;
+}
+.equipment-editor .equipment-location-map .equipment-path-card:has(.equipment-select[open]){
+  z-index:31;
+}
+.equipment-editor .equipment-location-map .equipment-select[open]>:is(.equipment-options,.equipment-search-panel){
+  position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:32;
+  margin:0;max-height:var(--equipment-menu-space,250px);
+  background:#202023;border:1px solid #69696e;border-radius:12px;
+  box-shadow:0 12px 28px #000b;overscroll-behavior:contain;
+  animation:equipment-picker-open .16s ease-out both;overflow:auto;
+}
+.equipment-editor .equipment-location-map .equipment-select.equipment-menu-up[open]>:is(.equipment-options,.equipment-search-panel){
+  top:auto;bottom:calc(100% + 5px);transform-origin:bottom;
+}
+.equipment-editor .equipment-location-map .equipment-select[open]>.equipment-search-panel{
+  display:flex;flex-direction:column;padding:9px;overflow:hidden;
+}
+.equipment-editor .equipment-location-map .equipment-search-panel .equipment-search-bar{flex:none}
+.equipment-editor .equipment-location-map .equipment-search-panel .equipment-options{min-height:0;max-height:none;overflow:auto}
+.equipment-editor .equipment-location-map .equipment-parent-picker[open] summary{border-radius:13px;border-bottom:0}
+@media(prefers-reduced-motion:reduce){
+  .equipment-editor .equipment-location-map .equipment-select[open]>:is(.equipment-options,.equipment-search-panel){animation:none}
+}

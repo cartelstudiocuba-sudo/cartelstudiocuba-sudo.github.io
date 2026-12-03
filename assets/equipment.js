@@ -402,6 +402,24 @@ function equipmentChoice(root,label,name,initial,options,onChange,appearance={})
   choose(initial,choices.find(([key])=>key===initial)?.[1]||'Seleccionar…');
   details.append(summary);if(appearance.search){const search=n('input');search.type='search';search.placeholder=appearance.placeholder||'Buscar por nombre o código…';search.setAttribute('aria-label',appearance.searchLabel||'Buscar equipo principal');search.className='equipment-choice-search';const empty=n('p',appearance.empty||'No se encontraron equipos.','muted');empty.hidden=true;search.oninput=()=>{const query=normalize(search.value);let count=0;for(const option of list.querySelectorAll('button')){option.hidden=!!query&&!normalize(choices.find(([key])=>key===option.dataset.value)?.[1]).includes(query);if(!option.hidden)count++;}empty.hidden=count>0;};details.addEventListener('toggle',()=>{if(details.open){search.value='';search.oninput();}});const panel=n('div',null,'equipment-search-panel'),searchBar=n('div',null,'equipment-search-bar');const searchIcon=recordIcon('search');searchIcon.classList.add('equipment-search-icon');searchBar.append(searchIcon,search);panel.append(searchBar,list,empty);if(accessoryPicker){list.setAttribute('aria-label','Equipos principales disponibles');}details.append(panel);search.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();const first=list.querySelector('button:not([hidden]):not([data-value=""])');first?.click();summary.focus();}});}else details.append(list);wrap.append(n('span',label,'equipment-label'),input,details);root.append(wrap);return input;
 }
+function positionLocationMenu(details){
+  const fields=$('fields'),anchor=details.querySelector('summary').getBoundingClientRect(),bounds=fields.getBoundingClientRect();
+  const above=Math.max(0,anchor.top-bounds.top-8),below=Math.max(0,bounds.bottom-anchor.bottom-8);
+  if(anchor.bottom<=bounds.top||anchor.top>=bounds.bottom){details.open=false;return;}
+  const upwards=below<250&&above>below;
+  details.classList.toggle('equipment-menu-up',upwards);
+  details.style.setProperty('--equipment-menu-space',Math.min(300,upwards?above:below)+'px');
+}
+const locationOpenMenus=()=>Array.from($('fields').querySelectorAll('.equipment-location-map .equipment-select[open]'));
+$('fields').addEventListener('toggle',event=>{
+  const details=event.target;
+  if(details.matches?.('.equipment-location-map .equipment-select[open]'))positionLocationMenu(details);
+},true);
+$('fields').addEventListener('scroll',()=>locationOpenMenus().forEach(positionLocationMenu),{passive:true});
+window.addEventListener('resize',()=>locationOpenMenus().forEach(positionLocationMenu));
+document.addEventListener('pointerdown',event=>{
+  for(const details of locationOpenMenus())if(!details.contains(event.target))details.open=false;
+});
 function equipmentCategory(root,initial){
   const input=n('input');input.type='hidden';input.name='category';input.value=initial;
   const grid=n('div',null,'equipment-category-grid');
