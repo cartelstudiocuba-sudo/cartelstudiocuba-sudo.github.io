@@ -425,8 +425,8 @@ function equipmentCategory(root,initial){
   const grid=n('div',null,'equipment-category-grid');
   const choose=value=>{input.value=value;for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.value===value));};
   categories.forEach((label,i)=>{const button=b('','equipment-category-button',()=>choose(label));button.dataset.value=label;const icon=n('span',null,'equipment-category-icon');icon.innerHTML=categoryIcons[categoryAssetIndexes[i]];button.append(icon,n('span',label));grid.append(button);});
-  if(!categories.includes(initial)){const legacy=b(initial,'equipment-category-button',()=>choose(initial));legacy.dataset.value=initial;grid.append(legacy);}
-  choose(initial);root.append(input,grid);
+  if(initial&&!categories.includes(initial)){const legacy=b(initial,'equipment-category-button',()=>choose(initial));legacy.dataset.value=initial;grid.append(legacy);}
+  choose(initial);root.append(input,grid);return input;
 }
 function equipmentShelf(root,initial,onChange,initialLocation){
   const input=n('input');input.type='hidden';input.name='shelf';
@@ -443,10 +443,10 @@ function equipmentShelf(root,initial,onChange,initialLocation){
   function show(index){
     for(const [i,button] of Array.from(tabs.children).entries())button.setAttribute('aria-pressed',String(i===index));
     const [name,options]=groups[index];panelTitle.textContent=name+' disponibles';
-    grid.replaceChildren();grid.className='equipment-position-grid'+(name==='Estantes'?' shelves':'');
+    grid.replaceChildren();grid.className='equipment-position-grid '+({Estantes:'shelves',Gavetas:'drawers',Divisiones:'divisions',Otros:'other-positions'}[name]);
     for(const value of options){
       const label=value.replace(' del clóset','')||'Sin posición asignada';
-      const button=b('','equipment-position-button',()=>choose(value));button.append(n('span',label,'equipment-position-label'));button.dataset.value=value;button.setAttribute('aria-pressed',String(input.value===value));grid.append(button);
+      const button=b('','equipment-position-button',()=>choose(value));if(name==='Otros')button.append(recordIcon(value==='Colgado en la pared'?'wall-hook':value==='Suelto en el almacén'?'floor-storage':'no-position'));button.append(n('span',label,'equipment-position-label'));button.dataset.value=value;button.setAttribute('aria-pressed',String(input.value===value));grid.append(button);
     }
   }
   const icons={Estantes:'▤',Gavetas:'▣',Divisiones:'▦',Otros:'⋯'};
@@ -596,7 +596,7 @@ function editItem(p){
   root.classList.add('equipment-editor-fields');
   const firstStep=n('div',null,'wide equipment-first-step');root.append(firstStep);
   const classification=equipmentSection(firstStep,'Categoría del equipo','equipment-classification');
-  equipmentCategory(classification,p?.category||category||categories[0]);
+  const categoryInput=equipmentCategory(classification,p?.category||'');
   const identity=equipmentSection(firstStep,'Identificación del equipo','equipment-identity');
   const identificationRow=n('div',null,'wide equipment-identification-row'),identificationFields=n('div',null,'equipment-identification-fields');identity.append(identificationRow);identificationRow.append(identificationFields);
   const nameField=field(identificationFields,'Nombre del equipo','name',p?.name||'','text',{required:true});nameField.placeholder='Ingresa el nombre del equipo';
@@ -769,6 +769,7 @@ function editItem(p){
   photoField.append(n('span','Foto del equipo','equipment-label'),card,input,camera);identificationRow.append(photoField);renderPhoto();
   field(identity,'Observaciones','notes',p?.notes||'','textarea',{wide:true}).placeholder='Añade detalles relevantes sobre el equipo o su condición…';
   activeEquipmentWizard=startEquipmentWizard(root,[firstStep,storage],index=>{
+    if(index===0&&!categoryInput.value)throw Error('Selecciona una categoría para el equipo.');
     if(index===0&&(processing||cameraOpening||!cameraPanel.hidden))throw Error('Termina o cancela la fotografía antes de continuar.');
     if(index===0&&isAccessory.checked&&!accessoryParent.value)throw Error('Selecciona el equipo principal del accesorio.');
     if(index===1){
@@ -800,6 +801,9 @@ function recordIcon(kind){
     value:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
     pin:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
     warehouse:'<path d="m3 10 9-7 9 7v11H3zM7 21v-9h10v9M7 15h10M7 18h10"/>',
+    'wall-hook':'<path d="M4 3v18M4 8h10a3 3 0 0 1 3 3v4a3 3 0 0 1-6 0v-1M2 6h4M2 18h4"/>',
+    'floor-storage':'<path d="M2 21h20M5 21V9l7-4 7 4v12M5 9l7 4 7-4M12 13v8"/>',
+    'no-position':'<path d="M8 19h8M3 21h18M12 3a7 7 0 0 1 7 7c0 3-3 5-7 9-4-4-7-6-7-9a7 7 0 0 1 7-7zM9 10h6"/>',
     container:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 13h18M9 12v3m6-3v3"/>'
   };
   const icon=n('span',null,'equipment-record-svg');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[kind]+'</svg>';return icon;
