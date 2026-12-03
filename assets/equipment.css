@@ -1010,3 +1010,28 @@ dialog.equipment-editor.equipment-wizard[open] {
 .equipment-catalog-grid .equipment-compact-title,
 .equipment-catalog-grid .equipment-compact-status,
 .equipment-catalog-grid .equipment-compact-status span{font-weight:400}
+
+.warehouse-map-panel{padding:14px;gap:12px}
+.warehouse-map-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.warehouse-map-title{display:grid;gap:4px}
+.warehouse-map-controls{display:flex;gap:6px;flex-wrap:wrap}
+.warehouse-map-controls button{min-height:36px;padding:6px 11px;min-width:36px;font-size:13px}
+.warehouse-map-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,28%);gap:12px;align-items:start}
+.warehouse-map-viewport{min-width:0;overflow:hidden;border:1px solid var(--eq-line);border-radius:12px;background:#151b20}
+.warehouse-map-canvas{display:block;width:100%;height:auto;cursor:pointer}
+.warehouse-map-side{display:grid;gap:10px;min-width:0}
+.warehouse-map-racks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.warehouse-map-rack{display:grid;gap:4px;padding:5px;background:#191d21;border:1px solid var(--eq-line);border-radius:7px;text-align:center}
+.warehouse-map-rack>strong{color:#ffda03;font-size:12px}
+.warehouse-map-level{min-height:30px;padding:4px 3px;font:inherit;font-size:11px;background:linear-gradient(#343c42,#242a30);box-shadow:none}
+.warehouse-map-level[aria-pressed=true]{background:#ffda03;color:#131313;border-color:#ffda03}
+.warehouse-map-details{display:grid;gap:8px}
+.warehouse-map-item{display:grid;grid-template-columns:39px minmax(0,1fr) 12px;gap:8px;align-items:center;padding:6px;text-align:left;font-weight:400;box-shadow:none}
+.warehouse-map-item-photo{display:grid;place-items:center;width:39px;height:39px;background:#fff;border-radius:6px;overflow:hidden}
+.warehouse-map-item-photo img{width:100%;height:100%;object-fit:contain}
+.warehouse-map-item>span:nth-child(2){display:grid;gap:3px;min-width:0}
+.warehouse-map-item strong{font-size:12px;font-weight:400;overflow-wrap:anywhere}
+.warehouse-map-item small{font-size:10px;color:var(--muted)}
+.warehouse-map-other{padding-top:12px;display:grid;gap:6px}
+@media(max-width:800px){.warehouse-map-layout{grid-template-columns:1fr}.warehouse-map-panel{padding:10px}.warehouse-map-racks{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-width:450px){.warehouse-map-racks{grid-template-columns:repeat(4,minmax(0,1fr))}}

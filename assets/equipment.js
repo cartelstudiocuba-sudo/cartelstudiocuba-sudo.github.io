@@ -1174,7 +1174,127 @@ function incidentEdit(i){
   $('save').textContent='Guardar seguimiento';
 }
 function incidentsView(){content.append(heading('Incidencias y mantenimiento'));const stats=n('div',null,'stats');for(const [key,label,color] of [['detected','Detectadas','red'],['review','En revisión','blue'],['repair','En reparación','orange'],['resolved','Resueltas','green']]){const tile=b('','stat '+color,()=>{status=status===key?'':key;render();});tile.append(n('span',label),n('strong',String(data.incidents.filter(i=>i.status===key).length)));stats.append(tile);}content.append(stats);for(const i of data.incidents.filter(i=>!status||i.status===status)){const card=n('article',null,'card');card.append(n('h3',item(i.item_id)?.name||'Equipo'),badge(incidentNames[i.status]),facts([['Fecha',i.detected_on],['Proyecto',i.project||'—'],['Responsable',i.responsible||'—']]),n('p',i.problem),n('p',i.solution||'Sin solución registrada','muted'));if(manage())card.append(b('Registrar seguimiento','primary',()=>incidentEdit(i)));content.append(card);}if(!data.incidents.length)content.append(sectionEmpty('No hay incidencias registradas.'));content.append(heading('Registro de bajas'));const retired=data.movements.filter(m=>m.kind==='retire');content.append(retired.length?table(['Foto','Equipo','Cantidad','Fecha','Valor unitario','Motivo','Entrega','Recibe','Reposición'],retired.map(m=>[photo(item(m.item_id),true),item(m.item_id)?.name,m.quantity,new Date(m.occurred_at).toLocaleDateString('es-CU'),money(m.unit_value),m.notes,m.responsible,m.received_by,m.replacement_value?'Sí':'No'])):sectionEmpty('No hay bajas registradas.'));}
-function mapView(){content.append(heading('Mapa del almacén'));const notice=n('div',null,'map-notice');notice.append(n('h3','Ubicaciones por estante'),n('p','El render interactivo se incorporará cuando esté confirmada la distribución física del almacén.','muted'));content.append(notice);const groups=new Map();for(const p of data.items.filter(p=>p.retired<p.quantity)){const key=p.shelf||container(p.container_id)?.shelf||'Sin estante';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);}for(const [key,items] of groups){const card=n('article',null,'card');card.append(n('h3',key),table(['Código','Equipo','En almacén'],items.map(p=>[p.code,p.name,p.on_hand])));content.append(card);}}
+function warehouseScene(canvas,groups,onSelect){
+  const ctx=canvas.getContext('2d');if(!ctx)return {draw(){},rotate(){},zoom(){}};
+  let yaw=-.68,zoom=1,selected='',hits=[];
+  const racks=Array.from('ABCDEFGH',(letter,i)=>({letter,x:i<4?3.25:6.6,z:1.05+(i%4)*1.87}));
+  function draw(position=selected){
+    selected=position;hits=[];
+    const width=canvas.width,height=canvas.height,scale=Math.min(width/15.2,height/12.4)*zoom;
+    const centerX=width/2,centerY=height*.54,cos=Math.cos(yaw),sin=Math.sin(yaw);
+    function project(x,y,z){
+      const xx=x-4.2,zz=z-4.65,rx=xx*cos-zz*sin,rz=xx*sin+zz*cos;
+      return {x:centerX+rx*scale,y:centerY+(rz*.51-y*.86)*scale,depth:rz*.86+y*.51};
+    }
+    const faces=[],labels=[];
+    function face(points,color,edge='',code=''){
+      const projected=points.map(p=>project(...p));
+      faces.push({points:projected,color,edge,code,depth:projected.reduce((sum,p)=>sum+p.depth,0)/projected.length});
+    }
+    function box(x,y,z,w,h,d,colors,code=''){
+      const [top,front,side]=colors;
+      face([[x,y+h,z],[x+w,y+h,z],[x+w,y+h,z+d],[x,y+h,z+d]],top,'#0003',code);
+      face([[x,y,z+d],[x+w,y,z+d],[x+w,y+h,z+d],[x,y+h,z+d]],front,'#0003',code);
+      face([[x,y,z],[x,y,z+d],[x,y+h,z+d],[x,y+h,z]],side,'#0003',code);
+      face([[x+w,y,z],[x+w,y,z+d],[x+w,y+h,z+d],[x+w,y+h,z]],side,'#0003',code);
+    }
+    function label(text,x,y,z,code='',color='#f5f5f5'){labels.push({text,point:project(x,y,z),code,color});}
+    ctx.clearRect(0,0,width,height);
+    const gradient=ctx.createLinearGradient(0,0,0,height);gradient.addColorStop(0,'#202a31');gradient.addColorStop(1,'#11171d');ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
+    // The cutaway room uses the visible building finishes from the reference photographs.
+    for(let x=0;x<9;x++)for(let z=0;z<10;z++)face([[x*.93,0,z*.93],[(x+1)*.93,0,z*.93],[(x+1)*.93,0,(z+1)*.93],[x*.93,0,(z+1)*.93]],(x+z)%2?'#92989a':'#a3a7a8','#737b7c');
+    box(0,0,0,8.37,.16,.16,['#e0e3e2','#a8b1b2','#909a9b']);
+    box(0,0,0,.16,.16,9.3,['#e0e3e2','#a8b1b2','#909a9b']);
+    // Windows are displayed as low cutaway wall panels so the aisles remain visible.
+    box(.2,.15,.14,8,.55,.1,['#e6e9e8','#c5ccca','#b0b8b8']);
+    box(.2,.7,.13,7.9,.1,.12,['#dce3e1','#c3cdcc','#a5adad']);
+    for(let i=0;i<8;i++)box(.35+i*.95,.7,.13,.065,.43,.08,['#dce3e1','#adb7b5','#919b9a']);
+    const steel=['#363b3d','#171a1d','#252a2c'],wood=['#c4a575','#8a6b45','#a48a64'];
+    for(const rack of racks){
+      const {x,z,letter}=rack,w=1.32,d=1.66;
+      for(let level=1;level<=4;level++){
+        const y=.25+(4-level)*.83,code=letter+level,active=selected===code;
+        box(x,y,z,w,.09,d,active?['#ffda03','#d3af00','#efc800']:wood,code);
+        const list=groups.get(code)||[];
+        const containersOnShelf=data.containers.filter(c=>String(c.shelf||'').replace('-','').toUpperCase()===code&&(!c.location||['Almacén','Almacén tecnológico'].includes(c.location)));
+        for(const [index,c] of containersOnShelf.slice(0,3).entries()){
+          const linked=item(c.equipment_item_id),identifier=linked?.equipment_letter||(/^[A-Z]$|^\d+$/i.test(c.code)?c.code:'');
+          const depth=.43,objectZ=z+.09+index*.49;
+          box(x+.16,y+.09,objectZ,w-.32,.40,depth,['#3e4245','#181b1d','#272c2e'],code);
+          box(x+.13,y+.49,objectZ-.015,w-.26,.055,depth+.03,c.kind==='guacal'?['#ffda03','#c5a700','#e1c300']:['#474d50','#23272a','#303639'],code);
+          if(identifier)label(identifier,x+w*.5,y+.30,objectZ+depth,code);
+        }
+        if(!containersOnShelf.length&&list.length)box(x+.23,y+.09,z+.23,w-.46,.27,.63,['#555d60','#303638','#41484a'],code);
+        label(code,x+w*.52,y+.13,z+d+.025,code,active?'#ffda03':'#fff');
+      }
+      for(const dx of [0,w-.055])for(const dz of [0,d-.055])box(x+dx,.14,z+dz,.055,3.42,.055,steel);
+      label('Estante '+letter,x+w*.5,3.65,z+d*.5,'','#ffda03');
+    }
+    // White cabinet, technician's desk and chair visible in the photographs.
+    box(.33,.14,7.65,1.35,2.25,1.1,['#fafafa','#dadfdf','#bfc7c7']);
+    for(let i=0;i<6;i++)box(.37,.2+i*.34,8.74,1.26,.27,.055,['#f2f4f4','#e0e5e5','#b4bdbd']);
+    label('Gavetas',1,2.53,8.2,'','#fff');
+    box(.4,.14,.45,1.52,.78,.85,['#92554b','#573a34','#6c4540']);
+    box(.75,.94,.65,.84,.46,.10,['#373a40','#22282b','#15191c']);
+    box(.83,.98,.76,.68,.32,.035,['#e4e7ed','#a9b9c3','#8297a1']);
+    box(1.1,.14,1.67,.64,.4,.6,['#f4cf03','#b6a400','#c6ad00']);box(1.1,.53,1.67,.64,.57,.10,['#f4cf03','#b6a400','#c6ad00']);
+    label('Puesto técnico',1.15,1.65,.9,'','#fff');
+    faces.sort((a,b)=>a.depth-b.depth);
+    for(const f of faces){
+      ctx.beginPath();f.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=f.color;ctx.fill();
+      if(f.edge){ctx.strokeStyle=f.edge;ctx.lineWidth=.7;ctx.stroke();}
+      hits.push(f);
+    }
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    for(const {text,point,code,color} of labels){
+      const size=code?12:13;ctx.font='600 '+size+'px system-ui';const length=ctx.measureText(text).width+10;
+      ctx.fillStyle=code&&selected===code?'#4b4209':'#12181dcc';ctx.fillRect(point.x-length/2,point.y-10,length,20);
+      ctx.fillStyle=color;ctx.fillText(text,point.x,point.y);
+      if(code)hits.push({code,points:[{x:point.x-length/2,y:point.y-10},{x:point.x+length/2,y:point.y-10},{x:point.x+length/2,y:point.y+10},{x:point.x-length/2,y:point.y+10}]});
+    }
+  }
+  function pointInPolygon(x,y,points){
+    let inside=false;for(let i=0,j=points.length-1;i<points.length;j=i++){
+      const a=points[i],b=points[j];if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+    }return inside;
+  }
+  canvas.addEventListener('click',event=>{
+    const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left)*canvas.width/rect.width,y=(event.clientY-rect.top)*canvas.height/rect.height;
+    const hit=[...hits].reverse().find(f=>pointInPolygon(x,y,f.points));if(hit?.code)onSelect(hit.code);
+  });
+  return {draw,rotate(delta){yaw+=delta;draw();},zoom(delta){zoom=Math.max(.75,Math.min(1.45,zoom+delta));draw();},reset(){yaw=-.68;zoom=1;draw();}};
+}
+function mapView(){
+  content.append(heading('Mapa del almacén'));
+  const groups=new Map(),allPositions=equipmentPositions[0][1];
+  for(const p of data.items.filter(p=>p.retired<p.quantity)){
+    const root=containerBreadcrumb(p.container_id)[0],location=(root?.location||p.location||'');
+    if(location&&!['Almacén','Almacén tecnológico'].includes(location))continue;
+    const raw=root?.shelf||p.shelf||'Sin estante',key=String(raw).replace(/^([A-H])-([1-4])$/i,'$1$2').toUpperCase();
+    const group=allPositions.includes(key)?key:raw;if(!groups.has(group))groups.set(group,[]);groups.get(group).push(p);
+  }
+  const panel=n('section',null,'card warehouse-map-panel'),toolbarRow=n('div',null,'warehouse-map-toolbar');
+  const title=n('div',null,'warehouse-map-title');title.append(n('h3','Almacén tecnológico'),n('p','Distribución aproximada a partir de las fotografías · selecciona un nivel para consultar su inventario.','muted'));
+  const controls=n('div',null,'warehouse-map-controls'),canvas=n('canvas',null,'warehouse-map-canvas');canvas.width=1100;canvas.height=670;canvas.setAttribute('aria-label','Vista tridimensional del almacén tecnológico. Usa los selectores de estante para consultar sus niveles.');
+  const layout=n('div',null,'warehouse-map-layout'),viewport=n('div',null,'warehouse-map-viewport'),side=n('div',null,'warehouse-map-side'),rackGrid=n('div',null,'warehouse-map-racks'),details=n('div',null,'warehouse-map-details');
+  const scene=warehouseScene(canvas,groups,choose);
+  controls.append(b('↶','',()=>scene.rotate(-Math.PI/6)),b('↷','',()=>scene.rotate(Math.PI/6)),b('−','',()=>scene.zoom(-.12)),b('+','',()=>scene.zoom(.12)),b('Restablecer','',()=>scene.reset?.()));
+  ['Girar a la izquierda','Girar a la derecha','Alejar','Acercar','Restablecer vista'].forEach((label,index)=>controls.children[index].setAttribute('aria-label',label));
+  toolbarRow.append(title,controls);viewport.append(canvas);side.append(n('h3','Estantes y niveles'),rackGrid,details);layout.append(viewport,side);panel.append(toolbarRow,layout);content.append(panel);
+  for(const letter of 'ABCDEFGH'){
+    const rack=n('div',null,'warehouse-map-rack');rack.append(n('strong',letter));
+    for(let i=1;i<=4;i++){const code=letter+i,button=b(code,'warehouse-map-level',()=>choose(code));button.dataset.position=code;button.setAttribute('aria-pressed','false');button.title=(groups.get(code)||[]).length+' referencias';rack.append(button);}rackGrid.append(rack);
+  }
+  function choose(code){
+    scene.draw(code);for(const button of rackGrid.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.position===code));
+    const items=groups.get(code)||[];details.replaceChildren(n('h3','Estante '+code),n('p',items.length+' referencias · '+items.reduce((sum,p)=>sum+p.on_hand,0)+' unidades en almacén','muted'));
+    if(!items.length)details.append(sectionEmpty('Sin equipos registrados en este nivel.'));
+    for(const p of items){const row=b('','warehouse-map-item',()=>detailItem(p));const thumb=n('span',null,'warehouse-map-item-photo');thumb.append(photo(p,true));const copy=n('span');copy.append(n('strong',p.name),n('small',p.code+' · '+p.on_hand+' en almacén'));row.append(thumb,copy,n('span','›'));details.append(row);}
+  }
+  choose('A1');
+  const other=[...groups].filter(([key])=>!allPositions.includes(key));
+  if(other.length){const extra=n('section',null,'card');extra.append(n('h3','Otras ubicaciones del almacén'));for(const [key,items] of other){const group=n('div',null,'warehouse-map-other');group.append(n('strong',key),table(['Código','Equipo','En almacén'],items.map(p=>[p.code,p.name,p.on_hand])));extra.append(group);}content.append(extra);}
+}
 function render(){content.replaceChildren();({summary,items:itemsView,containers:containersView,orders:ordersView,moves:movesView,incidents:incidentsView,map:mapView}[tab]||summary)();}
 function restoreEquipmentDetail(){const previous=detailReturn;detailReturn=null;const p=previous&&item(previous.id);if(!p)return false;detailItem(p,previous.tab);return true;}
 function closeEditor(){if(!busy){if(restoreEquipmentDetail())return;dialogEpoch++;stopScan();submitAction=null;dialog.close();}}
