@@ -408,7 +408,7 @@ function editItem(p){
     if(p){if(Number(payload.quantity)===Number(p.quantity))delete payload.quantity;else payload.expected_quantity=p.quantity;}
     containerPath.apply(payload);
     payload.accessory_parent_id=isAccessory.checked?accessoryParent.value:'';
-    if(isAccessory.checked&&!payload.accessory_parent_id)throw Error('Selecciona el equipo principal del accesorio.');
+    if(isAccessory.checked&&!parentChoices.some(([id])=>id===payload.accessory_parent_id))throw Error('Selecciona un equipo principal que no sea accesorio.');
     if(isContainer.checked)payload.physical_container_kind=containerKind.value;
     delete payload.physical_container_type;
     const kitName=newKitName.value.trim();
@@ -448,8 +448,8 @@ function editItem(p){
   field(valueRow,'Valor unitario USD','unit_value',p?.unit_value||0,'number',{required:true,min:0,step:0.01});
   const accessoryLabel=n('label',null,'equipment-accessory-switch wide'),isAccessory=n('input');isAccessory.type='checkbox';isAccessory.checked=!!p?.accessory_parent_id;accessoryLabel.append(isAccessory,n('span','Este producto es un accesorio de otro equipo'));identity.append(accessoryLabel);
   const accessoryPanel=n('div',null,'wide equipment-accessory-panel');accessoryPanel.hidden=!isAccessory.checked;
-  const parentChoices=data.items.filter(x=>x.id!==p?.id&&(x.retired<x.quantity||x.id===p?.accessory_parent_id)).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(x=>[x.id,x.code+' · '+x.name]);
-  const accessoryParent=equipmentChoice(accessoryPanel,'Equipo principal','accessory_parent_id',p?.accessory_parent_id||'',[['','Seleccionar equipo principal'],...parentChoices],undefined,{search:true,photos:true});
+  const parentChoices=data.items.filter(x=>x.id!==p?.id&&!x.accessory_parent_id&&(x.retired<x.quantity||x.id===p?.accessory_parent_id)).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(x=>[x.id,x.code+' · '+x.name]);
+  const accessoryParent=equipmentChoice(accessoryPanel,'Equipo principal','accessory_parent_id',parentChoices.some(([id])=>id===p?.accessory_parent_id)?p.accessory_parent_id:'',[['','Seleccionar equipo principal'],...parentChoices],undefined,{search:true,photos:true});
   identity.append(accessoryPanel);const nameLabel=identity.querySelector('[name="name"]').parentElement;identity.insertBefore(accessoryLabel,nameLabel);identity.insertBefore(accessoryPanel,nameLabel);
   isAccessory.onchange=()=>{accessoryPanel.hidden=!isAccessory.checked;if(isAccessory.checked){accessoryPanel.querySelector('details').open=true;accessoryPanel.querySelector('input[type=search]').focus();}};
 
