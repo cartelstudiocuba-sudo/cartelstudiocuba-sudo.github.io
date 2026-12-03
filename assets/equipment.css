@@ -914,3 +914,22 @@ dialog.equipment-editor.equipment-wizard[open] {
   #fields .equipment-accessory-row .equipment-parent-picker summary{font-size:11px}
 }
 .equipment-location-map .equipment-position-grid.shelves{column-gap:4px}
+
+/* Keep the selected storage photograph inside the original card footprint. */
+.equipment-editor .equipment-location-map .equipment-path-card-visual{
+  position:relative;overflow:hidden;min-height:0;border-radius:7px;isolation:isolate;
+}
+.equipment-editor .equipment-location-map .equipment-path-card-visual>img{
+  position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;
+  object-fit:contain;object-position:center;border-radius:6px;
+}
+.equipment-editor .equipment-location-map .equipment-path-card-visual>img.device-photo{background:#f4f4f4}
+.equipment-editor .equipment-location-map .equipment-path-card-visual .equipment-path-letter{z-index:1}
+.equipment-editor .equipment-location-map .equipment-inherited-identifier{
+  display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;gap:8px;
+}
+.equipment-editor .equipment-location-map .equipment-inherited-identifier-value{
+  padding:10px 12px;color:#ffda03;border:1px solid #716434;border-radius:10px;background:#2b281c;
+  font-size:13px;overflow-wrap:anywhere;font-weight:400;
+}
+.equipment-editor .equipment-location-map .equipment-inherited-identifier small{grid-column:2}
