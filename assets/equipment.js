@@ -402,7 +402,7 @@ function equipmentChoice(root,label,name,initial,options,onChange,appearance={})
   choose(initial,choices.find(([key])=>key===initial)?.[1]||'Seleccionar…');
   details.append(summary);if(appearance.search){const search=n('input');search.type='search';search.placeholder=appearance.placeholder||'Buscar por nombre o código…';search.setAttribute('aria-label',appearance.searchLabel||'Buscar equipo principal');search.className='equipment-choice-search';const empty=n('p',appearance.empty||'No se encontraron equipos.','muted');empty.hidden=true;search.oninput=()=>{const query=normalize(search.value);let count=0;for(const option of list.querySelectorAll('button')){option.hidden=!!query&&!normalize(choices.find(([key])=>key===option.dataset.value)?.[1]).includes(query);if(!option.hidden)count++;}empty.hidden=count>0;};details.addEventListener('toggle',()=>{if(details.open){search.value='';search.oninput();}});const panel=n('div',null,'equipment-search-panel'),searchBar=n('div',null,'equipment-search-bar');const searchIcon=recordIcon('search');searchIcon.classList.add('equipment-search-icon');searchBar.append(searchIcon,search);panel.append(searchBar,list,empty);if(accessoryPicker){list.setAttribute('aria-label','Equipos principales disponibles');}details.append(panel);search.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();const first=list.querySelector('button:not([hidden]):not([data-value=""])');first?.click();summary.focus();}});}else details.append(list);wrap.append(n('span',label,'equipment-label'),input,details);root.append(wrap);return input;
 }
-function positionLocationMenu(details){
+function positionEquipmentMenu(details){
   const fields=$('fields'),anchor=details.querySelector('summary').getBoundingClientRect(),bounds=fields.getBoundingClientRect();
   const above=Math.max(0,anchor.top-bounds.top-8),below=Math.max(0,bounds.bottom-anchor.bottom-8);
   if(anchor.bottom<=bounds.top||anchor.top>=bounds.bottom){details.open=false;return;}
@@ -410,15 +410,15 @@ function positionLocationMenu(details){
   details.classList.toggle('equipment-menu-up',upwards);
   details.style.setProperty('--equipment-menu-space',Math.min(300,upwards?above:below)+'px');
 }
-const locationOpenMenus=()=>Array.from($('fields').querySelectorAll('.equipment-location-map .equipment-select[open]'));
+const equipmentOpenMenus=()=>Array.from($('fields').querySelectorAll(':is(.equipment-location-map,.equipment-first-step) .equipment-select[open]'));
 $('fields').addEventListener('toggle',event=>{
   const details=event.target;
-  if(details.matches?.('.equipment-location-map .equipment-select[open]'))positionLocationMenu(details);
+  if(details.matches?.(':is(.equipment-location-map,.equipment-first-step) .equipment-select[open]'))positionEquipmentMenu(details);
 },true);
-$('fields').addEventListener('scroll',()=>locationOpenMenus().forEach(positionLocationMenu),{passive:true});
-window.addEventListener('resize',()=>locationOpenMenus().forEach(positionLocationMenu));
+$('fields').addEventListener('scroll',()=>equipmentOpenMenus().forEach(positionEquipmentMenu),{passive:true});
+window.addEventListener('resize',()=>equipmentOpenMenus().forEach(positionEquipmentMenu));
 document.addEventListener('pointerdown',event=>{
-  for(const details of locationOpenMenus())if(!details.contains(event.target))details.open=false;
+  for(const details of equipmentOpenMenus())if(!details.contains(event.target))details.open=false;
 });
 function equipmentCategory(root,initial){
   const input=n('input');input.type='hidden';input.name='category';input.value=initial;
@@ -615,11 +615,18 @@ function editItem(p){
   if(p)quantityField.parentElement.append(n('small','La diferencia se registra como ajuste de inventario.','muted'));
   field(valueRow,'Valor unitario USD','unit_value',p?.unit_value||0,'number',{required:true,min:0,step:0.01});
   const accessoryLabel=n('label',null,'equipment-accessory-switch wide'),isAccessory=n('input');isAccessory.type='checkbox';isAccessory.checked=!!p?.accessory_parent_id;accessoryLabel.append(isAccessory,n('span','Este producto es un accesorio de otro equipo'));identity.append(accessoryLabel);
-  const accessoryPanel=n('div',null,'wide equipment-accessory-panel');accessoryPanel.hidden=!isAccessory.checked;
+  const accessoryRow=n('div',null,'wide equipment-accessory-row'),accessoryPanel=n('div',null,'wide equipment-accessory-panel');
   const parentChoices=data.items.filter(x=>x.id!==p?.id&&!x.accessory_parent_id&&(x.retired<x.quantity||x.id===p?.accessory_parent_id)).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(x=>[x.id,x.code+' · '+x.name]);
   const accessoryParent=equipmentChoice(accessoryPanel,'Equipo principal','accessory_parent_id',parentChoices.some(([id])=>id===p?.accessory_parent_id)?p.accessory_parent_id:'',[['','Seleccionar equipo principal'],...parentChoices],undefined,{search:true,photos:true});
-  identity.append(accessoryPanel);identity.insertBefore(accessoryLabel,identificationRow);identity.insertBefore(accessoryPanel,identificationRow);
-  isAccessory.onchange=()=>{accessoryPanel.hidden=!isAccessory.checked;if(isAccessory.checked){accessoryPanel.querySelector('details').open=true;accessoryPanel.querySelector('input[type=search]').focus();}};
+  accessoryRow.append(accessoryLabel,accessoryPanel);identity.insertBefore(accessoryRow,identificationRow);
+  const accessoryDetails=accessoryPanel.querySelector('details');
+  function updateAccessorySelector(open=false){
+    accessoryPanel.inert=!isAccessory.checked;
+    accessoryPanel.setAttribute('aria-disabled',String(!isAccessory.checked));
+    if(!isAccessory.checked)accessoryDetails.open=false;
+    else if(open){accessoryDetails.open=true;positionEquipmentMenu(accessoryDetails);accessoryPanel.querySelector('input[type=search]').focus({preventScroll:true});}
+  }
+  isAccessory.onchange=()=>updateAccessorySelector(true);updateAccessorySelector();
 
   const storage=equipmentSection(root,'Ubicación y resguardo','equipment-storage equipment-location-map');
   const physicalRow=n('div',null,'wide equipment-storage-top');storage.firstElementChild.hidden=true;storage.append(physicalRow);

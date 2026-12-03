@@ -755,30 +755,30 @@ dialog.equipment-editor.equipment-wizard[open] {
 }
 
 /* Dropdown layers inside the location step keep the form rows stationary. */
-.equipment-editor .equipment-location-map .equipment-select[open]{
+.equipment-editor :is(.equipment-location-map,.equipment-first-step) .equipment-select[open]{
   z-index:30;overflow:visible;
 }
 .equipment-editor .equipment-location-map .equipment-path-card:has(.equipment-select[open]){
   z-index:31;
 }
-.equipment-editor .equipment-location-map .equipment-select[open]>:is(.equipment-options,.equipment-search-panel){
+.equipment-editor :is(.equipment-location-map,.equipment-first-step) .equipment-select[open]>:is(.equipment-options,.equipment-search-panel){
   position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:32;
   margin:0;max-height:var(--equipment-menu-space,250px);
   background:#202023;border:1px solid #69696e;border-radius:12px;
   box-shadow:0 12px 28px #000b;overscroll-behavior:contain;
   animation:equipment-picker-open .16s ease-out both;overflow:auto;
 }
-.equipment-editor .equipment-location-map .equipment-select.equipment-menu-up[open]>:is(.equipment-options,.equipment-search-panel){
+.equipment-editor :is(.equipment-location-map,.equipment-first-step) .equipment-select.equipment-menu-up[open]>:is(.equipment-options,.equipment-search-panel){
   top:auto;bottom:calc(100% + 5px);transform-origin:bottom;
 }
-.equipment-editor .equipment-location-map .equipment-select[open]>.equipment-search-panel{
+.equipment-editor :is(.equipment-location-map,.equipment-first-step) .equipment-select[open]>.equipment-search-panel{
   display:flex;flex-direction:column;padding:9px;overflow:hidden;
 }
-.equipment-editor .equipment-location-map .equipment-search-panel .equipment-search-bar{flex:none}
-.equipment-editor .equipment-location-map .equipment-search-panel .equipment-options{min-height:0;max-height:none;overflow:auto}
-.equipment-editor .equipment-location-map .equipment-parent-picker[open] summary{border-radius:13px;border-bottom:0}
+.equipment-editor :is(.equipment-location-map,.equipment-first-step) .equipment-search-panel .equipment-search-bar{flex:none}
+.equipment-editor :is(.equipment-location-map,.equipment-first-step) .equipment-search-panel .equipment-options{min-height:0;max-height:none;overflow:auto}
+.equipment-editor :is(.equipment-location-map,.equipment-first-step) .equipment-parent-picker[open] summary{border-radius:13px;border-bottom:0}
 @media(prefers-reduced-motion:reduce){
-  .equipment-editor .equipment-location-map .equipment-select[open]>:is(.equipment-options,.equipment-search-panel){animation:none}
+  .equipment-editor :is(.equipment-location-map,.equipment-first-step) .equipment-select[open]>:is(.equipment-options,.equipment-search-panel){animation:none}
 }
 
 .equipment-editor .equipment-location-map .equipment-container-kind-cards{
@@ -873,3 +873,24 @@ dialog.equipment-editor.equipment-wizard[open] {
 .equipment-location-map .drawers .equipment-position-button{aspect-ratio:1.45}
 .equipment-location-map .equipment-position-grid.divisions{width:min(100%,250px)}
 .equipment-location-map .divisions .equipment-position-button{aspect-ratio:1.45}
+
+.equipment-editor .equipment-first-step .equipment-accessory-row{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;
+  border:1px solid var(--eq-line);border-radius:11px;padding:8px 10px;background:#28282c;
+}
+#fields .equipment-accessory-row .equipment-accessory-switch{
+  border:0;background:transparent;padding:4px 0;min-width:0;line-height:1.3;grid-column:auto;
+}
+.equipment-editor .equipment-first-step .equipment-accessory-panel{
+  grid-column:auto;min-width:0;animation:none;
+}
+.equipment-editor .equipment-accessory-panel .equipment-choice{gap:0}
+.equipment-editor .equipment-accessory-panel .equipment-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.equipment-editor .equipment-accessory-panel[aria-disabled=true]{opacity:.38;pointer-events:none}
+.equipment-editor .equipment-accessory-panel .equipment-parent-picker summary{min-height:44px}
+@media(max-width:520px){
+  .equipment-editor .equipment-first-step .equipment-accessory-row{gap:7px;padding:7px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #fields .equipment-accessory-row .equipment-accessory-switch{font-size:11px;gap:5px}
+  .equipment-editor .equipment-accessory-panel .equipment-parent-picker summary{font-size:11px;padding:8px 24px 8px 8px}
+  .equipment-editor .equipment-accessory-panel .equipment-parent-picker summary:after{right:7px}
+}
