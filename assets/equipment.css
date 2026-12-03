@@ -270,3 +270,20 @@ dialog.equipment-incident-dialog{width:min(690px,calc(100% - 20px));padding:14px
 
 .equipment-path-cards{align-items:stretch}.equipment-path-card{align-content:start}.equipment-path-unavailable{min-width:0}.equipment-path-card:not(.selected) .equipment-path-card-visual{opacity:.55}.equipment-option-copy{min-width:0;overflow-wrap:anywhere}.equipment-storage .equipment-kit-chip{border-color:#ffda03;color:#ffda03}
 @media(max-width:520px){.equipment-path-card .equipment-path-unavailable{grid-column:3}}
+
+/* Vertical combined first step (approved C). */
+.equipment-wizard .equipment-wizard-progress{grid-template-columns:repeat(3,minmax(0,1fr))}
+.equipment-first-step{display:grid;gap:10px;min-width:0}
+.equipment-first-step .equipment-section{padding:12px;gap:9px}
+.equipment-wizard .equipment-first-step .equipment-category-grid{display:flex;flex-wrap:wrap;gap:6px}
+.equipment-wizard .equipment-first-step .equipment-category-button{display:flex;align-items:center;justify-content:center;flex:1 1 19%;gap:5px;min-height:38px;padding:7px 8px;border-radius:10px;font-size:12px;white-space:normal}
+.equipment-first-step .equipment-category-icon{flex:none;display:grid;place-items:center}.equipment-first-step .equipment-category-icon svg{width:18px;height:18px}
+.equipment-first-step .equipment-identity{grid-template-columns:minmax(0,1fr)}
+.equipment-first-step .equipment-identity input[name=name]{border-color:var(--y)}
+.equipment-value-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+#fields .equipment-accessory-switch{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:13px;color:var(--ink)}
+.equipment-accessory-switch input{appearance:none;position:relative;flex:none;width:40px;height:23px;min-height:23px;border-radius:20px;padding:0;background:#525d67;cursor:pointer;transition:background .18s}
+.equipment-accessory-switch input:after{content:'';position:absolute;left:3px;top:3px;width:15px;height:15px;background:white;border-radius:50%;transition:transform .18s}
+.equipment-accessory-switch input:checked{background:#ffda03;border-color:#ffda03}.equipment-accessory-switch input:checked:after{transform:translateX(17px)}
+.equipment-first-step .equipment-select summary:has(.equipment-choice-thumbnail){display:flex;align-items:center;gap:9px}
+@media(max-width:520px){.equipment-wizard .equipment-first-step .equipment-category-button{flex-basis:28%;font-size:11px;min-height:37px;padding:6px 4px}.equipment-first-step .equipment-section{padding:8px}.equipment-value-row{gap:7px}}
