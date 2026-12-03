@@ -780,3 +780,39 @@ dialog.equipment-editor.equipment-wizard[open] {
 @media(prefers-reduced-motion:reduce){
   .equipment-editor .equipment-location-map .equipment-select[open]>:is(.equipment-options,.equipment-search-panel){animation:none}
 }
+
+.equipment-editor .equipment-location-map .equipment-container-kind-cards{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:8px;
+}
+.equipment-editor .equipment-container-kind-card{
+  display:grid;justify-items:center;align-content:center;gap:5px;min-width:0;
+  min-height:74px;padding:8px 3px;background:linear-gradient(#363639,#202022);
+  color:#f0f0f0;border:1px solid #56565b;border-radius:10px;box-shadow:none;
+  font-size:12px;font-weight:400;
+}
+.equipment-container-kind-card .equipment-record-svg{width:26px;height:26px;color:#ffda03}
+.equipment-editor .equipment-container-kind-card[aria-pressed=true]{
+  border-color:#ffda03;background:linear-gradient(#3c3518,#272311);color:#ffda03;box-shadow:inset 0 0 0 1px #ffda0350;
+}
+.equipment-location-map .equipment-path-disabled{opacity:.4;pointer-events:none}
+.equipment-location-map .equipment-path-disabled .equipment-path-card.selected{border-color:#555558;box-shadow:none}
+.equipment-location-map .equipment-container-parent-panel:empty{display:none}
+.equipment-editor .equipment-location-map :is(h3,h4,strong,button,summary,.equipment-label,.equipment-storage-switch,.equipment-option-copy strong,.equipment-position-label,.equipment-path-card-heading){font-weight:400}
+.equipment-editor .equipment-location-map .equipment-position-label{font-weight:400}
+.equipment-location-map .equipment-position-grid.shelves{
+  padding:0;background:#171717;border:1px solid #65625c;gap:0;
+}
+.equipment-location-map .shelves .equipment-position-button{
+  border:0;border-radius:0;aspect-ratio:1.53;min-height:48px;
+  background:#171717 url('/assets/equipment-location-shelf.webp?v=71') center/100% 100% no-repeat;box-shadow:none;
+}
+.equipment-location-map .shelves .equipment-position-button[aria-pressed=true]{
+  background:linear-gradient(#ffda0330,#ffda0355),url('/assets/equipment-location-shelf.webp?v=71') center/100% 100% no-repeat;
+  box-shadow:inset 0 0 0 2px #ffda03,inset 0 0 10px #ffda03;
+}
+.equipment-location-map .shelves .equipment-position-label{background:#151515ab;border:0;font-weight:400}
+.equipment-editor .equipment-location-map .equipment-path-card-visual img{border-radius:6px}
+#fields .equipment-location-map .equipment-storage-switch{font-weight:400}
+.equipment-editor .equipment-location-map .equipment-select .equipment-option-copy strong,
+.equipment-editor .equipment-location-map .equipment-position-tabs button,
+.equipment-editor .equipment-location-map .equipment-location-positions .equipment-label{font-weight:400}

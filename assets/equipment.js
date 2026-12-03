@@ -491,7 +491,7 @@ function equipmentContainerPath(root,initial,location,shelf,excludedContainer,on
       const visual=n('div',null,'equipment-path-card-visual');
       const current=container(chosen[index]),asset=current&&item(current.equipment_item_id);
       if(safePhoto(asset?.photo))visual.append(photo(asset,true));
-      else {const illustration=n('img');illustration.src='/assets/equipment-location-'+['maleta','submaleta','pack'][index]+'.webp';illustration.alt='';visual.append(illustration);}
+      else {const illustration=n('img');illustration.src='/assets/equipment-location-'+['maleta','submaleta','pack'][index]+'.webp?v=71';illustration.alt='';visual.append(illustration);}
       if(asset?.equipment_letter)visual.append(n('strong',asset.equipment_letter,'equipment-path-letter'));
       card.append(visual);
       if(index&&!chosen[0]){
@@ -517,6 +517,7 @@ function equipmentContainerPath(root,initial,location,shelf,excludedContainer,on
   }
   draw();
   return {
+    setDisabled(disabled){area.inert=disabled;area.classList.toggle('equipment-path-disabled',disabled);area.setAttribute('aria-disabled',String(disabled));if(disabled)for(const el of area.querySelectorAll('details[open]'))el.open=false;},
     refresh(){draw();},
     apply(payload){
       for(const key of Object.keys(payload))if(key.startsWith('path_'))delete payload[key];
@@ -567,11 +568,11 @@ function editItem(p){
     if(processing)throw Error('Espera la compresión de la foto');
     const payload={...values(),photo:image};
     if(p){if(Number(payload.quantity)===Number(p.quantity))delete payload.quantity;else payload.expected_quantity=p.quantity;}
-    containerPath.apply(payload);
+    applyStorage(payload);
     payload.accessory_parent_id=isAccessory.checked?accessoryParent.value:'';
     if(isAccessory.checked&&!parentChoices.some(([id])=>id===payload.accessory_parent_id))throw Error('Selecciona un equipo principal que no sea accesorio.');
     if(isContainer.checked)payload.physical_container_kind=containerKind.value;
-    delete payload.physical_container_type;
+    delete payload.physical_container_type;delete payload.physical_parent_choice;
     const kitName=newKitName.value.trim();
     const existingKit=(data.kits||[]).find(k=>k.name.trim().toLocaleLowerCase('es')===kitName.toLocaleLowerCase('es'));
     const requestedKits=new Set(selectedKits);if(kitName&&existingKit)requestedKits.add(existingKit.id);
@@ -627,9 +628,14 @@ function editItem(p){
   const linkedContainer=data.containers.find(c=>c.equipment_item_id===p?.id&&p?.id);
   const physical=n('div',null,'wide equipment-physical-asset'),toggleLabel=n('label',null,'equipment-storage-switch'),isContainer=n('input');isContainer.type='checkbox';isContainer.checked=!!linkedContainer;isContainer.disabled=!!linkedContainer;toggleLabel.append(isContainer,n('span','Es contenedor físico'));toggleLabel.title='Este equipo es una agrupación física que contiene otros equipos';
   const kindPanel=n('div',null,'wide');kindPanel.hidden=!isContainer.checked;
-  const containerKind=equipmentChoice(kindPanel,'Tipo de agrupación','physical_container_type',linkedContainer?.kind||'maleta',[['maleta','Maleta'],['guacal','Guacal'],['submaleta','Submaleta'],['pack','Pack']]);
+  const containerKind=n('input');containerKind.type='hidden';containerKind.name='physical_container_type';containerKind.value=linkedContainer?.kind||'maleta';
+  const kindCards=n('div',null,'equipment-container-kind-cards');kindCards.setAttribute('role','group');kindCards.setAttribute('aria-label','Tipo de contenedor físico');
+  for(const [kind,label,icon] of [['maleta','Maleta','container'],['guacal','Guacal','warehouse'],['submaleta','Submaleta','container'],['pack','Pack','stock']]){
+    const option=b('','equipment-container-kind-card',()=>{containerKind.value=kind;updatePhysical();});option.dataset.kind=kind;option.append(recordIcon(icon),n('span',label));kindCards.append(option);
+  }
+  const parentPanel=n('div',null,'equipment-container-parent-panel');
+  kindPanel.append(containerKind,kindCards,parentPanel);
   const containerHint=n('p','Al guardarlo podrás seleccionarlo como contenedor de otros equipos.','muted');containerHint.hidden=!isContainer.checked;
-  isContainer.onchange=()=>{kindPanel.hidden=containerHint.hidden=!isContainer.checked;};
   physical.append(toggleLabel,kindPanel,containerHint);storage.append(physical);
   const manual=n('div',null,'wide equipment-manual-location'),inheritedLocation=n('div',null,'wide equipment-inherited-location');
   let refreshPath=()=>{};
@@ -637,12 +643,36 @@ function editItem(p){
   const loc=equipmentChoice(manual,'Ubicación','location',currentLocation,equipmentLocations.map(x=>[x,x]),value=>{shelfSelector.setLocation(value);refreshPath();},{search:true,connected:true,placeholder:'Buscar ubicación…',searchLabel:'Buscar ubicación',empty:'No se encontraron ubicaciones.'});
   const shelfSelector=equipmentShelf(manual,p?.shelf||containerBreadcrumb(p?.container_id)[0]?.shelf||'',()=>refreshPath(),currentLocation);
   const shelf=shelfSelector.input;
-  const containerPath=equipmentContainerPath(storage,p?.container_id,loc,shelf,linkedContainer?.id,selected=>{
+  function showInheritedLocation(selected){
     manual.hidden=!!selected;inheritedLocation.hidden=!selected;
     inheritedLocation.replaceChildren();if(selected){const position=recordPosition(selected.shelf),locationCopy=n('div',null,'equipment-inherited-copy');locationCopy.append(n('small','Ubicación heredada'),n('strong',[selected.location==='Almacén'?'Almacén tecnológico':selected.location,selected.shelf?(position.label==='Ubicación'?position.value:position.label+' '+position.value):'Sin posición asignada'].filter(Boolean).join(' · ')));inheritedLocation.append(recordIcon('warehouse'),locationCopy,n('span','✓ Ubicación heredada','equipment-inherited-badge'));}
-  });
-  refreshPath=()=>containerPath.refresh();
-  storage.append(inheritedLocation,manual);
+  }
+  const containerPath=equipmentContainerPath(storage,p?.container_id,loc,shelf,linkedContainer?.id,showInheritedLocation);
+  let physicalParent=p?.container_id||'';
+  function updatePhysical(){
+    const enabled=isContainer.checked,nested=['submaleta','pack'].includes(containerKind.value);
+    kindPanel.hidden=containerHint.hidden=!enabled;
+    for(const option of kindCards.children)option.setAttribute('aria-pressed',String(option.dataset.kind===containerKind.value));
+    containerPath.setDisabled(enabled);
+    parentPanel.replaceChildren();
+    if(enabled&&nested){
+      const candidates=data.containers.filter(c=>c.id!==linkedContainer?.id&&!containerBreadcrumb(c.id).some(x=>x.id===linkedContainer?.id)&&(['maleta','guacal'].includes(c.kind)||(containerKind.value==='pack'&&c.kind==='submaleta')));
+      if(!candidates.some(c=>c.id===physicalParent))physicalParent='';
+      equipmentChoice(parentPanel,'Contenedor superior','physical_parent_choice',physicalParent,[['','Seleccionar agrupación superior'],...candidates.map(c=>[c.id,containerDisplay(c)])],value=>{physicalParent=value;showInheritedLocation(container(value));});
+    }
+    if(enabled)showInheritedLocation(nested?container(physicalParent):null);else containerPath.refresh();
+  }
+  function applyStorage(payload){
+    if(!isContainer.checked){containerPath.apply(payload);return;}
+    for(const key of Object.keys(payload))if(key.startsWith('path_'))delete payload[key];
+    delete payload.physical_parent_choice;
+    const parent=['submaleta','pack'].includes(containerKind.value)?container(physicalParent):null;
+    payload.container_id=parent?.id||'';
+    if(parent){payload.location=parent.location==='Almacén'?'Almacén tecnológico':parent.location;payload.shelf=parent.shelf||'';}
+  }
+  isContainer.onchange=updatePhysical;
+  refreshPath=()=>{if(!isContainer.checked)containerPath.refresh();};
+  storage.append(inheritedLocation,manual);updatePhysical();
   const selectedKits=new Set((data.kits||[]).filter(k=>k.members?.some(m=>m.kind==='item'&&m.id===p?.id)).map(k=>k.id));
   const initialKits=new Set(selectedKits);
   const kitPanel=n('div',null,'wide equipment-kit-picker'),kitDetails=n('details',null,'equipment-select equipment-parent-picker equipment-kit-details'),kitSummary=n('summary'),newKitName=n('input'),searchKit=n('input'),menu=n('div',null,'equipment-options'),searchPanel=n('div',null,'equipment-search-panel'),searchBar=n('div',null,'equipment-search-bar');
@@ -742,7 +772,7 @@ function editItem(p){
     if(index===0&&(processing||cameraOpening||!cameraPanel.hidden))throw Error('Termina o cancela la fotografía antes de continuar.');
     if(index===0&&isAccessory.checked&&!accessoryParent.value)throw Error('Selecciona el equipo principal del accesorio.');
     if(index===1){
-      const draft=values();containerPath.apply(draft);
+      const draft=values();applyStorage(draft);
       if(isContainer.checked){
         const inside=!!draft.container_id||!!draft.new_containers?.length;
         if(['submaleta','pack'].includes(containerKind.value)&&!inside)throw Error('Selecciona la maleta o agrupación superior.');
