@@ -548,6 +548,7 @@ function editItem(p){
     }
   });
   dialog.classList.add('equipment-editor');
+  $('dialog-title').prepend(recordIcon('stock'));
   root.classList.add('equipment-editor-fields');
   const firstStep=n('div',null,'wide equipment-first-step');root.append(firstStep);
   const classification=equipmentSection(firstStep,'Categoría del equipo','equipment-classification');
@@ -563,6 +564,10 @@ function editItem(p){
   serial.parentElement.append(n('small','Escribe la serie del fabricante si el equipo la tiene.','muted'));
   const valueRow=n('div',null,'wide equipment-value-row');identity.append(valueRow);
   const quantityField=field(valueRow,p?'Cantidad total':'Cantidad inicial','quantity',p?.quantity||1,'number',{required:true,min:1,step:1,max:99999});
+  const quantityControl=n('div',null,'equipment-quantity-control');
+  const changeQuantity=delta=>{const value=quantityField.valueAsNumber;quantityField.value=String(Math.max(1,Math.min(99999,(Number.isFinite(value)?Math.round(value):1)+delta)));quantityField.dispatchEvent(new Event('input',{bubbles:true}));};
+  const minus=b('−','equipment-quantity-button',()=>changeQuantity(-1)),plus=b('+','equipment-quantity-button',()=>changeQuantity(1));minus.setAttribute('aria-label','Reducir cantidad');plus.setAttribute('aria-label','Aumentar cantidad');
+  quantityField.before(quantityControl);quantityControl.append(minus,quantityField,plus);
   if(p)quantityField.parentElement.append(n('small','La diferencia se registra como ajuste de inventario.','muted'));
   field(valueRow,'Valor unitario USD','unit_value',p?.unit_value||0,'number',{required:true,min:0,step:0.01});
   const accessoryLabel=n('label',null,'equipment-accessory-switch wide'),isAccessory=n('input');isAccessory.type='checkbox';isAccessory.checked=!!p?.accessory_parent_id;accessoryLabel.append(isAccessory,n('span','Este producto es un accesorio de otro equipo'));identity.append(accessoryLabel);
@@ -644,6 +649,7 @@ function editItem(p){
   for(const picker of [input,camera]){picker.type='file';picker.accept='image/*';picker.hidden=true;}
   camera.setAttribute('capture','environment');photoStatus.setAttribute('role','status');photoStatus.setAttribute('aria-live','polite');progress.max=1;progress.hidden=true;progress.setAttribute('aria-label','Progreso de la fotografía');
   const selectPhoto=b('Galería','equipment-photo-select',()=>input.click()),takePhoto=b('Tomar foto','equipment-photo-select',()=>void openEquipmentCamera());
+  selectPhoto.prepend(recordIcon('gallery'));takePhoto.prepend(recordIcon('camera'));
   const cameraPanel=n('div',null,'equipment-camera-panel'),cameraVideo=n('video');cameraPanel.hidden=true;cameraVideo.muted=true;cameraVideo.setAttribute('playsinline','');cameraVideo.autoplay=true;
   const captureButton=b('Capturar','primary',()=>captureEquipmentPhoto()),cancelCamera=b('Cancelar','',()=>closeEquipmentCamera());cameraPanel.append(cameraVideo,captureButton,cancelCamera);
   let cameraOpening=false;
@@ -680,8 +686,11 @@ function editItem(p){
     finally{if(originalUrl)URL.revokeObjectURL(originalUrl);if(current()){processing=false;$('save').disabled=false;selectPhoto.disabled=takePhoto.disabled=removePhoto.disabled=false;}}
   }
   for(const picker of [input,camera])picker.onchange=()=>{const file=picker.files[0];picker.value='';void prepareEquipmentPhoto(file,picker===camera);};
-  photoActions.append(selectPhoto,takePhoto,removePhoto,retryPhoto);card.append(thumbnail,photoActions,cameraPanel,photoStatus,progress);photoField.append(n('span','Foto del equipo','equipment-label'),card,input,camera);identificationRow.append(photoField);renderPhoto();
-  field(identity,'Observaciones','notes',p?.notes||'','textarea',{wide:true});
+  photoActions.append(selectPhoto,takePhoto,removePhoto,retryPhoto);
+  const feedback=n('div',null,'equipment-photo-feedback');feedback.append(photoStatus,progress);
+  card.append(photoActions,feedback,cameraPanel);card.classList.add('equipment-upload-panel');
+  photoField.append(n('span','Foto del equipo','equipment-label'),thumbnail,input,camera);identificationRow.append(photoField);identity.insertBefore(card,brand.parentElement);renderPhoto();
+  field(identity,'Observaciones','notes',p?.notes||'','textarea',{wide:true}).placeholder='Añade detalles relevantes sobre el equipo o su condición…';
   activeEquipmentWizard=startEquipmentWizard(root,[firstStep,storage],index=>{
     if(index===0&&(processing||cameraOpening||!cameraPanel.hidden))throw Error('Termina o cancela la fotografía antes de continuar.');
     if(index===0&&isAccessory.checked&&!accessoryParent.value)throw Error('Selecciona el equipo principal del accesorio.');
@@ -700,6 +709,8 @@ function editItem(p){
 function qrImage(code){const img=n('img',null,'qr');try{const q=qrcode(0,'M');q.addData(code);q.make();img.src=q.createDataURL(4,4);img.alt='Código QR '+code;}catch{img.alt='Código no disponible';}return img;}
 function recordIcon(kind){
   const paths={
+    gallery:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 6"/>',
+    camera:'<path d="M8 5l2-2h4l2 2h3a2 2 0 0 1 2 2v12H3V7a2 2 0 0 1 2-2z"/><circle cx="12" cy="12" r="4"/>',
     warning:'<path d="M10.3 4.2a2 2 0 0 1 3.4 0l8 14A2 2 0 0 1 20 21H4a2 2 0 0 1-1.7-2.8zM12 9v4m0 4h.01"/>',
     lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>',
     out:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',
