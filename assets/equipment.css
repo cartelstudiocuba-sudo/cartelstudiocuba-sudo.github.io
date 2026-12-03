@@ -563,3 +563,29 @@ dialog.equipment-editor.equipment-wizard[open] {
 @media(prefers-reduced-motion:reduce){
  .equipment-editor.equipment-wizard .equipment-first-step .equipment-category-button,.equipment-editor .equipment-integrated-photo .equipment-photo-actions button .equipment-record-svg,.equipment-editor .equipment-wizard-next,.equipment-editor .equipment-wizard-back,.equipment-editor #cancel,.equipment-editor #save{transition:none;transform:none!important}
 }
+
+
+/* Shorter registration header and square product photograph. */
+.equipment-editor.equipment-wizard .equipment-wizard-description{display:none}
+.equipment-editor.equipment-wizard .equipment-wizard-progress{margin-bottom:10px}
+.equipment-editor.equipment-wizard .equipment-first-step .equipment-category-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.equipment-editor.equipment-wizard .equipment-first-step .equipment-category-button{
+  flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  min-height:46px;padding:6px 4px;gap:3px;font-size:11px;line-height:1.12;overflow-wrap:anywhere;
+}
+.equipment-editor.equipment-wizard .equipment-first-step .equipment-category-button[aria-pressed=true]{padding:6px 4px}
+.equipment-editor .equipment-first-step .equipment-category-button .equipment-category-icon svg{width:20px;height:20px}
+.equipment-editor .equipment-first-step .equipment-category-button[aria-pressed=true]:after{right:4px;top:4px;width:13px;height:13px;font-size:9px}
+.equipment-editor .equipment-identification-row{grid-template-columns:minmax(0,1fr) minmax(150px,27%)}
+.equipment-editor .equipment-identity-photo .equipment-integrated-photo .equipment-photo-thumbnail{
+  width:100%;height:auto;aspect-ratio:1/1;min-height:0;
+}
+.equipment-editor .equipment-integrated-photo .equipment-photo-preview{
+  width:100%;height:100%;object-fit:cover;object-position:center;display:block;
+}
+@media(max-width:520px){
+ .equipment-editor.equipment-wizard .equipment-first-step .equipment-category-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .equipment-editor.equipment-wizard .equipment-first-step .equipment-category-button{min-height:44px;font-size:10px}
+ .equipment-editor .equipment-identification-row{grid-template-columns:minmax(0,1fr) minmax(110px,39%)}
+}
+@media(max-width:360px){.equipment-editor .equipment-identification-row{grid-template-columns:minmax(0,1fr)}}
