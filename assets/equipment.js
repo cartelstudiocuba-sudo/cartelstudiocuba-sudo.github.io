@@ -410,23 +410,43 @@ function equipmentCategory(root,initial){
   if(!categories.includes(initial)){const legacy=b(initial,'equipment-category-button',()=>choose(initial));legacy.dataset.value=initial;grid.append(legacy);}
   choose(initial);root.append(input,grid);
 }
-function equipmentShelf(root,initial,onChange){
-  const input=n('input');input.type='hidden';input.name='shelf';input.value=initial;
-  const tabs=n('div',null,'equipment-position-tabs'),panel=n('div',null,'equipment-position-panel'),panelTitle=n('h4',null,'equipment-position-panel-title'),grid=n('div',null,'equipment-position-grid'),current=n('p','Posición seleccionada: '+(initial||'Sin posición asignada'),'equipment-position-current');
+function equipmentShelf(root,initial,onChange,initialLocation){
+  const input=n('input');input.type='hidden';input.name='shelf';
+  const section=n('div',null,'wide equipment-location-positions');
+  const tabs=n('div',null,'equipment-position-tabs'),panel=n('div',null,'equipment-position-panel'),panelTitle=n('h4',null,'equipment-position-panel-title'),grid=n('div',null,'equipment-position-grid'),current=n('p',null,'equipment-position-current'),heading=n('span','Estante y nivel','equipment-label');
   tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Tipo de ubicación');panel.append(panelTitle,grid);
-  const groups=equipmentPositions.map(([label,options])=>[label,[...options]]);
-  if(initial&&!groups.some(([,options])=>options.includes(initial)))groups.push(['Actual',[initial]]);
-  const choose=value=>{const changed=input.value!==value;input.value=value;current.textContent='Posición seleccionada: '+(value||'Sin posición asignada');for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.value===value));if(changed)onChange?.();};
+  let groups=[],activeLocation='';
+  function choose(value){
+    const changed=input.value!==value;input.value=value;
+    current.textContent='Posición seleccionada: '+(value||'Sin posición asignada');
+    for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.value===value));
+    if(changed)onChange?.();
+  }
   function show(index){
     for(const [i,button] of Array.from(tabs.children).entries())button.setAttribute('aria-pressed',String(i===index));
-    panelTitle.textContent=groups[index][0]+' disponibles';
-    grid.replaceChildren();grid.className='equipment-position-grid'+(index===0?' shelves':'');
-    for(const value of groups[index][1]){const label=value.replace(' del clóset','')||'Sin posición asignada';const button=b(label,'equipment-position-button',()=>choose(value));button.dataset.value=value;button.setAttribute('aria-pressed',String(input.value===value));grid.append(button);}
+    const [name,options]=groups[index];panelTitle.textContent=name+' disponibles';
+    grid.replaceChildren();grid.className='equipment-position-grid'+(name==='Estantes'?' shelves':'');
+    for(const value of options){
+      const label=value.replace(' del clóset','')||'Sin posición asignada';
+      const button=b(label,'equipment-position-button',()=>choose(value));button.dataset.value=value;button.setAttribute('aria-pressed',String(input.value===value));grid.append(button);
+    }
   }
-  const icons=['▤','▣','▦','⋯','⌖'];
-  groups.forEach(([name],i)=>{const button=b('','equipment-position-tab',()=>show(i));const icon=n('span',icons[i]||'⌖','equipment-position-tab-icon');icon.setAttribute('aria-hidden','true');button.append(icon,n('span',name));tabs.append(button);});
-  show(initial?Math.max(0,groups.findIndex(([,options])=>options.includes(initial))):0);
-  root.append(input,n('span','Estante y nivel','equipment-label'),tabs,panel,current);return input;
+  const icons={Estantes:'▤',Gavetas:'▣',Divisiones:'▦',Otros:'⋯'};
+  function setLocation(location,starting=false){
+    if(!starting&&activeLocation===location)return;
+    activeLocation=location;
+    groups=location==='Almacén tecnológico'?equipmentPositions:location==='Clóset de arte'?[equipmentPositions[2]]:[];
+    input.value=starting&&groups.some(([,options])=>options.includes(initial))?initial:'';
+    current.textContent='Posición seleccionada: '+(input.value||'Sin posición asignada');
+    section.hidden=!groups.length;tabs.hidden=groups.length<2;tabs.replaceChildren();grid.replaceChildren();
+    heading.textContent=location==='Clóset de arte'?'Divisiones':'Estante y nivel';
+    for(const [index,[name]] of groups.entries()){
+      const button=b('','equipment-position-tab',()=>show(index));const icon=n('span',icons[name],'equipment-position-tab-icon');icon.setAttribute('aria-hidden','true');button.append(icon,n('span',name));tabs.append(button);
+    }
+    if(groups.length)show(Math.max(0,groups.findIndex(([,options])=>options.includes(input.value))));
+  }
+  section.append(heading,tabs,panel,current);root.append(input,section);setLocation(initialLocation,true);
+  return {input,setLocation};
 }
 function containerDisplay(c){
   const linked=c.equipment_item_id&&item(c.equipment_item_id);
@@ -470,7 +490,7 @@ function equipmentContainerPath(root,initial,location,shelf,excludedContainer,on
       if(index===0)equipmentChoice(editor,'Tipo','path_kind_'+index,draft.kind,[['maleta','Maleta'],['guacal','Guacal']],value=>draft.kind=value);
       card.append(editor);
     }
-    const names=[selectedRoot?.shelf||(!selectedRoot?shelf.value:'')||'Sin estante',...chosen.filter(Boolean).map((id)=>id==='__new__'?'Nueva agrupación':container(id)?.name||'Agrupación')];
+    const names=[selectedRoot?.shelf||(!selectedRoot?shelf.value:'')||((selectedRoot?.location||location.value)==='Almacén tecnológico'?'Sin estante':(selectedRoot?.location||location.value)==='Clóset de arte'?'Sin división':selectedRoot?.location||location.value),...chosen.filter(Boolean).map((id)=>id==='__new__'?'Nueva agrupación':container(id)?.name||'Agrupación')];
     if(!selectedRoot||chosen.includes('__new__'))area.append(n('p',names.join(' › '),'equipment-path-preview'));
   }
   draw();
@@ -592,8 +612,9 @@ function editItem(p){
   const manual=n('div',null,'wide equipment-manual-location'),inheritedLocation=n('div',null,'wide equipment-inherited-location');
   let refreshPath=()=>{};
   const currentLocation=p?.location==='Almacén'?'Almacén tecnológico':p?.location||'Almacén tecnológico';
-  const loc=equipmentChoice(manual,'Ubicación','location',currentLocation,equipmentLocations.map(x=>[x,x]),()=>refreshPath());
-  const shelf=equipmentShelf(manual,p?.shelf||containerBreadcrumb(p?.container_id)[0]?.shelf||'',()=>refreshPath());
+  const loc=equipmentChoice(manual,'Ubicación','location',currentLocation,equipmentLocations.map(x=>[x,x]),value=>{shelfSelector.setLocation(value);refreshPath();});
+  const shelfSelector=equipmentShelf(manual,p?.shelf||containerBreadcrumb(p?.container_id)[0]?.shelf||'',()=>refreshPath(),currentLocation);
+  const shelf=shelfSelector.input;
   const containerPath=equipmentContainerPath(storage,p?.container_id,loc,shelf,linkedContainer?.id,selected=>{
     manual.hidden=!!selected;inheritedLocation.hidden=!selected;
     inheritedLocation.replaceChildren();if(selected){const position=recordPosition(selected.shelf),locationCopy=n('div',null,'equipment-inherited-copy');locationCopy.append(n('small','Ubicación heredada'),n('strong',[selected.location==='Almacén'?'Almacén tecnológico':selected.location,selected.shelf?(position.label==='Ubicación'?position.value:position.label+' '+position.value):'Sin posición asignada'].filter(Boolean).join(' · ')));inheritedLocation.append(recordIcon('warehouse'),locationCopy,n('span','✓ Ubicación heredada','equipment-inherited-badge'));}
