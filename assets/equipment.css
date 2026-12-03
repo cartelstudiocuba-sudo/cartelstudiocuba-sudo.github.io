@@ -589,3 +589,24 @@ dialog.equipment-editor.equipment-wizard[open] {
  .equipment-editor .equipment-identification-row{grid-template-columns:minmax(0,1fr) minmax(110px,39%)}
 }
 @media(max-width:360px){.equipment-editor .equipment-identification-row{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Align four identification fields with the adjacent photo card. */
+.equipment-editor .equipment-identification-fields{align-content:start;grid-auto-rows:max-content;gap:9px}
+.equipment-editor .equipment-identification-fields>label{min-width:0}
+.equipment-editor.equipment-wizard .equipment-first-step .equipment-category-grid{
+ grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;align-items:stretch
+}
+.equipment-editor.equipment-wizard .equipment-first-step .equipment-category-button{
+ min-height:61px;padding:6px 3px;gap:4px;font-size:10px;line-height:1.1;overflow-wrap:normal;
+}
+.equipment-editor.equipment-wizard .equipment-first-step .equipment-category-button[aria-pressed=true]{padding:6px 3px}
+.equipment-editor .equipment-first-step .equipment-category-button .equipment-category-icon svg{width:19px;height:19px}
+.equipment-editor .equipment-first-step .equipment-category-button>span:last-child{overflow-wrap:anywhere}
+@media(max-width:660px){
+ .equipment-editor.equipment-wizard .equipment-first-step .equipment-category-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .equipment-editor.equipment-wizard .equipment-first-step .equipment-category-button{min-height:51px}
+}
+@media(max-width:420px){
+ .equipment-editor.equipment-wizard .equipment-first-step .equipment-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
