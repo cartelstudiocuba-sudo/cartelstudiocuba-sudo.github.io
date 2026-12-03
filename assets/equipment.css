@@ -645,3 +645,5 @@ dialog.equipment-editor.equipment-wizard[open] {
  .equipment-editor.equipment-wizard .dialog-head h2{font-size:19px;gap:8px}
  .equipment-editor.equipment-wizard .dialog-head .equipment-record-svg{width:32px;height:32px;padding:5px}
 }
+
+.equipment-location-positions{display:grid;gap:8px;min-width:0}
