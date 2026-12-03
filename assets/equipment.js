@@ -558,9 +558,9 @@ function editItem(p){
   const identificationRow=n('div',null,'wide equipment-identification-row'),identificationFields=n('div',null,'equipment-identification-fields');identity.append(identificationRow);identificationRow.append(identificationFields);
   const nameField=field(identificationFields,'Nombre del equipo','name',p?.name||'','text',{required:true});nameField.placeholder='Ingresa el nombre del equipo';
   field(identificationFields,'Código de inventario','code',p?.code||nextEquipmentCode(),'text',{required:true});
-  const brand=field(identity,'Marca / modelo (opcional)','brand_model',p?.brand_model||'');
+  const brand=field(identificationFields,'Marca / modelo (opcional)','brand_model',p?.brand_model||'');
   brand.placeholder='Sin marca o modelo';
-  const serial=field(identity,'Número de serie (opcional)','serial',p?.serial||'');
+  const serial=field(identificationFields,'Número de serie (opcional)','serial',p?.serial||'');
   serial.placeholder='Sin número de serie';
   serial.parentElement.append(n('small','Escribe la serie del fabricante si el equipo la tiene.','muted'));
   const valueRow=n('div',null,'wide equipment-value-row');identity.append(valueRow);
