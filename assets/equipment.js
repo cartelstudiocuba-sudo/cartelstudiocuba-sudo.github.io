@@ -2,7 +2,8 @@
 const client=CartelLoad.createClient('https://jhumvctocphyiwhszeaz.supabase.co','sb_publishable_ZHV-5dlsjfamQpfUOsgumg_G-vN84Gn',{auth:{persistSession:true,autoRefreshToken:true,storage:localStorage}});
 const $=id=>document.getElementById(id),content=$('content'),dialog=$('editor'),form=$('form');
 const tabs=[['summary','Resumen','⌂'],['items','Equipos','▣'],['containers','Kits y maletas','▤'],['orders','Pedidos','▧'],['moves','Movimientos','⇄'],['incidents','Incidencias y bajas','⚠'],['map','Mapa 3D','⌖']];
-const categories=['Medios','Cámara','Sonido','Luces','Fotografía','Arte','Almacén','Activos fijos','Generación de contenido'];
+const categories=['Medios','Cámara','Sonido','Luces','Fotografía','Arte','Activos fijos','Generación de contenido','Almacén'];
+const categoryAssetIndexes=[0,1,2,3,4,5,7,8,6];
 const categoryIcons=["<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 8h10M7 12h10M7 16h6\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"15\" rx=\"3\"/><path d=\"M8 6l2-3h4l2 3\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"9\" y=\"2\" width=\"6\" height=\"14\" rx=\"3\"/><path d=\"M5 11v2a7 7 0 0 0 14 0v-2M12 20v2m-4 0h8\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 15a7 7 0 1 1 8 0l-1 4H9zM10 22h4\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/><path d=\"M7 5l2-3h6l2 3\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 1-4 2 2 0 0 1 1-3h2a3 3 0 0 0 3-3 9 9 0 0 0-9-8z\"/><circle cx=\"7\" cy=\"11\" r=\"1\"/><circle cx=\"11\" cy=\"7\" r=\"1\"/><circle cx=\"17\" cy=\"9\" r=\"1\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"17\" rx=\"2\"/><path d=\"M3 10h18M3 16h18M8 7h2m4 0h2M8 13h2m4 0h2\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M12 17v4m-5 0h10\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"m10 8 6 4-6 4z\"/></svg>"];
 const conditionNames={good:'Buen estado',issue:'Con incidencia',maintenance:'En mantenimiento'},orderNames={requested:'Solicitado',preparing:'En preparación',delivered:'Entregado',returned:'Devuelto',cancelled:'Cancelado'},moveNames={entry:'Entrada',out:'Salida',return:'Devolución',retire:'Baja',adjust_in:'Ajuste de cantidad (+)',adjust_out:'Ajuste de cantidad (−)'},incidentNames={detected:'Detectada',review:'En revisión',repair:'En reparación',resolved:'Resuelta'},containerNames={kit:'Kit',maleta:'Maleta',guacal:'Guacal',submaleta:'Submaleta',pack:'Pack'};
 let data={caps:{},items:[],containers:[],orders:[],movements:[],incidents:[]},tab='summary',category='',search='',status='',selectedContainer=null,globalLinks=[],ready=false,busy=false,submitAction=null,scanStream=null,scanTick=null,dialogEpoch=0,activeEquipmentWizard=null,detailReturn=null;
@@ -59,7 +60,7 @@ function drawHeroActions(){
   actions.hidden=false;
 }
 async function load(){data=await rpc('equipment_list');ready=true;drawHeroActions();$('message').textContent='';content.hidden=false;drawDock();render();requestNav();}
-function categoryGallery(compact=false){const grid=n('div',null,compact?'categories equipment-category-strip':'categories');const entries=categories.map((label,i)=>[label,i]);if(compact)entries.unshift(['Todas',-1]);entries.forEach(([label,i])=>{const key=i===-1?'':label;const el=b('','category',()=>{category=compact&&category===key?'':key;search='';status='';setTab('items',true);});if(compact)el.setAttribute('aria-pressed',String(category===key));const img=n('img',null,'category-photo');img.src=i===-1?'/assets/protocol-project-equipment.webp':'/assets/equipment-category-'+i+'.webp';if(i===-1){el.classList.add('equipment-category-all');img.onerror=()=>{img.onerror=null;img.src='/assets/investment-banner.webp';};}img.alt='';const caption=n('span',null,'category-caption'),icon=n('span',null,'category-icon'),copy=n('span',null,'category-copy');icon.innerHTML=categoryIcons[i===-1?0:i];copy.append(n('strong',label),n('small',data.items.filter(p=>(i===-1||p.category===label)&&p.retired<p.quantity).length+' referencias'));caption.append(icon,copy,n('span','›','category-arrow'));el.append(img,caption);grid.append(el);});return grid;}
+function categoryGallery(compact=false){const grid=n('div',null,compact?'categories equipment-category-strip':'categories');const entries=categories.map((label,i)=>[label,i]);if(compact)entries.unshift(['Todas',-1]);entries.forEach(([label,i])=>{const key=i===-1?'':label;const el=b('','category',()=>{category=compact&&category===key?'':key;search='';status='';setTab('items',true);});if(compact)el.setAttribute('aria-pressed',String(category===key));const img=n('img',null,'category-photo');img.src=i===-1?'/assets/protocol-project-equipment.webp':'/assets/equipment-category-'+categoryAssetIndexes[i]+'.webp';if(i===-1){el.classList.add('equipment-category-all');img.onerror=()=>{img.onerror=null;img.src='/assets/investment-banner.webp';};}img.alt='';const caption=n('span',null,'category-caption'),icon=n('span',null,'category-icon'),copy=n('span',null,'category-copy');icon.innerHTML=categoryIcons[i===-1?0:categoryAssetIndexes[i]];copy.append(n('strong',label),n('small',data.items.filter(p=>(i===-1||p.category===label)&&p.retired<p.quantity).length+' referencias'));caption.append(icon,copy,n('span','›','category-arrow'));el.append(img,caption);grid.append(el);});return grid;}
 function dashboardPanel(title,link,handler){
   const panel=n('section',null,'dashboard-panel'),head=n('div',null,'dashboard-panel-head');
   head.append(n('h2',title));if(link)head.append(b(link+' →','dashboard-link',handler));panel.append(head);return panel;
@@ -331,9 +332,9 @@ async function prepareInventoryCatalogPhoto(file,onStage,isCurrent=()=>true){
 async function shrinkPhoto(file,onStage=()=>{}){
  const url=URL.createObjectURL(file),img=new Image();
  try{
-  onStage('Leyendo imagen…');
+  onStage('Leyendo imagen…',.15);
   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('El dispositivo no puede leer esta imagen. Usa JPEG, PNG o WebP.'));img.src=url;});
-  onStage('Recortando foto cuadrada…');
+  onStage('Recortando foto cuadrada…',.45);
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const sourceSide=Math.min(img.naturalWidth,img.naturalHeight);
   if(!Number.isFinite(sourceSide)||sourceSide<1)throw Error('La imagen no tiene dimensiones válidas.');
@@ -346,7 +347,7 @@ async function shrinkPhoto(file,onStage=()=>{}){
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
    ctx.fillStyle='#fff';ctx.fillRect(0,0,side,side);
    ctx.drawImage(img,sourceX,sourceY,sourceSide,sourceSide,0,0,side,side);
-   onStage('Comprimiendo fotografía…');
+   onStage('Comprimiendo fotografía…',.8);
    for(const quality of [.82,.72,.62,.52,.42]){
     const result=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
     if(!result)throw Error('No se pudo reducir la foto.');
@@ -404,7 +405,7 @@ function equipmentCategory(root,initial){
   const input=n('input');input.type='hidden';input.name='category';input.value=initial;
   const grid=n('div',null,'equipment-category-grid');
   const choose=value=>{input.value=value;for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.value===value));};
-  categories.forEach((label,i)=>{const button=b('','equipment-category-button',()=>choose(label));button.dataset.value=label;const icon=n('span',null,'equipment-category-icon');icon.innerHTML=categoryIcons[i];button.append(icon,n('span',label));grid.append(button);});
+  categories.forEach((label,i)=>{const button=b('','equipment-category-button',()=>choose(label));button.dataset.value=label;const icon=n('span',null,'equipment-category-icon');icon.innerHTML=categoryIcons[categoryAssetIndexes[i]];button.append(icon,n('span',label));grid.append(button);});
   if(!categories.includes(initial)){const legacy=b(initial,'equipment-category-button',()=>choose(initial));legacy.dataset.value=initial;grid.append(legacy);}
   choose(initial);root.append(input,grid);
 }
@@ -648,8 +649,8 @@ function editItem(p){
   let cameraOpening=false;
   function closeEquipmentCamera(){stopScan();cameraVideo.srcObject=null;cameraPanel.hidden=true;cameraOpening=false;}
   async function openEquipmentCamera(){if(processing||cameraOpening)return;if(matchMedia('(pointer:coarse)').matches||!navigator.mediaDevices?.getUserMedia){camera.click();return;}cameraOpening=true;try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(!current()){stream.getTracks().forEach(t=>t.stop());return;}stopScan();scanStream=stream;cameraVideo.srcObject=stream;cameraPanel.hidden=false;await cameraVideo.play();}catch{if(current()){closeEquipmentCamera();camera.click();}}finally{cameraOpening=false;}}
-  function captureEquipmentPhoto(){if(!cameraVideo.videoWidth)return;const canvas=n('canvas');canvas.width=cameraVideo.videoWidth;canvas.height=cameraVideo.videoHeight;canvas.getContext('2d').drawImage(cameraVideo,0,0);closeEquipmentCamera();cameraOpening=true;canvas.toBlob(blob=>{cameraOpening=false;if(blob&&current())void prepareEquipmentPhoto(new File([blob],'equipo.jpg',{type:'image/jpeg'}));},'image/jpeg',.9);}
-  let retrySource=null;const retryPhoto=b('↻ Reintentar limpieza','equipment-photo-remove',()=>{if(retrySource&&!processing)void prepareEquipmentPhoto(retrySource);});retryPhoto.hidden=true;
+  function captureEquipmentPhoto(){if(!cameraVideo.videoWidth)return;const canvas=n('canvas');canvas.width=cameraVideo.videoWidth;canvas.height=cameraVideo.videoHeight;canvas.getContext('2d').drawImage(cameraVideo,0,0);closeEquipmentCamera();cameraOpening=true;canvas.toBlob(blob=>{cameraOpening=false;if(blob&&current())void prepareEquipmentPhoto(new File([blob],'equipo.jpg',{type:'image/jpeg'}),true);},'image/jpeg',.9);}
+  let retrySource=null,retryCleanup=false;const retryPhoto=b('↻ Reintentar limpieza','equipment-photo-remove',()=>{if(retrySource&&!processing)void prepareEquipmentPhoto(retrySource,retryCleanup);});retryPhoto.hidden=true;
   const removePhoto=b('Quitar','equipment-photo-remove',()=>{if(processing)return;image='';retrySource=null;input.value=camera.value='';renderPhoto();});
   const epoch=dialogEpoch;
   const current=()=>epoch===dialogEpoch&&dialog.open;
@@ -659,23 +660,26 @@ function editItem(p){
     photoStatus.classList.toggle('ready',!!image);photoStatus.classList.remove('error','warning');removePhoto.hidden=!image;retryPhoto.hidden=true;progress.hidden=true;
   }
   function photoStage(message,fraction){if(!current())return;photoStatus.textContent=message;progress.hidden=false;if(Number.isFinite(fraction))progress.value=Math.max(0,Math.min(1,fraction));else progress.removeAttribute('value');}
-  async function prepareEquipmentPhoto(file){
+  async function prepareEquipmentPhoto(file,cleanup=false){
     if(!file||processing)return;
-    closeEquipmentCamera();processing=true;retrySource=file;retryPhoto.hidden=true;$('save').disabled=true;selectPhoto.disabled=takePhoto.disabled=removePhoto.disabled=true;
+    closeEquipmentCamera();processing=true;retrySource=file;retryCleanup=cleanup;retryPhoto.textContent=cleanup?'↻ Reintentar limpieza':'↻ Reintentar carga';retryPhoto.hidden=true;$('save').disabled=true;selectPhoto.disabled=takePhoto.disabled=removePhoto.disabled=true;
     photoStatus.classList.remove('ready','error','warning');photoStage('Preparando imagen…');
     let originalUrl;
     try{
       if(!file.type.startsWith('image/')||file.size>30*1024*1024)throw Error('Selecciona una imagen válida de hasta 30 MB.');
       originalUrl=URL.createObjectURL(file);preview.src=originalUrl;preview.hidden=false;placeholder.hidden=true;
-      const result=await prepareInventoryCatalogPhoto(file,photoStage,current);
+      const result=cleanup?await prepareInventoryCatalogPhoto(file,photoStage,current):{blob:await shrinkPhoto(file,photoStage),cleaned:false,notice:''};
       if(!current())return;
       const reader=new FileReader();const encoded=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('No se pudo preparar la fotografía'));reader.readAsDataURL(result.blob);});
       if(!current())return;if(!safePhoto(encoded))throw Error('Imagen no válida');
-      image=encoded;renderPhoto();photoStatus.textContent=result.cleaned?'✓ Fondo limpio · '+Math.ceil(result.blob.size/1024)+' KB':result.notice;photoStatus.classList.toggle('warning',!result.cleaned);photoStatus.classList.toggle('ready',result.cleaned);retryPhoto.hidden=result.cleaned;progress.hidden=!result.cleaned;if(result.cleaned)progress.value=1;
+      image=encoded;renderPhoto();const successful=!cleanup||result.cleaned;
+      const size=Math.ceil(result.blob.size/1024)+' KB';
+      photoStatus.textContent=successful?(result.cleaned?'✓ Foto cargada · Fondo limpio · ':'✓ Foto cargada · ')+size:result.notice+' · '+size;
+      photoStatus.classList.toggle('warning',!successful);photoStatus.classList.toggle('ready',successful);retryPhoto.hidden=successful;progress.hidden=false;progress.value=1;
     }catch(e){if(current()){renderPhoto();photoStatus.textContent=e.message||'No se pudo cargar la foto.';photoStatus.classList.add('error');retryPhoto.hidden=false;}}
     finally{if(originalUrl)URL.revokeObjectURL(originalUrl);if(current()){processing=false;$('save').disabled=false;selectPhoto.disabled=takePhoto.disabled=removePhoto.disabled=false;}}
   }
-  for(const picker of [input,camera])picker.onchange=()=>{const file=picker.files[0];picker.value='';void prepareEquipmentPhoto(file);};
+  for(const picker of [input,camera])picker.onchange=()=>{const file=picker.files[0];picker.value='';void prepareEquipmentPhoto(file,picker===camera);};
   photoActions.append(selectPhoto,takePhoto,removePhoto,retryPhoto);card.append(thumbnail,photoActions,cameraPanel,photoStatus,progress);photoField.append(n('span','Foto del equipo','equipment-label'),card,input,camera);identificationRow.append(photoField);renderPhoto();
   field(identity,'Observaciones','notes',p?.notes||'','textarea',{wide:true});
   activeEquipmentWizard=startEquipmentWizard(root,[firstStep,storage],index=>{
