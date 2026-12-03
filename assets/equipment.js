@@ -598,7 +598,7 @@ function editItem(p){
     delete payload.physical_container_type;delete payload.physical_parent_choice;
     const kitName=newKitName.value.trim();
     const existingKit=(data.kits||[]).find(k=>k.name.trim().toLocaleLowerCase('es')===kitName.toLocaleLowerCase('es'));
-    const requestedKits=new Set(selectedKits);if(kitName&&existingKit)requestedKits.add(existingKit.id);
+    const requestedKits=new Set([...selectedKits,...inheritedKits.map(k=>k.id)]);if(kitName&&existingKit)requestedKits.add(existingKit.id);
     payload.direct_kit_ids=[...requestedKits];
     payload.removed_kit_ids=[...initialKits].filter(id=>!requestedKits.has(id));
     if(kitName&&!existingKit){payload.new_kit_name=kitName;payload.new_kit_icon=draftKitIcon.value;}
@@ -655,7 +655,7 @@ function editItem(p){
   const physicalRow=n('div',null,'wide equipment-storage-top');storage.firstElementChild.hidden=true;storage.append(physicalRow);
   const assignedIdentifiers=[...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ'),...Array.from({length:100},(_,i)=>String(i))];
   const ownIdentifier=equipmentChoice(physicalRow,'Letra o número asignado','equipment_letter',p?.equipment_letter||'',[['','Sin asignar'],...assignedIdentifiers.filter(identifier=>!data.items.some(item=>item.id!==p?.id&&item.equipment_letter===identifier)).map(x=>[x,x])]);
-  const identifierChoice=ownIdentifier.parentElement, inheritedIdentifier=n('div',null,'equipment-inherited-identifier');
+  const identifierChoice=ownIdentifier.parentElement, inheritedIdentifier=n('div',null,'wide equipment-inherited-location equipment-inherited-identifier');
   inheritedIdentifier.hidden=true;physicalRow.append(inheritedIdentifier);
   const linkedContainer=data.containers.find(c=>c.equipment_item_id===p?.id&&p?.id);
   const physical=n('div',null,'wide equipment-physical-asset'),toggleLabel=n('label',null,'equipment-storage-switch'),isContainer=n('input');isContainer.type='checkbox';isContainer.checked=!!linkedContainer;isContainer.disabled=!!linkedContainer;toggleLabel.append(isContainer,n('span','Es contenedor físico'));toggleLabel.title='Este equipo es una agrupación física que contiene otros equipos';
@@ -670,6 +670,16 @@ function editItem(p){
   const containerHint=n('p','Al guardarlo podrás seleccionarlo como contenedor de otros equipos.','muted');containerHint.hidden=!isContainer.checked;
   physical.append(toggleLabel,kindPanel,containerHint);storage.append(physical);
   const manual=n('div',null,'wide equipment-manual-location'),inheritedLocation=n('div',null,'wide equipment-inherited-location');
+  const inheritedSummary=n('div',null,'wide equipment-inherited-summary'),inheritedKit=n('div',null,'wide equipment-inherited-location equipment-inherited-kit');
+  inheritedSummary.hidden=true;
+  inheritedSummary.append(inheritedLocation,inheritedIdentifier,inheritedKit);
+  let inheritedKits=[],refreshInheritedKits=()=>{};
+  function inheritedCard(card,icon,label,value,detail){
+    const copy=n('div',null,'equipment-inherited-copy');
+    copy.append(n('small',label),n('strong',value));
+    if(detail)copy.append(n('small',detail));
+    card.replaceChildren(recordIcon(icon),copy,n('span','✓ Heredado','equipment-inherited-badge'));
+  }
   let refreshPath=()=>{};
   const currentLocation=p?.location==='Almacén'?'Almacén tecnológico':p?.location||'Almacén tecnológico';
   const loc=equipmentChoice(manual,'Ubicación','location',currentLocation,equipmentLocations.map(x=>[x,x]),value=>{shelfSelector.setLocation(value);refreshPath();},{search:true,connected:true,placeholder:'Buscar ubicación…',searchLabel:'Buscar ubicación',empty:'No se encontraron ubicaciones.'});
@@ -677,17 +687,24 @@ function editItem(p){
   const shelf=shelfSelector.input;
   function showInheritedLocation(selected,selectedId=selected?.id){
     const inherited=isContainer.checked?'':inheritedContainerIdentifier(selectedId);
+    const path=containerBreadcrumb(selectedId);
+    inheritedKits=selected?(data.kits||[]).filter(kit=>kit.members?.some(member=>path.some(entry=>
+      member.kind==='container'&&member.id===entry.id||member.kind==='item'&&member.id===entry.equipment_item_id))):[];
     identifierChoice.hidden=!!inherited;
-    inheritedIdentifier.hidden=!inherited;
-    inheritedIdentifier.replaceChildren();
-    if(inherited){
-      const label=n('span','Letra o número asignado','equipment-label'),value=n('span',inherited+' · Heredado del resguardo','equipment-inherited-identifier-value');
-      inheritedIdentifier.append(label,value);
-      if(p?.equipment_letter)inheritedIdentifier.append(n('small','Identificador propio: '+p.equipment_letter,'muted'));
-    }
-
+    physicalRow.hidden=!!inherited;
+    inheritedSummary.hidden=!selected;
+    inheritedIdentifier.hidden=!selected;
+    inheritedKit.hidden=!selected;
     manual.hidden=!!selected;inheritedLocation.hidden=!selected;
-    inheritedLocation.replaceChildren();if(selected){const position=recordPosition(selected.shelf),locationCopy=n('div',null,'equipment-inherited-copy');locationCopy.append(n('small','Ubicación heredada'),n('strong',[selected.location==='Almacén'?'Almacén tecnológico':selected.location,selected.shelf?(position.label==='Ubicación'?position.value:position.label+' '+position.value):'Sin posición asignada'].filter(Boolean).join(' · ')));inheritedLocation.append(recordIcon('warehouse'),locationCopy,n('span','✓ Ubicación heredada','equipment-inherited-badge'));}
+    if(selected){
+      const position=recordPosition(selected.shelf);
+      inheritedCard(inheritedLocation,'warehouse','Ubicación heredada',[selected.location==='Almacén'?'Almacén tecnológico':selected.location,selected.shelf?(position.label==='Ubicación'?position.value:position.label+' '+position.value):'Sin posición asignada'].filter(Boolean).join(' · '));
+      inheritedCard(inheritedIdentifier,'detail','Letra o número heredado',inherited||'Sin asignar',p?.equipment_letter?'Identificador propio: '+p.equipment_letter:'');
+      inheritedCard(inheritedKit,'container','Kit operativo heredado',inheritedKits.map(k=>kitIcon(k.icon)+' '+k.name).join(' · ')||'Sin kit asignado');
+      inheritedIdentifier.classList.toggle('equipment-inheritance-empty',!inherited);
+      inheritedKit.classList.toggle('equipment-inheritance-empty',!inheritedKits.length);
+    }
+    refreshInheritedKits();
   }
   const containerPath=equipmentContainerPath(storage,p?.container_id,loc,shelf,linkedContainer?.id,showInheritedLocation);
   let physicalParent=p?.container_id||'';
@@ -714,7 +731,7 @@ function editItem(p){
   }
   isContainer.onchange=updatePhysical;
   refreshPath=()=>{if(!isContainer.checked)containerPath.refresh();};
-  storage.append(physicalRow,inheritedLocation,manual);updatePhysical();
+  storage.append(inheritedSummary,physicalRow,manual);updatePhysical();
   const selectedKits=new Set((data.kits||[]).filter(k=>k.members?.some(m=>m.kind==='item'&&m.id===p?.id)).map(k=>k.id));
   const initialKits=new Set(selectedKits);
   const kitPanel=n('div',null,'wide equipment-kit-picker'),kitDetails=n('details',null,'equipment-select equipment-parent-picker equipment-kit-details'),kitSummary=n('summary'),newKitName=n('input'),searchKit=n('input'),menu=n('div',null,'equipment-options'),searchPanel=n('div',null,'equipment-search-panel'),searchBar=n('div',null,'equipment-search-bar');
@@ -728,7 +745,7 @@ function editItem(p){
   const draftKitIcon=kitIconPicker(draftKitIconPanel,'general','kit_icon_draft',()=>updateKitSummary());
   kitPanel.append(draftKitIconPanel);
   function updateKitSummary(){
-    const names=(data.kits||[]).filter(k=>selectedKits.has(k.id)).map(k=>kitIcon(k.icon)+' '+k.name);
+    const names=(data.kits||[]).filter(k=>selectedKits.has(k.id)||inheritedKits.some(i=>i.id===k.id)).map(k=>kitIcon(k.icon)+' '+k.name);
     if(newKitName.value)names.push(kitIcon(draftKitIcon.value)+' '+newKitName.value+' (nuevo)');
     draftKitIconPanel.hidden=!newKitName.value;
     kitSummary.textContent=names.join(', ')||'Seleccionar kit operativo';
@@ -743,8 +760,12 @@ function editItem(p){
   function drawKitOptions(){
     const query=normalize(searchKit.value.trim());menu.replaceChildren();
     const matches=(data.kits||[]).filter(k=>!query||normalize(k.name).includes(query));
-    if(!query)menu.append(kitOption('Sin kit',!selectedKits.size&&!newKitName.value,()=>{selectedKits.clear();newKitName.value='';finishKitSelection();}));
-    for(const kit of matches)menu.append(kitOption(kit.name,selectedKits.has(kit.id),()=>{if(selectedKits.has(kit.id))selectedKits.delete(kit.id);else selectedKits.add(kit.id);finishKitSelection();},false,kit.icon));
+    if(!query)menu.append(kitOption('Sin kit',!selectedKits.size&&!inheritedKits.length&&!newKitName.value,()=>{selectedKits.clear();newKitName.value='';finishKitSelection();}));
+    for(const kit of matches){
+      const inherited=inheritedKits.some(k=>k.id===kit.id);
+      const option=kitOption(kit.name+(inherited?' · Heredado':''),inherited||selectedKits.has(kit.id),()=>{if(selectedKits.has(kit.id))selectedKits.delete(kit.id);else selectedKits.add(kit.id);finishKitSelection();},false,kit.icon);
+      option.disabled=inherited;menu.append(option);
+    }
     if(newKitName.value&&!query)menu.append(kitOption(newKitName.value+' (nuevo)',true,()=>{newKitName.value='';finishKitSelection();},false,draftKitIcon.value));
     if(query&&!(data.kits||[]).some(k=>normalize(k.name.trim())===query))menu.append(kitOption('＋ Crear «'+searchKit.value.trim()+'»',false,()=>{newKitName.value=searchKit.value.trim();updateKitSummary();kitDetails.open=false;kitSummary.focus();},true));
     else if(!matches.length&&query)menu.append(n('p','No se encontraron kits.','muted'));
@@ -759,7 +780,8 @@ function editItem(p){
     const rows=[...menu.querySelectorAll('button')],index=rows.indexOf(document.activeElement);
     rows[event.key==='ArrowDown'?Math.min(rows.length-1,index+1):index<0?rows.length-1:Math.max(0,index-1)]?.focus();
   });
-  updateKitSummary();drawKitOptions();storage.insertBefore(kitPanel,physicalRow);
+  refreshInheritedKits=()=>{kitPanel.hidden=!!inheritedKits.length&&!newKitName.value&&![...selectedKits].some(id=>!inheritedKits.some(k=>k.id===id));kitDetails.open=false;updateKitSummary();drawKitOptions();};
+  refreshInheritedKits();storage.insertBefore(kitPanel,physicalRow);
   const stateFields=n('div',null,'wide equipment-state-fields');identity.insertBefore(stateFields,valueRow);
   if(!p){
     let problem;

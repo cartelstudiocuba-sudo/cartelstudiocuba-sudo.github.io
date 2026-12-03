@@ -979,3 +979,18 @@ dialog.equipment-editor.equipment-wizard[open] {
 .equipment-kit-glyph{font-size:20px;line-height:1.2;flex:none}
 .equipment-kit-icon-option[aria-pressed=true]{border-color:#ffda03;color:#ffda03;background:#3a3217;box-shadow:0 0 8px #ffda033b}
 @media(max-width:520px){.equipment-kit-icon-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.equipment-editor .equipment-location-map .equipment-inherited-summary{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px 0;
+}
+.equipment-editor .equipment-location-map .equipment-inherited-summary .equipment-inherited-location{
+  display:flex;gap:9px;align-items:center;min-width:0;padding:10px;border-radius:10px;
+}
+.equipment-editor .equipment-location-map .equipment-inherited-summary .equipment-inherited-copy strong{font-size:12px;font-weight:400}
+.equipment-editor .equipment-location-map .equipment-inherited-summary .equipment-inherited-badge{display:none}
+.equipment-editor .equipment-location-map .equipment-inherited-summary .equipment-inheritance-empty{
+  background:#242428;border-color:#55555b;color:#b9b9bf;
+}
+.equipment-editor .equipment-location-map .equipment-inherited-summary .equipment-inheritance-empty .equipment-inherited-copy small{color:#b9b9bf}
+@media(max-width:620px){
+  .equipment-editor .equipment-location-map .equipment-inherited-summary{grid-template-columns:1fr}
+}
