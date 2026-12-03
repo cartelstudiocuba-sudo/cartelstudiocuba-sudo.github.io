@@ -970,3 +970,12 @@ dialog.equipment-editor.equipment-wizard[open] {
   position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);
   max-width:none;max-height:none;object-fit:contain;object-position:center;display:block;
 }
+
+.equipment-kit-draft-icon{grid-column:1/-1}
+.equipment-kit-icon-picker{display:grid;gap:7px;padding:8px 0}
+.equipment-kit-icon-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.equipment-kit-icon-option{display:grid;justify-items:center;align-content:center;gap:4px;padding:7px 2px;min-width:0;min-height:55px;background:#242428;border:1px solid #55555b;border-radius:8px;color:#eee;box-shadow:none;font-weight:400}
+.equipment-kit-icon-option small{font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+.equipment-kit-glyph{font-size:20px;line-height:1.2;flex:none}
+.equipment-kit-icon-option[aria-pressed=true]{border-color:#ffda03;color:#ffda03;background:#3a3217;box-shadow:0 0 8px #ffda033b}
+@media(max-width:520px){.equipment-kit-icon-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
