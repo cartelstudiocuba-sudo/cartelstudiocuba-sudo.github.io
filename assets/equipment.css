@@ -994,3 +994,21 @@ dialog.equipment-editor.equipment-wizard[open] {
 @media(max-width:620px){
   .equipment-editor .equipment-location-map .equipment-inherited-summary{grid-template-columns:1fr}
 }
+
+.equipment-catalog-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.equipment-catalog-toolbar>input{flex:1 1 210px;min-width:140px}
+.equipment-catalog-toolbar>select{flex:0 1 auto;min-width:0;width:auto;max-width:100%;font-size:13px}
+.equipment-catalog-grid.equipment-catalog-list{grid-template-columns:minmax(0,1fr)}
+.equipment-catalog-list .equipment-compact-card{
+  grid-template-columns:56px minmax(0,1fr) 20px;min-height:68px;padding:7px 10px;gap:12px;
+}
+.equipment-catalog-list .equipment-compact-picture{width:56px;max-width:56px;height:56px;aspect-ratio:1}
+.equipment-catalog-list .equipment-compact-copy{display:grid;grid-template-columns:minmax(0,2fr) minmax(68px,.7fr) minmax(100px,1fr) minmax(115px,1fr);align-items:center;gap:10px}
+.equipment-catalog-list .equipment-compact-stats{flex-wrap:wrap}
+@media(max-width:700px){
+  .equipment-catalog-toolbar>input{flex-basis:100%}
+  .equipment-catalog-toolbar>select{flex:1 1 28%;width:0}
+  .equipment-catalog-list .equipment-compact-copy{grid-template-columns:minmax(0,1fr) auto;gap:4px 7px}
+  .equipment-catalog-list .equipment-compact-title{grid-column:1/-1}
+  .equipment-catalog-list .equipment-compact-stats{grid-column:1/-1}
+}

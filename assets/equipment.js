@@ -217,8 +217,25 @@ function summary(){
   const lower=n('div',null,'dashboard-grid');lower.append(kits,recent);content.append(lower,maintenancePanel(),charts);
 }
 function itemMatches(p){return (!category||p.category===category)&&(!search||normalize([p.name,p.code,p.serial,p.equipment_letter,inheritedContainerIdentifier(p.container_id),p.brand_model,p.shelf,p.location,containerBreadcrumb(p.container_id).map(x=>x.name+' '+x.code).join(' ')].join(' ')).includes(normalize(search)))&&(!status||(status==='available'?available(p)>0:status==='stock'?p.on_hand>0:status==='out'?p.quantity-p.on_hand-p.retired>0:status==='reserved'?reserved(p)>0:status==='retired'?p.retired>0:p.condition===status&&p.retired<p.quantity));}
+let itemSort='name-asc',itemView='cards';
+const inventoryCollator=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
+function compareItems(a,b){
+ const byName=()=>inventoryCollator.compare(a.name,b.name);
+ const byCode=()=>inventoryCollator.compare(a.code,b.code);
+ switch(itemSort){
+  case 'name-desc':return -byName()||byCode();
+  case 'code-asc':return byCode()||byName();
+  case 'code-desc':return -byCode()||byName();
+  case 'value-desc':return Number(b.unit_value)-Number(a.unit_value)||byName();
+  case 'value-asc':return Number(a.unit_value)-Number(b.unit_value)||byName();
+  case 'available-desc':return available(b)-available(a)||byName();
+  case 'available-asc':return available(a)-available(b)||byName();
+  case 'location':return inventoryCollator.compare([a.location,a.shelf||container(a.container_id)?.shelf||''].join(' '),[b.location,b.shelf||container(b.container_id)?.shelf||''].join(' '))||byName();
+  default:return byName()||byCode();
+ }
+}
 function drawItems(){
- const grid=$('item-results');grid.replaceChildren();const list=data.items.filter(itemMatches);
+ const grid=$('item-results');grid.replaceChildren();grid.classList.toggle('equipment-catalog-list',itemView==='list');const list=data.items.filter(itemMatches).sort(compareItems);
  if(!list.length){grid.append(sectionEmpty('No hay equipos en esta selección. Registra el inventario real para comenzar.'));return;}
  for(const p of list){
   const card=b('','equipment-catalog-card equipment-compact-card',()=>detailItem(p));
@@ -238,7 +255,20 @@ function drawItems(){
  }
 }
 
-function itemsView(){content.append(heading('Categorías de equipamiento'),categoryGallery(true));const controls=toolbar(searchInput('Buscar equipo, código o referencia…',drawItems),select([['','Todas las categorías'],...categories.map(x=>[x,x])],category,v=>{category=v;render();}),select([['','Todos los estados'],['available','Disponibles'],['stock','En almacén'],['reserved','Reservados'],['out','En proyectos'],['issue','Con incidencias'],['maintenance','En mantenimiento'],['retired','Bajas']],status,v=>{status=v;render();}));if(manage())controls.append(b('＋ Nuevo equipo','primary',()=>editItem()),b('▦ Escanear','',()=>scanDialog()));content.append(controls);const grid=n('div',null,'grid equipment-catalog-grid');grid.id='item-results';content.append(grid);drawItems();}
+function itemsView(){
+ content.append(heading('Categorías de equipamiento'),categoryGallery(true));
+ const stateFilter=select([['','Todos los estados'],['available','Disponibles'],['stock','En almacén'],['reserved','Reservados'],['out','En proyectos'],['issue','Con incidencias'],['maintenance','En mantenimiento'],['retired','Bajas']],status,v=>{status=v;drawItems();});
+ stateFilter.setAttribute('aria-label','Estado');
+ const sortFilter=select([['name-asc','Nombre A–Z'],['name-desc','Nombre Z–A'],['code-asc','Código ascendente'],['code-desc','Código descendente'],['value-desc','Mayor valor'],['value-asc','Menor valor'],['available-desc','Mayor disponibilidad'],['available-asc','Menor disponibilidad'],['location','Ubicación']],itemSort,v=>{itemSort=v;drawItems();});
+ sortFilter.setAttribute('aria-label','Orden de equipos');
+ const viewFilter=select([['cards','▦ Tarjetas'],['list','☰ Lista']],itemView,v=>{itemView=v;drawItems();});
+ viewFilter.setAttribute('aria-label','Tipo de vista');
+ const controls=toolbar(searchInput('Buscar equipo, código o referencia…',drawItems),stateFilter,sortFilter,viewFilter);
+ controls.classList.add('equipment-catalog-toolbar');
+ if(manage())controls.append(b('＋ Nuevo equipo','primary',()=>editItem()),b('▦ Escanear','',()=>scanDialog()));
+ content.append(controls);
+ const grid=n('div',null,'grid equipment-catalog-grid');grid.id='item-results';content.append(grid);drawItems();
+}
 function showDialog(title,action){detailReturn=null;$('close').setAttribute('aria-label','Cerrar');activeEquipmentWizard?.destroy();activeEquipmentWizard=null;form.noValidate=false;dialog.classList.remove('equipment-detail-dialog','equipment-move-dialog','equipment-incident-dialog');$('save').textContent='Guardar';dialog.classList.remove('equipment-wizard');dialog.classList.remove('equipment-editor');$('fields').classList.remove('equipment-editor-fields');stopScan();dialogEpoch++;submitAction=action;$('dialog-title').textContent=title;$('fields').replaceChildren();$('form-error').textContent='';$('save').hidden=!action;$('save').disabled=false;if(!dialog.open)dialog.showModal();return $('fields');}
 function field(root,label,name,value='',type='text',opts={}){const wrap=n('label',label,opts.wide?'wide':'');let input;if(opts.options){input=n('select');for(const [v,t] of opts.options)input.append(new Option(t,v));}else if(type==='textarea'){input=n('textarea');input.rows=3;}else{input=n('input');input.type=type;}input.name=name;input.value=String(value??'');if(opts.required)input.required=true;if(opts.min!=null)input.min=opts.min;if(opts.step!=null)input.step=opts.step;if(opts.max!=null)input.max=opts.max;if(opts.readonly)input.readOnly=true;wrap.append(input);root.append(wrap);return input;}
 function values(){return Object.fromEntries(new FormData(form).entries());}
