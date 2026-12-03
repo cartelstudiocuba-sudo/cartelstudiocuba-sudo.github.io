@@ -645,7 +645,7 @@ function editItem(p){
     problem.parentElement.style.display='none';problem.placeholder='Describe la avería o defecto detectado';
   }else stateFields.append(n('p','Estado del equipo: '+(conditionNames[p.condition]||'Buen estado'),'wide muted'));
   const photoField=n('div',null,'equipment-photo-field equipment-identity-photo'),card=n('div',null,'equipment-photo-card'),thumbnail=n('div',null,'equipment-photo-thumbnail'),preview=n('img',null,'equipment-photo-preview'),placeholder=n('span',null,'equipment-photo-placeholder');
-  placeholder.innerHTML=categoryIcons[1];placeholder.setAttribute('aria-hidden','true');preview.alt='Vista previa del equipo';thumbnail.append(placeholder,preview);
+  placeholder.innerHTML=categoryIcons[1];placeholder.append(n('span','Añadir fotografía','equipment-photo-placeholder-label'));placeholder.setAttribute('aria-hidden','true');preview.alt='Vista previa del equipo';thumbnail.append(placeholder,preview);
   const photoStatus=n('p',null,'equipment-photo-status'),progress=n('progress',null,'equipment-photo-progress'),photoActions=n('div',null,'equipment-photo-actions'),input=n('input'),camera=n('input');
   for(const picker of [input,camera]){picker.type='file';picker.accept='image/*';picker.hidden=true;}
   camera.setAttribute('capture','environment');photoStatus.setAttribute('role','status');photoStatus.setAttribute('aria-live','polite');progress.max=1;progress.hidden=true;progress.setAttribute('aria-label','Progreso de la fotografía');
@@ -663,10 +663,10 @@ function editItem(p){
   const current=()=>epoch===dialogEpoch&&dialog.open;
   function renderPhoto(){
     preview.hidden=!image;placeholder.hidden=!!image;if(image)preview.src=image;else preview.removeAttribute('src');
-    photoStatus.textContent=image?'Imagen preparada · '+Math.round(image.length*0.75/1000)+' KB':'Añadir fotografía';
+    photoStatus.textContent=image?'Imagen preparada · '+Math.round(image.length*0.75/1000)+' KB':'';feedback.hidden=!image;
     photoStatus.classList.toggle('ready',!!image);photoStatus.classList.remove('error','warning');removePhoto.hidden=!image;retryPhoto.hidden=true;progress.hidden=true;
   }
-  function photoStage(message,fraction){if(!current())return;photoStatus.textContent=message;progress.hidden=false;if(Number.isFinite(fraction))progress.value=Math.max(0,Math.min(1,fraction));else progress.removeAttribute('value');}
+  function photoStage(message,fraction){if(!current())return;feedback.hidden=false;photoStatus.textContent=message;progress.hidden=false;if(Number.isFinite(fraction))progress.value=Math.max(0,Math.min(1,fraction));else progress.removeAttribute('value');}
   async function prepareEquipmentPhoto(file,cleanup=false){
     if(!file||processing)return;
     closeEquipmentCamera();processing=true;retrySource=file;retryCleanup=cleanup;retryPhoto.textContent=cleanup?'↻ Reintentar limpieza':'↻ Reintentar carga';retryPhoto.hidden=true;$('save').disabled=true;selectPhoto.disabled=takePhoto.disabled=removePhoto.disabled=true;
@@ -683,13 +683,13 @@ function editItem(p){
       const size=Math.ceil(result.blob.size/1024)+' KB';
       photoStatus.textContent=successful?(result.cleaned?'✓ Foto cargada · Fondo limpio · ':'✓ Foto cargada · ')+size:result.notice+' · '+size;
       photoStatus.classList.toggle('warning',!successful);photoStatus.classList.toggle('ready',successful);retryPhoto.hidden=successful;progress.hidden=false;progress.value=1;
-    }catch(e){if(current()){renderPhoto();photoStatus.textContent=e.message||'No se pudo cargar la foto.';photoStatus.classList.add('error');retryPhoto.hidden=false;}}
+    }catch(e){if(current()){renderPhoto();feedback.hidden=false;photoStatus.textContent=e.message||'No se pudo cargar la foto.';photoStatus.classList.add('error');retryPhoto.hidden=false;}}
     finally{if(originalUrl)URL.revokeObjectURL(originalUrl);if(current()){processing=false;$('save').disabled=false;selectPhoto.disabled=takePhoto.disabled=removePhoto.disabled=false;}}
   }
   for(const picker of [input,camera])picker.onchange=()=>{const file=picker.files[0];picker.value='';void prepareEquipmentPhoto(file,picker===camera);};
-  photoActions.append(selectPhoto,takePhoto,removePhoto,retryPhoto);
-  const feedback=n('div',null,'equipment-photo-feedback');feedback.append(photoStatus,progress);
-  card.append(thumbnail,photoActions,feedback,cameraPanel);card.classList.add('equipment-integrated-photo');
+  photoActions.append(selectPhoto,takePhoto,removePhoto);
+  const feedback=n('div',null,'equipment-photo-feedback');feedback.append(photoStatus,progress,retryPhoto);
+  card.append(thumbnail,feedback,cameraPanel,photoActions);card.classList.add('equipment-integrated-photo');
   photoField.append(n('span','Foto del equipo','equipment-label'),card,input,camera);identificationRow.append(photoField);renderPhoto();
   field(identity,'Observaciones','notes',p?.notes||'','textarea',{wide:true}).placeholder='Añade detalles relevantes sobre el equipo o su condición…';
   activeEquipmentWizard=startEquipmentWizard(root,[firstStep,storage],index=>{
