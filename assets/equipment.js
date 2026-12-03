@@ -124,15 +124,15 @@ function drawItems(){
   const card=b('','equipment-catalog-card equipment-compact-card',()=>detailItem(p));
   card.setAttribute('aria-label','Ver ficha de '+p.name);
   const picture=n('span',null,'equipment-compact-picture');picture.append(photo(p));
-  const copy=n('span',null,'equipment-compact-copy'),title=n('strong',p.name,'equipment-compact-title'),code=n('small',p.code+' · '+p.category,'equipment-compact-code');
+  const copy=n('span',null,'equipment-compact-copy'),title=n('strong',p.name,'equipment-compact-title'),code=n('small',p.code,'equipment-compact-code');
   const count=available(p),state=currentStatus(p),status=n('span',null,'equipment-compact-status '+(state==='good'&&count>0?'good':state==='good'?'unavailable':state));
   status.append(n('i'),n('span',state==='good'?(count>0?'Disponible: '+count:'Sin disponibilidad'):state==='retired'?'Baja':conditionNames[p.condition]||'Sin disponibilidad'));
   const stats=n('span',null,'equipment-compact-stats'),price=n('span',null,'equipment-compact-stat'),place=n('span',null,'equipment-compact-stat');
-  price.append(n('i','＄'),n('strong',money(p.unit_value)));
-  place.append(n('i','⌖'),n('strong',p.shelf||container(p.container_id)?.shelf||'—'));
+  const tagIcon=n('i'),pinIcon=n('i');tagIcon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 12 3h8v8l-9 9z"/><circle cx="16" cy="7" r="1"/></svg>';pinIcon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';price.append(tagIcon,n('strong',money(p.unit_value)));
+  place.append(pinIcon,n('strong',p.shelf||container(p.container_id)?.shelf||'—'));
   stats.append(price,place);
-  const location=n('small',p.location||'Sin ubicación','equipment-compact-location');
-  copy.append(title,code,status,stats,location);
+  card.title=[p.category,p.location,p.shelf].filter(Boolean).join(' · ');
+  copy.append(title,code,status,stats);
   const arrow=n('span','→','equipment-compact-arrow');arrow.setAttribute('aria-hidden','true');
   card.append(picture,copy,arrow);grid.append(card);
  }
