@@ -381,8 +381,9 @@ function equipmentChoice(root,label,name,initial,options,onChange,appearance={})
   input.type='hidden';input.name=name;input.value=initial;
   const details=n('details',null,'equipment-select'+(appearance.search?' equipment-searchable-select':'')),summary=n('summary',initial||'Seleccionar…'),list=n('div',null,'equipment-options');
   const choices=options.some(([key])=>key===initial)||!initial?options:[[initial,initial],...options];
+  const accessoryPicker=name==='accessory_parent_id';if(accessoryPicker)details.classList.add('equipment-parent-picker');
   function choose(key,text){input.value=key;summary.textContent=name.startsWith('path_level_')&&key&&key!=='__new__'?(container(key)?.name||text):text;summary.title=text;if(appearance.photos&&key){const selected=item(key);if(selected){const thumb=n('span',null,'equipment-choice-thumbnail'),copy=n('span',null,'equipment-option-copy');thumb.append(photo(selected,true));copy.append(n('strong',selected.name),n('small',selected.code));summary.replaceChildren(thumb,copy);}}details.open=false;for(const option of list.children)option.setAttribute('aria-pressed',String(option.dataset.value===key));}
-  for(const [key,text] of choices){const option=b('','equipment-option',()=>{choose(key,text);onChange?.(key);});option.dataset.value=key;
+  for(const [key,text] of choices){if(accessoryPicker&&!key)continue;const option=b('','equipment-option',()=>{choose(key,text);onChange?.(key);if(accessoryPicker)summary.focus();});option.dataset.value=key;
     const copy=n('span',null,'equipment-option-copy'),parts=String(text).split(' · ');
     if(appearance.photos&&key){const thumb=n('span',null,'equipment-choice-thumbnail');thumb.append(photo(item(key),true));option.append(thumb);copy.append(n('strong',item(key)?.name||text),n('small',item(key)?.code||''));}
     else if(name.startsWith('path_level_')&&parts.length>=2&&key&&key!=='__new__'){
@@ -399,7 +400,7 @@ function equipmentChoice(root,label,name,initial,options,onChange,appearance={})
     event.preventDefault();details.open=true;const rows=[...list.querySelectorAll('button:not([hidden])')],index=rows.indexOf(document.activeElement);const next=event.key==='ArrowDown'?Math.min(rows.length-1,index+1):index<0?rows.length-1:Math.max(0,index-1);rows[next]?.focus();
   });
   choose(initial,choices.find(([key])=>key===initial)?.[1]||'Seleccionar…');
-  details.append(summary);if(appearance.search){const search=n('input');search.type='search';search.placeholder='Buscar por nombre o código…';search.setAttribute('aria-label','Buscar equipo principal');search.className='equipment-choice-search';const empty=n('p','No se encontraron equipos.','muted');empty.hidden=true;search.oninput=()=>{const query=normalize(search.value);let count=0;for(const option of list.querySelectorAll('button')){option.hidden=!!query&&!normalize(choices.find(([key])=>key===option.dataset.value)?.[1]).includes(query);if(!option.hidden)count++;}empty.hidden=count>0;};details.addEventListener('toggle',()=>{if(details.open){search.value='';search.oninput();}});const panel=n('div',null,'equipment-search-panel'),searchBar=n('div',null,'equipment-search-bar');searchBar.append(n('span','⌕','equipment-search-icon'),search);panel.append(searchBar,list,empty);details.append(panel);search.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();const first=list.querySelector('button:not([hidden]):not([data-value=""])');first?.click();summary.focus();}});}else details.append(list);wrap.append(n('span',label,'equipment-label'),input,details);root.append(wrap);return input;
+  details.append(summary);if(appearance.search){const search=n('input');search.type='search';search.placeholder='Buscar por nombre o código…';search.setAttribute('aria-label','Buscar equipo principal');search.className='equipment-choice-search';const empty=n('p','No se encontraron equipos.','muted');empty.hidden=true;search.oninput=()=>{const query=normalize(search.value);let count=0;for(const option of list.querySelectorAll('button')){option.hidden=!!query&&!normalize(choices.find(([key])=>key===option.dataset.value)?.[1]).includes(query);if(!option.hidden)count++;}empty.hidden=count>0;};details.addEventListener('toggle',()=>{if(details.open){search.value='';search.oninput();}});const panel=n('div',null,'equipment-search-panel'),searchBar=n('div',null,'equipment-search-bar');const searchIcon=recordIcon('search');searchIcon.classList.add('equipment-search-icon');searchBar.append(searchIcon,search);panel.append(searchBar,list,empty);if(accessoryPicker){list.setAttribute('aria-label','Equipos principales disponibles');}details.append(panel);search.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();const first=list.querySelector('button:not([hidden]):not([data-value=""])');first?.click();summary.focus();}});}else details.append(list);wrap.append(n('span',label,'equipment-label'),input,details);root.append(wrap);return input;
 }
 function equipmentCategory(root,initial){
   const input=n('input');input.type='hidden';input.name='category';input.value=initial;
@@ -657,7 +658,7 @@ function editItem(p){
   async function openEquipmentCamera(){if(processing||cameraOpening)return;if(matchMedia('(pointer:coarse)').matches||!navigator.mediaDevices?.getUserMedia){camera.click();return;}cameraOpening=true;try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(!current()){stream.getTracks().forEach(t=>t.stop());return;}stopScan();scanStream=stream;cameraVideo.srcObject=stream;cameraPanel.hidden=false;await cameraVideo.play();}catch{if(current()){closeEquipmentCamera();camera.click();}}finally{cameraOpening=false;}}
   function captureEquipmentPhoto(){if(!cameraVideo.videoWidth)return;const canvas=n('canvas');canvas.width=cameraVideo.videoWidth;canvas.height=cameraVideo.videoHeight;canvas.getContext('2d').drawImage(cameraVideo,0,0);closeEquipmentCamera();cameraOpening=true;canvas.toBlob(blob=>{cameraOpening=false;if(blob&&current())void prepareEquipmentPhoto(new File([blob],'equipo.jpg',{type:'image/jpeg'}),true);},'image/jpeg',.9);}
   let retrySource=null,retryCleanup=false;const retryPhoto=b('↻ Reintentar limpieza','equipment-photo-remove',()=>{if(retrySource&&!processing)void prepareEquipmentPhoto(retrySource,retryCleanup);});retryPhoto.hidden=true;
-  const removePhoto=b('Quitar','equipment-photo-remove',()=>{if(processing)return;image='';retrySource=null;input.value=camera.value='';renderPhoto();});
+  const removePhoto=b('Quitar','equipment-photo-remove',()=>{if(processing)return;image='';retrySource=null;input.value=camera.value='';renderPhoto();});removePhoto.prepend(recordIcon('retire'));
   const epoch=dialogEpoch;
   const current=()=>epoch===dialogEpoch&&dialog.open;
   function renderPhoto(){
@@ -688,8 +689,8 @@ function editItem(p){
   for(const picker of [input,camera])picker.onchange=()=>{const file=picker.files[0];picker.value='';void prepareEquipmentPhoto(file,picker===camera);};
   photoActions.append(selectPhoto,takePhoto,removePhoto,retryPhoto);
   const feedback=n('div',null,'equipment-photo-feedback');feedback.append(photoStatus,progress);
-  card.append(photoActions,feedback,cameraPanel);card.classList.add('equipment-upload-panel');
-  photoField.append(n('span','Foto del equipo','equipment-label'),thumbnail,input,camera);identificationRow.append(photoField);identity.insertBefore(card,brand.parentElement);renderPhoto();
+  card.append(thumbnail,photoActions,feedback,cameraPanel);card.classList.add('equipment-integrated-photo');
+  photoField.append(n('span','Foto del equipo','equipment-label'),card,input,camera);identificationRow.append(photoField);renderPhoto();
   field(identity,'Observaciones','notes',p?.notes||'','textarea',{wide:true}).placeholder='Añade detalles relevantes sobre el equipo o su condición…';
   activeEquipmentWizard=startEquipmentWizard(root,[firstStep,storage],index=>{
     if(index===0&&(processing||cameraOpening||!cameraPanel.hidden))throw Error('Termina o cancela la fotografía antes de continuar.');
@@ -709,6 +710,7 @@ function editItem(p){
 function qrImage(code){const img=n('img',null,'qr');try{const q=qrcode(0,'M');q.addData(code);q.make();img.src=q.createDataURL(4,4);img.alt='Código QR '+code;}catch{img.alt='Código no disponible';}return img;}
 function recordIcon(kind){
   const paths={
+    search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
     gallery:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 6"/>',
     camera:'<path d="M8 5l2-2h4l2 2h3a2 2 0 0 1 2 2v12H3V7a2 2 0 0 1 2-2z"/><circle cx="12" cy="12" r="4"/>',
     warning:'<path d="M10.3 4.2a2 2 0 0 1 3.4 0l8 14A2 2 0 0 1 20 21H4a2 2 0 0 1-1.7-2.8zM12 9v4m0 4h.01"/>',
