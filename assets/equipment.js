@@ -46,9 +46,15 @@ function drawHeroActions(){
     button.append(icon,n('span',label));
     actions.append(button);
   };
+  if(manage()){
+    add('Nueva salida','hero-new ops-hero-main','<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',()=>editOrder(null,true));
+    add('Registrar devolución','hero-return ops-hero-main','<path d="M4 11a8 8 0 1 1 2 6M4 11V4m0 7h7"/>',returnPicker);
+    add('Registrar incidencia','hero-issue','<path d="M12 3 2 21h20zM12 9v5m0 3h.01"/>',incidentPicker);
+  }
   if(manage())add('Nuevo equipo','hero-new','<path d="M12 5v14M5 12h14"/>',()=>editItem());
   if(canOrder())add('Pedido de tecnología','hero-order','<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6"/>',editOrder);
-  if(manage())add('Escanear código','hero-scan','<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M3 12h18M7 7v2m5-2v2m5-2v2M7 15v2m5-2v2m5-2v2"/>',()=>scanDialog());
+  if(manage())add('Escanear código','hero-scan','<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M3 12h18M7 7v2m5-2v2m5-2v2M7 15v2m5-2v2m5-2v2"/>',()=>scanDialog(null,true));
+  add('Reportes','hero-report','<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h6"/>',reportsDialog);
   add('Mapa del almacén','hero-map','<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/>',()=>setTab('map'));
   actions.hidden=false;
 }
@@ -67,6 +73,93 @@ function dashboardOrders(filter){status=filter;setTab('orders',true);}
 const pendingReturn=o=>o.lines.reduce((sum,l)=>sum+Math.max(0,l.delivered-l.returned),0);
 const pendingOrders=o=>['requested','preparing'].includes(o.status)&&o.lines.some(l=>l.requested>l.delivered);
 const localDay=date=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(date));
+function orderTotals(o){return o.lines.reduce((t,l)=>({requested:t.requested+Number(l.requested),delivered:t.delivered+Number(l.delivered),returned:t.returned+Number(l.returned)}),{requested:0,delivered:0,returned:0});}
+function orderCode(o){return 'Salida '+String(o.id).slice(0,8).toUpperCase();}
+function outgoingDate(o){const dates=data.movements.filter(m=>m.order_id===o.id&&m.kind==='out').map(m=>m.occurred_at).sort();return dates.length?localDay(dates[0]):o.requested_on;}
+function outgoingCard(o){
+  const t=orderTotals(o),late=o.due_on&&o.due_on<today()&&pendingReturn(o)>0,card=b('','ops-outgoing-card',()=>openOutgoing(o));
+  const head=n('span',null,'ops-outgoing-head');head.append(n('small',orderCode(o)),badge(late?'Vencida':t.returned?'Devolución parcial':'Pendiente',late?'issue':'maintenance'));
+  const info=n('span',null,'ops-card-copy');info.append(n('strong',o.project),n('small',o.responsible+' · Salida '+outgoingDate(o)),n('small','Devolución: '+(o.due_on||'Sin fecha prevista')));
+  const counts=n('span',null,'ops-counts');for(const [label,value] of [['Entregados',t.delivered],['Devueltos',t.returned],['Pendientes',pendingReturn(o)]]){const cell=n('span');cell.append(n('strong',String(value)),n('small',label));counts.append(cell);}
+  const progress=n('progress');progress.max=Math.max(1,t.delivered);progress.value=t.returned;progress.setAttribute('aria-label','Progreso de devolución');
+  card.append(head,info,counts,progress,n('span',manage()?'Gestionar devolución →':'Consultar salida →','ops-card-link'));return card;
+}
+function returnPicker(){
+  const root=showDialog('Registrar devolución',null);dialog.classList.add('equipment-move-dialog');$('dialog-title').prepend(recordIcon('return'));
+  const list=n('div',null,'wide ops-return-grid');for(const o of data.orders.filter(o=>pendingReturn(o)>0).sort((a,b)=>(a.due_on||'9999').localeCompare(b.due_on||'9999')))list.append(outgoingCard(o));
+  if(!list.children.length)list.append(sectionEmpty('No hay salidas agrupadas pendientes.'));
+  root.append(list);
+}
+function orderRows(o){
+  const groups=new Map();
+  for(const l of o.lines){
+    const moves=data.movements.filter(m=>m.order_id===o.id&&m.item_id===l.item_id&&m.kind==='out'),names=[...new Set(moves.map(m=>m.received_by||o.responsible).filter(Boolean))];
+    const key=names.join(' / ')||o.responsible||'Sin responsable';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(l);
+  }
+  return groups;
+}
+function outgoingReport(o){
+  const t=orderTotals(o),lines=[orderCode(o)+' · '+o.project,'Responsable: '+o.responsible,'Salida: '+outgoingDate(o),'Devolución prevista: '+(o.due_on||'Sin fecha'),'Entregadas: '+t.delivered+' · Devueltas: '+t.returned+' · Pendientes: '+pendingReturn(o)];
+  for(const [person,entries] of orderRows(o)){lines.push('',person);for(const l of entries){lines.push((item(l.item_id)?.name||'Equipo')+' · entregadas '+l.delivered+' · devueltas '+l.returned+' · pendientes '+Math.max(0,l.delivered-l.returned));}}
+  for(const m of data.movements.filter(m=>m.order_id===o.id&&m.notes))lines.push('Observación: '+m.notes);
+  return lines.join('\n');
+}
+function printOutgoing(o){
+  const sheet=$('print-sheet');sheet.replaceChildren(n('h1','Acta de entrega y devolución de equipamiento'),n('p',orderCode(o)+' · '+o.project),n('p','Responsable general: '+o.responsible+' · Salida: '+outgoingDate(o)+' · Devolución prevista: '+(o.due_on||'—')));
+  for(const [person,entries] of orderRows(o)){sheet.append(n('h2',person),table(['Equipo / código','Solicitado','Entregado','Devuelto','Pendiente','Estado / observación'],entries.map(l=>[ [item(l.item_id)?.code,item(l.item_id)?.name].filter(Boolean).join(' · '),l.requested,l.delivered,l.returned,Math.max(0,l.delivered-l.returned),'________________'])),n('p','Firma de entrega: ____________________    Firma de recepción / devolución: ____________________'));}
+  sheet.append(n('p','Observaciones: '+data.movements.filter(m=>m.order_id===o.id&&m.notes).map(m=>m.notes).join(' · ')));void printReady(sheet);
+}
+function openOutgoing(o){
+  const root=showDialog(orderCode(o)+' · '+o.project,null);dialog.classList.add('equipment-move-dialog');$('dialog-title').prepend(recordIcon('transfer'));
+  const top=n('section',null,'wide equipment-move-preview'),copy=n('div',null,'ops-card-copy'),t=orderTotals(o);copy.append(n('strong',o.project),n('small',o.responsible+' · '+outgoingDate(o)),n('small','Devolución prevista: '+(o.due_on||'Sin fecha')),n('p','Entregados '+t.delivered+' · Devueltos '+t.returned+' · Pendientes '+pendingReturn(o)));top.append(copy);root.append(top);
+  for(const [person,entries] of orderRows(o)){const block=n('section',null,'wide ops-detail-group');block.append(n('h3',person));for(const l of entries){const p=item(l.item_id),row=n('div',null,'ops-detail-line');row.append(photo(p,true));const info=n('div',null,'ops-card-copy');info.append(n('strong',p?.name||'Equipo'),n('small',(p?.code||'')+' · Entregados '+l.delivered+' · Devueltos '+l.returned+' · Pendientes '+Math.max(0,l.delivered-l.returned)));row.append(info);if(p)row.append(b('Ficha','',()=>detailItem(p)));block.append(row);}root.append(block);}
+  const actions=n('div',null,'wide actions');
+  if(manage()&&o.status==='requested')actions.append(b('Preparar y reservar','primary',()=>{dialog.close();void simpleAction('prepare',o.id);}));
+  if(manage()&&o.status==='preparing')actions.append(b('Registrar entrega','primary',()=>moveDialog(null,o)),b('Escanear salida','',()=>scanDialog(o)));
+  if(manage()&&pendingReturn(o)>0)actions.append(b('Gestionar devolución','primary',()=>groupReturnDialog(o)));
+  actions.append(b('Imprimir acta','',()=>printOutgoing(o)),b('Reporte para WhatsApp','',()=>{const url='https://wa.me/?text='+encodeURIComponent(outgoingReport(o));window.open(url,'_blank','noopener,noreferrer');}));root.append(actions);
+}
+function groupReturnDialog(o){
+  const root=showDialog('Devolución · '+o.project,async()=>{
+    if(rows.some(x=>Number(x.qty.value)===0&&(x.problem.value.trim()||x.solution.value.trim())))throw Error('Indica la cantidad recibida de los equipos con daños registrados.');
+    const lines=rows.map(({l,qty,problem,solution})=>({item_id:l.item_id,quantity:Number(qty.value),problem:problem.value.trim(),solution:solution.value.trim()})).filter(x=>x.quantity>0);
+    if(!lines.length)throw Error('Selecciona al menos un equipo recibido.');
+    if(!verified.checked)throw Error('Confirma la verificación de los medios recibidos.');
+    await mutate('group_return',o.id,{lines,verified:true,received_by:receiver.value});
+  });
+  dialog.classList.add('equipment-move-dialog');$('dialog-title').prepend(recordIcon('return'));
+  const rows=[],list=n('div',null,'wide ops-return-lines');
+  root.append(n('p',orderCode(o)+' · '+o.responsible,'wide muted'));
+  for(const [person,entries] of orderRows(o)){const block=n('section',null,'ops-detail-group');block.append(n('h3',person));for(const l of entries.filter(l=>l.delivered>l.returned)){const p=item(l.item_id),row=n('div',null,'ops-return-line'),top=n('div',null,'ops-detail-line'),qty=n('input'),problem=n('textarea'),solution=n('textarea'),damage=n('details'),summary=n('summary','Registrar daño o anomalía');qty.type='number';qty.min=0;qty.max=l.delivered-l.returned;qty.step=1;qty.required=true;qty.value=0;qty.setAttribute('aria-label','Cantidad devuelta de '+(p?.name||'equipo'));const copy=n('div',null,'ops-card-copy');copy.append(n('strong',p?.name||'Equipo'),n('small',(p?.code||'')+' · Pendientes: '+qty.max));top.append(photo(p,true),copy,qty);problem.placeholder='Describe el daño, falta o desperfecto';solution.placeholder='Medida adoptada o pendiente de evaluación';problem.rows=2;solution.rows=2;damage.append(summary,problem,solution);row.append(top,damage);block.append(row);rows.push({l,qty,problem,solution});qty.oninput=()=>{verified.checked=false;};problem.oninput=solution.oninput=()=>{verified.checked=false;};}if(block.children.length>1)list.append(block);}
+  const toggle=b('Marcar todas las cantidades pendientes','',()=>{for(const x of rows)x.qty.value=x.qty.max;verified.checked=false;});toggle.classList.add('wide');root.append(toggle,list);
+  const receiver=field(root,'Recibe / Gestor Técnico','received_by','','text',{wide:true});
+  const verified=n('input');verified.type='checkbox';verified.required=true;const check=n('label',null,'wide ops-check');check.append(verified,n('span','Confirmo que cotejé cantidades, accesorios y estado físico y funcional. Registré los daños detectados.'));root.append(check);$('save').textContent='Confirmar devolución';
+}
+function incidentPicker(){
+  const root=showDialog('Seleccionar equipo para incidencia',null);dialog.classList.add('equipment-move-dialog');const list=n('div',null,'wide ops-return-grid'),input=n('input');input.type='search';input.placeholder='Buscar por nombre o código';input.classList.add('wide');root.append(input,list);
+  function draw(){list.replaceChildren();for(const p of data.items.filter(p=>p.quantity>p.retired&&normalize(p.name+' '+p.code).includes(normalize(input.value)))){const row=b('','ops-incident-row',()=>incidentDialog(p));row.append(photo(p,true),n('strong',p.name),n('small',p.code));list.append(row);}if(!list.children.length)list.append(sectionEmpty('No hay equipos en esta búsqueda.'));}
+  input.oninput=draw;draw();
+}
+function reportsDialog(){
+  const root=showDialog('Reportes de equipamiento',null);dialog.classList.add('equipment-move-dialog');
+  const from=field(root,'Desde','report_from',today().slice(0,8)+'01','date',{required:true}),to=field(root,'Hasta','report_to',today(),'date',{required:true});
+  function report(kind){if(!from.value||!to.value||from.value>to.value){$('form-error').textContent='Selecciona un período válido.';return;}const inRange=date=>date>=from.value&&date<=to.value,sheet=$('print-sheet');sheet.replaceChildren(n('h1',kind==='moves'?'Reporte de movimientos':kind==='incidents'?'Reporte de incidencias y mantenimiento':'Inventario para auditoría'),n('p',kind==='audit'?'Inventario actual · '+today():from.value+' — '+to.value));
+    if(kind==='moves')sheet.append(movementTable(data.movements.filter(m=>inRange(localDay(m.occurred_at)))));
+    else if(kind==='incidents')sheet.append(table(['Equipo','Fecha','Estado','Problema','Solución'],data.incidents.filter(i=>inRange(i.detected_on)).map(i=>[item(i.item_id)?.name,i.detected_on,incidentNames[i.status],i.problem,i.solution])));
+    else sheet.append(table(['Código','Equipo','Cantidad activa','En almacén','Ubicación','Estado','Verificado'],data.items.filter(p=>p.quantity>p.retired).map(p=>[p.code,p.name,p.quantity-p.retired,p.on_hand,kitLocation(p),conditionNames[p.condition],'□'])),n('p','Firma Manager General: __________________    Firma Gestor Técnico: __________________'));
+    void printReady(sheet);
+  }
+  const actions=n('div',null,'wide actions');for(const [label,kind] of [['Movimientos','moves'],['Incidencias y mantenimiento','incidents'],['Inventario para auditoría','audit']])actions.append(b(label,'',()=>report(kind)));root.append(actions);
+}
+function maintenancePanel(){
+  const panel=dashboardPanel('Mantenimiento y auditorías',null),list=n('div',null,'ops-maintenance-list');
+  const link=(label,url)=>{const a=n('a',label,'action');a.href=url;return a;};
+  panel.append(list);list.append(n('p','Consultando fechas del Plan de trabajo…','muted'));
+  const actions=n('div',null,'actions');actions.append(link('Plan de trabajo','/plan-trabajo.html'),link('Protocolos','/protocolos.html'));panel.append(actions);
+  const day=new Date(today()+'T12:00:00Z');day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+6)%7));const from=day.toISOString().slice(0,10);day.setUTCDate(day.getUTCDate()+28);const to=day.toISOString().slice(0,10);
+  rpc('work_plan_week',{p_from:from,p_to:to}).then(result=>{if(!list.isConnected)return;list.replaceChildren();const tasks=(result?.tasks||[]).filter(t=>!['done','cancelled'].includes(t.status)&&/mantenim|auditor|dia de la tecnica|reparaci|revision.*(?:equipo|almacen)/.test(normalize(t.title))).sort((a,b)=>(a.scheduled_on||'9999').localeCompare(b.scheduled_on||'9999'));for(const t of tasks.slice(0,6))list.append(link(t.title+' · '+(t.scheduled_on||'Por distribuir'),'/plan-trabajo.html?task='+encodeURIComponent(t.id)));if(!tasks.length)list.append(n('p','No hay revisiones o mantenimientos programados en las próximas semanas.','muted'));}).catch(()=>{if(list.isConnected)list.replaceChildren(n('p','Consulta el calendario en Plan de trabajo.','muted'));});
+  return panel;
+}
 function summary(){
   const active=data.items.filter(p=>p.quantity>p.retired),todayKey=today();
   const totals={available:0,reserved:0,out:0,issue:0,maintenance:0};
@@ -83,8 +176,8 @@ function summary(){
   for(const [label,count,color,icon,handler,unit] of [
     ['Disponibles',totals.available,'green','▣',()=>dashboardItems('available'),'unidades'],
     ['Solicitudes de salida',requests.length,'blue','▧',()=>dashboardOrders('pending'),'pedidos'],
-    ['En proyectos',totals.out,'purple','⇄',()=>dashboardItems('out'),'unidades fuera'],
-    ['Pendientes de devolución',returns.reduce((a,o)=>a+pendingReturn(o),0),'orange','↩',()=>dashboardOrders('returns'),overdue.length+(overdue.length===1?' pedido vencido':' pedidos vencidos')],
+    ['Salidas activas',returns.length,'purple','⇄',()=>dashboardOrders('returns'),totals.out+' unidades fuera'],
+    ['Devoluciones vencidas',overdue.length,'orange','↩',()=>dashboardOrders('overdue'),overdue.reduce((a,o)=>a+pendingReturn(o),0)+' unidades pendientes'],
     ['Con incidencias',issues.length,'red','⚠',()=>dashboardItems('issue'),'referencias'],
     ['En reparación / mantenimiento',repairs.length,'violet','⚒',()=>dashboardItems('maintenance'),'referencias']
   ]){const card=b('','stat '+color,handler);card.append(n('span',label),n('strong',String(count)),n('small',unit),n('i',icon));stats.append(card);}
@@ -97,16 +190,22 @@ function summary(){
   const movement=dashboardPanel('Entradas y salidas · esta semana','Movimientos',()=>setTab('moves')),days=n('div',null,'dashboard-bars'),key=n('div',null,'dashboard-chart-key');key.append(n('span','● Entradas y devoluciones','dashboard-in'),n('span','● Salidas','dashboard-out'));
   const monday=new Date(todayKey+'T12:00:00Z');monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));
   const week=Array.from({length:7},(_,i)=>{const date=new Date(monday);date.setUTCDate(date.getUTCDate()+i);const day=date.toISOString().slice(0,10),moves=data.movements.filter(m=>localDay(m.occurred_at)===day);return {day,incoming:moves.filter(m=>['entry','return'].includes(m.kind)).reduce((a,m)=>a+m.quantity,0),outgoing:moves.filter(m=>m.kind==='out').reduce((a,m)=>a+m.quantity,0)};});
-  const max=Math.max(1,...week.flatMap(d=>[d.incoming,d.outgoing]));for(const [i,d] of week.entries()){const column=n('div',null,'dashboard-bar-day'),bars=n('div',null,'dashboard-bar-pair');for(const [value,cls] of [[d.incoming,'incoming'],[d.outgoing,'outgoing']]){const bar=n('div',null,'dashboard-bar '+cls),fill=n('div');fill.style.height=(value/max*100)+'%';bar.append(n('span',String(value)),fill);bars.append(bar);}column.append(bars,n('small',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i]));days.append(column);}movement.append(key,days);charts.append(inventory,movement);content.append(charts);
-  const attention=dashboardPanel('Atención prioritaria',null),next=dashboardPanel('Devoluciones próximas y vencidas','Ver pedidos',()=>dashboardOrders('returns'));
-  if(overdue.length)attention.append(dashboardRow('Devoluciones vencidas',overdue.length+(overdue.length===1?' pedido fuera de fecha':' pedidos fuera de fecha'),String(overdue.reduce((a,o)=>a+pendingReturn(o),0)),()=>dashboardOrders('overdue'),'alert'));
-  if(requests.length)attention.append(dashboardRow('Solicitudes de salida',requests.length+(requests.length===1?' pedido por preparar o completar':' pedidos por preparar o completar'),String(requests.length),()=>dashboardOrders('pending'),'warning'));
-  if(issues.length)attention.append(dashboardRow('Equipos con incidencias','Revisión pendiente',String(issues.length),()=>dashboardItems('issue'),'alert'));
-  if(repairs.length)attention.append(dashboardRow('Reparaciones y mantenimiento','Equipos en seguimiento',String(repairs.length),()=>dashboardItems('maintenance'),'warning'));
-  if(!attention.children.length||attention.children.length===1)attention.append(sectionEmpty('No hay alertas pendientes.'));
-  for(const o of returns.slice(0,5)){const late=o.due_on&&o.due_on<todayKey;next.append(dashboardRow(o.project,o.responsible+' · '+pendingReturn(o)+' unidades',o.due_on||'Sin fecha',()=>dashboardOrders('returns'),late?'alert':''));}
-  if(!returns.length)next.append(sectionEmpty('No hay devoluciones pendientes.'));
-  const work=n('div',null,'dashboard-grid');work.append(attention,next);content.append(work);
+  const max=Math.max(1,...week.flatMap(d=>[d.incoming,d.outgoing]));for(const [i,d] of week.entries()){const column=n('div',null,'dashboard-bar-day'),bars=n('div',null,'dashboard-bar-pair');for(const [value,cls] of [[d.incoming,'incoming'],[d.outgoing,'outgoing']]){const bar=n('div',null,'dashboard-bar '+cls),fill=n('div');fill.style.height=(value/max*100)+'%';bar.append(n('span',String(value)),fill);bars.append(bar);}column.append(bars,n('small',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i]));days.append(column);}movement.append(key,days);charts.append(inventory,movement);
+  const next=dashboardPanel('Salidas pendientes de devolución','Ver todas',()=>dashboardOrders('returns'));
+  next.classList.add('ops-returns-panel');
+  const list=n('div',null,'ops-return-grid');
+  for(const o of returns)list.append(outgoingCard(o));
+  if(!returns.length)list.append(sectionEmpty('No hay salidas agrupadas pendientes de devolución.'));
+  const legacy=active.map(p=>({p,quantity:Math.max(0,p.quantity-p.retired-p.on_hand-data.orders.reduce((sum,o)=>sum+o.lines.filter(l=>l.item_id===p.id).reduce((s,l)=>s+Math.max(0,l.delivered-l.returned),0),0))})).filter(x=>x.quantity>0);
+  if(legacy.length){const old=dashboardPanel('Movimientos anteriores sin grupo',null);for(const {p,quantity} of legacy)old.append(dashboardRow(p.name,p.code,quantity+' pendientes',()=>manage()?moveDialog(p):detailItem(p),'warning'));list.append(old);}
+  next.append(list);content.append(next);
+  const work=n('div',null,'dashboard-grid'),pending=dashboardPanel('Pedidos por preparar','Ver pedidos',()=>dashboardOrders('pending')),attention=dashboardPanel('Incidencias y reparaciones','Ver incidencias',()=>setTab('incidents'));
+  for(const o of requests)pending.append(dashboardRow(o.project,o.responsible+' · '+o.requested_on,orderNames[o.status],()=>openOutgoing(o),'warning'));
+  if(!requests.length)pending.append(sectionEmpty('No hay pedidos por preparar.'));
+  const openIncidents=data.incidents.filter(i=>i.status!=='resolved');
+  for(const i of openIncidents){const p=item(i.item_id),row=b('','ops-incident-row',()=>manage()?incidentEdit(i):p&&detailItem(p));row.append(photo(p,true));const copy=n('span',null,'ops-card-copy');copy.append(n('strong',p?.name||'Equipo'),n('small',i.problem||''),n('small',i.solution||'Sin solución registrada'));row.append(copy,badge(incidentNames[i.status],i.status==='repair'?'maintenance':'issue'));attention.append(row);}
+  if(!openIncidents.length)attention.append(sectionEmpty('No hay incidencias abiertas.'));
+  work.append(pending,attention);content.append(work);
   const kits=dashboardPanel('Kits y maletas incompletos','Ver agrupaciones',()=>setTab('containers')),recent=dashboardPanel('Movimientos recientes','Ver historial',()=>setTab('moves'));
   const latest=new Map();for(const v of data.verifications||[]){const prev=latest.get(v.container_id);if(!prev||v.checked_at>prev.checked_at)latest.set(v.container_id,v);}
   const incomplete=[...latest.values()].map(v=>({v,missing:(v.items||[]).reduce((sum,x)=>sum+Math.max(0,x.expected-x.checked),0)})).filter(x=>x.missing>0&&container(x.v.container_id)).sort((a,b)=>b.missing-a.missing);
@@ -114,7 +213,7 @@ function summary(){
   if(!incomplete.length)kits.append(sectionEmpty(latest.size?'Sin faltantes en las últimas verificaciones.':'Aún no hay verificaciones de contenido.'));
   for(const m of data.movements.slice(0,5)){recent.append(dashboardRow(moveNames[m.kind]+' · '+(item(m.item_id)?.name||'Equipo'),[m.project,m.responsible].filter(Boolean).join(' · ')||localDay(m.occurred_at),String(m.quantity),()=>setTab('moves')));}
   if(!data.movements.length)recent.append(sectionEmpty('Todavía no hay movimientos registrados.'));
-  const lower=n('div',null,'dashboard-grid');lower.append(kits,recent);content.append(lower);
+  const lower=n('div',null,'dashboard-grid');lower.append(kits,recent);content.append(lower,maintenancePanel(),charts);
 }
 function itemMatches(p){return (!category||p.category===category)&&(!search||normalize([p.name,p.code,p.serial,p.equipment_letter,p.brand_model,p.shelf,p.location,containerBreadcrumb(p.container_id).map(x=>x.name+' '+x.code).join(' ')].join(' ')).includes(normalize(search)))&&(!status||(status==='available'?available(p)>0:status==='stock'?p.on_hand>0:status==='out'?p.quantity-p.on_hand-p.retired>0:status==='reserved'?reserved(p)>0:status==='retired'?p.retired>0:p.condition===status&&p.retired<p.quantity));}
 function drawItems(){
@@ -605,23 +704,26 @@ const counts=new Map();content.append(table(['Foto','Equipo','Cant. esperada','E
 if(manage())content.append(toolbar(b('Registrar verificación','primary',async()=>{if(busy)return;for(const input of counts.values())if(input.value===''||!input.checkValidity()){$('message').textContent='Completa todas las cantidades verificadas.';input.focus();return;}busy=true;try{await rpc('equipment_verify',{p_container:c.id,p_counts:[...counts].map(([item_id,input])=>({item_id,count:Number(input.value)}))});await load();$('message').textContent='Verificación guardada.';}catch(e){$('message').textContent=e.message;}finally{busy=false;}})));
 const history=(data.verifications||[]).filter(v=>v.container_id===c.id);if(history.length){content.append(heading('Últimas verificaciones'),table(['Fecha','Referencias','Diferencias'],history.map(v=>[new Date(v.checked_at).toLocaleString('es-CU'),v.items.length,v.items.filter(i=>i.expected!==i.checked).length])));}
 }
-function editOrder(initialKit){
- const chosen=new Set(typeof initialKit==='string'?[initialKit]:[]),root=showDialog('Nuevo pedido de tecnología',async()=>{
+function editOrder(initialKit,direct=false){
+ const chosen=new Set(typeof initialKit==='string'?[initialKit]:[]),root=showDialog(direct?'Nueva salida':'Nuevo pedido de tecnología',async()=>{
   const lines=manualLines(),expected=expanded();
+  if(lines.length!==wrap.querySelector('.line-list').children.length)throw Error('Selecciona los equipos de todas las filas.');
   if(!expected.length)throw Error('Agrega equipos o kits.');
-  if(chosen.size&&expected.some(x=>!item(x.item_id)||x.quantity>available(item(x.item_id))))throw Error('Hay equipos sin disponibilidad suficiente. Revisa el pedido.');
-  await mutate('order',null,{...values(),lines,kit_ids:[...chosen],expected_lines:expected});
+  if((direct||chosen.size)&&expected.some(x=>!item(x.item_id)||x.quantity>available(item(x.item_id))))throw Error('Hay equipos sin disponibilidad suficiente. Revisa el pedido.');
+  const payload={...values(),lines,kit_ids:[...chosen],expected_lines:expected};delete payload.order_item;
+  if(direct){payload.verified=verified.checked;payload.receivers=Object.fromEntries(expected.filter(x=>receivers.has(x.item_id)).map(x=>[x.item_id,receivers.get(x.item_id)]));if(!verified.checked)throw Error('Confirma la verificación de entrega.');}
+  await mutate(direct?'direct_out':'order',null,payload);
  });
- field(root,'Proyecto','project','','text',{required:true});field(root,'Responsable','responsible','','text',{required:true});field(root,'Fecha del pedido','requested_on',today(),'date',{required:true});field(root,'Fecha prevista de devolución','due_on','','date');
- const wrap=n('div',null,'wide'),kitList=n('div',null,'kit-order-options'),lines=n('div',null,'line-list'),preview=n('div',null,'kit-order-preview');
- function manualLines(){return [...lines.children].map(row=>({item_id:row.querySelector('select').value,quantity:Number(row.querySelector('input').value)})).filter(x=>x.item_id);}
+ field(root,'Proyecto','project','','text',{required:true});field(root,'Responsable','responsible','','text',{required:true});field(root,direct?'Fecha de salida':'Fecha del pedido','requested_on',today(),'date',{required:true,readonly:direct});field(root,'Fecha prevista de devolución','due_on','','date',{required:direct,min:direct?today():undefined});
+ const wrap=n('div',null,'wide'),kitList=n('div',null,'kit-order-options'),lines=n('div',null,'line-list'),preview=n('div',null,'kit-order-preview'),receivers=new Map(),verified=n('input');verified.type='checkbox';verified.required=direct;
+ function manualLines(){return [...lines.children].map(row=>({item_id:row.querySelector('[name=order_item]').value,quantity:Number(row.querySelector('input[type=number]').value)})).filter(x=>x.item_id);}
  function expanded(){const totals=new Map();for(const x of manualLines())totals.set(x.item_id,(totals.get(x.item_id)||0)+x.quantity);for(const id of chosen){const kit=(data.kits||[]).find(k=>k.id===id);if(kit)for(const {p,quantity} of kitContents(kit))totals.set(p.id,(totals.get(p.id)||0)+quantity);}return [...totals].sort(([a],[b])=>a.localeCompare(b)).map(([item_id,quantity])=>({item_id,quantity}));}
- function drawPreview(){preview.replaceChildren(n('h3','Contenido del pedido'));const rows=expanded();if(rows.length)preview.append(table(['Equipo','Solicitado','Disponible','Estado'],rows.map(x=>[item(x.item_id)?.name,x.quantity,available(item(x.item_id)),x.quantity<=available(item(x.item_id))?'Disponible':'Insuficiente'])));else preview.append(n('p','Selecciona un kit o equipo.','muted'));}
+ function drawPreview(){preview.replaceChildren(n('h3',direct?'Equipos de la salida':'Contenido del pedido'));const rows=expanded();if(direct)verified.checked=false;if(rows.length)preview.append(table(['Equipo','Cantidad','Disponible','Estado',...(direct?['Recibe / especialidad']:[])],rows.map(x=>{const cells=[item(x.item_id)?.name,x.quantity,available(item(x.item_id)),x.quantity<=available(item(x.item_id))?'Disponible':'Insuficiente'];if(direct){const receiver=n('input');receiver.placeholder='Responsable general';receiver.value=receivers.get(x.item_id)||'';receiver.oninput=()=>receivers.set(x.item_id,receiver.value);cells.push(receiver);}return cells;})));else preview.append(n('p','Selecciona un kit o equipo.','muted'));}
  for(const k of data.kits||[]){const label=n('label',null,'kit-order-option'),check=n('input');check.type='checkbox';check.checked=chosen.has(k.id);check.onchange=()=>{if(check.checked)chosen.add(k.id);else chosen.delete(k.id);drawPreview();};label.append(check,n('span',k.name+' · '+kitContents(k).length+' referencias'));kitList.append(label);}
- function add(){const row=n('div',null,'line'),sel=select([['','Seleccionar equipo'],...data.items.filter(p=>p.retired<p.quantity).map(p=>[p.id,p.name+' · '+available(p)+' disponibles'])],'',drawPreview),qty=n('input');sel.required=true;qty.type='number';qty.min=1;qty.step=1;qty.required=true;qty.value=1;qty.oninput=drawPreview;row.append(sel,qty,b('×','',()=>{row.remove();drawPreview();}));lines.append(row);}
- wrap.append(n('h3','Kits operativos'),kitList,n('h3','Equipos adicionales'),lines,b('＋ Agregar equipo','',add),preview);root.append(wrap);drawPreview();
+ function add(){const row=n('div',null,'ops-order-line'),slot=n('div'),qty=n('input');equipmentChoice(slot,'Equipo','order_item','',[['','Seleccionar equipo'],...data.items.filter(p=>p.retired<p.quantity).map(p=>[p.id,p.name+' · '+available(p)+' disponibles'])],drawPreview);qty.type='number';qty.min=1;qty.step=1;qty.required=true;qty.value=1;qty.setAttribute('aria-label','Cantidad');qty.oninput=drawPreview;row.append(slot,qty,b('×','',()=>{row.remove();drawPreview();}));lines.append(row);drawPreview();}
+ wrap.append(n('h3','Kits operativos'),kitList,n('h3','Equipos adicionales'),lines,b('＋ Agregar equipo','',add),preview);root.append(wrap);if(direct){const check=n('label',null,'ops-check wide');check.append(verified,n('span','Confirmo que comprobé cantidades, accesorios, estado y funcionamiento con quienes reciben los medios.'));root.append(check);field(root,'Observaciones de entrega','notes','','textarea',{wide:true});$('save').textContent='Registrar salida';}drawPreview();
 }
-function ordersView(){content.append(heading('Pedidos de tecnología'));if(canOrder())content.append(toolbar(b('＋ Nuevo pedido','primary',editOrder)));const filters=toolbar(select([['','Todos los pedidos'],['pending','Solicitudes pendientes'],['returns','Pendientes de devolución'],['overdue','Devoluciones vencidas']],status,v=>{status=v;render();}));content.append(filters);const orders=data.orders.filter(o=>!status||(status==='pending'?pendingOrders(o):status==='returns'?pendingReturn(o)>0:status==='overdue'?pendingReturn(o)>0&&o.due_on&&o.due_on<today():true));for(const o of orders){const card=n('article',null,'card');card.append(n('h3',o.project),badge(orderNames[o.status]),n('p',o.responsible+' · '+o.requested_on,'muted'),n('p',(o.kits||[]).length?'Kits: '+o.kits.map(k=>k.name).join(' · '):'','muted'),table(['Equipo','Solicitado','Entregado','Devuelto'],o.lines.map(l=>[item(l.item_id)?.name||'—',l.requested,l.delivered,l.returned])));const actions=n('div',null,'actions');if(manage()&&o.status==='requested')actions.append(b('Preparar y reservar','primary',()=>simpleAction('prepare',o.id)));if(manage()&&['requested','preparing'].includes(o.status)&&o.lines.every(l=>l.delivered===0))actions.append(b('Cancelar pedido','',()=>{if(confirm('¿Cancelar este pedido?'))simpleAction('cancel_order',o.id);}));if(manage()&&['preparing','delivered'].includes(o.status))actions.append(b('▦ Escanear '+(o.status==='preparing'?'salida':'devolución'),'primary',()=>scanDialog(o)),b('Registrar manualmente','',()=>moveDialog(null,o)));card.append(actions);content.append(card);}if(!orders.length)content.append(sectionEmpty('No hay pedidos en esta selección.'));}
+function ordersView(){content.append(heading('Pedidos de tecnología'));if(canOrder())content.append(toolbar(b('＋ Nuevo pedido','primary',editOrder)));const filters=toolbar(select([['','Todos los pedidos'],['pending','Solicitudes pendientes'],['returns','Pendientes de devolución'],['overdue','Devoluciones vencidas']],status,v=>{status=v;render();}));content.append(filters);const orders=data.orders.filter(o=>!status||(status==='pending'?pendingOrders(o):status==='returns'?pendingReturn(o)>0:status==='overdue'?pendingReturn(o)>0&&o.due_on&&o.due_on<today():true));for(const o of orders){const card=n('article',null,'card');card.append(n('h3',o.project),badge(orderNames[o.status]),n('p',o.responsible+' · '+o.requested_on,'muted'),n('p',(o.kits||[]).length?'Kits: '+o.kits.map(k=>k.name).join(' · '):'','muted'),table(['Equipo','Solicitado','Entregado','Devuelto'],o.lines.map(l=>[item(l.item_id)?.name||'—',l.requested,l.delivered,l.returned])));const actions=n('div',null,'actions');if(manage()&&o.status==='requested')actions.append(b('Preparar y reservar','primary',()=>simpleAction('prepare',o.id)));if(manage()&&['requested','preparing'].includes(o.status)&&o.lines.every(l=>l.delivered===0))actions.append(b('Cancelar pedido','',()=>{if(confirm('¿Cancelar este pedido?'))simpleAction('cancel_order',o.id);}));if(manage()&&pendingReturn(o)>0)actions.append(b('Gestionar devolución','primary',()=>groupReturnDialog(o)));if(manage()&&['preparing','delivered'].includes(o.status))actions.append(b('▦ Escanear '+(o.status==='preparing'?'salida':'devolución'),'primary',()=>scanDialog(o)),b('Registrar manualmente','',()=>moveDialog(null,o)));actions.append(b('Ver salida','',()=>openOutgoing(o)));card.append(actions);content.append(card);}if(!orders.length)content.append(sectionEmpty('No hay pedidos en esta selección.'));}
 async function simpleAction(action,id,values={}){if(busy)return;busy=true;try{await mutate(action,id,values);await load();}catch(e){$('message').textContent=e.message||'No se pudo realizar la operación.';}finally{busy=false;}}
 function movementTable(list){return table(['Fecha','Movimiento','Equipo','Cantidad','Proyecto / responsable','Observaciones'],list.map(m=>[new Date(m.occurred_at).toLocaleString('es-CU'),moveNames[m.kind],item(m.item_id)?.name||'—',m.quantity,[m.project,m.responsible].filter(Boolean).join(' · '),m.notes]));}
 function movesView(){content.append(heading('Entradas, salidas y devoluciones'));if(manage())content.append(toolbar(b('▦ Escanear código','primary',()=>scanDialog()),b('Registrar movimiento','',()=>moveDialog())));content.append(data.movements.length?movementTable(data.movements.filter(m=>m.kind!=='retire')):sectionEmpty('Todavía no hay movimientos.'));}
@@ -629,7 +731,16 @@ function moveDialog(p,o){
   const root=showDialog('Registrar movimiento',async()=>{
     const v=values(),id=p?.id||v.item_id;delete v.item_id;
     if(!id)throw Error('Selecciona el equipo.');
-    await mutate('move',id,{...v,order_id:o?.id||'',replacement_value:v.kind==='retire'&&v.replacement_value==='yes'});
+    if(!o&&v.kind==='out'){
+      const lines=[{item_id:id,quantity:Number(v.quantity)}];
+      if(!v.project.trim()||!v.responsible.trim()||!v.due_on||!verified.checked)throw Error('Completa proyecto, responsable, fecha prevista y comprobación.');
+      await mutate('direct_out',null,{project:v.project,responsible:v.responsible,requested_on:today(),due_on:v.due_on,lines,receivers:{[id]:v.received_by},notes:v.notes,verified:true});
+    }else{
+      const group=o?.id||(v.kind==='return'?v.return_order:'')||'';
+      if(!o&&v.kind==='return'&&group==='__choose__')throw Error('Selecciona la salida correspondiente.');
+      delete v.return_order;delete v.due_on;
+      await mutate('move',id,{...v,order_id:group,replacement_value:v.kind==='retire'&&v.replacement_value==='yes'});
+    }
   });
   dialog.classList.add('equipment-move-dialog');
   $('dialog-title').prepend(recordIcon('transfer'));
@@ -638,7 +749,7 @@ function moveDialog(p,o){
     selection=n('input');selection.type='hidden';selection.name='item_id';selection.value=p.id;root.append(selection);
   }else{
     const choices=o?o.lines.map(l=>[l.item_id,item(l.item_id)?.name||'—']):data.items.map(x=>[x.id,x.code+' · '+x.name]);
-    selection=equipmentChoice(root,'Equipo','item_id','',[['','Seleccionar equipo'],...choices],()=>updatePreview());
+    selection=equipmentChoice(root,'Equipo','item_id','',[['','Seleccionar equipo'],...choices],()=>{updatePreview();updateReturnGroups();});
   }
   const preview=n('section',null,'equipment-move-preview wide');
   preview.hidden=true;root.append(preview);
@@ -661,11 +772,25 @@ function moveDialog(p,o){
   field(root,'Proyecto','project',o?.project||'');
   field(root,'Entrega / responsable','responsible',o?.responsible||'');
   field(root,'Recibe','received_by','');
+  const due=field(root,'Fecha prevista de devolución','due_on','','date',{wide:true});
+  const verified=n('input');verified.type='checkbox';const verification=n('label',null,'wide ops-check');verification.append(verified,n('span','Confirmo la verificación de cantidades, accesorios y funcionamiento en la entrega.'));root.append(verification);
+  const returnGroup=n('div',null,'wide');root.append(returnGroup);
+  function updateReturnGroups(){
+    returnGroup.replaceChildren();if(o||kind.value!=='return')return;
+    const id=p?.id||selection.value;if(!id)return;
+    const groups=data.orders.filter(x=>x.lines.some(l=>l.item_id===id&&l.delivered>l.returned));
+    const current=item(id),tracked=groups.reduce((s,x)=>s+x.lines.filter(l=>l.item_id===id).reduce((n,l)=>n+l.delivered-l.returned,0),0),legacy=current&&current.quantity-current.retired-current.on_hand-tracked>0;
+    const choices=groups.map(x=>[x.id,x.project+' · '+orderCode(x)]);
+    if(legacy||!groups.length)choices.push(['','Movimiento anterior sin grupo']);
+    if(choices.length>1)choices.unshift(['__choose__','Seleccionar salida']);
+    equipmentChoice(returnGroup,'Salida que se devuelve','return_order',choices[0][0],choices);
+  }
   const replacement=equipmentChoice(root,'Reposición del valor (baja)','replacement_value','no',[['no','No'],['yes','Sí']]);
   const replacementControl=replacement.parentElement,replacementMenu=replacementControl.querySelector('details');
   field(root,'Observaciones / motivo de baja','notes','','textarea',{wide:true});
   function choose(value){
     kind.value=value;
+    due.parentElement.hidden=verification.hidden=!!o||value!=='out';due.required=!o&&value==='out';verified.required=!o&&value==='out';returnGroup.hidden=!!o||value!=='return';updateReturnGroups();
     for(const button of operationButtons.children)button.setAttribute('aria-pressed',String(button.dataset.kind===value));
     replacementControl.hidden=value!=='retire';
     if(value!=='retire'){replacementMenu.open=false;replacementMenu.querySelector('[data-value="no"]').click();}
@@ -678,7 +803,7 @@ function moveDialog(p,o){
   choose(kind.value);
 }
 function stopScan(){if(scanTick){clearTimeout(scanTick);scanTick=null;}if(scanStream){for(const track of scanStream.getTracks())track.stop();scanStream=null;}}
-function scanDialog(o){const root=showDialog('Escanear código',null),box=n('div',null,'wide scan'),video=n('video'),canvas=n('canvas'),msg=n('p','Enfoca el QR del equipo o introduce su código.','muted'),input=n('input');video.setAttribute('playsinline','');video.muted=true;video.hidden=true;canvas.hidden=true;input.placeholder='Código de equipo o maleta';const epoch=dialogEpoch;function found(code){const p=data.items.find(x=>x.code.toLowerCase()===code.toLowerCase());if(p){if(o&&!o.lines.some(l=>l.item_id===p.id)){msg.textContent='Este equipo no pertenece al pedido.';return;}moveDialog(p,o);return;}const c=data.containers.find(x=>x.code.toLowerCase()===code.toLowerCase());if(c){if(o){stopScan();const choices=contents(c).filter(p=>o.lines.some(l=>l.item_id===p.id));box.replaceChildren(n('h3',c.name),n('p','Selecciona un componente para verificarlo.','muted'),...choices.map(p=>b(p.name,'',()=>moveDialog(p,o))));if(!choices.length)box.append(sectionEmpty('Ningún componente de este contenedor pertenece al pedido.'));return;}dialog.close();stopScan();selectedContainer=c.id;setTab('containers');return;}msg.textContent='Código no encontrado en el inventario.';}
+function scanDialog(o,identify=false){const root=showDialog('Escanear código',null),box=n('div',null,'wide scan'),video=n('video'),canvas=n('canvas'),msg=n('p','Enfoca el QR del equipo o introduce su código.','muted'),input=n('input');video.setAttribute('playsinline','');video.muted=true;video.hidden=true;canvas.hidden=true;input.placeholder='Código de equipo o maleta';const epoch=dialogEpoch;function found(code){const p=data.items.find(x=>x.code.toLowerCase()===code.toLowerCase());if(p){if(o&&!o.lines.some(l=>l.item_id===p.id)){msg.textContent='Este equipo no pertenece al pedido.';return;}if(identify)detailItem(p);else moveDialog(p,o);return;}const c=data.containers.find(x=>x.code.toLowerCase()===code.toLowerCase());if(c){if(o){stopScan();const choices=contents(c).filter(p=>o.lines.some(l=>l.item_id===p.id));box.replaceChildren(n('h3',c.name),n('p','Selecciona un componente para verificarlo.','muted'),...choices.map(p=>b(p.name,'',()=>moveDialog(p,o))));if(!choices.length)box.append(sectionEmpty('Ningún componente de este contenedor pertenece al pedido.'));return;}dialog.close();stopScan();selectedContainer=c.id;setTab('containers');return;}msg.textContent='Código no encontrado en el inventario.';}
 async function camera(){try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Cámara no disponible en este navegador.');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(epoch!==dialogEpoch||!dialog.open){stream.getTracks().forEach(t=>t.stop());return;}stopScan();scanStream=stream;video.srcObject=stream;video.hidden=false;await video.play();const context=canvas.getContext('2d',{willReadFrequently:true});async function tick(){if(!scanStream||epoch!==dialogEpoch||!dialog.open)return;if(video.readyState>=2&&video.videoWidth){const scale=Math.min(1,640/video.videoWidth);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);context.drawImage(video,0,0,canvas.width,canvas.height);const pixels=context.getImageData(0,0,canvas.width,canvas.height);const qr=window.jsQR?.(pixels.data,pixels.width,pixels.height,{inversionAttempts:'dontInvert'});if(qr?.data){stopScan();video.hidden=true;found(qr.data);return;}}scanTick=setTimeout(tick,150);}tick();}catch(e){msg.textContent='No se pudo activar la cámara. Puedes introducir el código manualmente.';stopScan();}}box.append(video,canvas,msg,b('Activar cámara','primary',camera),input,b('Buscar código','',()=>found(input.value.trim())));input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();found(input.value.trim());}};root.append(box);}
 function incidentSolution(root,value='',required=false){
   const solution=field(root,'Solución y medida adoptada','solution',value,'textarea',{wide:true,required});
