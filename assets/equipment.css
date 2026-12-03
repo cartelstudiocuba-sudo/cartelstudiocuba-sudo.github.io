@@ -925,15 +925,6 @@ dialog.equipment-editor.equipment-wizard[open] {
 }
 .equipment-editor .equipment-location-map .equipment-path-card-visual>img.device-photo{background:#f4f4f4}
 .equipment-editor .equipment-location-map .equipment-path-card-visual .equipment-path-letter{z-index:1}
-.equipment-editor .equipment-location-map .equipment-inherited-identifier{
-  display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;gap:8px;
-}
-.equipment-editor .equipment-location-map .equipment-inherited-identifier-value{
-  padding:10px 12px;color:#ffda03;border:1px solid #716434;border-radius:10px;background:#2b281c;
-  font-size:13px;overflow-wrap:anywhere;font-weight:400;
-}
-.equipment-editor .equipment-location-map .equipment-inherited-identifier small{grid-column:2}
-
 .equipment-location-map .equipment-path-card .equipment-resguardo-option{
   display:grid;grid-template-columns:34px minmax(0,1fr) 15px;gap:5px;align-items:center;padding:5px 4px;
 }
@@ -980,20 +971,19 @@ dialog.equipment-editor.equipment-wizard[open] {
 .equipment-kit-icon-option[aria-pressed=true]{border-color:#ffda03;color:#ffda03;background:#3a3217;box-shadow:0 0 8px #ffda033b}
 @media(max-width:520px){.equipment-kit-icon-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .equipment-editor .equipment-location-map .equipment-inherited-summary{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px 0;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:10px 0;
 }
 .equipment-editor .equipment-location-map .equipment-inherited-summary .equipment-inherited-location{
-  display:flex;gap:9px;align-items:center;min-width:0;padding:10px;border-radius:10px;
+  display:grid;grid-template-columns:24px minmax(0,1fr);gap:9px;align-items:center;min-width:0;padding:10px;border-radius:10px;
 }
+.equipment-editor .equipment-location-map .equipment-inherited-summary .equipment-inherited-copy{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;text-align:left;justify-items:start}
+.equipment-editor .equipment-location-map .equipment-inherited-summary .equipment-inherited-copy :is(small,strong){grid-column:1;text-align:left;overflow-wrap:anywhere}
 .equipment-editor .equipment-location-map .equipment-inherited-summary .equipment-inherited-copy strong{font-size:12px;font-weight:400}
 .equipment-editor .equipment-location-map .equipment-inherited-summary .equipment-inherited-badge{display:none}
 .equipment-editor .equipment-location-map .equipment-inherited-summary .equipment-inheritance-empty{
   background:#242428;border-color:#55555b;color:#b9b9bf;
 }
 .equipment-editor .equipment-location-map .equipment-inherited-summary .equipment-inheritance-empty .equipment-inherited-copy small{color:#b9b9bf}
-@media(max-width:620px){
-  .equipment-editor .equipment-location-map .equipment-inherited-summary{grid-template-columns:1fr}
-}
 
 .equipment-catalog-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .equipment-catalog-toolbar>input{flex:1 1 210px;min-width:140px}

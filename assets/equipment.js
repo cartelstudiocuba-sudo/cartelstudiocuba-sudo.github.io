@@ -732,7 +732,7 @@ function editItem(p){
       const position=recordPosition(selected.shelf);
       inheritedCard(inheritedLocation,'warehouse','Ubicación heredada',[selected.location==='Almacén'?'Almacén tecnológico':selected.location,selected.shelf?(position.label==='Ubicación'?position.value:position.label+' '+position.value):'Sin posición asignada'].filter(Boolean).join(' · '));
       inheritedCard(inheritedIdentifier,'detail','Letra o número heredado',inherited||'Sin asignar',p?.equipment_letter?'Identificador propio: '+p.equipment_letter:'');
-      inheritedCard(inheritedKit,'container','Kit operativo heredado',inheritedKits.map(k=>kitIcon(k.icon)+' '+k.name).join(' · ')||'Sin kit asignado');
+      inheritedCard(inheritedKit,'container','Kit operativo heredado',inheritedKits.map(k=>k.name).join(' · ')||'Sin kit asignado');
       inheritedIdentifier.classList.toggle('equipment-inheritance-empty',!inherited);
       inheritedKit.classList.toggle('equipment-inheritance-empty',!inheritedKits.length);
     }
