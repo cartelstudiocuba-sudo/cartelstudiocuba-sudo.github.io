@@ -254,3 +254,19 @@ dialog.equipment-incident-dialog{width:min(690px,calc(100% - 20px));padding:14px
 #hero-actions .hero-action-icon svg{width:23px;height:23px}
 @media(max-width:850px){#hero-actions.equipment-action-bar{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}}
 @media(max-width:420px){#hero-actions.equipment-action-bar{grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;gap:5px}#hero-actions .hero-action{font-size:10px;min-height:66px;padding:6px 3px}}
+
+/* Compact connected storage cards, option C. */
+.equipment-storage .equipment-storage-top{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px;padding:12px;border:1px solid var(--eq-line);border-radius:12px;background:var(--eq-panel)}
+.equipment-storage-top .equipment-physical-asset{padding:0;border:0;margin:0;gap:5px}.equipment-storage-top .equipment-physical-asset .kit-order-option{padding:8px;border:0}.equipment-storage-top .equipment-physical-asset p{font-size:11px}
+.equipment-storage .equipment-kit-picker,.equipment-storage .equipment-container-path{padding:12px;border:1px solid var(--eq-line);border-radius:12px;background:var(--eq-panel)}
+.equipment-path-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;align-items:start}
+.equipment-path-card{position:relative;display:grid;gap:8px;min-width:0;padding:10px;border:1px solid var(--eq-edge);border-radius:12px;background:linear-gradient(145deg,var(--eq-raised),var(--eq-deep))}
+.equipment-path-card.selected{border-color:var(--y)}.equipment-path-card:not(:last-child)::after{content:'→';position:absolute;right:-15px;top:55%;color:var(--y);font-weight:900;z-index:1}
+.equipment-path-card-icon{color:var(--y);font-size:18px}.equipment-path-card-visual{position:relative;display:grid;place-items:center;height:58px;color:var(--muted);font-size:26px}.equipment-path-card-visual img{height:58px;width:58px;object-fit:contain;border-radius:8px}.equipment-path-letter{position:absolute;right:0;top:0;border-radius:50%;background:var(--y);color:#12171b;padding:3px 7px;font-size:12px}
+.equipment-path-card .equipment-select summary{font-size:12px;min-height:42px;overflow-wrap:anywhere}.equipment-path-card .equipment-label{font-size:12px}.equipment-path-card .equipment-options{max-height:200px}
+.equipment-path-card .equipment-inline-group{padding:5px}.equipment-storage .equipment-inherited-location{padding:12px;border-radius:12px}
+.equipment-choice-thumbnail{width:42px;height:42px;flex:none;display:grid;place-items:center;background:var(--eq-deep);border-radius:7px;color:var(--muted)}.equipment-choice-thumbnail img{width:42px;height:42px;object-fit:contain;border-radius:7px}.equipment-choice-search{margin:6px 0;width:100%;min-height:42px}.equipment-option[hidden]{display:none!important}
+@media(max-width:520px){.equipment-storage .equipment-storage-top{grid-template-columns:1fr}.equipment-path-cards{grid-template-columns:1fr;gap:8px}.equipment-path-card:not(:last-child)::after{content:'↓';right:12px;top:auto;bottom:-11px}.equipment-path-card{grid-template-columns:24px 48px minmax(0,1fr);align-items:center}.equipment-path-card .equipment-choice{grid-column:3}.equipment-path-card .equipment-inline-group{grid-column:1/-1}.equipment-path-card-visual{height:45px}.equipment-path-card-visual img{width:45px;height:45px}}
+
+.equipment-path-cards{align-items:stretch}.equipment-path-card{align-content:start}.equipment-path-unavailable{min-width:0}.equipment-path-card:not(.selected) .equipment-path-card-visual{opacity:.55}.equipment-option-copy{min-width:0;overflow-wrap:anywhere}.equipment-storage .equipment-kit-chip{border-color:#ffda03;color:#ffda03}
+@media(max-width:520px){.equipment-path-card .equipment-path-unavailable{grid-column:3}}
