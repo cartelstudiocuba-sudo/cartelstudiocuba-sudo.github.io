@@ -362,7 +362,7 @@ async function shrinkPhoto(file,onStage=()=>{}){
 
 const equipmentLocations=['Almacén tecnológico','Clóset de arte','Set de maquillaje','Set fotográfico','Pantry','Cubículo de edición','Baño del cubículo de edición','Baño del set fotográfico','Área de fumadores','Balcón','Entrada','Estudio'];
 const equipmentPositions=[
-  ['Estantes',Array.from('ABCDEF',letter=>Array.from({length:4},(_,i)=>letter+(i+1))).flat()],
+  ['Estantes',['ABCD','EFGH'].flatMap(letters=>Array.from({length:4},(_,level)=>Array.from(letters,letter=>letter+(level+1))).flat())],
   ['Gavetas',Array.from({length:6},(_,i)=>'Gaveta '+(i+1)+' del clóset')],
   ['Divisiones',Array.from('ABCD',letter=>'División '+letter+' del clóset')],
   ['Otros',['Colgado en la pared','Suelto en el almacén','']]
@@ -406,14 +406,25 @@ function positionEquipmentMenu(details){
   const fields=$('fields'),anchor=details.querySelector('summary').getBoundingClientRect(),bounds=fields.getBoundingClientRect();
   const above=Math.max(0,anchor.top-bounds.top-8),below=Math.max(0,bounds.bottom-anchor.bottom-8);
   if(anchor.bottom<=bounds.top||anchor.top>=bounds.bottom){details.open=false;return;}
-  const upwards=below<250&&above>below;
+  const downOnly=details.closest('.equipment-state-fields')!==null;
+  const upwards=!downOnly&&below<250&&above>below;
   details.classList.toggle('equipment-menu-up',upwards);
-  details.style.setProperty('--equipment-menu-space',Math.min(300,upwards?above:below)+'px');
+  details.style.setProperty('--equipment-menu-space',(downOnly?230:Math.min(300,upwards?above:below))+'px');
 }
 const equipmentOpenMenus=()=>Array.from($('fields').querySelectorAll(':is(.equipment-location-map,.equipment-first-step) .equipment-select[open]'));
 $('fields').addEventListener('toggle',event=>{
   const details=event.target;
-  if(details.matches?.(':is(.equipment-location-map,.equipment-first-step) .equipment-select[open]'))positionEquipmentMenu(details);
+  if(details.matches?.(':is(.equipment-location-map,.equipment-first-step) .equipment-select[open]')){
+    positionEquipmentMenu(details);
+    if(details.closest('.equipment-state-fields')&&details.open){
+      requestAnimationFrame(()=>{
+        if(!details.open)return;
+        const fields=$('fields'),menu=details.querySelector('.equipment-options');
+        const overflow=menu.getBoundingClientRect().bottom-fields.getBoundingClientRect().bottom+8;
+        if(overflow>0)fields.scrollTop+=overflow;
+      });
+    }
+  }
 },true);
 $('fields').addEventListener('scroll',()=>equipmentOpenMenus().forEach(positionEquipmentMenu),{passive:true});
 window.addEventListener('resize',()=>equipmentOpenMenus().forEach(positionEquipmentMenu));

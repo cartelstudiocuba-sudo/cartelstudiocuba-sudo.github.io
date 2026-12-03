@@ -894,3 +894,23 @@ dialog.equipment-editor.equipment-wizard[open] {
   .equipment-editor .equipment-accessory-panel .equipment-parent-picker summary{font-size:11px;padding:8px 24px 8px 8px}
   .equipment-editor .equipment-accessory-panel .equipment-parent-picker summary:after{right:7px}
 }
+
+/* Regular-weight form typography and four-level rack groups. */
+#fields.equipment-editor-fields :is(label,input,textarea,select,summary,.equipment-label,.equipment-option-copy strong,.equipment-option-copy small,.equipment-option,.equipment-photo-placeholder-label){
+  font-weight:400;
+}
+#fields.equipment-editor-fields :is(input,textarea)::placeholder{font-weight:400}
+#fields .equipment-accessory-row .equipment-accessory-switch,
+#fields .equipment-accessory-row .equipment-parent-picker summary{
+  font-size:13px;font-weight:400;
+}
+#fields .equipment-accessory-row .equipment-parent-picker summary .equipment-option-copy strong{font-size:inherit;font-weight:400}
+.equipment-location-map .equipment-position-grid.shelves{
+  grid-template-columns:repeat(4,minmax(0,1fr));row-gap:0;
+}
+.equipment-location-map .shelves .equipment-position-button:nth-child(n+17):nth-child(-n+20){margin-top:12px}
+@media(max-width:520px){
+  #fields .equipment-accessory-row .equipment-accessory-switch,
+  #fields .equipment-accessory-row .equipment-parent-picker summary{font-size:11px}
+}
+.equipment-location-map .equipment-position-grid.shelves{column-gap:4px}
