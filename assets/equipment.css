@@ -531,3 +531,35 @@ dialog.equipment-editor.equipment-wizard[open] {
 }
 @media(max-width:360px){.equipment-editor .equipment-identification-row{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.equipment-editor .equipment-parent-picker[open] .equipment-search-panel{animation:none}}
+
+
+/* Compact identification fields and photo-card footer. */
+.equipment-editor .equipment-identification-row{align-items:start}
+.equipment-editor .equipment-identification-fields{align-content:start;align-self:start;grid-auto-rows:max-content}
+.equipment-editor .equipment-identification-fields>label{align-content:start;grid-auto-rows:max-content;min-height:0}
+.equipment-editor .equipment-identification-fields input{height:auto;align-self:start}
+.equipment-editor .equipment-integrated-photo .equipment-photo-placeholder{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  width:auto;height:auto;max-width:100%;padding:8px;text-align:center;
+}
+.equipment-editor .equipment-integrated-photo .equipment-photo-placeholder svg{width:36px;height:36px}
+.equipment-editor .equipment-photo-placeholder-label{font-size:12px;font-weight:650;color:#c7c7cf;line-height:1.2}
+.equipment-editor .equipment-integrated-photo .equipment-photo-feedback{border-top:1px solid #ffffff10}
+.equipment-editor .equipment-integrated-photo .equipment-photo-feedback .equipment-photo-remove{min-height:30px;padding:4px 6px;font-size:10px}
+.equipment-editor .equipment-integrated-photo .equipment-photo-actions{border-radius:0 0 12px 12px}
+@media(hover:hover) and (pointer:fine){
+ .equipment-editor.equipment-wizard .equipment-first-step .equipment-category-button:hover{
+  transform:translateY(-2px);border-color:var(--category-accent,#ffda03);
+  box-shadow:inset 0 1px #ffffff30,0 6px 12px #0007,0 0 8px #ffffff14;
+ }
+ .equipment-editor.equipment-wizard .equipment-first-step .equipment-category-button[aria-pressed=true]:hover{
+  border-color:#ffda03;box-shadow:inset 0 0 0 1px #ffda03,0 0 13px #ffda0360,0 6px 12px #0007;
+ }
+ .equipment-editor .equipment-integrated-photo .equipment-photo-actions button .equipment-record-svg{transition:transform .18s ease}
+ .equipment-editor .equipment-integrated-photo .equipment-photo-actions button:hover .equipment-record-svg{transform:translateY(-2px) scale(1.12)}
+ .equipment-editor .equipment-wizard-next,.equipment-editor .equipment-wizard-back,.equipment-editor #cancel,.equipment-editor #save{transition:transform .16s,filter .16s}
+ .equipment-editor .equipment-wizard-next:hover,.equipment-editor .equipment-wizard-back:hover,.equipment-editor #cancel:hover,.equipment-editor #save:hover{transform:translateY(-1px);filter:brightness(1.12)}
+}
+@media(prefers-reduced-motion:reduce){
+ .equipment-editor.equipment-wizard .equipment-first-step .equipment-category-button,.equipment-editor .equipment-integrated-photo .equipment-photo-actions button .equipment-record-svg,.equipment-editor .equipment-wizard-next,.equipment-editor .equipment-wizard-back,.equipment-editor #cancel,.equipment-editor #save{transition:none;transform:none!important}
+}
