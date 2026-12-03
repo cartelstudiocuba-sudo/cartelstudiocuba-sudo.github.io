@@ -217,12 +217,13 @@ function summary(){
   const lower=n('div',null,'dashboard-grid');lower.append(kits,recent);content.append(lower,maintenancePanel(),charts);
 }
 function itemMatches(p){return (!category||p.category===category)&&(!search||normalize([p.name,p.code,p.serial,p.equipment_letter,inheritedContainerIdentifier(p.container_id),p.brand_model,p.shelf,p.location,containerBreadcrumb(p.container_id).map(x=>x.name+' '+x.code).join(' ')].join(' ')).includes(normalize(search)))&&(!status||(status==='available'?available(p)>0:status==='stock'?p.on_hand>0:status==='out'?p.quantity-p.on_hand-p.retired>0:status==='reserved'?reserved(p)>0:status==='retired'?p.retired>0:p.condition===status&&p.retired<p.quantity));}
-let itemSort='name-asc',itemView='cards';
+let itemSort='created',itemView='list';
 const inventoryCollator=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
 function compareItems(a,b){
  const byName=()=>inventoryCollator.compare(a.name,b.name);
  const byCode=()=>inventoryCollator.compare(a.code,b.code);
  switch(itemSort){
+  case 'created':return (Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0)||-byCode()||byName();
   case 'modified':return (Date.parse(b.updated_at||b.created_at)||0)-(Date.parse(a.updated_at||a.created_at)||0)||byName()||byCode();
   case 'name-desc':return -byName()||byCode();
   case 'code-asc':return byCode()||byName();
@@ -260,7 +261,7 @@ function itemsView(){
  content.append(heading('Categorías de equipamiento'),categoryGallery(true));
  const stateFilter=select([['','Todos los estados'],['available','Disponibles'],['stock','En almacén'],['reserved','Reservados'],['out','En proyectos'],['issue','Con incidencias'],['maintenance','En mantenimiento'],['retired','Bajas']],status,v=>{status=v;drawItems();});
  stateFilter.setAttribute('aria-label','Estado');
- const sortFilter=select([['name-asc','Nombre A–Z'],['name-desc','Nombre Z–A'],['code-asc','Código ascendente'],['code-desc','Código descendente'],['value-desc','Mayor valor'],['value-asc','Menor valor'],['available-desc','Mayor disponibilidad'],['available-asc','Menor disponibilidad'],['location','Ubicación'],['modified','Por modificación']],itemSort,v=>{itemSort=v;drawItems();});
+ const sortFilter=select([['created','Por creación'],['name-asc','Nombre A–Z'],['name-desc','Nombre Z–A'],['code-asc','Código ascendente'],['code-desc','Código descendente'],['value-desc','Mayor valor'],['value-asc','Menor valor'],['available-desc','Mayor disponibilidad'],['available-asc','Menor disponibilidad'],['location','Ubicación'],['modified','Por modificación']],itemSort,v=>{itemSort=v;drawItems();});
  sortFilter.setAttribute('aria-label','Orden de equipos');
  const viewFilter=select([['cards','▦ Tarjetas'],['list','☰ Lista']],itemView,v=>{itemView=v;drawItems();});
  viewFilter.setAttribute('aria-label','Tipo de vista');
