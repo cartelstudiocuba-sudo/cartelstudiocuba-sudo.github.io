@@ -241,7 +241,124 @@ function itemsView(){content.append(heading('Categorías de equipamiento'),categ
 function showDialog(title,action){detailReturn=null;$('close').setAttribute('aria-label','Cerrar');activeEquipmentWizard?.destroy();activeEquipmentWizard=null;form.noValidate=false;dialog.classList.remove('equipment-detail-dialog','equipment-move-dialog','equipment-incident-dialog');$('save').textContent='Guardar';dialog.classList.remove('equipment-wizard');dialog.classList.remove('equipment-editor');$('fields').classList.remove('equipment-editor-fields');stopScan();dialogEpoch++;submitAction=action;$('dialog-title').textContent=title;$('fields').replaceChildren();$('form-error').textContent='';$('save').hidden=!action;$('save').disabled=false;if(!dialog.open)dialog.showModal();return $('fields');}
 function field(root,label,name,value='',type='text',opts={}){const wrap=n('label',label,opts.wide?'wide':'');let input;if(opts.options){input=n('select');for(const [v,t] of opts.options)input.append(new Option(t,v));}else if(type==='textarea'){input=n('textarea');input.rows=3;}else{input=n('input');input.type=type;}input.name=name;input.value=String(value??'');if(opts.required)input.required=true;if(opts.min!=null)input.min=opts.min;if(opts.step!=null)input.step=opts.step;if(opts.max!=null)input.max=opts.max;if(opts.readonly)input.readOnly=true;wrap.append(input);root.append(wrap);return input;}
 function values(){return Object.fromEntries(new FormData(form).entries());}
-async function compressed(file){if(file.size>15000000)throw Error('La imagen supera 15 MB.');const url=URL.createObjectURL(file),img=new Image();try{await new Promise((ok,fail)=>{img.onload=ok;img.onerror=()=>fail(Error('Imagen no compatible'));img.src=url;});const canvas=n('canvas'),size=720,ratio=size/Math.max(img.width,img.height),width=Math.max(1,Math.round(img.width*ratio)),height=Math.max(1,Math.round(img.height*ratio));canvas.width=size;canvas.height=size;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.drawImage(img,Math.round((size-width)/2),Math.round((size-height)/2),width,height);let result=canvas.toDataURL('image/jpeg',.78);if(result.length>350000)result=canvas.toDataURL('image/jpeg',.45);if(result.length>350000)throw Error('No se pudo comprimir la imagen');return result;}finally{URL.revokeObjectURL(url);}}
+const inventoryPhotoAiEndpoint='https://jhumvctocphyiwhszeaz.supabase.co/functions/v1/inventory-photo-clean';
+const inventoryPhotoJobs=new WeakMap();
+async function inventoryPhotoAiInput(file){
+ const url=URL.createObjectURL(file),img=new Image();
+ try{
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('No se pudo leer la imagen.'));img.src=url});
+  if(!img.naturalWidth||!img.naturalHeight)throw Error('La imagen no tiene dimensiones válidas.');
+  const scale=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo preparar la foto.');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  for(const quality of [.86,.72,.58]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));if(blob&&blob.size<=1536*1024)return blob;}
+  throw Error('La foto no pudo prepararse para limpiar el fondo.');
+ }finally{URL.revokeObjectURL(url)}
+}
+async function inventoryPhotoAuthHeaders(){
+ 
+ const {data,error}=await client.auth.getSession();if(error||!data?.session?.access_token)throw Error('Sesión caducada');
+ return {Authorization:'Bearer '+data.session.access_token};
+}
+async function inventoryPhotoUpload(input,requestId,onStage,isCurrent){
+ const headers=await inventoryPhotoAuthHeaders();
+ return new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();xhr.open('POST',inventoryPhotoAiEndpoint+'?scope=equipment');xhr.timeout=40000;
+  Object.entries({...headers,'Content-Type':'image/jpeg','x-photo-request-id':requestId}).forEach(([k,v])=>xhr.setRequestHeader(k,v));
+  xhr.upload.onprogress=e=>{if(!isCurrent()){xhr.abort();return}onStage(e.lengthComputable?'Subiendo foto… '+Math.round(e.loaded/e.total*100)+'%':'Subiendo foto…',e.lengthComputable?e.loaded/e.total:null)};
+  xhr.onload=()=>{if(xhr.status<200||xhr.status>=300){let detail={};try{detail=JSON.parse(xhr.responseText)}catch{}const error=Error(detail.error||'No se pudo enviar la foto');error.status=xhr.status;if(xhr.status===429)error.retryAfterMs=Math.min(30000,Math.max(1000,Number(detail.retry_after_seconds||15)*1000));reject(error);return}try{resolve(JSON.parse(xhr.responseText))}catch{reject(Error('Respuesta no válida'))}};
+  xhr.onerror=xhr.ontimeout=()=>reject(Error('No se pudo confirmar la carga'));xhr.onabort=()=>reject(new DOMException('Selección sustituida','AbortError'));xhr.send(input);
+ });
+}
+async function prepareInventoryCatalogPhoto(file,onStage,isCurrent=()=>true){
+ let source=file,cleaned=false,notice='',attempt=inventoryPhotoJobs.get(file);
+ const stop=()=>{if(!isCurrent())throw new DOMException('Selección sustituida','AbortError');};
+ const wait=async ms=>{await new Promise(resolve=>setTimeout(resolve,ms));stop();};
+ try{
+  const deadline=Date.now()+180000;
+  let retriedFailure=false;
+  while(Date.now()<deadline){
+   stop();
+   if(!attempt){
+    onStage('Preparando foto para limpiar el fondo…');
+    const input=await inventoryPhotoAiInput(file);stop();
+    attempt={id:crypto.randomUUID(),input,accepted:false};inventoryPhotoJobs.set(file,attempt);
+   }
+   try{
+    if(!attempt.accepted){
+     onStage('Enviando fotografía…');
+     const job=await inventoryPhotoUpload(attempt.input,attempt.id,onStage,isCurrent);
+     if(job.job_id!==attempt.id)throw Error('Solicitud no válida');
+     attempt.accepted=true;
+    }
+   }catch(error){
+    stop();
+    if(error.status===401||error.status===403||error.status===413||error.status===415)throw error;
+    // A lost upload response may still mean the request was accepted. Query the same ID.
+    const check=await fetch(inventoryPhotoAiEndpoint+'?scope=equipment&job_id='+encodeURIComponent(attempt.id),{headers:await inventoryPhotoAuthHeaders(),cache:'no-store',signal:AbortSignal.timeout(15000)}).catch(()=>null);
+    if(check?.ok)attempt.accepted=true;
+    else{onStage('Reconectando con el servicio de fotografías…');await wait(error.retryAfterMs||5000);continue;}
+   }
+   stop();
+   const headers=await inventoryPhotoAuthHeaders();
+   let response;try{response=await fetch(inventoryPhotoAiEndpoint+'?scope=equipment&job_id='+encodeURIComponent(attempt.id),{headers,cache:'no-store',signal:AbortSignal.timeout(20000)});}catch{await wait(3000);continue;}
+   if(!response.ok){
+    if(response.status===404){attempt.accepted=false;await wait(3000);continue;}
+    if(response.status===429||response.status>=500){await wait(3000);continue;}
+    throw Error('No se pudo consultar la foto');
+   }
+   const state=await response.json();stop();
+   if(state.state==='failed'){
+    inventoryPhotoJobs.delete(file);attempt=null;
+    if(retriedFailure)throw Error('La limpieza falló después de un segundo intento');
+    retriedFailure=true;onStage('La edición falló. Reintentando automáticamente…');await wait(15000);continue;
+   }
+   if(state.state==='complete'){
+    onStage('Descargando fotografía con el fondo limpio…');
+    try{const result=await fetch(inventoryPhotoAiEndpoint+'?scope=equipment&job_id='+encodeURIComponent(attempt.id)+'&result=1',{headers,cache:'no-store',signal:AbortSignal.timeout(25000)});
+     if(!result.ok||!result.headers.get('content-type')?.startsWith('image/jpeg'))throw Error('Resultado temporalmente no disponible');
+     const received=await result.blob();if(!received.size||received.size>200*1024)throw Error('Imagen no válida');
+     source=received;cleaned=true;break;
+    }catch{await wait(3000);continue;}
+   }
+   onStage(state.state==='processing'?'Limpiando fondo con ChatGPT… Puedes completar los demás campos.':'Foto enviada · esperando a ChatGPT… Puedes completar los demás campos.');
+   await wait(3000);
+  }
+  if(!cleaned)throw Error('La limpieza sigue pendiente');
+ }catch(error){stop();notice=inventoryPhotoJobs.has(file)?'Limpieza pendiente. Reintentar consulta la misma foto; puedes guardar la original optimizada.':'No se pudo limpiar el fondo. Se conserva la foto original optimizada.';source=file;cleaned=false;}
+ stop();const blob=await shrinkPhoto(source,onStage);return {blob,cleaned,notice};
+}
+async function shrinkPhoto(file,onStage=()=>{}){
+ const url=URL.createObjectURL(file),img=new Image();
+ try{
+  onStage('Leyendo imagen…');
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('El dispositivo no puede leer esta imagen. Usa JPEG, PNG o WebP.'));img.src=url;});
+  onStage('Recortando foto cuadrada…');
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  const sourceSide=Math.min(img.naturalWidth,img.naturalHeight);
+  if(!Number.isFinite(sourceSide)||sourceSide<1)throw Error('La imagen no tiene dimensiones válidas.');
+  const sourceX=(img.naturalWidth-sourceSide)/2,sourceY=(img.naturalHeight-sourceSide)/2;
+  let side=Math.min(800,sourceSide);
+  const canvas=document.createElement('canvas');
+  while(side>=1){
+   canvas.width=side;canvas.height=side;
+   const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo preparar la fotografía.');
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,side,side);
+   ctx.drawImage(img,sourceX,sourceY,sourceSide,sourceSide,0,0,side,side);
+   onStage('Comprimiendo fotografía…');
+   for(const quality of [.82,.72,.62,.52,.42]){
+    const result=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+    if(!result)throw Error('No se pudo reducir la foto.');
+    if(result.size<=200*1024)return result;
+   }
+   if(side<=256)break;
+   side=Math.max(256,Math.floor(side*.8));
+  }
+  throw Error('No se pudo optimizar la foto a menos de 200 KB. Selecciona otra imagen.');
+ }finally{URL.revokeObjectURL(url);}
+}
+
 const equipmentLocations=['Almacén tecnológico','Clóset de arte','Set de maquillaje','Set fotográfico','Pantry','Cubículo de edición','Baño del cubículo de edición','Baño del set fotográfico','Área de fumadores','Balcón','Entrada','Estudio'];
 const equipmentPositions=[
   ['Estantes',Array.from('ABCDEF',letter=>Array.from({length:4},(_,i)=>letter+(i+1))).flat()],
@@ -374,8 +491,8 @@ function equipmentContainerPath(root,initial,location,shelf,excludedContainer,on
   };
 }
 function startEquipmentWizard(root,sections,validateExtra){
-  const labels=['Categoría e identificación','Ubicación y kit','Estado y foto'];
-  const descriptions=['Selecciona la categoría y completa la información del equipo.','Indica letra, agrupación física, kit y ubicación.','Declara estado, fotografía y observaciones.'];
+  const labels=['Categoría e identificación','Ubicación y kit'];
+  const descriptions=['Selecciona la categoría y completa la información del equipo.','Indica letra, agrupación física, kit y ubicación.'];
   const progress=n('div',null,'equipment-wizard-progress'),caption=n('p',null,'equipment-wizard-description'),footer=form.querySelector('footer');
   const back=b('‹ Anterior','equipment-wizard-back',()=>show(step-1)),next=b('Continuar ›','primary equipment-wizard-next',()=>advance());
   const indicators=labels.map((label,index)=>{const chip=n('div',null,'equipment-wizard-step');chip.append(n('span',String(index+1)),n('small',label));progress.append(chip);return chip;});
@@ -435,8 +552,9 @@ function editItem(p){
   const classification=equipmentSection(firstStep,'Categoría del equipo','equipment-classification');
   equipmentCategory(classification,p?.category||category||categories[0]);
   const identity=equipmentSection(firstStep,'Identificación del equipo','equipment-identity');
-  field(identity,'Nombre del equipo','name',p?.name||'','text',{required:true}).placeholder='Ingresa el nombre del equipo';
-  field(identity,'Código de inventario','code',p?.code||nextEquipmentCode(),'text',{required:true});
+  const identificationRow=n('div',null,'wide equipment-identification-row'),identificationFields=n('div',null,'equipment-identification-fields');identity.append(identificationRow);identificationRow.append(identificationFields);
+  const nameField=field(identificationFields,'Nombre del equipo','name',p?.name||'','text',{required:true});nameField.placeholder='Ingresa el nombre del equipo';
+  field(identificationFields,'Código de inventario','code',p?.code||nextEquipmentCode(),'text',{required:true});
   const brand=field(identity,'Marca / modelo (opcional)','brand_model',p?.brand_model||'');
   brand.placeholder='Sin marca o modelo';
   const serial=field(identity,'Número de serie (opcional)','serial',p?.serial||'');
@@ -450,7 +568,7 @@ function editItem(p){
   const accessoryPanel=n('div',null,'wide equipment-accessory-panel');accessoryPanel.hidden=!isAccessory.checked;
   const parentChoices=data.items.filter(x=>x.id!==p?.id&&!x.accessory_parent_id&&(x.retired<x.quantity||x.id===p?.accessory_parent_id)).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(x=>[x.id,x.code+' · '+x.name]);
   const accessoryParent=equipmentChoice(accessoryPanel,'Equipo principal','accessory_parent_id',parentChoices.some(([id])=>id===p?.accessory_parent_id)?p.accessory_parent_id:'',[['','Seleccionar equipo principal'],...parentChoices],undefined,{search:true,photos:true});
-  identity.append(accessoryPanel);const nameLabel=identity.querySelector('[name="name"]').parentElement;identity.insertBefore(accessoryLabel,nameLabel);identity.insertBefore(accessoryPanel,nameLabel);
+  identity.append(accessoryPanel);identity.insertBefore(accessoryLabel,identificationRow);identity.insertBefore(accessoryPanel,identificationRow);
   isAccessory.onchange=()=>{accessoryPanel.hidden=!isAccessory.checked;if(isAccessory.checked){accessoryPanel.querySelector('details').open=true;accessoryPanel.querySelector('input[type=search]').focus();}};
 
   const storage=equipmentSection(root,'Ubicación y resguardo','equipment-storage');
@@ -511,42 +629,56 @@ function editItem(p){
   };
   kitPanel.addEventListener('focusout',event=>{if(!kitPanel.contains(event.relatedTarget))closeKitMenu();});
   combo.append(chips,newKitName,toggle);kitPanel.append(combo,menu);updateKitChips();closeKitMenu();storage.insertBefore(kitPanel,storage.querySelector('.equipment-container-path'));
-  const detail=equipmentSection(root,'Estado, foto y observaciones','equipment-detail');
+  const stateFields=n('div',null,'wide equipment-state-fields');identity.insertBefore(stateFields,valueRow);
   if(!p){
     let problem;
-    equipmentChoice(detail,'Estado del equipo','initial_condition','good',[
-      ['good','🟢 Buen estado'],['issue','🟠 Con incidencia'],['maintenance','🔴 En reparación']
-    ],value=>{problem.parentElement.style.display=value==='good'?'none':'';problem.required=value!=='good';});
-    problem=field(detail,'Descripción del problema','initial_problem','','textarea',{wide:true});
-    problem.parentElement.style.display='none';
-    problem.placeholder='Describe la avería o defecto detectado';
-  }else{
-    const state=n('p','Estado del equipo: '+(conditionNames[p.condition]||'Buen estado'),'wide muted');
-    detail.append(state);
-  }
-  const photoField=n('div',null,'wide equipment-photo-field'),card=n('div',null,'equipment-photo-card'),thumbnail=n('div',null,'equipment-photo-thumbnail'),preview=n('img',null,'equipment-photo-preview'),placeholder=n('span',null,'equipment-photo-placeholder');
+    equipmentChoice(stateFields,'Estado del equipo','initial_condition','good',[['good','🟢 Buen estado'],['issue','🟠 Con incidencia'],['maintenance','🔴 En reparación']],value=>{problem.parentElement.style.display=value==='good'?'none':'';problem.required=value!=='good';});
+    problem=field(stateFields,'Descripción del problema','initial_problem','','textarea',{wide:true});
+    problem.parentElement.style.display='none';problem.placeholder='Describe la avería o defecto detectado';
+  }else stateFields.append(n('p','Estado del equipo: '+(conditionNames[p.condition]||'Buen estado'),'wide muted'));
+  const photoField=n('div',null,'equipment-photo-field equipment-identity-photo'),card=n('div',null,'equipment-photo-card'),thumbnail=n('div',null,'equipment-photo-thumbnail'),preview=n('img',null,'equipment-photo-preview'),placeholder=n('span',null,'equipment-photo-placeholder');
   placeholder.innerHTML=categoryIcons[1];placeholder.setAttribute('aria-hidden','true');preview.alt='Vista previa del equipo';thumbnail.append(placeholder,preview);
-  const copy=n('div',null,'equipment-photo-copy'),photoTitle=n('strong'),photoStatus=n('p',null,'equipment-photo-status'),photoActions=n('div',null,'equipment-photo-actions'),input=n('input');input.type='file';input.accept='image/*';input.hidden=true;
-  photoStatus.setAttribute('role','status');photoStatus.setAttribute('aria-live','polite');
-  const selectPhoto=b('Seleccionar foto','equipment-photo-select',()=>input.click());
-  const removePhoto=b('Quitar','equipment-photo-remove',()=>{if(processing)return;image='';input.value='';renderPhoto();});
+  const photoStatus=n('p',null,'equipment-photo-status'),progress=n('progress',null,'equipment-photo-progress'),photoActions=n('div',null,'equipment-photo-actions'),input=n('input'),camera=n('input');
+  for(const picker of [input,camera]){picker.type='file';picker.accept='image/*';picker.hidden=true;}
+  camera.setAttribute('capture','environment');photoStatus.setAttribute('role','status');photoStatus.setAttribute('aria-live','polite');progress.max=1;progress.hidden=true;progress.setAttribute('aria-label','Progreso de la fotografía');
+  const selectPhoto=b('Galería','equipment-photo-select',()=>input.click()),takePhoto=b('Tomar foto','equipment-photo-select',()=>void openEquipmentCamera());
+  const cameraPanel=n('div',null,'equipment-camera-panel'),cameraVideo=n('video');cameraPanel.hidden=true;cameraVideo.muted=true;cameraVideo.setAttribute('playsinline','');cameraVideo.autoplay=true;
+  const captureButton=b('Capturar','primary',()=>captureEquipmentPhoto()),cancelCamera=b('Cancelar','',()=>closeEquipmentCamera());cameraPanel.append(cameraVideo,captureButton,cancelCamera);
+  let cameraOpening=false;
+  function closeEquipmentCamera(){stopScan();cameraVideo.srcObject=null;cameraPanel.hidden=true;cameraOpening=false;}
+  async function openEquipmentCamera(){if(processing||cameraOpening)return;if(matchMedia('(pointer:coarse)').matches||!navigator.mediaDevices?.getUserMedia){camera.click();return;}cameraOpening=true;try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(!current()){stream.getTracks().forEach(t=>t.stop());return;}stopScan();scanStream=stream;cameraVideo.srcObject=stream;cameraPanel.hidden=false;await cameraVideo.play();}catch{if(current()){closeEquipmentCamera();camera.click();}}finally{cameraOpening=false;}}
+  function captureEquipmentPhoto(){if(!cameraVideo.videoWidth)return;const canvas=n('canvas');canvas.width=cameraVideo.videoWidth;canvas.height=cameraVideo.videoHeight;canvas.getContext('2d').drawImage(cameraVideo,0,0);closeEquipmentCamera();cameraOpening=true;canvas.toBlob(blob=>{cameraOpening=false;if(blob&&current())void prepareEquipmentPhoto(new File([blob],'equipo.jpg',{type:'image/jpeg'}));},'image/jpeg',.9);}
+  let retrySource=null;const retryPhoto=b('↻ Reintentar limpieza','equipment-photo-remove',()=>{if(retrySource&&!processing)void prepareEquipmentPhoto(retrySource);});retryPhoto.hidden=true;
+  const removePhoto=b('Quitar','equipment-photo-remove',()=>{if(processing)return;image='';retrySource=null;input.value=camera.value='';renderPhoto();});
   const epoch=dialogEpoch;
+  const current=()=>epoch===dialogEpoch&&dialog.open;
   function renderPhoto(){
     preview.hidden=!image;placeholder.hidden=!!image;if(image)preview.src=image;else preview.removeAttribute('src');
-    photoTitle.textContent=image?'Fotografía del equipo':'Añadir fotografía';
-    photoStatus.textContent=image?'✓ Imagen preparada · '+Math.round(image.length*0.75/1000)+' KB':'Selecciona una imagen desde tu dispositivo.';
-    photoStatus.classList.toggle('ready',!!image);photoStatus.classList.remove('error');selectPhoto.textContent=image?'Cambiar foto':'Seleccionar foto';removePhoto.hidden=!image;
+    photoStatus.textContent=image?'Imagen preparada · '+Math.round(image.length*0.75/1000)+' KB':'Añadir fotografía';
+    photoStatus.classList.toggle('ready',!!image);photoStatus.classList.remove('error','warning');removePhoto.hidden=!image;retryPhoto.hidden=true;progress.hidden=true;
   }
-  input.onchange=async()=>{
-    const file=input.files[0];if(!file)return;input.value='';
-    processing=true;$('save').disabled=true;selectPhoto.disabled=true;removePhoto.disabled=true;photoStatus.classList.remove('ready','error');photoStatus.textContent='Comprimiendo imagen…';
-    try{const result=await compressed(file);if(epoch!==dialogEpoch)return;image=result;renderPhoto();}
-    catch(e){if(epoch===dialogEpoch){photoStatus.textContent=e.message||'No se pudo cargar la foto.';photoStatus.classList.add('error');}}
-    finally{if(epoch===dialogEpoch){processing=false;$('save').disabled=false;selectPhoto.disabled=false;removePhoto.disabled=false;}}
-  };
-  photoActions.append(selectPhoto,removePhoto);copy.append(photoTitle,photoStatus,photoActions);card.append(thumbnail,copy);photoField.append(n('span','Foto del equipo','equipment-label'),card,input);detail.append(photoField);renderPhoto();
-  field(detail,'Observaciones','notes',p?.notes||'','textarea',{wide:true});
-  activeEquipmentWizard=startEquipmentWizard(root,[firstStep,storage,detail],index=>{
+  function photoStage(message,fraction){if(!current())return;photoStatus.textContent=message;progress.hidden=false;if(Number.isFinite(fraction))progress.value=Math.max(0,Math.min(1,fraction));else progress.removeAttribute('value');}
+  async function prepareEquipmentPhoto(file){
+    if(!file||processing)return;
+    closeEquipmentCamera();processing=true;retrySource=file;retryPhoto.hidden=true;$('save').disabled=true;selectPhoto.disabled=takePhoto.disabled=removePhoto.disabled=true;
+    photoStatus.classList.remove('ready','error','warning');photoStage('Preparando imagen…');
+    let originalUrl;
+    try{
+      if(!file.type.startsWith('image/')||file.size>30*1024*1024)throw Error('Selecciona una imagen válida de hasta 30 MB.');
+      originalUrl=URL.createObjectURL(file);preview.src=originalUrl;preview.hidden=false;placeholder.hidden=true;
+      const result=await prepareInventoryCatalogPhoto(file,photoStage,current);
+      if(!current())return;
+      const reader=new FileReader();const encoded=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('No se pudo preparar la fotografía'));reader.readAsDataURL(result.blob);});
+      if(!current())return;if(!safePhoto(encoded))throw Error('Imagen no válida');
+      image=encoded;renderPhoto();photoStatus.textContent=result.cleaned?'✓ Fondo limpio · '+Math.ceil(result.blob.size/1024)+' KB':result.notice;photoStatus.classList.toggle('warning',!result.cleaned);photoStatus.classList.toggle('ready',result.cleaned);retryPhoto.hidden=result.cleaned;progress.hidden=!result.cleaned;if(result.cleaned)progress.value=1;
+    }catch(e){if(current()){renderPhoto();photoStatus.textContent=e.message||'No se pudo cargar la foto.';photoStatus.classList.add('error');retryPhoto.hidden=false;}}
+    finally{if(originalUrl)URL.revokeObjectURL(originalUrl);if(current()){processing=false;$('save').disabled=false;selectPhoto.disabled=takePhoto.disabled=removePhoto.disabled=false;}}
+  }
+  for(const picker of [input,camera])picker.onchange=()=>{const file=picker.files[0];picker.value='';void prepareEquipmentPhoto(file);};
+  photoActions.append(selectPhoto,takePhoto,removePhoto,retryPhoto);card.append(thumbnail,photoActions,cameraPanel,photoStatus,progress);photoField.append(n('span','Foto del equipo','equipment-label'),card,input,camera);identificationRow.append(photoField);renderPhoto();
+  field(identity,'Observaciones','notes',p?.notes||'','textarea',{wide:true});
+  activeEquipmentWizard=startEquipmentWizard(root,[firstStep,storage],index=>{
+    if(index===0&&(processing||cameraOpening||!cameraPanel.hidden))throw Error('Termina o cancela la fotografía antes de continuar.');
     if(index===0&&isAccessory.checked&&!accessoryParent.value)throw Error('Selecciona el equipo principal del accesorio.');
     if(index===1){
       const draft=values();containerPath.apply(draft);
