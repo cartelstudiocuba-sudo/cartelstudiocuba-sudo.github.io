@@ -223,6 +223,7 @@ function compareItems(a,b){
  const byName=()=>inventoryCollator.compare(a.name,b.name);
  const byCode=()=>inventoryCollator.compare(a.code,b.code);
  switch(itemSort){
+  case 'modified':return (Date.parse(b.updated_at||b.created_at)||0)-(Date.parse(a.updated_at||a.created_at)||0)||byName()||byCode();
   case 'name-desc':return -byName()||byCode();
   case 'code-asc':return byCode()||byName();
   case 'code-desc':return -byCode()||byName();
@@ -259,7 +260,7 @@ function itemsView(){
  content.append(heading('Categorías de equipamiento'),categoryGallery(true));
  const stateFilter=select([['','Todos los estados'],['available','Disponibles'],['stock','En almacén'],['reserved','Reservados'],['out','En proyectos'],['issue','Con incidencias'],['maintenance','En mantenimiento'],['retired','Bajas']],status,v=>{status=v;drawItems();});
  stateFilter.setAttribute('aria-label','Estado');
- const sortFilter=select([['name-asc','Nombre A–Z'],['name-desc','Nombre Z–A'],['code-asc','Código ascendente'],['code-desc','Código descendente'],['value-desc','Mayor valor'],['value-asc','Menor valor'],['available-desc','Mayor disponibilidad'],['available-asc','Menor disponibilidad'],['location','Ubicación']],itemSort,v=>{itemSort=v;drawItems();});
+ const sortFilter=select([['name-asc','Nombre A–Z'],['name-desc','Nombre Z–A'],['code-asc','Código ascendente'],['code-desc','Código descendente'],['value-desc','Mayor valor'],['value-asc','Menor valor'],['available-desc','Mayor disponibilidad'],['available-asc','Menor disponibilidad'],['location','Ubicación'],['modified','Por modificación']],itemSort,v=>{itemSort=v;drawItems();});
  sortFilter.setAttribute('aria-label','Orden de equipos');
  const viewFilter=select([['cards','▦ Tarjetas'],['list','☰ Lista']],itemView,v=>{itemView=v;drawItems();});
  viewFilter.setAttribute('aria-label','Tipo de vista');
