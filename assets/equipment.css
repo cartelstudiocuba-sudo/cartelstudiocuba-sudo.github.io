@@ -185,3 +185,12 @@ dialog.equipment-move-dialog{width:min(690px,calc(100% - 20px));padding:14px;bor
 .equipment-move-dialog footer #save{display:flex;align-items:center;justify-content:center;gap:8px}
 .equipment-move-dialog footer #save .equipment-record-svg{color:#14171b;width:20px;height:20px}
 @media(max-width:520px){dialog.equipment-move-dialog{padding:10px}.equipment-move-dialog #fields{grid-template-columns:minmax(0,1fr);gap:10px}.equipment-move-picture{width:68px}.equipment-move-copy strong{font-size:14px}.equipment-move-operation{min-height:60px}.equipment-move-dialog footer button{flex:1}}
+
+/* Movement choices use the same animated in-app dropdown as equipment registration. */
+.equipment-move-dialog .equipment-choice{gap:6px}
+.equipment-move-dialog .equipment-select summary{min-height:46px;background:var(--eq-input);border-color:var(--eq-edge)}
+.equipment-move-dialog .equipment-select[open] summary{border-color:var(--y);background:var(--eq-raised)}
+.equipment-move-dialog .equipment-options{background:var(--eq-deep);border-color:var(--eq-line);padding:5px}
+.equipment-move-dialog .equipment-option{min-height:44px}
+.equipment-move-dialog .equipment-option[aria-pressed=true]{background:var(--eq-raised);color:var(--y)}
+.equipment-move-dialog .equipment-move-preview{margin:0}
