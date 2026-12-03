@@ -364,19 +364,21 @@ async function shrinkPhoto(file,onStage=()=>{}){
  try{
   onStage('Leyendo imagen…',.15);
   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('El dispositivo no puede leer esta imagen. Usa JPEG, PNG o WebP.'));img.src=url;});
-  onStage('Recortando foto cuadrada…',.45);
+  onStage('Encuadrando fotografía con margen blanco…',.45);
   await new Promise(resolve=>requestAnimationFrame(resolve));
-  const sourceSide=Math.min(img.naturalWidth,img.naturalHeight);
-  if(!Number.isFinite(sourceSide)||sourceSide<1)throw Error('La imagen no tiene dimensiones válidas.');
-  const sourceX=(img.naturalWidth-sourceSide)/2,sourceY=(img.naturalHeight-sourceSide)/2;
-  let side=Math.min(800,sourceSide);
+  const width=img.naturalWidth,height=img.naturalHeight;
+  if(!Number.isFinite(width)||!Number.isFinite(height)||width<1||height<1)throw Error('La imagen no tiene dimensiones válidas.');
+  const contentFraction=.84;
+  let side=Math.min(800,Math.ceil(Math.max(width,height)/contentFraction));
   const canvas=document.createElement('canvas');
   while(side>=1){
    canvas.width=side;canvas.height=side;
    const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo preparar la fotografía.');
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
    ctx.fillStyle='#fff';ctx.fillRect(0,0,side,side);
-   ctx.drawImage(img,sourceX,sourceY,sourceSide,sourceSide,0,0,side,side);
+   const scale=side*contentFraction/Math.max(width,height);
+   const drawWidth=width*scale,drawHeight=height*scale;
+   ctx.drawImage(img,(side-drawWidth)/2,(side-drawHeight)/2,drawWidth,drawHeight);
    onStage('Comprimiendo fotografía…',.8);
    for(const quality of [.82,.72,.62,.52,.42]){
     const result=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));

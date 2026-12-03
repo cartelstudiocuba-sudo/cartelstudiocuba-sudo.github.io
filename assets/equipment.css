@@ -1012,3 +1012,7 @@ dialog.equipment-editor.equipment-wizard[open] {
   .equipment-catalog-list .equipment-compact-title{grid-column:1/-1}
   .equipment-catalog-list .equipment-compact-stats{grid-column:1/-1}
 }
+
+.equipment-editor .equipment-integrated-photo .equipment-photo-preview{
+  object-fit:contain;object-position:center;background:#fff;padding:clamp(3px,1.5%,8px);
+}
