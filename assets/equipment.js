@@ -625,24 +625,30 @@ function movementTable(list){return table(['Fecha','Movimiento','Equipo','Cantid
 function movesView(){content.append(heading('Entradas, salidas y devoluciones'));if(manage())content.append(toolbar(b('▦ Escanear código','primary',()=>scanDialog()),b('Registrar movimiento','',()=>moveDialog())));content.append(data.movements.length?movementTable(data.movements.filter(m=>m.kind!=='retire')):sectionEmpty('Todavía no hay movimientos.'));}
 function moveDialog(p,o){
   const root=showDialog('Registrar movimiento',async()=>{
-    const v=values(),id=v.item_id;delete v.item_id;
+    const v=values(),id=p?.id||v.item_id;delete v.item_id;
+    if(!id)throw Error('Selecciona el equipo.');
     await mutate('move',id,{...v,order_id:o?.id||'',replacement_value:v.kind==='retire'&&v.replacement_value==='yes'});
   });
   dialog.classList.add('equipment-move-dialog');
   $('dialog-title').prepend(recordIcon('transfer'));
-  const choices=o?o.lines.map(l=>[l.item_id,item(l.item_id)?.name||'—']):data.items.map(x=>[x.id,x.code+' · '+x.name]);
-  const selection=field(root,'Equipo','item_id',p?.id||'','text',{required:true,wide:true,options:[['','Seleccionar equipo'],...choices]});
+  let selection;
+  if(p){
+    selection=n('input');selection.type='hidden';selection.name='item_id';selection.value=p.id;root.append(selection);
+  }else{
+    const choices=o?o.lines.map(l=>[l.item_id,item(l.item_id)?.name||'—']):data.items.map(x=>[x.id,x.code+' · '+x.name]);
+    selection=equipmentChoice(root,'Equipo','item_id','',[['','Seleccionar equipo'],...choices],()=>updatePreview());
+  }
   const preview=n('section',null,'equipment-move-preview wide');
   preview.hidden=true;root.append(preview);
   function updatePreview(){
-    const current=item(selection.value);preview.hidden=!current;preview.replaceChildren();
+    const current=p||item(selection.value);preview.hidden=!current;preview.replaceChildren();
     if(!current)return;
     const picture=n('div',null,'equipment-move-picture');picture.append(photo(current));
     const copy=n('div',null,'equipment-move-copy');
     copy.append(n('small',current.code),n('strong',current.name),badge('Disponible: '+available(current),available(current)>0?'good':'maintenance'));
     preview.append(picture,copy);
   }
-  selection.addEventListener('change',updatePreview);updatePreview();
+  updatePreview();
   const kinds=o?[o.status==='preparing'?'out':'return']:['out','return','retire'];
   const labels={out:'Salida',return:'Devolución',retire:'Baja'};
   const operations=n('div',null,'equipment-move-operations wide'),operationButtons=n('div',null,'equipment-move-segments');
@@ -653,13 +659,14 @@ function moveDialog(p,o){
   field(root,'Proyecto','project',o?.project||'');
   field(root,'Entrega / responsable','responsible',o?.responsible||'');
   field(root,'Recibe','received_by','');
-  const replacement=field(root,'Reposición del valor (baja)','replacement_value','no','text',{wide:true,options:[['no','No'],['yes','Sí']]});
+  const replacement=equipmentChoice(root,'Reposición del valor (baja)','replacement_value','no',[['no','No'],['yes','Sí']]);
+  const replacementControl=replacement.parentElement,replacementMenu=replacementControl.querySelector('details');
   field(root,'Observaciones / motivo de baja','notes','','textarea',{wide:true});
   function choose(value){
     kind.value=value;
     for(const button of operationButtons.children)button.setAttribute('aria-pressed',String(button.dataset.kind===value));
-    replacement.parentElement.hidden=value!=='retire';
-    if(value!=='retire')replacement.value='no';
+    replacementControl.hidden=value!=='retire';
+    if(value!=='retire'){replacementMenu.open=false;replacementMenu.querySelector('[data-value="no"]').click();}
     const save=$('save');save.replaceChildren(recordIcon(value),n('span',value==='out'?'Registrar salida':value==='return'?'Registrar devolución':'Registrar baja'));
   }
   for(const value of kinds){
