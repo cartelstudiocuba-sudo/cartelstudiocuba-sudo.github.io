@@ -647,7 +647,7 @@ function editItem(p){
   const changeQuantity=delta=>{const value=quantityField.valueAsNumber;quantityField.value=String(Math.max(1,Math.min(99999,(Number.isFinite(value)?Math.round(value):1)+delta)));quantityField.dispatchEvent(new Event('input',{bubbles:true}));};
   const minus=b('−','equipment-quantity-button',()=>changeQuantity(-1)),plus=b('+','equipment-quantity-button',()=>changeQuantity(1));minus.setAttribute('aria-label','Reducir cantidad');plus.setAttribute('aria-label','Aumentar cantidad');
   quantityField.before(quantityControl);quantityControl.append(minus,quantityField,plus);
-  if(p)quantityField.parentElement.append(n('small','La diferencia se registra como ajuste de inventario.','muted'));
+  if(p)quantityControl.parentElement.append(n('small','La diferencia se registra como ajuste de inventario.','muted'));
   field(valueRow,'Valor unitario USD','unit_value',p?.unit_value||0,'number',{required:true,min:0,step:0.01});
   const accessoryLabel=n('label',null,'equipment-accessory-switch wide'),isAccessory=n('input');isAccessory.type='checkbox';isAccessory.checked=!!p?.accessory_parent_id;accessoryLabel.append(isAccessory,n('span','Este producto es un accesorio de otro equipo'));identity.append(accessoryLabel);
   const accessoryRow=n('div',null,'wide equipment-accessory-row'),accessoryPanel=n('div',null,'wide equipment-accessory-panel');
