@@ -52,7 +52,6 @@ function drawHeroActions(){
     add('Registrar devolución','hero-return ops-hero-main','<path d="M4 11a8 8 0 1 1 2 6M4 11V4m0 7h7"/>',returnPicker);
     add('Registrar incidencia','hero-issue','<path d="M12 3 2 21h20zM12 9v5m0 3h.01"/>',incidentPicker);
   }
-  if(manage())add('Nuevo equipo','hero-new','<path d="M12 5v14M5 12h14"/>',()=>editItem());
   if(canOrder())add('Pedido de tecnología','hero-order','<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6"/>',editOrder);
   if(manage())add('Escanear código','hero-scan','<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M3 12h18M7 7v2m5-2v2m5-2v2M7 15v2m5-2v2m5-2v2"/>',()=>scanDialog(null,true));
   add('Reportes','hero-report','<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h6"/>',reportsDialog);
@@ -152,15 +151,6 @@ function reportsDialog(){
   }
   const actions=n('div',null,'wide actions');for(const [label,kind] of [['Movimientos','moves'],['Incidencias y mantenimiento','incidents'],['Inventario para auditoría','audit']])actions.append(b(label,'',()=>report(kind)));root.append(actions);
 }
-function maintenancePanel(){
-  const panel=dashboardPanel('Mantenimiento y auditorías',null),list=n('div',null,'ops-maintenance-list');
-  const link=(label,url)=>{const a=n('a',label,'action');a.href=url;return a;};
-  panel.append(list);list.append(n('p','Consultando fechas del Plan de trabajo…','muted'));
-  const actions=n('div',null,'actions');actions.append(link('Plan de trabajo','/plan-trabajo.html'),link('Protocolos','/protocolos.html'));panel.append(actions);
-  const day=new Date(today()+'T12:00:00Z');day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+6)%7));const from=day.toISOString().slice(0,10);day.setUTCDate(day.getUTCDate()+28);const to=day.toISOString().slice(0,10);
-  rpc('work_plan_week',{p_from:from,p_to:to}).then(result=>{if(!list.isConnected)return;list.replaceChildren();const tasks=(result?.tasks||[]).filter(t=>!['done','cancelled'].includes(t.status)&&/mantenim|auditor|dia de la tecnica|reparaci|revision.*(?:equipo|almacen)/.test(normalize(t.title))).sort((a,b)=>(a.scheduled_on||'9999').localeCompare(b.scheduled_on||'9999'));for(const t of tasks.slice(0,6))list.append(link(t.title+' · '+(t.scheduled_on||'Por distribuir'),'/plan-trabajo.html?task='+encodeURIComponent(t.id)));if(!tasks.length)list.append(n('p','No hay revisiones o mantenimientos programados en las próximas semanas.','muted'));}).catch(()=>{if(list.isConnected)list.replaceChildren(n('p','Consulta el calendario en Plan de trabajo.','muted'));});
-  return panel;
-}
 function summary(){
   const active=data.items.filter(p=>p.quantity>p.retired),todayKey=today();
   const totals={available:0,reserved:0,out:0,issue:0,maintenance:0};
@@ -171,18 +161,6 @@ function summary(){
     else{totals.available+=available(p);totals.reserved+=Math.min(p.on_hand,reserved(p));}
   }
   const requests=data.orders.filter(pendingOrders),returns=data.orders.filter(o=>pendingReturn(o)>0).sort((a,b)=>(a.due_on||'9999').localeCompare(b.due_on||'9999'));
-  const overdue=returns.filter(o=>o.due_on&&o.due_on<todayKey);
-  const issues=active.filter(p=>p.condition==='issue'),repairs=active.filter(p=>p.condition==='maintenance');
-  const stats=n('div',null,'stats dashboard-stats');
-  for(const [label,count,color,icon,handler,unit] of [
-    ['Disponibles',totals.available,'green','▣',()=>dashboardItems('available'),'unidades'],
-    ['Solicitudes de salida',requests.length,'blue','▧',()=>dashboardOrders('pending'),'pedidos'],
-    ['Salidas activas',returns.length,'purple','⇄',()=>dashboardOrders('returns'),totals.out+' unidades fuera'],
-    ['Devoluciones vencidas',overdue.length,'orange','↩',()=>dashboardOrders('overdue'),overdue.reduce((a,o)=>a+pendingReturn(o),0)+' unidades pendientes'],
-    ['Con incidencias',issues.length,'red','⚠',()=>dashboardItems('issue'),'referencias'],
-    ['En reparación / mantenimiento',repairs.length,'violet','⚒',()=>dashboardItems('maintenance'),'referencias']
-  ]){const card=b('','stat '+color,handler);card.append(n('span',label),n('strong',String(count)),n('small',unit),n('i',icon));stats.append(card);}
-  content.append(stats);
   const charts=n('div',null,'dashboard-grid'),inventory=dashboardPanel('Estado del inventario','Ver equipos',()=>setTab('items'));
   const segments=[['Disponibles',totals.available,'#16cba4','available'],['Reservados',totals.reserved,'#338dff','reserved'],['En proyectos',totals.out,'#9876fb','out'],['Con incidencias',totals.issue,'#f15b85','issue'],['Mantenimiento',totals.maintenance,'#ffad49','maintenance']];
   const total=segments.reduce((a,x)=>a+x[1],0),graph=n('div',null,'dashboard-donut-wrap'),donut=n('div',null,'dashboard-donut'),center=n('div',null,'dashboard-donut-center'),legend=n('div',null,'dashboard-legend');
@@ -191,7 +169,7 @@ function summary(){
   const movement=dashboardPanel('Entradas y salidas · esta semana','Movimientos',()=>setTab('moves')),days=n('div',null,'dashboard-bars'),key=n('div',null,'dashboard-chart-key');key.append(n('span','● Entradas y devoluciones','dashboard-in'),n('span','● Salidas','dashboard-out'));
   const monday=new Date(todayKey+'T12:00:00Z');monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));
   const week=Array.from({length:7},(_,i)=>{const date=new Date(monday);date.setUTCDate(date.getUTCDate()+i);const day=date.toISOString().slice(0,10),moves=data.movements.filter(m=>localDay(m.occurred_at)===day);return {day,incoming:moves.filter(m=>['entry','return'].includes(m.kind)).reduce((a,m)=>a+m.quantity,0),outgoing:moves.filter(m=>m.kind==='out').reduce((a,m)=>a+m.quantity,0)};});
-  const max=Math.max(1,...week.flatMap(d=>[d.incoming,d.outgoing]));for(const [i,d] of week.entries()){const column=n('div',null,'dashboard-bar-day'),bars=n('div',null,'dashboard-bar-pair');for(const [value,cls] of [[d.incoming,'incoming'],[d.outgoing,'outgoing']]){const bar=n('div',null,'dashboard-bar '+cls),fill=n('div');fill.style.height=(value/max*100)+'%';bar.append(n('span',String(value)),fill);bars.append(bar);}column.append(bars,n('small',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i]));days.append(column);}movement.append(key,days);charts.append(inventory,movement);
+  const max=Math.max(1,...week.flatMap(d=>[d.incoming,d.outgoing]));for(const [i,d] of week.entries()){const column=n('div',null,'dashboard-bar-day'),bars=n('div',null,'dashboard-bar-pair');for(const [value,cls] of [[d.incoming,'incoming'],[d.outgoing,'outgoing']]){const bar=n('div',null,'dashboard-bar '+cls),fill=n('div');fill.style.height=(value/max*100)+'%';bar.append(n('span',String(value)),fill);bars.append(bar);}column.append(bars,n('small',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i]));days.append(column);}movement.append(key,days);charts.append(inventory,movement);content.append(charts);
   const next=dashboardPanel('Salidas pendientes de devolución','Ver todas',()=>dashboardOrders('returns'));
   next.classList.add('ops-returns-panel');
   const list=n('div',null,'ops-return-grid');
@@ -214,7 +192,7 @@ function summary(){
   if(!incomplete.length)kits.append(sectionEmpty(latest.size?'Sin faltantes en las últimas verificaciones.':'Aún no hay verificaciones de contenido.'));
   for(const m of data.movements.slice(0,5)){recent.append(dashboardRow(moveNames[m.kind]+' · '+(item(m.item_id)?.name||'Equipo'),[m.project,m.responsible].filter(Boolean).join(' · ')||localDay(m.occurred_at),String(m.quantity),()=>setTab('moves')));}
   if(!data.movements.length)recent.append(sectionEmpty('Todavía no hay movimientos registrados.'));
-  const lower=n('div',null,'dashboard-grid');lower.append(kits,recent);content.append(lower,maintenancePanel(),charts);
+  const lower=n('div',null,'dashboard-grid');lower.append(kits,recent);content.append(lower);
 }
 function itemMatches(p){return (!category||p.category===category)&&(!search||normalize([p.name,p.code,p.serial,p.equipment_letter,inheritedContainerIdentifier(p.container_id),p.brand_model,p.shelf,p.location,containerBreadcrumb(p.container_id).map(x=>x.name+' '+x.code).join(' ')].join(' ')).includes(normalize(search)))&&(!status||(status==='available'?available(p)>0:status==='stock'?p.on_hand>0:status==='out'?p.quantity-p.on_hand-p.retired>0:status==='reserved'?reserved(p)>0:status==='retired'?p.retired>0:p.condition===status&&p.retired<p.quantity));}
 let itemSort='created',itemView='list';
