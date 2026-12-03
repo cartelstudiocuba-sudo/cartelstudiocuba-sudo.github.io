@@ -387,6 +387,15 @@ function equipmentChoice(root,label,name,initial,options,onChange,appearance={})
     const copy=n('span',null,'equipment-option-copy'),parts=String(text).split(' · ');
     if(appearance.photos&&key){const thumb=n('span',null,'equipment-choice-thumbnail');thumb.append(photo(item(key),true));option.append(thumb);copy.append(n('strong',item(key)?.name||text),n('small',item(key)?.code||''));}
     else if(name.startsWith('path_level_')&&parts.length>=2&&key&&key!=='__new__'){
+      const entry=container(key),linked=entry&&item(entry.equipment_item_id);
+      const thumb=n('span',null,'equipment-resguardo-option-thumbnail');
+      if(safePhoto(linked?.photo))thumb.append(photo(linked,true));
+      else{
+        const illustration=n('img');illustration.alt='';
+        illustration.src='/assets/equipment-location-'+(entry?.kind==='pack'?'pack':entry?.kind==='submaleta'?'submaleta':'maleta')+'.webp?v=71';
+        thumb.append(illustration);
+      }
+      option.classList.add('equipment-resguardo-option');option.append(thumb);
       const identityLength=/^(Letra|Número) /.test(parts[0])?2:1,hasLocation=name==='path_level_0'&&parts.length>identityLength+1;
       const title=parts.slice(identityLength,hasLocation?-1:undefined).join(' · ')||text;
       copy.append(n('strong',title),n('small',parts.slice(0,identityLength).concat(hasLocation?[parts.at(-1)]:[]).join(' · ')));

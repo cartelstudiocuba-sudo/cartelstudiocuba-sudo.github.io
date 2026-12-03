@@ -933,3 +933,24 @@ dialog.equipment-editor.equipment-wizard[open] {
   font-size:13px;overflow-wrap:anywhere;font-weight:400;
 }
 .equipment-editor .equipment-location-map .equipment-inherited-identifier small{grid-column:2}
+
+.equipment-location-map .equipment-path-card .equipment-resguardo-option{
+  display:grid;grid-template-columns:34px minmax(0,1fr) 15px;gap:5px;align-items:center;padding:5px 4px;
+}
+.equipment-resguardo-option-thumbnail{
+  width:34px;height:34px;border-radius:5px;background:#e8e8ea;overflow:hidden;display:grid;place-items:center;
+}
+.equipment-resguardo-option-thumbnail>img{
+  width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:0;
+}
+.equipment-location-map .equipment-resguardo-option .equipment-option-copy{min-width:0;gap:2px}
+.equipment-location-map .equipment-resguardo-option .equipment-option-copy strong{font-size:11px;line-height:1.2;font-weight:400}
+.equipment-location-map .equipment-resguardo-option .equipment-option-copy small{font-size:10px;line-height:1.2;font-weight:400}
+.equipment-location-map .equipment-resguardo-option .equipment-option-check{width:15px;height:15px;font-size:10px}
+@media(max-width:520px){
+  .equipment-location-map .equipment-path-card .equipment-resguardo-option{grid-template-columns:26px minmax(0,1fr) 12px;gap:3px;padding:4px 2px}
+  .equipment-resguardo-option-thumbnail{width:26px;height:26px}
+  .equipment-location-map .equipment-resguardo-option .equipment-option-copy strong{font-size:10px}
+  .equipment-location-map .equipment-resguardo-option .equipment-option-copy small{font-size:9px}
+  .equipment-location-map .equipment-resguardo-option .equipment-option-check{width:12px;height:12px;font-size:9px}
+}
