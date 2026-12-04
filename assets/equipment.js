@@ -66,9 +66,9 @@ function categoryGallery(){
  const grid=n('div',null,'categories equipment-category-strip equipment-section-strip');
  const entries=[
   ['summary','','Dashboard','/assets/investment-banner.webp','Resumen y acciones','detail'],
-  ['items','','Inventario','/assets/equipment-category-1.webp',data.items.filter(p=>p.retired<p.quantity).length+' referencias','detail'],
   ['items','__kits','Kits','/assets/equipment-category-kits.webp',(data.kits||[]).length+' kits','stock'],
   ['items','__maletas','Maletas','/assets/equipment-location-maleta.webp',data.containers.filter(c=>['maleta','guacal'].includes(c.kind)).length+' maletas / guacales','container'],
+  ['items','','Inventario','/assets/equipment-category-1.webp',data.items.filter(p=>p.retired<p.quantity).length+' referencias','detail'],
   ['orders','','Pedidos','/assets/protocol-inventory-entry.webp','Solicitudes y entregas','detail'],
   ['moves','','Movimientos','/assets/equipment-category-2.webp','Entradas y salidas','transfer'],
   ['incidents','','Incidencias y bajas','/assets/equipment-category-7.webp','Estado del equipo','warning'],
@@ -1236,13 +1236,28 @@ function kitCompositionTree(kit,entries,scope=null){
  if(!inventory.children.length)inventory.append(sectionEmpty(scope?'No hay equipos asignados.':'Este kit no tiene equipos registrados.'));
  return inventory;
 }
+const groupingFilters={kits:{query:'',category:'',view:'cards'},maletas:{query:'',category:'',view:'cards'}};
+function groupingToolbar(kind,redraw,onCreate,createLabel){
+ const state=groupingFilters[kind],searchBox=n('input');searchBox.type='search';searchBox.placeholder=kind==='kits'?'Buscar kit, equipo o código…':'Buscar maleta, guacal, código o equipo…';searchBox.value=state.query;searchBox.setAttribute('aria-label',searchBox.placeholder);
+ searchBox.oninput=()=>{state.query=searchBox.value;redraw();};
+ const categoryBox=select([['','Todas las categorías'],...categories.map(label=>[label,label])],state.category,value=>{state.category=value;redraw();});categoryBox.setAttribute('aria-label','Categoría');
+ const viewBox=select([['cards','▦ Tarjetas'],['list','☰ Lista']],state.view,value=>{state.view=value;redraw();});viewBox.setAttribute('aria-label','Tipo de vista');
+ const controls=toolbar(searchBox,categoryBox,viewBox);controls.classList.add('equipment-catalog-toolbar','grouping-toolbar');
+ if(manage())controls.append(b(createLabel,'primary',onCreate));
+ return controls;
+}
+function groupingMatches(state,labels,items){
+ const pool=state.category?items.filter(p=>p.category===state.category):items;
+ if(state.category&&!pool.length)return false;
+ return !state.query.trim()||normalize([...labels,...pool.flatMap(p=>[p.name,p.code,p.brand_model,p.equipment_letter,p.category])].filter(Boolean).join(' ')).includes(normalize(state.query.trim()));
+}
 function operationalKits(){
- const top=n('section',null,'kit-panel'),controls=toolbar();
- controls.append(n('h2','Kits operativos'));if(manage())controls.append(b('＋ Nuevo kit','primary',()=>editKit()));
- top.append(controls);
- const kits=data.kits||[],grid=n('div',null,'kit-cards-grid');
- for(const k of kits){
-  const entries=kitContents(k),card=n('article',null,'card kit-card');
+ const top=n('section',null,'kit-panel'),results=n('div'),state=groupingFilters.kits;
+ function draw(){
+ const kits=(data.kits||[]).map(k=>({k,entries:kitContents(k)})).filter(({k,entries})=>groupingMatches(state,[k.name,k.notes],entries.map(e=>e.p)));
+ const grid=n('div',null,'kit-cards-grid'+(state.view==='list'?' grouping-list':''));
+ for(const {k,entries} of kits){
+  const card=n('article',null,'card kit-card');
   const ready=entries.length>0&&entries.every(({p,quantity})=>available(p)>=quantity);
   const header=n('div',null,'kit-card-header'),icon=n('span',null,'kit-card-icon'),copy=n('div',null,'kit-card-copy');
   icon.append(kitIcon(k.icon));
@@ -1279,11 +1294,12 @@ function operationalKits(){
   panel.append(kitCompositionTree(k,entries));
   card.append(header,buttons,panel);grid.append(card);
  }
- top.append(kits.length?grid:sectionEmpty('Todavía no hay kits operativos registrados.'));
- content.append(top);
+ results.replaceChildren(kits.length?grid:sectionEmpty('No hay kits que coincidan con la selección.'));
+ }
+ top.append(n('h2','Kits operativos'),groupingToolbar('kits',draw,()=>editKit(),'＋ Nuevo kit'),results);content.append(top);draw();
 }
 function physicalContainerCards(groups){
- const grid=n('div',null,'kit-cards-grid container-cards-grid');
+ const grid=n('div',null,'kit-cards-grid container-cards-grid'+(groupingFilters.maletas.view==='list'?' grouping-list':''));
  for(const c of groups){
   const linked=item(c.equipment_item_id),items=contents(c),card=n('article',null,'card kit-card container-card');
   const header=n('div',null,'container-card-header'),picture=n('div',null,'container-card-photo');
@@ -1318,10 +1334,20 @@ function physicalContainerCards(groups){
 function containersView(includeKits=true){
  if(includeKits)operationalKits();
  content.append(heading('Maletas y agrupaciones físicas'));
- const controls=toolbar(select([['','Seleccionar agrupación'],...data.containers.map(c=>[c.id,containerDisplay(c)])],selectedContainer||'',v=>{selectedContainer=v;render();}));
- if(manage())controls.append(b('＋ Nueva agrupación','primary',()=>editContainer()));content.append(controls);
  const c=container(selectedContainer);
- if(!c){content.append(physicalContainerCards(data.containers.filter(c=>includeKits||['maleta','guacal'].includes(c.kind))));return;}
+ const picker=select([['','Seleccionar agrupación'],...data.containers.map(c=>[c.id,containerDisplay(c)])],selectedContainer||'',v=>{selectedContainer=v;render();});picker.setAttribute('aria-label','Seleccionar agrupación');
+ if(!c){
+  const results=n('div'),state=groupingFilters.maletas;
+  function draw(){
+   const groups=data.containers.filter(c=>includeKits||['maleta','guacal'].includes(c.kind)).filter(c=>{
+    const linked=item(c.equipment_item_id),members=contents(c);
+    return groupingMatches(state,[containerDisplay(c),c.location,c.shelf,containerNames[c.kind]],linked?[linked,...members]:members);
+   });
+   results.replaceChildren(groups.length?physicalContainerCards(groups):sectionEmpty('No hay maletas o guacales que coincidan con la selección.'));
+  }
+  const controls=groupingToolbar('maletas',draw,()=>editContainer(),'＋ Nueva agrupación');controls.insertBefore(picker,controls.children[1]);content.append(controls,results);draw();return;
+ }
+ content.append(toolbar(picker));
  const card=n('article',null,'card');card.append(n('h3',containerDisplay(c)),n('p',[containerNames[c.kind],container(c.parent_id)?.name,c.location,c.shelf].filter(Boolean).join(' · '),'muted'),qrImage(c.code));const actions=n('div',null,'actions');actions.append(b('‹ Volver a maletas','',()=>{selectedContainer=null;render();}));actions.append(b('Imprimir inventario','primary kit-print-flat',()=>printSheet(c)));if(manage()&&!c.equipment_item_id)actions.append(b('Editar agrupación','',()=>editContainer(c)));card.append(actions);content.append(card,heading('Contenido de la agrupación'));const items=contents(c);if(!items.length){content.append(sectionEmpty('No hay equipos asignados.'));return;}
 const counts=new Map();content.append(table(['Foto','Equipo','Cant. esperada','En almacén','Ubicación','Cant. verificada'],items.map(p=>{const check=n('input');check.type='number';check.min=0;check.max=99999;check.step=1;check.placeholder='—';check.disabled=!manage();check.setAttribute('aria-label','Cantidad verificada de '+p.name);counts.set(p.id,check);return [photo(p,true),p.name,p.quantity-p.retired,p.on_hand,p.shelf||c.shelf,check];})));
 if(manage())content.append(toolbar(b('Registrar verificación','primary',async()=>{if(busy)return;for(const input of counts.values())if(input.value===''||!input.checkValidity()){$('message').textContent='Completa todas las cantidades verificadas.';input.focus();return;}busy=true;try{await rpc('equipment_verify',{p_container:c.id,p_counts:[...counts].map(([item_id,input])=>({item_id,count:Number(input.value)}))});await load();$('message').textContent='Verificación guardada.';}catch(e){$('message').textContent=e.message;}finally{busy=false;}})));
