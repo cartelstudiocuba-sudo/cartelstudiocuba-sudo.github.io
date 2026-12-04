@@ -1066,8 +1066,10 @@ dialog.equipment-editor.equipment-wizard[open] {
 .kit-card-status::before{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:currentColor}
 .kit-card-status.is-ready{color:#49d795}
 .kit-card-metrics{margin:0;color:var(--eq-muted);font-size:12px;font-weight:400;line-height:1.4}
-.kit-card-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.kit-card-actions button,.kit-card-detail-actions button{font-size:12px;font-weight:500;min-height:36px;padding:6px 10px}
+.kit-card-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.kit-card-primary-actions{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0}
+.kit-card-primary-actions button{flex:0 1 auto;min-width:0;white-space:normal;text-align:center}
+.kit-card-actions button{font-size:12px;font-weight:500;min-height:36px;padding:6px 10px}
 .kit-card-actions .kit-card-toggle{margin-left:auto;display:flex;align-items:center;gap:6px;background:transparent;border-color:transparent;color:var(--eq-light)}
 .kit-toggle-chevron{font-size:22px;line-height:1;transition:transform .18s}
 .kit-card-toggle[aria-expanded="true"] .kit-toggle-chevron{transform:rotate(180deg)}
@@ -1086,7 +1088,6 @@ dialog.equipment-editor.equipment-wizard[open] {
 .kit-inventory-copy small{font-size:10px;color:var(--eq-muted)}
 .kit-inventory-copy .kit-inventory-short{color:#f4bc55}
 .kit-inventory-quantity{font-size:12px;white-space:nowrap;color:var(--eq-light)}
-.kit-card-detail-actions{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:1000px){.kit-cards-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:840px}}
 @media(max-width:600px){.kit-cards-grid{grid-template-columns:minmax(0,1fr);max-width:420px}}
 

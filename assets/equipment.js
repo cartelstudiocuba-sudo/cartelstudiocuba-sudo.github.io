@@ -1174,16 +1174,14 @@ function operationalKits(){
   toggle.setAttribute('aria-controls',panel.id);
   toggle.setAttribute('aria-expanded',String(selectedKit===k.id));
   toggle.append(n('span',selectedKit===k.id?'Ocultar composición':'Ver composición','kit-toggle-label'),n('span','⌄','kit-toggle-chevron'));
-  if(canOrder())buttons.append(b('Solicitar kit','primary',()=>editOrder(k.id)));
-  buttons.append(toggle);
+  const primaryActions=n('div',null,'kit-card-primary-actions');
+  if(canOrder())primaryActions.append(b('Solicitar kit','primary',()=>editOrder(k.id)));
+  primaryActions.append(b('Imprimir composición','primary',()=>printKit(k)));
+  buttons.append(primaryActions,toggle);
   panel.hidden=selectedKit!==k.id;
   panel.append(n('h4','Composición del kit ('+entries.length+' referencias)'));
   if(k.notes)panel.append(n('p',k.notes,'muted'));
   panel.append(kitCompositionTree(k,entries));
-  const actions=n('div',null,'kit-card-detail-actions');
-  actions.append(b('Imprimir composición','',()=>printKit(k)));
-  if(manage())actions.append(b('Editar kit','',()=>editKit(k)));
-  panel.append(actions);
   card.append(header,buttons,panel);grid.append(card);
  }
  top.append(kits.length?grid:sectionEmpty('Todavía no hay kits operativos registrados.'));
