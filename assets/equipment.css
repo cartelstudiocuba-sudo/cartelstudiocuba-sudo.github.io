@@ -1206,6 +1206,13 @@ dialog.equipment-editor.equipment-wizard[open] {
  @page equipment-inventory:first{margin-top:10mm}
 }
 
-.equipment-section-strip{grid-template-columns:repeat(7,minmax(0,1fr))}
+.equipment-section-strip{grid-template-columns:repeat(8,minmax(0,1fr))}
 @media(max-width:900px){.equipment-section-strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:520px){.equipment-section-strip{grid-template-columns:repeat(3,minmax(0,1fr))}.equipment-catalog-toolbar>select{flex:1 1 42%}}
+
+body:not(.compact) #dock{display:none}
+body:not(.compact) main{padding-bottom:26px}
+#equipment-sections{margin-bottom:12px}
+#hero-actions.equipment-action-bar .hero-action{min-height:86px}
+#hero-actions.equipment-action-bar .hero-action-icon,#hero-actions.equipment-action-bar .hero-action-icon svg{width:28px;height:28px}
+@media(max-width:420px){#hero-actions.equipment-action-bar .hero-action{min-height:72px}}
