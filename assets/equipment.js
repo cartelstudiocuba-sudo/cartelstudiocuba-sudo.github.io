@@ -242,7 +242,7 @@ function summary(){
   if(!data.movements.length)recent.append(sectionEmpty('Todavía no hay movimientos registrados.'));
   const lower=n('div',null,'dashboard-grid');lower.append(kits,recent);content.append(lower);
 }
-function itemMatches(p){return (!category||p.category===category)&&(!search||normalize([p.name,p.code,p.serial,p.equipment_letter,inheritedContainerIdentifier(p.container_id),p.brand_model,p.shelf,p.location,containerBreadcrumb(p.container_id).map(x=>x.name+' '+x.code).join(' ')].join(' ')).includes(normalize(search)))&&(!status||(status==='available'?available(p)>0:status==='stock'?p.on_hand>0:status==='out'?p.quantity-p.on_hand-p.retired>0:status==='reserved'?reserved(p)>0:status==='retired'?p.retired>0:p.condition===status&&p.retired<p.quantity));}
+function itemMatches(p){return (!category||p.category===category)&&(!search.trim()||[p.name,p.code,p.serial,p.equipment_letter,p.brand_model].some(value=>normalize(value).includes(normalize(search.trim()))))&&(!status||(status==='available'?available(p)>0:status==='stock'?p.on_hand>0:status==='out'?p.quantity-p.on_hand-p.retired>0:status==='reserved'?reserved(p)>0:status==='retired'?p.retired>0:p.condition===status&&p.retired<p.quantity));}
 let itemSort='created',itemView='list';
 const inventoryCollator=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
 function compareItems(a,b){
