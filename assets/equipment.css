@@ -1156,8 +1156,8 @@ dialog.equipment-editor.equipment-wizard[open] {
  .kit-print-document h2{font-size:10pt;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5mm}
  .kit-print-group{margin-bottom:5mm}
  .kit-print-group-header{display:flex;align-items:stretch;gap:4mm;margin-bottom:3mm;break-inside:avoid;break-after:avoid}
- .kit-print-container-photo{width:32mm;height:27mm;flex:none;display:grid;place-items:center;border:1px solid #ddd;border-radius:2mm;overflow:hidden}
- .kit-print-container-photo img{width:100%;height:100%;object-fit:contain;padding:2mm}
+ .kit-print-container-photo{position:relative;width:32mm;height:27mm;flex:none;display:grid;place-items:center;min-width:0;min-height:0;border:1px solid #ddd;border-radius:2mm;overflow:hidden;background:#fff}
+ .kit-print-container-photo img{position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;box-sizing:border-box;object-fit:contain;object-position:center;padding:3mm}
  .kit-print-container-photo svg{width:15mm;height:15mm;color:#666}
  .kit-print-group-info{flex:1;min-width:0}
  .kit-print-group-info h3{font-size:11pt;background:#fff1a1;border-left:3px solid #ffda03;padding:2mm;margin-bottom:1mm;overflow-wrap:anywhere}
