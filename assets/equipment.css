@@ -1145,3 +1145,40 @@ dialog.equipment-editor.equipment-wizard[open] {
 .kit-card-primary-actions .kit-print-flat{background:#ffda03;border:1px solid #ffda03;box-shadow:none;color:#171717;transform:none}
 .kit-panel .kit-card-primary-actions .kit-print-flat:hover{background:#ffe33e;box-shadow:none;transform:none;filter:none}
 .kit-panel .kit-card-primary-actions .kit-print-flat:active{background:#eac900;box-shadow:none;transform:none;filter:none}
+
+@media print{
+ #print-sheet:has(.kit-print-document){padding:0;color:#141414;background:#fff}
+ .kit-print-document{font:10pt/1.3 Arial,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .kit-print-masthead{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #ffda03;padding-bottom:3mm;margin-bottom:5mm}
+ .kit-print-brand{font-size:15pt;font-weight:900;letter-spacing:-.4px;border-left:7px solid #ffda03;padding-left:3mm}
+ .kit-print-date{display:grid;text-align:right;font-size:9pt}
+ #print-sheet .kit-print-document h1{font-size:21pt;line-height:1.15;margin:0 0 2mm}
+ .kit-print-document h2{font-size:10pt;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5mm}
+ .kit-print-group{margin-bottom:5mm}
+ .kit-print-group-header{display:flex;align-items:stretch;gap:4mm;margin-bottom:3mm;break-inside:avoid;break-after:avoid}
+ .kit-print-container-photo{width:32mm;height:27mm;flex:none;display:grid;place-items:center;border:1px solid #ddd;border-radius:2mm;overflow:hidden}
+ .kit-print-container-photo img{width:100%;height:100%;object-fit:contain;padding:2mm}
+ .kit-print-container-photo svg{width:15mm;height:15mm;color:#666}
+ .kit-print-group-info{flex:1;min-width:0}
+ .kit-print-group-info h3{font-size:11pt;background:#fff1a1;border-left:3px solid #ffda03;padding:2mm;margin-bottom:1mm;overflow-wrap:anywhere}
+ .kit-print-group-info p{font-size:9pt;padding:1mm 2mm;border-bottom:1px solid #e8e8e8}
+ #print-sheet .kit-print-table{overflow:visible;border:0;border-radius:0;break-before:avoid}
+ #print-sheet .kit-print-table table{table-layout:fixed;margin:0}
+ #print-sheet .kit-print-table th{background:#ededed;font-size:9pt;text-align:center}
+ #print-sheet .kit-print-table td,#print-sheet .kit-print-table th{padding:1.5mm;border:1px solid #c5c5c5;vertical-align:middle;white-space:normal}
+ #print-sheet .kit-print-table th:nth-child(1){width:17%}
+ #print-sheet .kit-print-table th:nth-child(2){width:47%;text-align:left}
+ #print-sheet .kit-print-table th:nth-child(3){width:16%}
+ #print-sheet .kit-print-table th:nth-child(4){width:9%}
+ #print-sheet .kit-print-table th:nth-child(5){width:11%}
+ #print-sheet .kit-print-table td:not(:nth-child(2)){text-align:center}
+ #print-sheet .kit-print-table td:nth-child(3){white-space:nowrap;font-size:9pt}
+ #print-sheet .kit-print-table td:nth-child(2){overflow-wrap:anywhere}
+ #print-sheet .kit-print-table .device-photo{width:15mm;height:12mm;object-fit:contain;background:#fff;padding:1mm}
+ .kit-print-checkbox{display:inline-block;width:4mm;height:4mm;border:1px solid #444;vertical-align:middle}
+ .kit-print-subtotal,.kit-print-total{display:flex;justify-content:space-between;gap:3mm;padding:2mm 3mm;background:#ededed;break-inside:avoid}
+ .kit-print-total{background:#ffda03;margin-top:3mm}
+ .kit-print-signatures{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:8mm;break-inside:avoid}
+ .kit-print-signatures>div{display:grid;gap:9mm}
+ .kit-print-signature-line{border-top:1px solid #333;padding-top:1mm;text-align:center;font-size:8pt}
+}
