@@ -1040,11 +1040,60 @@ function printKit(kit){const sheet=$('print-sheet');sheet.replaceChildren(n('h1'
 let selectedKit=null;
 function operationalKits(){
  const top=n('section',null,'kit-panel'),controls=toolbar();
- controls.append(n('h2','Kits operativos'));if(manage())controls.append(b('＋ Nuevo kit','primary',()=>editKit()));top.append(controls,n('p','Agrupaciones de trabajo para proyectos, con equipos y contenedores de distintas ubicaciones.','muted'));
- const kits=data.kits||[],grid=n('div',null,'grid');
- for(const k of kits){const entries=kitContents(k),card=n('article',null,'card kit-card'),ready=entries.length>0&&entries.every(({p,quantity})=>available(p)>=quantity);card.append(n('h3',kitIcon(k.icon)+' '+k.name),badge(ready?'Disponible':'Revisar disponibilidad'),facts([['Componentes',k.members.length],['Referencias',entries.length],['Unidades',entries.reduce((s,x)=>s+x.quantity,0)]]));const buttons=n('div',null,'actions');buttons.append(b('Ver composición','primary',()=>{selectedKit=k.id;render();if(category==='__kits')content.querySelector('.kit-composition')?.scrollIntoView({block:'start'});}));if(canOrder())buttons.append(b('Solicitar kit','',()=>editOrder(k.id)));card.append(buttons);grid.append(card);}
+ controls.append(n('h2','Kits operativos'));if(manage())controls.append(b('＋ Nuevo kit','primary',()=>editKit()));
+ top.append(controls);
+ const kits=data.kits||[],grid=n('div',null,'kit-cards-grid');
+ for(const k of kits){
+  const entries=kitContents(k),card=n('article',null,'card kit-card');
+  const ready=entries.length>0&&entries.every(({p,quantity})=>available(p)>=quantity);
+  const header=n('div',null,'kit-card-header'),icon=n('span',kitIcon(k.icon),'kit-card-icon'),copy=n('div',null,'kit-card-copy');
+  icon.setAttribute('aria-hidden','true');
+  copy.append(n('h3',k.name),n('span',ready?'Disponible':'Revisar disponibilidad','kit-card-status '+(ready?'is-ready':'is-review')),
+   n('p',entries.length+' referencias · '+entries.reduce((sum,entry)=>sum+entry.quantity,0)+' unidades','kit-card-metrics'));
+  header.append(icon,copy);
+  const buttons=n('div',null,'kit-card-actions'),panel=n('section',null,'kit-composition');
+  panel.id='kit-composition-'+k.id;
+  const toggle=b('','kit-card-toggle',()=>{
+   const opened=toggle.getAttribute('aria-expanded')==='true';
+   for(const other of grid.querySelectorAll('.kit-card-toggle[aria-expanded="true"]')){
+    other.setAttribute('aria-expanded','false');
+    other.querySelector('.kit-toggle-label').textContent='Ver composición';
+    document.getElementById(other.getAttribute('aria-controls')).hidden=true;
+   }
+   selectedKit=opened?null:k.id;
+   if(!opened){toggle.setAttribute('aria-expanded','true');toggle.querySelector('.kit-toggle-label').textContent='Ocultar composición';panel.hidden=false;}
+  });
+  toggle.setAttribute('aria-controls',panel.id);
+  toggle.setAttribute('aria-expanded',String(selectedKit===k.id));
+  toggle.append(n('span',selectedKit===k.id?'Ocultar composición':'Ver composición','kit-toggle-label'),n('span','⌄','kit-toggle-chevron'));
+  if(canOrder())buttons.append(b('Solicitar kit','primary',()=>editOrder(k.id)));
+  buttons.append(toggle);
+  panel.hidden=selectedKit!==k.id;
+  panel.append(n('h4','Composición del kit ('+entries.length+' referencias)'));
+  if(k.notes)panel.append(n('p',k.notes,'muted'));
+  const groups=(k.members||[]).filter(m=>m.kind==='container');
+  if(groups.length){
+   const groupList=n('div',null,'kit-card-groups');
+   groupList.append(n('small','Maletas y agrupaciones incluidas'));
+   for(const m of groups)groupList.append(n('p',container(m.id)?.name||'Agrupación no disponible'));
+   panel.append(groupList);
+  }
+  const inventory=n('div',null,'kit-card-inventory');
+  for(const {p,quantity} of entries){
+   const row=n('div',null,'kit-inventory-row'),picture=n('span',null,'kit-inventory-photo'),description=n('div',null,'kit-inventory-copy');
+   picture.append(photo(p,true));
+   description.append(n('span',p.name),n('small',p.code+' · '+kitLocation(p)),n('small','Disponibles: '+available(p),available(p)<quantity?'kit-inventory-short':''));
+   row.append(picture,description,n('span',quantity+' uds.','kit-inventory-quantity'));
+   inventory.append(row);
+  }
+  panel.append(entries.length?inventory:sectionEmpty('Este kit no tiene equipos registrados.'));
+  const actions=n('div',null,'kit-card-detail-actions');
+  actions.append(b('Imprimir composición','',()=>printKit(k)));
+  if(manage())actions.append(b('Editar kit','',()=>editKit(k)));
+  panel.append(actions);
+  card.append(header,buttons,panel);grid.append(card);
+ }
  top.append(kits.length?grid:sectionEmpty('Todavía no hay kits operativos registrados.'));
- const kit=kits.find(k=>k.id===selectedKit);if(kit){const panel=n('article',null,'card kit-composition');panel.append(n('h3',kitIcon(kit.icon)+' '+kit.name),n('p',kit.notes||'','muted'));const actions=n('div',null,'actions');actions.append(b('Imprimir composición','',()=>printKit(kit)),b('Cerrar detalle','',()=>{selectedKit=null;render();}));if(manage())actions.append(b('Editar kit','primary',()=>editKit(kit)));panel.append(actions,n('h3','Maletas y agrupaciones incluidas'));for(const m of kit.members.filter(x=>x.kind==='container'))panel.append(n('p',container(m.id)?.name||'Agrupación no disponible'));panel.append(table(['Foto','Equipo','Necesarios','Disponibles','Ubicación'],kitContents(kit).map(({p,quantity})=>[photo(p,true),p.name,quantity,available(p),kitLocation(p)])));top.append(panel);}
  content.append(top);
 }
 function containersView(includeKits=true){if(includeKits)operationalKits();content.append(heading('Maletas y agrupaciones físicas'));const controls=toolbar(select([['','Seleccionar agrupación'],...data.containers.map(c=>[c.id,containerDisplay(c)])],selectedContainer||'',v=>{selectedContainer=v;render();}));if(manage())controls.append(b('＋ Nueva agrupación','primary',()=>editContainer()));content.append(controls);const c=container(selectedContainer);if(!c){const grid=n('div',null,'grid');for(const x of data.containers.filter(c=>includeKits||['maleta','guacal'].includes(c.kind))){const card=n('article',null,'card');const linked=item(x.equipment_item_id);if(!includeKits){const picture=n('div',null,'catalog-group-photo');if(safePhoto(linked?.photo))picture.append(photo(linked));else{const img=n('img');img.src='/assets/equipment-location-maleta.webp';img.alt='';picture.append(img);}card.append(picture);}card.append(n('h3',containerDisplay(x)),n('p',containerNames[x.kind]+' · '+(x.shelf||'Sin estante'),'muted'),facts([['Referencias',contents(x).length],['Unidades',contents(x).reduce((a,p)=>a+p.quantity-p.retired,0)]]),b('Ver contenido','primary',()=>{selectedContainer=x.id;render();}));grid.append(card);}content.append(grid.children.length?grid:sectionEmpty('Crea un kit, maleta o guacal y asigna sus elementos desde la ficha de equipo.'));return;}const card=n('article',null,'card');card.append(n('h3',containerDisplay(c)),n('p',[containerNames[c.kind],container(c.parent_id)?.name,c.location,c.shelf].filter(Boolean).join(' · '),'muted'),qrImage(c.code));const actions=n('div',null,'actions');if(!includeKits)actions.append(b('‹ Volver a maletas','',()=>{selectedContainer=null;render();}));actions.append(b('Imprimir inventario','primary',()=>printSheet(c)));if(manage())actions.append(b(c.equipment_item_id?'Editar ficha del contenedor':'Editar agrupación','',()=>c.equipment_item_id?editItem(item(c.equipment_item_id)):editContainer(c)));card.append(actions);content.append(card,heading('Contenido de la agrupación'));const items=contents(c);if(!items.length){content.append(sectionEmpty('No hay equipos asignados.'));return;}
