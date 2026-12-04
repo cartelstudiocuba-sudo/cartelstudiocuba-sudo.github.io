@@ -1305,7 +1305,7 @@ function operationalKits(){
     document.getElementById(other.getAttribute('aria-controls')).hidden=true;
    }
    selectedKit=opened?null:k.id;
-   if(!opened){toggle.setAttribute('aria-expanded','true');toggle.querySelector('.kit-toggle-label').textContent='Ocultar composición';panel.hidden=false;}
+   if(!opened){toggle.setAttribute('aria-expanded','true');toggle.querySelector('.kit-toggle-label').textContent='Ocultar composición';panel.hidden=false;positionGroupingComposition(card,panel);}
   });
   toggle.setAttribute('aria-controls',panel.id);
   toggle.setAttribute('aria-expanded',String(selectedKit===k.id));
@@ -1322,6 +1322,13 @@ function operationalKits(){
  results.replaceChildren(kits.length?grid:sectionEmpty('No hay kits que coincidan con la selección.'));
  }
  top.append(groupingToolbar('kits',draw,()=>editKit(),'＋ Nuevo kit'),results);content.append(top);draw();
+}
+function positionGroupingComposition(card,panel){
+ const rect=card.getBoundingClientRect();
+ const below=window.innerHeight-rect.bottom-12,above=rect.top-12;
+ const opensAbove=below<200&&above>below;
+ panel.classList.toggle('opens-above',opensAbove);
+ panel.style.maxHeight=Math.min(480,Math.max(120,opensAbove?above:below))+'px';
 }
 function physicalContainerCards(groups){
  const grid=n('div',null,'kit-cards-grid container-cards-grid'+(groupingFilters.maletas.view==='list'?' grouping-list':''));
@@ -1343,7 +1350,14 @@ function physicalContainerCards(groups){
   panel.id='container-composition-'+c.id;panel.hidden=true;
   const toggle=b('','kit-card-toggle',()=>{
    const opened=toggle.getAttribute('aria-expanded')==='true';
+   for(const other of grid.querySelectorAll('.kit-card-toggle[aria-expanded="true"]')){
+    if(other===toggle)continue;
+    other.setAttribute('aria-expanded','false');
+    other.querySelector('.kit-toggle-label').textContent='Ver contenido';
+    document.getElementById(other.getAttribute('aria-controls')).hidden=true;
+   }
    toggle.setAttribute('aria-expanded',String(!opened));toggle.querySelector('.kit-toggle-label').textContent=opened?'Ver contenido':'Ocultar contenido';panel.hidden=opened;
+   if(!opened)positionGroupingComposition(card,panel);
   });
   toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
   toggle.append(n('span','Ver contenido','kit-toggle-label'),n('span','⌄','kit-toggle-chevron'));
