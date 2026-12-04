@@ -174,6 +174,30 @@ function reportsDialog(){
   }
   const actions=n('div',null,'wide actions');for(const [label,kind] of [['Movimientos','moves'],['Incidencias y mantenimiento','incidents'],['Inventario para auditoría','audit']])actions.append(b(label,'',()=>report(kind)));root.append(actions);
 }
+function animateDashboardCharts(donut,total,segments,counters,bars){
+ const paint=progress=>{
+  let angle=0;const slices=[];
+  for(const [,count,color] of segments){
+   const next=angle+(total?count/total*360*progress:0);
+   if(count&&next>angle)slices.push(color+' '+angle+'deg '+next+'deg');
+   angle=next;
+  }
+  if(angle<360)slices.push('#304b63 '+angle+'deg 360deg');
+  donut.style.background='conic-gradient('+slices.join(',')+')';
+  for(const {element,value} of counters)element.textContent=String(Math.round(value*progress));
+  for(const {fill,label,value,percent} of bars){fill.style.height=(percent*progress)+'%';label.textContent=String(Math.round(value*progress));}
+ };
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){paint(1);return;}
+ paint(0);let start=null;
+ function frame(now){
+  if(!donut.isConnected)return;
+  if(start===null)start=now;
+  const elapsed=Math.min(1,(now-start)/900),progress=1-Math.pow(1-elapsed,3);
+  paint(progress);
+  if(elapsed<1)requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+}
 function summary(){
   const active=data.items.filter(p=>p.quantity>p.retired),todayKey=today();
   const totals={available:0,reserved:0,out:0,issue:0,maintenance:0};
@@ -187,12 +211,13 @@ function summary(){
   const charts=n('div',null,'dashboard-grid dashboard-overview-charts'),inventory=dashboardPanel('Estado del inventario','Ver equipos',()=>setTab('items'));
   const segments=[['Disponibles',totals.available,'#ffda03','available'],['Reservados',totals.reserved,'#338dff','reserved'],['En proyectos',totals.out,'#9876fb','out'],['Con incidencias',totals.issue,'#f15b85','issue'],['Mantenimiento',totals.maintenance,'#ffad49','maintenance']];
   const total=segments.reduce((a,x)=>a+x[1],0),graph=n('div',null,'dashboard-donut-wrap'),donut=n('div',null,'dashboard-donut'),center=n('div',null,'dashboard-donut-center'),legend=n('div',null,'dashboard-legend');
-  let angle=0;const slices=[];for(const [label,count,color,filter] of segments){const next=angle+(total?count/total*360:0);if(count)slices.push(color+' '+angle+'deg '+next+'deg');angle=next;const row=b('','dashboard-legend-row',()=>dashboardItems(filter));const dot=n('i');dot.style.background=color;row.append(dot,n('span',label),n('strong',String(count)));legend.append(row);}
-  donut.style.background=total?'conic-gradient('+slices.join(',')+')':'#304b63';center.append(n('strong',String(total)),n('small','unidades activas'));donut.append(center);graph.append(donut,legend);inventory.append(graph);
+  const counters=[],animatedBars=[];
+  for(const [label,count,color,filter] of segments){const row=b('','dashboard-legend-row',()=>dashboardItems(filter)),dot=n('i'),value=n('strong',String(count));dot.style.background=color;row.append(dot,n('span',label),value);legend.append(row);counters.push({element:value,value:count});}
+  const centerValue=n('strong',String(total));counters.push({element:centerValue,value:total});center.append(centerValue,n('small','unidades activas'));donut.append(center);graph.append(donut,legend);inventory.append(graph);
   const movement=dashboardPanel('Entradas y salidas · esta semana','Movimientos',()=>setTab('moves')),days=n('div',null,'dashboard-bars'),key=n('div',null,'dashboard-chart-key');key.append(n('span','● Entradas y devoluciones','dashboard-in'),n('span','● Salidas','dashboard-out'));
   const monday=new Date(todayKey+'T12:00:00Z');monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));
   const week=Array.from({length:7},(_,i)=>{const date=new Date(monday);date.setUTCDate(date.getUTCDate()+i);const day=date.toISOString().slice(0,10),moves=data.movements.filter(m=>localDay(m.occurred_at)===day);return {day,incoming:moves.filter(m=>['entry','return'].includes(m.kind)).reduce((a,m)=>a+m.quantity,0),outgoing:moves.filter(m=>m.kind==='out').reduce((a,m)=>a+m.quantity,0)};});
-  const max=Math.max(1,...week.flatMap(d=>[d.incoming,d.outgoing]));for(const [i,d] of week.entries()){const column=n('div',null,'dashboard-bar-day'),bars=n('div',null,'dashboard-bar-pair');for(const [value,cls] of [[d.incoming,'incoming'],[d.outgoing,'outgoing']]){const bar=n('div',null,'dashboard-bar '+cls),fill=n('div');fill.style.height=(value/max*100)+'%';bar.append(n('span',String(value)),fill);bars.append(bar);}column.append(bars,n('small',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i]));days.append(column);}movement.append(key,days);charts.append(inventory,movement);$('dashboard-charts').append(charts);
+  const max=Math.max(1,...week.flatMap(d=>[d.incoming,d.outgoing]));for(const [i,d] of week.entries()){const column=n('div',null,'dashboard-bar-day'),bars=n('div',null,'dashboard-bar-pair');for(const [value,cls] of [[d.incoming,'incoming'],[d.outgoing,'outgoing']]){const bar=n('div',null,'dashboard-bar '+cls),fill=n('div');const label=n('span',String(value));animatedBars.push({fill,label,value,percent:value/max*100});bar.append(label,fill);bars.append(bar);}column.append(bars,n('small',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i]));days.append(column);}movement.append(key,days);charts.append(inventory,movement);$('dashboard-charts').append(charts);animateDashboardCharts(donut,total,segments,counters,animatedBars);
   const next=dashboardPanel('Salidas pendientes de devolución','Ver todas',()=>dashboardOrders('returns'));
   next.classList.add('ops-returns-panel');
   const list=n('div',null,'ops-return-grid');

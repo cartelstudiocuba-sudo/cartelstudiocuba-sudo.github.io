@@ -1342,5 +1342,23 @@ body:not(.compact) main{padding-bottom:26px}
  .equipment-module-hero .equipment-section-strip .category[aria-pressed=true]{border:1px solid #ffda03}
 }
 
-@media screen and (prefers-reduced-motion:no-preference){.equipment-view-enter{animation:equipment-view-appear .26s cubic-bezier(.2,.75,.25,1)}}
+@media screen and (prefers-reduced-motion:no-preference){.equipment-view-enter{animation:equipment-view-appear .42s cubic-bezier(.2,.75,.25,1)}}
 @keyframes equipment-view-appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+@media screen and (prefers-reduced-motion:no-preference){
+ .equipment-view-enter :is(.kit-card,.equipment-compact-card,.equipment-catalog-card,.dashboard-panel,.hero-action){animation:equipment-card-appear .42s cubic-bezier(.2,.75,.25,1) backwards}
+ .equipment-view-enter :is(.kit-card,.equipment-compact-card,.equipment-catalog-card,.dashboard-panel,.hero-action):nth-child(2){animation-delay:45ms}
+ .equipment-view-enter :is(.kit-card,.equipment-compact-card,.equipment-catalog-card,.dashboard-panel,.hero-action):nth-child(3){animation-delay:90ms}
+ .equipment-view-enter :is(.kit-card,.equipment-compact-card,.equipment-catalog-card,.dashboard-panel,.hero-action):nth-child(4){animation-delay:135ms}
+ .equipment-view-enter :is(.kit-card,.equipment-compact-card,.equipment-catalog-card,.dashboard-panel,.hero-action):nth-child(5){animation-delay:180ms}
+ .equipment-view-enter :is(.kit-card,.equipment-compact-card,.equipment-catalog-card,.dashboard-panel,.hero-action):nth-child(n+6){animation-delay:220ms}
+ .equipment-module-hero .equipment-section-strip .category{transition:filter .2s ease,box-shadow .2s ease}
+ .equipment-module-hero .equipment-section-strip .category-photo{transition:filter .25s ease}
+ .equipment-module-hero .equipment-section-strip .category:hover .category-photo{filter:brightness(1.2)}
+ .kit-composition:not([hidden]){animation:equipment-card-appear .3s ease-out}
+ .kit-container-group[open]>.kit-container-body{animation:equipment-card-appear .25s ease-out}
+ #hero-actions .hero-action{transition:filter .2s ease,translate .2s ease,box-shadow .2s ease}
+ #hero-actions .hero-action:hover{translate:0 -3px;filter:brightness(1.12);box-shadow:0 5px 12px #0005}
+ #hero-actions .hero-action:active{translate:0 0}
+}
+@keyframes equipment-card-appear{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
