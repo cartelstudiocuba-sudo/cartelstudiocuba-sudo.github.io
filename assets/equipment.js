@@ -62,7 +62,7 @@ async function load(){data=await rpc('equipment_list');ready=true;drawHeroAction
 function categoryGallery(){
  const grid=n('div',null,'categories equipment-category-strip equipment-section-strip');
  const entries=[
-  ['items','','Todas','/assets/protocol-project-equipment.webp',data.items.filter(p=>p.retired<p.quantity).length+' referencias','detail'],
+  ['items','','Inventario','/assets/protocol-project-equipment.webp',data.items.filter(p=>p.retired<p.quantity).length+' referencias','detail'],
   ['items','__kits','Kits','/assets/equipment-category-kits.webp',(data.kits||[]).length+' kits','stock'],
   ['items','__maletas','Maletas','/assets/equipment-location-maleta.webp',data.containers.filter(c=>['maleta','guacal'].includes(c.kind)).length+' maletas / guacales','container'],
   ['orders','','Pedidos','/assets/protocol-project-equipment.webp','Solicitudes y entregas','detail'],
