@@ -1341,3 +1341,6 @@ body:not(.compact) main{padding-bottom:26px}
  .equipment-module-hero .equipment-section-strip .category:nth-child(n+7){border-bottom:0}
  .equipment-module-hero .equipment-section-strip .category[aria-pressed=true]{border:1px solid #ffda03}
 }
+
+@media screen and (prefers-reduced-motion:no-preference){.equipment-view-enter{animation:equipment-view-appear .26s cubic-bezier(.2,.75,.25,1)}}
+@keyframes equipment-view-appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}

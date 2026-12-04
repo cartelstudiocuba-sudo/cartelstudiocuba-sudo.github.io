@@ -1296,7 +1296,7 @@ function operationalKits(){
  }
  results.replaceChildren(kits.length?grid:sectionEmpty('No hay kits que coincidan con la selección.'));
  }
- top.append(n('h2','Kits operativos'),groupingToolbar('kits',draw,()=>editKit(),'＋ Nuevo kit'),results);content.append(top);draw();
+ top.append(groupingToolbar('kits',draw,()=>editKit(),'＋ Nuevo kit'),results);content.append(top);draw();
 }
 function physicalContainerCards(groups){
  const grid=n('div',null,'kit-cards-grid container-cards-grid'+(groupingFilters.maletas.view==='list'?' grouping-list':''));
@@ -1333,7 +1333,6 @@ function physicalContainerCards(groups){
 }
 function containersView(includeKits=true){
  if(includeKits)operationalKits();
- content.append(heading('Maletas y agrupaciones físicas'));
  const c=container(selectedContainer);
  const picker=select([['','Seleccionar agrupación'],...data.containers.map(c=>[c.id,containerDisplay(c)])],selectedContainer||'',v=>{selectedContainer=v;render();});picker.setAttribute('aria-label','Seleccionar agrupación');
  if(!c){
@@ -1609,7 +1608,15 @@ function mapView(){
   const other=[...groups].filter(([key])=>!allPositions.includes(key));
   if(other.length){const extra=n('section',null,'card');extra.append(n('h3','Otras ubicaciones del almacén'));for(const [key,items] of other){const group=n('div',null,'warehouse-map-other');group.append(n('strong',key),table(['Código','Equipo','En almacén'],items.map(p=>[p.code,p.name,p.on_hand])));extra.append(group);}content.append(extra);}
 }
-function render(){const sections=$('equipment-sections');sections.replaceChildren(categoryGallery());sections.hidden=false;$('dashboard-overview').hidden=tab!=='summary';$('dashboard-charts').replaceChildren();$('hero-actions').hidden=tab!=='summary';content.replaceChildren();({summary,items:itemsView,containers:containersView,orders:ordersView,moves:movesView,incidents:incidentsView,map:mapView}[tab]||summary)();}
+function render(){
+ const sections=$('equipment-sections'),overview=$('dashboard-overview');
+ sections.replaceChildren(categoryGallery());sections.hidden=false;overview.hidden=tab!=='summary';$('dashboard-charts').replaceChildren();$('hero-actions').hidden=tab!=='summary';
+ content.replaceChildren();({summary,items:itemsView,containers:containersView,orders:ordersView,moves:movesView,incidents:incidentsView,map:mapView}[tab]||summary)();
+ for(const view of [content,overview]){
+  view.classList.remove('equipment-view-enter');
+  if(!view.hidden){void view.offsetWidth;view.classList.add('equipment-view-enter');}
+ }
+}
 function restoreEquipmentDetail(){const previous=detailReturn;detailReturn=null;const p=previous&&item(previous.id);if(!p)return false;detailItem(p,previous.tab);return true;}
 function closeEditor(){if(!busy){if(restoreEquipmentDetail())return;dialogEpoch++;stopScan();submitAction=null;dialog.close();}}
 $('close').onclick=$('cancel').onclick=closeEditor;dialog.addEventListener('cancel',e=>{e.preventDefault();closeEditor();});form.onsubmit=async e=>{e.preventDefault();if(!submitAction||busy)return;if(activeEquipmentWizard&&!activeEquipmentWizard.atEnd()){activeEquipmentWizard.advance();return;}if(activeEquipmentWizard&&!activeEquipmentWizard.validateAll())return;busy=true;$('save').disabled=true;try{await submitAction();dialogEpoch++;stopScan();submitAction=null;if(!detailReturn)dialog.close();await load();if(detailReturn&&!restoreEquipmentDetail())dialog.close();}catch(err){$('form-error').textContent=err.message||'No se pudo guardar.';}finally{busy=false;$('save').disabled=false;}};
