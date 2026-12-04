@@ -1141,3 +1141,7 @@ dialog.equipment-editor.equipment-wizard[open] {
 .container-card{container-type:inline-size}
 @container (max-width:285px){.container-card-header{grid-template-columns:60px minmax(0,1fr);gap:8px}.container-card-photo{width:60px;height:72px;grid-row:span 2}.container-card-identity{border:0;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:0}.container-card-header .kit-card-copy{grid-column:2}}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){.container-card button:not(.kit-card-edit-hit){transition:transform .16s ease,filter .16s ease}.container-card button:not(.kit-card-edit-hit):hover{transform:translateY(-2px);filter:brightness(1.12)}.container-card button:not(.kit-card-edit-hit):active{transform:scale(.97)}}
+
+.kit-card-primary-actions .kit-print-flat{background:#ffda03;border:1px solid #ffda03;box-shadow:none;color:#171717;transform:none}
+.kit-panel .kit-card-primary-actions .kit-print-flat:hover{background:#ffe33e;box-shadow:none;transform:none;filter:none}
+.kit-panel .kit-card-primary-actions .kit-print-flat:active{background:#eac900;box-shadow:none;transform:none;filter:none}

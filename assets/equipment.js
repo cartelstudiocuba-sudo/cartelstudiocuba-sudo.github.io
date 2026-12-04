@@ -1202,8 +1202,7 @@ function operationalKits(){
   toggle.setAttribute('aria-expanded',String(selectedKit===k.id));
   toggle.append(n('span',selectedKit===k.id?'Ocultar composición':'Ver composición','kit-toggle-label'),n('span','⌄','kit-toggle-chevron'));
   const primaryActions=n('div',null,'kit-card-primary-actions');
-  if(canOrder())primaryActions.append(b('Solicitar kit','primary',()=>editOrder(k.id)));
-  primaryActions.append(b('Imprimir composición','primary',()=>printKit(k)));
+  primaryActions.append(b('Imprimir composición','primary kit-print-flat',()=>printKit(k)));
   buttons.append(primaryActions,toggle);
   panel.hidden=selectedKit!==k.id;
   panel.append(n('h4','Composición del kit ('+entries.length+' referencias)'));
