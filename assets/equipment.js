@@ -987,7 +987,26 @@ function editContainer(c){const root=showDialog(c?'Editar agrupación':'Nueva ag
 function descendants(id){const ids=new Set([id]);let changed=true;while(changed){changed=false;for(const c of data.containers)if(ids.has(c.parent_id)&&!ids.has(c.id)){ids.add(c.id);changed=true;}}return ids;}
 function contents(c){const ids=descendants(c.id);return data.items.filter(p=>ids.has(p.container_id)&&p.retired<p.quantity);}
 async function printReady(sheet){await Promise.all([...sheet.querySelectorAll('img')].map(img=>img.decode?.().catch(()=>{})||Promise.resolve()));window.print();}
-function printSheet(c){const sheet=$('print-sheet');sheet.replaceChildren();const header=n('div',null,'print-header'),title=n('div');title.append(n('small','EL CARTEL STUDIO'),n('h1','Inventario '+containerNames[c.kind]+' '+(item(c.equipment_item_id)?.equipment_letter||item(c.equipment_item_id)?.code||c.code)),n('h2',c.name),n('p','Ubicación: '+c.location+' · Estante: '+(c.shelf||'—')),n('p','Fecha de impresión: '+today()));header.append(title,qrImage(c.code));sheet.append(header,table(['Cant.','Medio','Valor USD/u','Ubicación','Foto','Verificado'],contents(c).map(p=>[p.quantity-p.retired,p.name,money(p.unit_value),p.shelf||container(p.container_id)?.shelf||c.shelf||'—',photo(p,true),'□'])),n('p','Responsable: ____________________________    Fecha de verificación: ______________'));void printReady(sheet);}
+function printSheet(c){
+ const sheet=$('print-sheet'),doc=n('div',null,'kit-print-document container-print-document'),asset=item(c.equipment_item_id),items=contents(c);
+ const masthead=n('header',null,'kit-print-masthead'),brand=n('div','EL CARTEL STUDIO','kit-print-brand'),date=n('div',null,'kit-print-date');
+ const [year,month,day]=today().split('-');date.append(n('strong','Inventario'),n('span',day+'/'+month+'/'+year));masthead.append(brand,date,qrImage(c.code));
+ const identifier=asset?.equipment_letter||asset?.code||c.code;
+ doc.append(masthead,n('h1','Inventario · '+(containerNames[c.kind]||'Agrupación')+' '+identifier));
+ const header=n('div',null,'kit-print-group-header'),picture=n('div',null,'kit-print-container-photo'),info=n('div',null,'kit-print-group-info');
+ if(safePhoto(asset?.photo))picture.append(photo(asset));else picture.append(recordIcon('container'));
+ info.append(n('h3','Identificación del contenedor'),n('p','Descripción: '+c.name),n('p','Código: '+(asset?.code||c.code)),n('p','Ubicación: '+[c.location,c.shelf||asset?.shelf].filter(Boolean).join(' · ')),n('p','Referencias: '+items.length+' · Unidades: '+items.reduce((sum,p)=>sum+p.quantity-p.retired,0)));
+ header.append(picture,info);doc.append(header);
+ const list=table(['Foto','Equipo','Código','Cant.','USD/u','Verif.'],items.map(p=>{
+  const path=containerBreadcrumb(p.container_id).filter(group=>group.id!==c.id).map(group=>group.name);
+  const description=n('div');description.append(n('div',p.name));if(path.length)description.append(n('small',path.join(' / '),'container-print-nested'));
+  return [photo(p,true),description,p.code,p.quantity-p.retired,money(p.unit_value),n('span',null,'kit-print-checkbox')];
+ }));
+ list.classList.add('kit-print-table');doc.append(list);
+ const total=n('div',null,'kit-print-total');total.append(n('strong','Valor total del contenido'),n('strong',money(items.reduce((sum,p)=>sum+(p.quantity-p.retired)*Number(p.unit_value||0),0))));doc.append(total);
+ const signatures=n('div',null,'kit-print-signatures');for(const label of ['Responsable','Firma']){const field=n('div');field.append(n('strong',label),n('span','', 'kit-print-signature-line'));signatures.append(field);}
+ doc.append(signatures,n('p','Fecha de verificación: ____________________','container-print-verification-date'));sheet.replaceChildren(doc);void printReady(sheet);
+}
 function printLabel(p){const sheet=$('print-sheet');sheet.replaceChildren(n('h2',p.name),n('p',p.code),qrImage(p.code));void printReady(sheet);}
 function kitContents(kit){
  const quantities=new Map();
