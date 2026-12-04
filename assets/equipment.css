@@ -1195,7 +1195,13 @@ dialog.equipment-editor.equipment-wizard[open] {
  #print-sheet .container-print-document .kit-print-table th:nth-child(5){width:15%}
  #print-sheet .container-print-document .kit-print-table th:nth-child(6){width:9%}
  #print-sheet .container-print-document .kit-print-table td:nth-child(5){white-space:nowrap;font-size:9pt}
- .container-print-verification-date{margin-top:4mm;font-size:9pt;break-inside:avoid}
+ .container-print-verification-date{margin-top:13mm;font-size:9pt;break-inside:avoid}
 }
 
 @media print{.container-print-nested{display:block;color:#555;font-size:8pt;margin-top:1mm}}
+
+@media print{
+ .kit-print-document{page:equipment-inventory}
+ @page equipment-inventory{size:A4;margin:18mm 10mm 10mm}
+ @page equipment-inventory:first{margin-top:10mm}
+}
