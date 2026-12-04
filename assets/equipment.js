@@ -66,11 +66,11 @@ function categoryGallery(){
  const grid=n('div',null,'categories equipment-category-strip equipment-section-strip');
  const entries=[
   ['summary','','Dashboard','/assets/investment-banner.webp','Resumen y acciones','detail'],
-  ['items','','Inventario','/assets/protocol-project-equipment.webp',data.items.filter(p=>p.retired<p.quantity).length+' referencias','detail'],
+  ['items','','Inventario','/assets/equipment-category-1.webp',data.items.filter(p=>p.retired<p.quantity).length+' referencias','detail'],
   ['items','__kits','Kits','/assets/equipment-category-kits.webp',(data.kits||[]).length+' kits','stock'],
   ['items','__maletas','Maletas','/assets/equipment-location-maleta.webp',data.containers.filter(c=>['maleta','guacal'].includes(c.kind)).length+' maletas / guacales','container'],
-  ['orders','','Pedidos','/assets/protocol-project-equipment.webp','Solicitudes y entregas','detail'],
-  ['moves','','Movimientos','/assets/protocol-inventory-entry.webp','Entradas y salidas','transfer'],
+  ['orders','','Pedidos','/assets/protocol-inventory-entry.webp','Solicitudes y entregas','detail'],
+  ['moves','','Movimientos','/assets/equipment-category-2.webp','Entradas y salidas','transfer'],
   ['incidents','','Incidencias y bajas','/assets/equipment-category-7.webp','Estado del equipo','warning'],
   ['map','','Mapa 3D','/assets/protocol-studio-warehouse.webp','Almacén tecnológico','warehouse']
  ];
