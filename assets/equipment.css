@@ -1049,8 +1049,6 @@ dialog.equipment-editor.equipment-wizard[open] {
 .equipment-editor .equipment-value-row>label>small{line-height:1.35;overflow-wrap:normal}
 
 .equipment-category-strip .category-icon .equipment-record-svg{width:22px;height:22px}
-.catalog-group-photo{height:118px;border-radius:9px;overflow:hidden;background:#202329;display:grid;place-items:center}
-.catalog-group-photo img{width:100%;height:100%;object-fit:contain}
 @media(min-width:1100px){.equipment-category-strip{grid-template-columns:repeat(12,minmax(0,1fr))}}
 .kit-composition{scroll-margin-top:12px}
 
@@ -1126,3 +1124,20 @@ dialog.equipment-editor.equipment-wizard[open] {
  .kit-panel button:not(.kit-card-edit-hit):hover,.equipment-kit-icon-option:hover,.equipment-kit-color-option:hover,.equipment-category-strip .category:hover{transform:translateY(-2px);filter:brightness(1.12)}
  .kit-panel button:not(.kit-card-edit-hit):active,.equipment-kit-icon-option:active,.equipment-kit-color-option:active,.equipment-category-strip .category:active{transform:translateY(0) scale(.97)}
 }
+
+/* Maletas y guacales: compact inventory identification */
+.container-card-header{display:grid;grid-template-columns:76px minmax(64px,.65fr) minmax(0,1.6fr);gap:10px;align-items:center;position:relative;min-height:92px}
+.container-card-photo{width:76px;height:92px;border-radius:9px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.container-card-photo img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;padding:7px;box-sizing:border-box}
+.container-card-photo .equipment-record-svg{width:34px;height:34px;color:#777}
+.container-card-identity{display:grid;align-content:center;gap:7px;min-width:0;border-right:1px solid var(--eq-line);padding-right:8px}
+.container-card-identity strong{font-size:15px;font-weight:500;overflow-wrap:anywhere}
+.container-card-identity small,.container-card-header .kit-card-copy>small{font-size:11px;color:var(--eq-muted);overflow-wrap:anywhere}
+.container-card-position{display:flex;align-items:center;gap:3px;width:fit-content;max-width:100%;border:1px solid var(--y);color:var(--y);border-radius:7px;padding:4px 5px;font-size:11px;line-height:1.2;overflow-wrap:anywhere}
+.container-card-position .equipment-record-svg{width:13px;height:13px;flex:none}
+.container-card-position svg,.container-card-photo svg{width:100%;height:100%;display:block}
+.container-card .kit-card-copy h3{font-size:14px}
+.container-card .kit-card-actions button{white-space:normal}
+.container-card{container-type:inline-size}
+@container (max-width:285px){.container-card-header{grid-template-columns:60px minmax(0,1fr);gap:8px}.container-card-photo{width:60px;height:72px;grid-row:span 2}.container-card-identity{border:0;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:0}.container-card-header .kit-card-copy{grid-column:2}}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.container-card button:not(.kit-card-edit-hit){transition:transform .16s ease,filter .16s ease}.container-card button:not(.kit-card-edit-hit):hover{transform:translateY(-2px);filter:brightness(1.12)}.container-card button:not(.kit-card-edit-hit):active{transform:scale(.97)}}
