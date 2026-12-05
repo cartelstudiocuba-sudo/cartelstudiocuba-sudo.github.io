@@ -1301,7 +1301,7 @@ function kitCompositionTree(kit,entries,scope=null,options={}){
   if(scope)line.dataset.health=health;
   picture.append(photo(p,true));description.append(n('span',p.name),n('small',p.code+' · '+kitLocation(p)),n('small','Disponibles: '+stock,stock<quantity?'kit-inventory-short':''));
   if(scope&&health!=='good')description.append(n('small',health==='repair'?'En reparación':'Con incidencia','kit-health-label'));
-  line.append(picture,description);if(options.showStatus){const statusIcon=recordIcon(health==='repair'?'tool':health==='issue'?'warning':stock>0?'check':'clock');statusIcon.classList.add('container-concept-status');statusIcon.setAttribute('aria-label',health==='repair'?'En reparación':health==='issue'?'Con incidencia':stock>0?'Disponible':'No disponible');statusIcon.title=statusIcon.getAttribute('aria-label');statusIcon.dataset.status=health==='repair'?'repair':health==='issue'?'issue':stock>0?'available':'unavailable';line.append(statusIcon);}line.append(n('span',quantity+' uds.','kit-inventory-quantity'));if(options.onItem)line.append(n('span','›','kit-inventory-chevron'));return line;
+  if(scope){line.classList.add('grouping-quantity-row');line.append(groupingQuantityBadge(quantity));}line.append(picture,description);if(options.showStatus){const statusIcon=recordIcon(health==='repair'?'tool':health==='issue'?'warning':stock>0?'check':'clock');statusIcon.classList.add('container-concept-status');statusIcon.setAttribute('aria-label',health==='repair'?'En reparación':health==='issue'?'Con incidencia':stock>0?'Disponible':'No disponible');statusIcon.title=statusIcon.getAttribute('aria-label');statusIcon.dataset.status=health==='repair'?'repair':health==='issue'?'issue':stock>0?'available':'unavailable';line.append(statusIcon);}if(!scope)line.append(n('span',quantity+' uds.','kit-inventory-quantity'));if(options.onItem)line.append(n('span','›','kit-inventory-chevron'));return line;
  }
  function groupRank(group){return Math.min(group.entry?groupingHealthRank(group.entry.p):2,...group.items.map(e=>groupingHealthRank(e.p)),...[...group.groups.values()].map(groupRank));}
  function renderOrdered(target,group){
@@ -1316,7 +1316,7 @@ function kitCompositionTree(kit,entries,scope=null,options={}){
   copy.append(n('span',c.name),n('small',[containerNames[c.kind],asset?.equipment_letter||c.code,c.shelf].filter(Boolean).join(' · ')),n('small',scope?groupUnits(group)+' unidades dentro':(count(group)-(group.entry?1:0))+' referencias dentro'));
   if(group.entry){const stock=scope?groupingAvailable(group.entry.p):available(group.entry.p);copy.append(n('small',group.entry.quantity+' uds. · Disponibles: '+stock,stock<group.entry.quantity?'kit-inventory-short':''));}
   if(scope){const rank=groupRank(group);summary.dataset.health=rank===0?'repair':rank===1?'issue':'good';if(rank<2)copy.append(n('small',rank===0?'Contiene o presenta reparación':'Contiene o presenta incidencia','kit-health-label'));}
-  summary.append(picture,copy,n('span','⌄','kit-toggle-chevron'));details.append(summary);if(options.expandGroups)details.open=true;
+  if(scope){summary.classList.add('grouping-quantity-summary');summary.append(groupingQuantityBadge(group.entry?.quantity??groupUnits(group)));}summary.append(picture,copy,n('span','⌄','kit-toggle-chevron'));details.append(summary);if(options.expandGroups)details.open=true;
   const body=n('div',null,'kit-container-body');
   if(scope)renderOrdered(body,group);else{for(const child of group.groups.values())body.append(renderGroup(child));for(const entry of group.items)body.append(row(entry));}
   if(options.onItem&&group.entry){const link=b('Ver ficha de '+group.entry.p.name+' ›','kit-container-open-ficha',()=>options.onItem(group.entry.p));body.prepend(link);}
@@ -1411,10 +1411,11 @@ function ungroupedContainerCard(){
  picture.append(recordIcon('warning'));copy.append(n('h3','Equipamiento sin maletas'),n('small','Sin contenedor físico asignado'),n('p',items.length+' equipos distintos · '+items.reduce((sum,p)=>sum+p.quantity-p.retired,0)+' unidades','kit-card-metrics'));
  header.append(picture,copy);const open=b('Ver equipamiento ›','equipment-ungrouped-open',openUngroupedDetail);card.append(header,open);card.onclick=e=>{if(!e.target.closest('button'))openUngroupedDetail()};return card;
 }
+function groupingQuantityBadge(quantity){const badge=n('span',String(quantity),'grouping-quantity-badge');badge.setAttribute('aria-label',quantity+' unidades');badge.title=quantity+' unidades';return badge;}
 function groupingEditRow(p,caption,action){
  const row=n('div',null,'grouping-edit-row'),picture=n('span',null,'kit-inventory-photo'),copy=n('span',null,'kit-inventory-copy');
- picture.append(photo(p,true));copy.append(n('strong',p.name),n('small',p.code+' · '+(p.quantity-p.retired)+' uds.'),n('small',caption,'grouping-edit-caption'));
- row.append(picture,copy,action);return row;
+ picture.append(photo(p,true));copy.append(n('strong',p.name),n('small',p.code),n('small',caption,'grouping-edit-caption'));
+ row.append(groupingQuantityBadge(p.quantity-p.retired),picture,copy,action);return row;
 }
 function openUngroupedDetail(){
  const root=showDialog('Equipamiento sin maletas',null);dialog.classList.add('equipment-container-dialog');
