@@ -9,7 +9,8 @@
   }
   html.cartel-cinematic body {
     min-height: 100dvh;
-    background: #101418 url('/assets/cartel-havana-dark.webp') center center / cover fixed no-repeat !important;
+    image-rendering: auto;
+    background: #101418 url('/assets/cartel-havana-hq.webp') center center / cover fixed no-repeat !important;
   }
   /* Embedded modules use the shell wallpaper once, without a seam at the navigation rail. */
   /* Match the host iframe color scheme so Chromium does not paint an opaque white canvas. */
