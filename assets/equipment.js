@@ -1263,6 +1263,17 @@ function printKit(kit){
  document.append(total,signatures);sheet.replaceChildren(document);void printReady(sheet);
 }
 let selectedKit=null;
+// Grouping health uses active incident records as well as the equipment condition.
+// A repaired/unavailable unit is not counted in the currently available stock.
+function groupingEquipmentHealth(p){
+ if(!p)return 'good';
+ const incidents=(data.incidents||[]).filter(i=>i.item_id===p.id&&i.status!=='resolved');
+ if(p.condition==='maintenance'||incidents.some(i=>i.status==='repair'))return 'repair';
+ if(p.condition==='issue'||incidents.some(i=>i.status==='detected'||i.status==='review'))return 'issue';
+ return 'good';
+}
+function groupingAvailable(p){return groupingEquipmentHealth(p)==='repair'?0:Math.min(Math.max(0,Number(p.quantity)-Number(p.retired)),available(p));}
+function groupingHealthRank(p){return {repair:0,issue:1,good:2}[groupingEquipmentHealth(p)];}
 function kitCompositionTree(kit,entries,scope=null){
  const root={groups:new Map(),items:[]},nodes=new Map(),linked=new Map(data.containers.filter(c=>c.equipment_item_id).map(c=>[c.equipment_item_id,c]));
  function groupFor(c){
@@ -1281,31 +1292,41 @@ function kitCompositionTree(kit,entries,scope=null){
   else groupFor(container(entry.p.container_id)).items.push(entry);
  }
  function count(group){return group.items.length+(group.entry?1:0)+[...group.groups.values()].reduce((total,child)=>total+count(child),0);}
+ function groupUnits(group){return group.items.reduce((sum,e)=>sum+e.quantity,0)+[...group.groups.values()].reduce((sum,g)=>sum+(g.entry?.quantity||0)+groupUnits(g),0);}
  function row({p,quantity}){
   const line=n('div',null,'kit-inventory-row'),picture=n('span',null,'kit-inventory-photo'),description=n('div',null,'kit-inventory-copy');
-  picture.append(photo(p,true));description.append(n('span',p.name),n('small',p.code+' · '+kitLocation(p)),n('small','Disponibles: '+available(p),available(p)<quantity?'kit-inventory-short':''));
+  const health=scope?groupingEquipmentHealth(p):'good',stock=scope?groupingAvailable(p):available(p);
+  if(scope)line.dataset.health=health;
+  picture.append(photo(p,true));description.append(n('span',p.name),n('small',p.code+' · '+kitLocation(p)),n('small','Disponibles: '+stock,stock<quantity?'kit-inventory-short':''));
+  if(scope&&health!=='good')description.append(n('small',health==='repair'?'En reparación':'Con incidencia','kit-health-label'));
   line.append(picture,description,n('span',quantity+' uds.','kit-inventory-quantity'));return line;
+ }
+ function groupRank(group){return Math.min(group.entry?groupingHealthRank(group.entry.p):2,...group.items.map(e=>groupingHealthRank(e.p)),...[...group.groups.values()].map(groupRank));}
+ function renderOrdered(target,group){
+  const elements=[...group.groups.values()].map(g=>({group:g,rank:groupRank(g)})).concat(group.items.map(e=>({entry:e,rank:groupingHealthRank(e.p)})));
+  elements.sort((a,b)=>a.rank-b.rank);for(const el of elements)target.append(el.group?renderGroup(el.group):row(el.entry));
  }
  function renderGroup(group){
   const {c}=group,details=n('details',null,'kit-container-group'),summary=n('summary',null,'kit-container-summary');
   const picture=n('span',null,'kit-inventory-photo'),asset=item(c.equipment_item_id);
   if(safePhoto(asset?.photo))picture.append(photo(asset,true));else picture.append(recordIcon('container'));
   const copy=n('span',null,'kit-inventory-copy');
-  copy.append(n('span',c.name),n('small',[containerNames[c.kind],asset?.equipment_letter||c.code,c.shelf].filter(Boolean).join(' · ')),n('small',(count(group)-(group.entry?1:0))+' referencias dentro'));
-  if(group.entry)copy.append(n('small',group.entry.quantity+' uds. · Disponibles: '+available(group.entry.p),available(group.entry.p)<group.entry.quantity?'kit-inventory-short':''));
+  copy.append(n('span',c.name),n('small',[containerNames[c.kind],asset?.equipment_letter||c.code,c.shelf].filter(Boolean).join(' · ')),n('small',scope?groupUnits(group)+' unidades dentro':(count(group)-(group.entry?1:0))+' referencias dentro'));
+  if(group.entry){const stock=scope?groupingAvailable(group.entry.p):available(group.entry.p);copy.append(n('small',group.entry.quantity+' uds. · Disponibles: '+stock,stock<group.entry.quantity?'kit-inventory-short':''));}
+  if(scope){const rank=groupRank(group);summary.dataset.health=rank===0?'repair':rank===1?'issue':'good';if(rank<2)copy.append(n('small',rank===0?'Contiene o presenta reparación':'Contiene o presenta incidencia','kit-health-label'));}
   summary.append(picture,copy,n('span','⌄','kit-toggle-chevron'));details.append(summary);
   const body=n('div',null,'kit-container-body');
-  for(const child of group.groups.values())body.append(renderGroup(child));
-  for(const entry of group.items)body.append(row(entry));
+  if(scope)renderOrdered(body,group);else{for(const child of group.groups.values())body.append(renderGroup(child));for(const entry of group.items)body.append(row(entry));}
   if(!body.children.length)body.append(n('p',scope?'Sin equipos dentro.':'Sin equipos del kit dentro.','muted'));
   details.append(body);return details;
  }
  const inventory=n('div',null,'kit-card-inventory');
+ if(scope)renderOrdered(inventory,root);else{
  for(const group of root.groups.values())inventory.append(renderGroup(group));
  if(root.items.length){
   if(root.groups.size)inventory.append(n('h4','Equipos sin agrupación','kit-loose-heading'));
   for(const entry of root.items)inventory.append(row(entry));
- }
+ }}
  if(!inventory.children.length)inventory.append(sectionEmpty(scope?'No hay equipos asignados.':'Este kit no tiene equipos registrados.'));
  return inventory;
 }
@@ -1430,7 +1451,8 @@ function openContainerDetail(c){
  picture.append(safePhoto(linked?.photo)?photo(linked):recordIcon('container'));
  info.append(n('h3',c.name),n('p',[containerDisplay(c),containerNames[c.kind],c.location,c.shelf||linked?.shelf].filter(Boolean).join(' · '),'muted'));
  const metrics=n('div',null,'equipment-container-metrics');
- for(const [label,value] of [['Referencias',items.length],['Unidades',items.reduce((a,p)=>a+p.quantity-p.retired,0)],['En almacén',items.reduce((a,p)=>a+p.on_hand,0)]]){const tile=n('span');tile.append(n('strong',String(value)),n('small',label));metrics.append(tile);}
+ const activeUnits=p=>Math.max(0,Number(p.quantity)-Number(p.retired));
+ for(const [key,label,value] of [['total','Unidades',items.reduce((a,p)=>a+activeUnits(p),0)],['available','Disponibles',items.reduce((a,p)=>a+groupingAvailable(p),0)],['issue','Con incidencias',items.filter(p=>groupingEquipmentHealth(p)==='issue').reduce((a,p)=>a+activeUnits(p),0)],['repair','En reparación',items.filter(p=>groupingEquipmentHealth(p)==='repair').reduce((a,p)=>a+activeUnits(p),0)]]){const tile=n('span');tile.dataset.health=key;tile.append(n('strong',String(value)),n('small',label));metrics.append(tile);}
  info.append(metrics);header.append(picture,info,qrImage(c.code));root.append(header);
  const nested=descendants(c.id);nested.delete(c.id);
  const composition=n('section',null,'wide equipment-container-section');composition.append(n('h3','Contenido de la agrupación'),kitCompositionTree({members:[...nested].map(id=>({kind:'container',id}))},items.map(p=>({p,quantity:p.quantity-p.retired})),c));root.append(composition);

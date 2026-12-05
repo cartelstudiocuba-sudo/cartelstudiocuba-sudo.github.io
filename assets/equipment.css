@@ -1750,3 +1750,19 @@ dialog.equipment-container-dialog[open]{display:flex;flex-direction:column;overf
  .equipment-container-footer-actions .equipment-container-action{min-height:40px;font-size:11px;padding:6px}
  .equipment-container-dialog footer #cancel,.equipment-container-dialog footer #save{flex:1;min-width:0}
 }
+
+/* Grouping inventory health: four physical-unit indicators and priority colors. */
+.equipment-container-dialog .equipment-container-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.equipment-container-dialog .equipment-container-metrics>span{min-width:0;background:#18212a77}
+.equipment-container-dialog .equipment-container-metrics>span[data-health=available]{border-color:#56d59b55}
+.equipment-container-dialog .equipment-container-metrics>span[data-health=available] strong{color:#76e4ab}
+.equipment-container-dialog .equipment-container-metrics>span[data-health=issue]{border-color:#ffda035c;background:#80631724}
+.equipment-container-dialog .equipment-container-metrics>span[data-health=issue] strong{color:#ffda03}
+.equipment-container-dialog .equipment-container-metrics>span[data-health=repair]{border-color:#ff6c765c;background:#742d382e}
+.equipment-container-dialog .equipment-container-metrics>span[data-health=repair] strong{color:#ff8590}
+.equipment-container-dialog .equipment-container-metrics small{overflow-wrap:anywhere}
+.kit-card-inventory :is(.kit-inventory-row,.kit-container-summary)[data-health=repair]{background:linear-gradient(100deg,#8a293f55,#5c273633);border-left:3px solid #ff6672;border-radius:7px}
+.kit-card-inventory :is(.kit-inventory-row,.kit-container-summary)[data-health=issue]{background:linear-gradient(100deg,#8a711b55,#5d4c2333);border-left:3px solid #ffda03;border-radius:7px}
+.kit-card-inventory [data-health=repair] .kit-health-label{color:#ff9ca5;font-weight:650}
+.kit-card-inventory [data-health=issue] .kit-health-label{color:#ffdd59;font-weight:650}
+@media(max-width:700px){.equipment-container-dialog .equipment-container-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
