@@ -5,7 +5,7 @@
  const toggle=document.createElement('button');
  toggle.type='button';toggle.className='desktop-rail-toggle';toggle.setAttribute('aria-label','Expandir menú');
  toggle.setAttribute('aria-expanded','false');
- toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path class="rail-menu-lines" d="M4 6h16M4 12h16M4 18h16"/><path class="rail-collapse-lines" d="M14 5l-7 7 7 7M20 5v14"/></svg>';
+ toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
  sidebar.insertBefore(toggle,nav);
  let timer;
  const delay=5000;

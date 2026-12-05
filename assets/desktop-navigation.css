@@ -8,13 +8,12 @@
  .desktop-rail>aside .logo img{width:43px;max-height:43px;object-fit:contain;object-position:center;transition:width .42s cubic-bezier(.22,.8,.25,1)}
  .desktop-rail-expanded>aside .logo{justify-items:start;padding-left:8px;padding-right:46px;margin-bottom:10px}
  .desktop-rail-expanded>aside .logo img{width:72px;max-height:46px}
- .desktop-rail-toggle{display:grid;place-items:center;width:44px;height:42px;border:1px solid #6b612a;border-radius:13px;background:#ffda0312;color:#ffda03;box-shadow:none;margin:2px 0 10px;flex:none;cursor:pointer}
+ .desktop-rail-toggle{display:grid;place-items:center;width:42px;height:42px;border:1px solid transparent;border-radius:50%;background:#ffffff14;color:#ffda03;box-shadow:none;margin:2px 0 10px;flex:none;cursor:pointer}
   .desktop-rail-toggle{align-self:center}
- .desktop-rail-toggle svg{width:22px;height:22px}
- .desktop-rail-toggle .rail-collapse-lines{display:none}
- .desktop-rail-expanded .desktop-rail-toggle{position:absolute;top:16px;right:12px;width:42px;height:42px;margin:0;border-color:#ffffff38;background:#ffffff0c;border-radius:11px}
- .desktop-rail-expanded .desktop-rail-toggle .rail-menu-lines{display:none}
- .desktop-rail-expanded .desktop-rail-toggle .rail-collapse-lines{display:block}
+ .desktop-rail-toggle svg{width:22px;height:22px;transition:transform .42s cubic-bezier(.22,.8,.25,1)}
+ .desktop-rail-expanded .desktop-rail-toggle{position:absolute;top:16px;right:12px;width:42px;height:42px;margin:0;border-color:transparent;background:#ffffff14;border-radius:50%}
+ .desktop-rail-expanded .desktop-rail-toggle svg{transform:rotate(180deg)}
+ .desktop-rail-toggle:hover{background:#ffffff24}
  .desktop-rail>aside .nav :is(.nav-item,.nav-parent)>.ico{display:grid;place-items:center;width:26px;flex:0 0 26px;height:26px}
  .desktop-rail>aside .nav :is(.nav-item,.nav-parent)>.ico svg{width:24px;height:24px}
 
