@@ -1,0 +1,10 @@
+begin;
+create role cartel_mcp_reader nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls;
+grant usage on schema public, auth, studio_access_private to cartel_mcp_reader;
+grant execute on function auth.uid() to cartel_mcp_reader;
+grant execute on function public.staff_protocol_library(), public.equipment_list(), public.work_plan_global(date), public.purchase_budget_capabilities() to cartel_mcp_reader;
+grant execute on function studio_access_private.equipment_list() to cartel_mcp_reader;
+grant select (id,product,kind,items,details,status,amount,currency,created_at) on public.purchase_budget_requests to cartel_mcp_reader;
+alter policy purchase_budget_manager_reporting on public.purchase_budget_requests to authenticated, cartel_mcp_reader;
+alter policy purchase_budget_read on public.purchase_budget_requests to authenticated, cartel_mcp_reader;
+commit;
