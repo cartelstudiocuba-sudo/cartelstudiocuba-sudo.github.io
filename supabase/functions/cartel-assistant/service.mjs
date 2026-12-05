@@ -26,6 +26,18 @@ function weekMonday(now = new Date()) {
   return date.toISOString().slice(0, 10);
 }
 
+function conversationalReply(question) {
+  const q = norm(question).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  if (/^(hola+|holi|buenos dias|buenas tardes|buenas noches|buenas|buen dia|hey|hello|hi)( asistente( cartel)?| cartel)?( como estas| que tal)?$/.test(q)) {
+    return "¡Hola! Soy el Asistente Cartel. ¿En qué puedo ayudarte hoy? Puedes preguntarme por los equipos disponibles, tus tareas, presupuestos o protocolos del estudio.";
+  }
+  if (/^(como estas|que tal|como te va)$/.test(q)) return "¡Muy bien, gracias! ¿En qué puedo ayudarte hoy?";
+  if (/^(gracias|muchas gracias|perfecto gracias|ok gracias|vale gracias|te agradezco)$/.test(q)) return "¡De nada! Si necesitas algo más, aquí estoy.";
+  if (/^(quien eres|que eres|que puedes hacer|en que me puedes ayudar|como funcionas|ayuda)$/.test(q)) return "Soy el Asistente Cartel. Puedo ayudarte a consultar el inventario, las solicitudes de presupuesto, tu plan de trabajo y los protocolos que tienes autorizados. ¿Qué te gustaría consultar?";
+  if (/^(adios|hasta luego|hasta pronto|nos vemos|chao)$/.test(q)) return "¡Hasta pronto! Que tengas un excelente día.";
+  return null;
+}
+
 function chooseTool(question) {
   const q = norm(question);
   if (/protocolo|norma|funciones|responsabilidad|^como\b|^que debo/.test(q)) return "consultar_protocolos";
@@ -155,7 +167,12 @@ export function createHandler(env, fetcher=fetch) {
       const question=typeof body.question==="string"?body.question.trim():"";
       if(!question||question.length>500)return respond({error:"Pregunta inválida"},400);
       if(/contrase[nñ]a|credencial|clave de acceso|token de acceso|c[oó]digo de alarma/i.test(question))return respond({...unavailable("Consulta las credenciales desde el módulo Accesos, si tu perfil tiene permiso."),mode:"consulta"});
+      const conversational = conversationalReply(question);
+      if(conversational)return respond({...unavailable(conversational),mode:"conversacion"});
       const data=await run(chooseTool(question),question);
+      if(!data.sources.length && data.answer.startsWith("No encontré un protocolo")) {
+        return respond({...unavailable("Puedo ayudarte con las consultas del estudio. No encontré información interna sobre esa pregunta. Si quieres una respuesta conversacional o técnica más amplia, abre el Asistente Cartel en ChatGPT."),mode:"chatgpt"});
+      }
       const modelKey=env("OPENAI_API_KEY");
       if(!modelKey)return respond({...data,mode:"consulta"});
       // Only the limited result of the selected authorized read tool reaches the model.
