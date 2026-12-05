@@ -1766,3 +1766,7 @@ dialog.equipment-container-dialog[open]{display:flex;flex-direction:column;overf
 .kit-card-inventory [data-health=repair] .kit-health-label{color:#ff9ca5;font-weight:650}
 .kit-card-inventory [data-health=issue] .kit-health-label{color:#ffdd59;font-weight:650}
 @media(max-width:700px){.equipment-container-dialog .equipment-container-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Separate the grouping scroll track from quantities and copy. */
+.equipment-container-dialog .equipment-container-section .kit-card-inventory{padding-inline-end:14px;scrollbar-gutter:stable;box-sizing:border-box}
+.equipment-container-dialog #fields{padding-inline-end:12px;scrollbar-gutter:stable}
