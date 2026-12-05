@@ -249,7 +249,7 @@ function makeAssistantMovable(launch){
   releaseAnimation=launch.animate([
    {left:previous.x+'px',transform:'scale(1.12)',opacity:.95},
    {left:position.x+'px',transform:'scale(.96)',opacity:.65,offset:.85},
-   {left:position.x+'px',transform:'scale(1)',opacity:.42}
+   {left:position.x+'px',transform:'scale(1)',opacity:.65}
   ],{duration:Math.min(520,Math.max(280,distance*.8)),easing:'cubic-bezier(.2,.82,.25,1)'});
   const current=releaseAnimation;
   current.finished.then(()=>{if(releaseAnimation===current)releaseAnimation=null;},()=>{});
@@ -332,7 +332,7 @@ function assistantPopupMotion(launch,panel){
   motion=panel.animate([
    {transform:transform(from,to),borderRadius:'20px',opacity:1},
    {transform:transform(origin(),to),borderRadius:'50%',opacity:.35}
-  ],{duration:280,easing:'cubic-bezier(.45,0,.72,.35)',fill:'both'});
+  ],{duration:160,easing:'cubic-bezier(.4,0,.8,.5)',fill:'both'});
   motion.finished.then(finish,()=>{if(panel.open)finish();});
  }
  panel.addEventListener('cancel',event=>{event.preventDefault();close();});
