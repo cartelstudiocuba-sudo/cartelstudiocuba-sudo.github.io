@@ -38,12 +38,25 @@ function conversationalReply(question) {
   return null;
 }
 
+const incidentQuery = q => /\b(?:incidencias?|averias?|averiad[oa]s?|danad[oa]s?|problemas?|fallos?|fallas?|reparacion(?:es)?|mantenimiento|defectuos[oa]s?|rot[oa]s?|estropead[oa]s?)\b/.test(norm(q));
+
+function equipmentFollowUp(question, previous) {
+  const q = norm(question).replace(/^[^a-z0-9]+/, "");
+  if (!previous || !/^(?:y\b|me refiero\b|de esos\b|de ellos\b|cuales\b|cuantos\b|que problemas\b|solo\b|solamente\b)/.test(q)) return question;
+  if (chooseTool(previous) !== "consultar_equipamiento") return question;
+  if (/presupuesto|tareas?|protocolo|norma/.test(q)) return question;
+  if (incidentQuery(question)) return "Equipos " + question;
+  if (incidentQuery(previous) && !/disponib|buen estado|todos los equipos|sin problemas/.test(q)) return "Equipos con incidencias " + question;
+  if (/disponib|buen estado/.test(q)) return "Equipos disponibles " + question;
+  return question;
+}
+
 function chooseTool(question) {
   const q = norm(question);
   if (/protocolo|norma|funciones|responsabilidad|^como\b|^que debo/.test(q)) return "consultar_protocolos";
   if (/presupuesto|solicitud de gasto/.test(q)) return "consultar_presupuestos";
   if (/tarea|plan de trabajo|pendientes de trabajo/.test(q)) return "consultar_tareas";
-  if (/equipo|inventario|maleta|guacal|kit|camara|microfono|disponib|almacen/.test(q)) return "consultar_equipamiento";
+  if (incidentQuery(q) || /equipo|inventario|maleta|guacal|kit|camara|microfono|disponib|almacen/.test(q)) return "consultar_equipamiento";
   return "consultar_protocolos";
 }
 
@@ -90,6 +103,28 @@ async function readTool(name, query, api) {
     const q=norm(query),identifier=q.match(/(?:maleta|guacal)\s+(?:letra\s+|numero\s+)?([a-z]|\d+)(?:\b|$)/)?.[1];
     const target=identifier?containers.find(box=>norm(byId.get(box.equipment_item_id)?.equipment_letter)===identifier):null;
     let matches=items.filter(item=>Number(item.quantity)>Number(item.retired));
+    if (incidentQuery(q) && !/sin (?:incidencias?|problemas?|averias?)/.test(q)) {
+      const open = list(data.incidents).filter(i => i.status !== "resolved");
+      const grouped = new Map();
+      for (const incident of open) {
+        const entries = grouped.get(incident.item_id) || [];
+        entries.push(incident);
+        grouped.set(incident.item_id, entries);
+      }
+      const states = {issue:"Con incidencia",maintenance:"En mantenimiento",good:"Buen estado"};
+      const incidentStates = {detected:"Detectada",review:"En revisión",repair:"En reparación"};
+      const repairOnly = /\b(?:en reparacion|en mantenimiento)\b/.test(q) && !/incidencias?|problemas?|averias?/.test(q);
+      let affected = matches.filter(item => item.condition === "issue" || item.condition === "maintenance" || grouped.has(item.id));
+      if (repairOnly) affected = affected.filter(item => item.condition === "maintenance" || (grouped.get(item.id)||[]).some(i=>i.status==="repair"));
+      const specific = q.match(/\beq[- ]?\d+\b/i)?.[0];
+      if (specific) affected = affected.filter(item=>norm(item.code).replace(/[- ]/g,"")===specific.replace(/[- ]/g,""));
+      const lines = affected.slice(0,30).map(item => {
+        const incidents = grouped.get(item.id) || [];
+        const description = incidents.map(i => (incidentStates[i.status]||"Incidencia abierta") + ": " + short(i.problem||"Sin descripción registrada",500)).join("\n  ");
+        return short(item.name) + " · " + short(item.code) + " · " + (states[item.condition]||"Estado sin especificar") + "\n  " + (description || "Sin incidencia abierta detallada.");
+      });
+      return {answer:affected.length ? affected.length + " referencias con problemas o incidencias abiertas.\n\n" + lines.join("\n\n") + (affected.length>lines.length?"\nHay más referencias afectadas en el módulo.":"") : "No encontré equipos activos con incidencias abiertas o averías para esta consulta.",sources:[source("Incidencias y bajas","/equipamiento.html")]};
+    }
     if(identifier&&!target)return unavailable("No encontré esa maleta o guacal en el inventario visible.");
     if(target){
       const ids=new Set([target.id]);
@@ -169,12 +204,14 @@ export function createHandler(env, fetcher=fetch) {
       if(/contrase[nñ]a|credencial|clave de acceso|token de acceso|c[oó]digo de alarma/i.test(question))return respond({...unavailable("Consulta las credenciales desde el módulo Accesos, si tu perfil tiene permiso."),mode:"consulta"});
       const conversational = conversationalReply(question);
       if(conversational)return respond({...unavailable(conversational),mode:"conversacion"});
-      const data=await run(chooseTool(question),question);
+      const previous=typeof body.previousQuestion==="string"?short(body.previousQuestion,500):"";
+      const effectiveQuestion=short(equipmentFollowUp(question,previous),500);
+      const data=await run(chooseTool(effectiveQuestion),effectiveQuestion);
       if(!data.sources.length && data.answer.startsWith("No encontré un protocolo")) {
         return respond({...unavailable("Puedo ayudarte con las consultas del estudio. No encontré información interna sobre esa pregunta. Si quieres una respuesta conversacional o técnica más amplia, abre el Asistente Cartel en ChatGPT."),mode:"chatgpt"});
       }
       const modelKey=env("OPENAI_API_KEY");
-      if(!modelKey)return respond({...data,mode:"consulta"});
+      if(!modelKey)return respond({...data,mode:"consulta",contextQuestion:effectiveQuestion});
       // Only the limited result of the selected authorized read tool reaches the model.
       try{
         const response=await fetcher("https://api.openai.com/v1/responses",{
@@ -187,10 +224,10 @@ export function createHandler(env, fetcher=fetch) {
         if(response.ok){
           const model=await response.json();
           const answer=list(model.output).flatMap(part=>list(part.content)).filter(part=>part.type==="output_text").map(part=>part.text).join("\n").trim();
-          if(answer)return respond({...data,answer,mode:"ia"});
+          if(answer)return respond({...data,answer,mode:"ia",contextQuestion:effectiveQuestion});
         }
       }catch{}
-      return respond({...data,mode:"consulta"});
+      return respond({...data,mode:"consulta",contextQuestion:effectiveQuestion});
     }catch{return respond({error:"No se pudo consultar el asistente"},503);}
   };
 }
