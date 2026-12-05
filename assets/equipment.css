@@ -2118,3 +2118,9 @@ dialog.equipment-ungrouped-dialog[open]{width:min(680px,calc(100% - 20px));heigh
  .equipment-group-members-dialog footer :is(#cancel,#save):not(:disabled):is(:hover,:active),
  .equipment-container-concept-c.equipment-container-verifying footer :is(#save,.container-action-verify):not(:disabled):is(:hover,:active){transform:none}
 }
+
+/* Fixed grouping controls; only equipment rows share the scroll surface. */
+.equipment-group-members-dialog #fields>:is(.grouping-edit-current,.grouping-edit-picker){flex:0 0 auto;min-height:0}
+.equipment-group-members-dialog .grouping-editor-scroll{align-items:stretch}
+.equipment-group-members-dialog .grouping-editor-scroll>.grouping-edit-list{flex:0 0 auto;min-height:0}
+.equipment-group-members-dialog .grouping-scroll-composition-label{font-size:13px;font-weight:500;color:var(--eq-muted);margin:2px 0 0}
