@@ -2307,3 +2307,14 @@ dialog.equipment-kit-editor-dialog[open]{width:min(680px,calc(100% - 20px));heig
 .kit-member-nested-group[open]>.kit-member-nested-group-summary .kit-member-branch-arrow{transform:rotate(180deg)}
 .kit-member-nested-group[open]>.kit-member-nested-group-summary{color:var(--y);background:#ffda0308}
 @media(max-width:600px){.equipment-kit-editor-dialog .kit-member-nested-group::before{left:-10px;width:9px}.equipment-kit-editor-dialog .kit-member-nested-group::after{left:-10px}.equipment-kit-editor-dialog .kit-member-nested-group-summary{grid-template-columns:22px 28px minmax(0,1fr);gap:5px;padding:5px 4px}.kit-member-nested-group-summary>small{grid-column:3;grid-row:2}}
+
+/* Kit editor: mirror the health marks shown in physical grouping detail. */
+.equipment-kit-editor-dialog :is(.equipment-kit-member-top,.kit-member-nested-line,.kit-member-nested-group-summary)[data-health=repair]{background:linear-gradient(100deg,#8a293f55,#5c273633);box-shadow:inset 3px 0 #ff6672;border-radius:7px}
+.equipment-kit-editor-dialog :is(.equipment-kit-member-top,.kit-member-nested-line,.kit-member-nested-group-summary)[data-health=issue]{background:linear-gradient(100deg,#8a711b55,#5d4c2333);box-shadow:inset 3px 0 #ffda03;border-radius:7px}
+.equipment-kit-editor-dialog .equipment-kit-member-top:is([data-health=repair],[data-health=issue]){padding:3px}
+.kit-member-health-mark{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:10px;font-weight:550;line-height:1.25;overflow-wrap:anywhere}
+.kit-member-health-mark .equipment-record-svg{width:13px;height:13px;flex:none}
+.kit-member-health-mark svg{width:100%;height:100%}
+[data-health=repair] .kit-member-health-mark{color:#ff9ca5}
+[data-health=issue] .kit-member-health-mark{color:#ffdd59}
+.kit-member-nested-copy{min-width:0;overflow-wrap:anywhere}

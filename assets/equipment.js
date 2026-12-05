@@ -1264,6 +1264,18 @@ function editKit(kit){
  }
  for(const [key,label] of [['all','Todos'],['container','Agrupaciones'],['item','Equipos'],['physical-item','Solo unidad']]){const button=b(label,'kit-member-filter',()=>{filter=key;applyFilter()});button.dataset.filter=key;filters.append(button);}
  searchBox.addEventListener('input',applyFilter);
+ function kitEditorHealth(p,group){
+  const equipment=group?kitContents({members:[{kind:'container',id:group.id}]}).map(e=>e.p):[p];
+  const health=equipment.map(groupingEquipmentHealth);
+  return health.includes('repair')?'repair':health.includes('issue')?'issue':'good';
+ }
+ function kitEditorHealthMark(target,health,group=false){
+  target.dataset.health=health;
+  if(health==='good')return null;
+  const mark=n('span',null,'kit-member-health-mark'),label=health==='repair'?'En reparación':'Con incidencia';
+  mark.append(recordIcon(health==='repair'?'tool':'warning'),n('span',group?'Contiene o presenta '+(health==='repair'?'reparación':'incidencia'):label));
+  mark.setAttribute('aria-label',label);return mark;
+ }
  function add(m={kind:'item',id:'',quantity:1},focus=false){
   const row=n('div',null,'kit-member-row'),kind=select([['item','Equipo individual'],['container','Maleta / guacal / agrupación'],['physical-item','Contenedor físico (solo unidad)']],m.kind,()=>{
    const previous=picker.value,linked=data.containers.find(c=>c.equipment_item_id===previous),previousGroup=container(previous);
@@ -1294,7 +1306,7 @@ function editKit(kit){
   function updatePicture(){
    const group=kind.value==='container'?container(picker.value):null,p=group?item(group.equipment_item_id):item(picker.value);
    picture.replaceChildren(safePhoto(p?.photo)?photo(p,true):recordIcon('container'));
-   description.replaceChildren(n('strong',group?.name||p?.name||'Selecciona un componente'),n('small',group?containerDisplay(group):p?.code||''));
+   description.replaceChildren(n('strong',group?.name||p?.name||'Selecciona un componente'),n('small',group?containerDisplay(group):p?.code||''));const healthMark=kitEditorHealthMark(top,kitEditorHealth(p,group),!!group);if(healthMark)description.append(healthMark);
    row.dataset.kind=kind.value;row.dataset.memberId=picker.value;row.dataset.search=(description.textContent+' '+kind.options[kind.selectedIndex]?.text).toLocaleLowerCase('es');
    badge.textContent=group?(containerNames[group.kind]||'Agrupación'):kind.value==='physical-item'?'Solo unidad':p?'Equipo':'Pendiente';
    badge.dataset.kind=kind.value;expand.hidden=!group;quantityBadge.hidden=kind.value==='container';syncQuantityBadge();
@@ -1310,11 +1322,11 @@ function editKit(kit){
      for(const child of children){
       const details=n('details',null,'kit-member-nested-group'),summary=n('summary',null,'kit-member-nested-group-summary'),pic=n('span',null,'kit-member-nested-photo'),asset=item(child.equipment_item_id),body=n('div',null,'kit-member-nested');
       pic.append(safePhoto(asset?.photo)?photo(asset,true):recordIcon('container'));
-      summary.append(n('span','⌄','kit-member-branch-arrow'),pic,n('span',child.name),n('small',containerNames[child.kind]||'Agrupación'));
+      const copy=n('span',child.name,'kit-member-nested-copy'),mark=kitEditorHealthMark(summary,kitEditorHealth(asset,child),true);if(mark)copy.append(mark);summary.append(n('span','⌄','kit-member-branch-arrow'),pic,copy,n('small',containerNames[child.kind]||'Agrupación'));
       details.append(summary,body);target.append(details);renderBranch(child,body);if(!body.children.length)body.append(n('p','Sin equipos dentro.','muted'));
      }
      for(const {p,quantity} of entries.filter(e=>e.p.container_id===box.id&&!linked.has(e.p.id))){
-      const line=n('div',null,'kit-member-nested-line'),pic=n('span',null,'kit-member-nested-photo');pic.append(safePhoto(p.photo)?photo(p,true):recordIcon('stock'));line.append(groupingQuantityBadge(quantity),pic,n('span',p.name),n('small',p.code));target.append(line);
+      const line=n('div',null,'kit-member-nested-line'),pic=n('span',null,'kit-member-nested-photo');pic.append(safePhoto(p.photo)?photo(p,true):recordIcon('stock'));const copy=n('span',p.name,'kit-member-nested-copy'),mark=kitEditorHealthMark(line,groupingEquipmentHealth(p));if(mark)copy.append(mark);line.append(groupingQuantityBadge(quantity),pic,copy,n('small',p.code));target.append(line);
      }
     }
     renderBranch(group,nested);if(nested.children.length===1)nested.append(n('p','No contiene otros equipos.','muted'));
