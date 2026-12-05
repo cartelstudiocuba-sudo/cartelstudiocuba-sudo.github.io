@@ -560,9 +560,9 @@ function containerBreadcrumb(id){
 function inheritedContainerIdentifier(id){
   return containerBreadcrumb(id).reverse().map(entry=>item(entry.equipment_item_id)?.equipment_letter||(/^[A-Z]$|^\d+$/i.test(entry.code||'')?entry.code:'')).find(Boolean)||'';
 }
-function equipmentContainerPath(root,initial,location,shelf,excludedContainer,onRootChange){
+function equipmentContainerPath(root,initial,location,shelf,excludedContainer,onRootChange,onCreatePhysical){
   const original=containerBreadcrumb(initial);
-  const chosen=['','',''],drafts=new Map(),area=n('div',null,'equipment-container-path wide');
+  const chosen=['','',''],area=n('div',null,'equipment-container-path wide');
   if(original.length){chosen[0]=original[0].id;for(const entry of original.slice(1)){if(entry.kind==='pack')chosen[2]=entry.id;else chosen[1]=entry.id;}}
   root.append(area);
   const normalizedLocation=value=>value==='Almacén'?'Almacén tecnológico':value;
@@ -583,22 +583,19 @@ function equipmentContainerPath(root,initial,location,shelf,excludedContainer,on
         const unavailable=n('div',null,'equipment-path-unavailable');unavailable.append(n('p','Selecciona una maleta primero','muted'));card.append(unavailable);continue;
       }
       const kindMatches=x=>index===0?['maleta','guacal'].includes(x.kind):index===1?x.kind==='submaleta':x.kind==='pack';
-      const children=parent==='__new__'?[]:data.containers.filter(x=>x.id!==excludedContainer&&(!excludedContainer||!containerBreadcrumb(x.id).some(parent=>parent.id===excludedContainer))&&(x.parent_id||'')===parent&&kindMatches(x));
+      const children=data.containers.filter(x=>x.id!==excludedContainer&&(!excludedContainer||!containerBreadcrumb(x.id).some(parent=>parent.id===excludedContainer))&&(x.parent_id||'')===parent&&kindMatches(x));
       if(current&&!children.some(x=>x.id===current.id))children.push(current);
       equipmentChoice(card,label,'path_level_'+index,chosen[index],[['',index===0?'Sin maleta o guacal':index===1?'Sin submaleta':'Sin pack'],...children.map(x=>[x.id,containerDisplay(x)+(index===0?' · '+[normalizedLocation(x.location),x.shelf].filter(Boolean).join(' / '):'')]),['__new__','＋ Crear '+labels[index].toLowerCase()]],value=>{
         if(chosen[index]===value)return;
-        chosen[index]=value;for(let next=index+1;next<3;next++)chosen[next]='';for(const key of drafts.keys())if(key>=index)drafts.delete(key);draw();
+        if(value==='__new__'){
+          for(let next=index;next<3;next++)chosen[next]='';
+          draw();onCreatePhysical?.(['maleta','submaleta','pack'][index],parent);return;
+        }
+        chosen[index]=value;for(let next=index+1;next<3;next++)chosen[next]='';draw();
       });
-      if(chosen[index]!=='__new__')continue;
-      if(!drafts.has(index))drafts.set(index,{code:'',name:'',kind:['maleta','submaleta','pack'][index]});
-      const draft=drafts.get(index),editor=n('div',null,'equipment-inline-group wide');
-      const code=field(editor,'Código / letra','path_code_'+index,draft.code);code.oninput=()=>draft.code=code.value;
-      const name=field(editor,'Nombre','path_name_'+index,draft.name);name.oninput=()=>draft.name=name.value;
-      if(index===0)equipmentChoice(editor,'Tipo','path_kind_'+index,draft.kind,[['maleta','Maleta'],['guacal','Guacal']],value=>draft.kind=value);
-      card.append(editor);
     }
-    const names=[selectedRoot?.shelf||(!selectedRoot?shelf.value:'')||((selectedRoot?.location||location.value)==='Almacén tecnológico'?'Sin estante':(selectedRoot?.location||location.value)==='Clóset de arte'?'Sin división':selectedRoot?.location||location.value),...chosen.filter(Boolean).map((id)=>id==='__new__'?'Nueva agrupación':container(id)?.name||'Agrupación')];
-    if(!selectedRoot||chosen.includes('__new__'))area.append(n('p',names.join(' › '),'equipment-path-preview'));
+    const names=[selectedRoot?.shelf||(!selectedRoot?shelf.value:'')||((selectedRoot?.location||location.value)==='Almacén tecnológico'?'Sin estante':(selectedRoot?.location||location.value)==='Clóset de arte'?'Sin división':selectedRoot?.location||location.value),...chosen.filter(Boolean).map(id=>container(id)?.name||'Agrupación')];
+    if(!selectedRoot)area.append(n('p',names.join(' › '),'equipment-path-preview'));
   }
   draw();
   return {
@@ -607,16 +604,7 @@ function equipmentContainerPath(root,initial,location,shelf,excludedContainer,on
     apply(payload){
       for(const key of Object.keys(payload))if(key.startsWith('path_'))delete payload[key];
       const selectedRoot=container(chosen[0]);if(selectedRoot){payload.location=normalizedLocation(selectedRoot.location);payload.shelf=selectedRoot.shelf||'';}
-      let parent='';const newContainers=[];
-      for(let i=0;i<chosen.length;i++){
-        if(!chosen[i])continue;
-        if(chosen[i]!=='__new__'){parent=chosen[i];continue;}
-        const draft=drafts.get(i);
-        if(!draft.code.trim()||!draft.name.trim())throw Error('Completa el código y nombre de cada agrupación nueva.');
-        newContainers.push({code:draft.code.trim(),name:draft.name.trim(),kind:draft.kind,location:payload.location,shelf:payload.shelf});
-      }
-      payload.container_id=parent;
-      if(newContainers.length)payload.new_containers=newContainers;
+      payload.container_id=chosen.slice().reverse().find(id=>container(id))||'';
     }
   };
 }
@@ -768,11 +756,15 @@ function editItem(p){
     }
     refreshInheritedKits();
   }
-  const containerPath=equipmentContainerPath(storage,p?.container_id,loc,shelf,linkedContainer?.id,showInheritedLocation);
+  const containerPath=equipmentContainerPath(storage,p?.container_id,loc,shelf,linkedContainer?.id,showInheritedLocation,(kind,parent)=>{
+    isContainer.checked=true;containerKind.value=kind;physicalParent=parent||'';updatePhysical();
+    physical.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  });
   let physicalParent=p?.container_id||'';
   function updatePhysical(){
     const enabled=isContainer.checked,nested=['submaleta','pack'].includes(containerKind.value);
     kindPanel.hidden=containerHint.hidden=!enabled;
+    containerHint.textContent=enabled?'Este equipo será '+(containerKind.value==='pack'?'el pack':containerKind.value==='submaleta'?'la submaleta':containerKind.value==='guacal'?'el guacal':'la maleta')+'. Se utilizarán su nombre y código de inventario; podrás añadir otros equipos después de guardarlo.':'';
     for(const option of kindCards.children)option.setAttribute('aria-pressed',String(option.dataset.kind===containerKind.value));
     containerPath.setDisabled(enabled);
     parentPanel.replaceChildren();
