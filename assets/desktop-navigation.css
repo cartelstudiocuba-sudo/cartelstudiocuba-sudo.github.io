@@ -2,7 +2,7 @@
 @media(min-width:901px){
  .app.desktop-rail{grid-template-columns:84px minmax(0,1fr)}
  .app.desktop-rail>.workspace{grid-column:2;min-width:0}
- .app.desktop-rail>aside{position:fixed;z-index:80;top:10px;bottom:10px;left:10px;width:64px;max-width:calc(100vw - 20px);min-width:0;padding:10px 8px;border:1px solid #343b42;border-radius:24px;background:linear-gradient(165deg,#22272d,#11171d);box-shadow:0 6px 20px #0005;overflow:hidden;transition:width .42s cubic-bezier(.22,.8,.25,1),border-radius .42s cubic-bezier(.22,.8,.25,1),box-shadow .3s}
+ .app.desktop-rail>aside{position:fixed;z-index:80;top:10px;bottom:10px;left:10px;width:64px;max-width:calc(100vw - 20px);min-width:0;padding:10px 8px;border:1px solid #343b42;border-radius:24px;background:rgba(24,33,43,.76);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 6px 20px #0005;overflow:hidden;transition:width .42s cubic-bezier(.22,.8,.25,1),border-radius .42s cubic-bezier(.22,.8,.25,1),box-shadow .3s}
  .app.desktop-rail.desktop-rail-expanded>aside{width:244px;border-radius:17px;box-shadow:0 12px 36px #0009}
  .desktop-rail>aside .logo{padding:5px 0 8px;height:53px;display:grid;place-items:center;overflow:hidden;flex:none}
  .desktop-rail>aside .logo img{width:43px;max-height:43px;object-fit:contain;object-position:center;transition:width .42s cubic-bezier(.22,.8,.25,1)}
@@ -16,8 +16,16 @@
  .desktop-rail:not(.desktop-rail-expanded)>aside :is(.nav-item,.nav-parent)>.ico svg{width:24px;height:24px}
  .desktop-rail:not(.desktop-rail-expanded)>aside :is(.nav-item,.nav-parent)>span:not(.ico):not(.inventory-notice-badge):not([class*="count"]):not([class*="badge"]){display:none!important}
  .desktop-rail:not(.desktop-rail-expanded)>aside .submenu{display:none!important}
- .desktop-rail:not(.desktop-rail-expanded)>aside :is(.nav-item.active,.nav-parent.active,.nav-parent:has(+.submenu .active)){background:#ffda0317!important;border:1px solid #b49a29}
- .desktop-rail:not(.desktop-rail-expanded)>aside :is(.nav-item.active,.nav-parent.active,.nav-parent:has(+.submenu .active))>.ico{color:#ffda03!important}
+ .app.desktop-rail>aside .nav :is(.nav-item,.nav-parent){border:1px solid transparent;box-shadow:none!important;transform:none!important}
+ .app.desktop-rail>aside .nav :is(.nav-item,.nav-parent)>.ico{background:none!important;box-shadow:none!important;transform:none!important}
+ .app.desktop-rail>aside .nav :is(.nav-item.active,.nav-parent.active,.nav-parent.access-selected){background:transparent!important;color:#e1e6ed!important}
+ .app.desktop-rail>aside .nav :is(.nav-item.active,.nav-parent.active,.nav-parent.access-selected)>.ico{color:#e1e6ed!important}
+ .app.desktop-rail>aside .nav:not(:has(.nav-parent.open)) :is(.nav-item.active,.nav-parent.active,.nav-parent:has(+.submenu .active)),
+ .app.desktop-rail>aside .nav .nav-parent.open{background:#ffda0310!important;border:1px solid #ffda03!important;color:#ffda03!important;box-shadow:none!important}
+ .app.desktop-rail>aside .nav:not(:has(.nav-parent.open)) :is(.nav-item.active,.nav-parent.active,.nav-parent:has(+.submenu .active))>.ico,
+ .app.desktop-rail>aside .nav .nav-parent.open>.ico{color:#ffda03!important}
+ .app.desktop-rail:not(.desktop-rail-expanded)>aside .nav :is(.nav-item,.nav-parent){color:transparent!important}
+ .app.desktop-rail>aside .submenu a.active{background:#ffda0310;color:#ffda03;box-shadow:none}
  .desktop-rail:not(.desktop-rail-expanded)>aside .cartel-account-foot{padding:8px 0 0!important}
  .desktop-rail:not(.desktop-rail-expanded)>aside .cartel-account-info{justify-content:center;margin-bottom:5px}
  .desktop-rail:not(.desktop-rail-expanded)>aside .cartel-account-copy,.desktop-rail:not(.desktop-rail-expanded)>aside #cartel-sign-out span{display:none!important}

@@ -46,7 +46,12 @@
  sidebar.addEventListener('keydown',event=>{if(event.key==='Escape'){collapse();return;}schedule();});
  sidebar.addEventListener('focusin',event=>{if(desktop.matches&&event.target.closest('.submenu'))expand();});
  document.addEventListener('pointerdown',event=>{if(!sidebar.contains(event.target))collapse();});
- document.getElementById('frame')?.addEventListener('load',schedule);
+ for(const frame of app.querySelectorAll('iframe')){
+  frame.addEventListener('load',()=>{
+   schedule();
+   try{frame.contentDocument?.addEventListener('pointerdown',collapse);}catch{}
+  });
+ }
  desktop.addEventListener('change',sync);
  new MutationObserver(decorate).observe(nav,{childList:true,subtree:true});
  new MutationObserver(decorate).observe(sidebar,{childList:true});
