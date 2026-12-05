@@ -2294,3 +2294,16 @@ dialog.equipment-kit-editor-dialog[open]{width:min(680px,calc(100% - 20px));heig
  .equipment-kit-editor-dialog .kit-member-nested-line::before{left:-10px;width:9px}
  .equipment-kit-editor-dialog .kit-member-nested-line::after{left:-10px}
 }
+
+/* Nested physical groupings in operational kit composition. */
+.equipment-kit-editor-dialog .kit-member-nested-group{position:relative;min-width:0;border:1px solid #ffffff24;border-radius:7px;background:#ffffff06}
+.equipment-kit-editor-dialog .kit-member-nested-group::before{content:"";position:absolute;left:-15px;top:21px;width:14px;border-top:1px solid #ffda0366;pointer-events:none}
+.equipment-kit-editor-dialog .kit-member-nested-group::after{content:"";position:absolute;left:-15px;top:-6px;bottom:-6px;border-left:1px solid #ffda0366;pointer-events:none}
+.equipment-kit-editor-dialog .kit-member-nested-group:last-child::after{bottom:auto;height:27px}
+.equipment-kit-editor-dialog .kit-member-nested-group-summary{display:grid;grid-template-columns:26px 34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 7px;min-height:42px;list-style:none;cursor:pointer;font-size:12px}
+.kit-member-nested-group-summary::-webkit-details-marker{display:none}
+.kit-member-nested-group-summary>small{font-size:10px;color:var(--eq-muted)}
+.kit-member-branch-arrow{color:var(--y);text-align:center;font-size:18px;line-height:1;transition:transform .18s}
+.kit-member-nested-group[open]>.kit-member-nested-group-summary .kit-member-branch-arrow{transform:rotate(180deg)}
+.kit-member-nested-group[open]>.kit-member-nested-group-summary{color:var(--y);background:#ffda0308}
+@media(max-width:600px){.equipment-kit-editor-dialog .kit-member-nested-group::before{left:-10px;width:9px}.equipment-kit-editor-dialog .kit-member-nested-group::after{left:-10px}.equipment-kit-editor-dialog .kit-member-nested-group-summary{grid-template-columns:22px 28px minmax(0,1fr);gap:5px;padding:5px 4px}.kit-member-nested-group-summary>small{grid-column:3;grid-row:2}}
