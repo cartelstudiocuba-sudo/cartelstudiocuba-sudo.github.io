@@ -1977,3 +1977,11 @@ button.equipment-flat-create:active{background:#e8c700!important}
 dialog.equipment-container-dialog:is(.equipment-container-concept-c,.equipment-group-members-dialog)[open]{width:min(680px,calc(100% - 20px));height:min(760px,calc(100dvh - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box}
 .equipment-container-dialog:is(.equipment-container-concept-c,.equipment-group-members-dialog) #form{flex:1 1 auto;min-height:0}
 .equipment-container-dialog:is(.equipment-container-concept-c,.equipment-group-members-dialog) #fields{flex:1 1 auto;min-height:0;align-content:start}
+
+/* Never compress status tiles when a grouping contains a long inventory list. */
+.equipment-container-dialog.equipment-container-concept-c #fields{grid-auto-rows:max-content;align-content:start;min-height:0;overflow-y:auto}
+.equipment-container-concept-c .equipment-container-metrics{min-height:78px;grid-auto-rows:minmax(76px,max-content);align-items:stretch;align-self:start;overflow:visible}
+.equipment-container-concept-c .equipment-container-metrics .equipment-container-filter{min-height:76px;align-content:center;overflow:visible}
+.equipment-container-concept-c .equipment-container-metrics .equipment-container-filter:first-child{border-radius:11px 0 0 11px}
+.equipment-container-concept-c .equipment-container-metrics .equipment-container-filter:last-child{border-radius:0 11px 11px 0}
+@media(max-width:600px){.equipment-container-concept-c .equipment-container-metrics{min-height:67px;grid-auto-rows:minmax(65px,max-content)}.equipment-container-concept-c .equipment-container-metrics .equipment-container-filter{min-height:65px}}
