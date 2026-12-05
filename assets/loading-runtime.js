@@ -9,7 +9,7 @@
   if (root.parent !== root && new URLSearchParams(root.location.search).get('embedded') === '1') document.documentElement.classList.add('cartel-cinematic-embedded');
   const sheet = document.createElement("link");
   sheet.rel = "stylesheet";
-  sheet.href = "/assets/cartel-cinematic-glass.css?v=23-havana-night";
+  sheet.href = "/assets/cartel-cinematic-glass.css?v=24-havana-c66";
   document.head.append(sheet);
   // Keep native dialogs in the top layer until their exit motion actually completes.
   // The assistant already has an independent animation and is deliberately excluded.
