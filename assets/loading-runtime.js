@@ -9,8 +9,30 @@
   if (root.parent !== root && new URLSearchParams(root.location.search).get('embedded') === '1') document.documentElement.classList.add('cartel-cinematic-embedded');
   const sheet = document.createElement("link");
   sheet.rel = "stylesheet";
-  sheet.href = "/assets/cartel-cinematic-glass.css?v=10";
+  sheet.href = "/assets/cartel-cinematic-glass.css?v=11";
   document.head.append(sheet);
+  // Animate only cards as they first enter the viewport, including dynamically rendered lists.
+  if ('IntersectionObserver' in root && 'MutationObserver' in root && !root.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+   const candidates = '.card,[class*="-card"],[class*="-tile"],.stat,.module,.worker-metric,.worker-chart,.operational-shortcut,.equipment-dashboard-metric,.equipment-dashboard-recent,.equipment-widget,.area-chief-metric,.role-condition,.role-module,.knowledge-category,.knowledge-visual-card,.knowledge-policy-card';
+   const excluded = 'dialog,[role="dialog"],[role="alertdialog"],.global-modal,.promo-overlay,.report-overlay,.modal-backdrop,.cartel-assistant,[popover],nav,aside';
+   const seen = new WeakSet();
+   const isCard = el => el.matches('.card,.stat,.module,.worker-metric,.worker-chart,.operational-shortcut,.equipment-dashboard-metric,.equipment-dashboard-recent,.equipment-widget,.area-chief-metric,.role-condition,.role-module,.knowledge-category') || [...el.classList].some(s => /(?:-card|-tile)$/.test(s) && !/(?:modal|dialog|popup|preview|print|editor)-/.test(s));
+   const observer = new IntersectionObserver(items => {
+    let order = 0;
+    for (const item of items) {
+     if (!item.isIntersecting) continue;
+     const el = item.target; observer.unobserve(el);
+     if (!el.isConnected || el.closest(excluded)) continue;
+     el.style.setProperty('--cartel-rise-delay', Math.min(order++ * 24, 96) + 'ms');
+     el.classList.add('cartel-card-rise');
+     root.setTimeout(() => { el.classList.remove('cartel-card-rise'); el.style.removeProperty('--cartel-rise-delay'); }, 550);
+    }
+   }, { threshold: 0.08 });
+   const register = el => { if (seen.has(el) || !isCard(el) || el.closest(excluded)) return; seen.add(el); observer.observe(el); };
+   const scan = node => { if (node.nodeType !== 1) return; if (node.matches(candidates)) register(node); node.querySelectorAll(candidates).forEach(register); };
+   const start = () => { scan(document.body); new MutationObserver(records => { for (const record of records) for (const node of record.addedNodes) scan(node); }).observe(document.body,{childList:true,subtree:true}); };
+   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start, {once:true});
+  }
  }
 
  const nativeFetch=root.fetch.bind(root), inflight=new Map(), authFlights=new WeakMap(), diagnostics=[];

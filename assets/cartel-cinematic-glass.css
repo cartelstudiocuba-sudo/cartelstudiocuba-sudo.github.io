@@ -153,3 +153,14 @@
     }
   }
 }
+
+/* Short, iOS-inspired entrance motion on visible cards; no change to layout or glass. */
+@media screen and (prefers-reduced-motion:no-preference) {
+  @keyframes cartel-card-rise-in {
+    from { translate:0 14px; opacity:.70; }
+    to { translate:0 0; opacity:1; }
+  }
+  html.cartel-cinematic .cartel-card-rise {
+    animation:cartel-card-rise-in .38s cubic-bezier(.18,.75,.24,1) var(--cartel-rise-delay,0ms) backwards;
+  }
+}
