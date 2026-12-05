@@ -2054,3 +2054,23 @@ dialog.equipment-photo-preview[open]{width:min(620px,calc(100% - 24px));max-widt
 .equipment-photo-preview-head strong{overflow-wrap:anywhere}
 .equipment-photo-preview-head button{min-width:38px;min-height:38px;box-shadow:none;background:#ffffff12;font-size:22px}
 dialog.equipment-photo-preview>img{display:block;width:100%!important;height:min(65dvh,540px)!important;max-width:100%!important;min-height:0!important;object-fit:contain!important;object-position:center!important;background:#fff;border-radius:9px;padding:5px;box-sizing:border-box}
+
+/* Grouping overview: only the inventory list scrolls, the surrounding frame stays fixed. */
+.equipment-container-dialog.equipment-container-concept-c:not(.equipment-container-verifying) #fields{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden;scrollbar-gutter:auto;padding-inline-end:3px}
+.equipment-container-concept-c:not(.equipment-container-verifying) #fields>:is(.equipment-container-summary,.equipment-container-metrics,.container-qr-actions){flex:0 0 auto}
+.equipment-container-concept-c:not(.equipment-container-verifying) .container-concept-content{display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:hidden}
+.equipment-container-concept-c:not(.equipment-container-verifying) .container-concept-toolbar{flex:0 0 auto}
+.equipment-container-concept-c:not(.equipment-container-verifying) .container-concept-list{display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:hidden}
+.equipment-container-concept-c:not(.equipment-container-verifying) .container-concept-list>h3{flex:0 0 auto}
+.equipment-container-concept-c:not(.equipment-container-verifying) .container-concept-list>.kit-card-inventory{flex:1 1 0;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+@media(max-height:650px){
+ .equipment-container-concept-c:not(.equipment-container-verifying) #fields{gap:7px}
+ .equipment-container-concept-c:not(.equipment-container-verifying) .equipment-container-summary{grid-template-columns:76px minmax(0,1fr) 76px;padding:7px;gap:8px}
+ .equipment-container-concept-c:not(.equipment-container-verifying) .equipment-container-picture{width:76px;height:76px}
+ .equipment-container-concept-c:not(.equipment-container-verifying) .equipment-container-info{min-height:76px}
+ .equipment-container-concept-c:not(.equipment-container-verifying) .equipment-container-summary .qr{width:76px!important;height:76px!important}
+ .equipment-container-concept-c:not(.equipment-container-verifying) .equipment-container-metrics{min-height:60px;grid-auto-rows:minmax(58px,max-content)}
+ .equipment-container-concept-c:not(.equipment-container-verifying) .equipment-container-metrics .equipment-container-filter{min-height:58px;padding:4px}
+ .equipment-container-concept-c:not(.equipment-container-verifying) .equipment-container-filter strong{font-size:17px}
+ .equipment-container-concept-c:not(.equipment-container-verifying) .equipment-container-filter .equipment-record-svg{width:17px;height:17px}
+}
