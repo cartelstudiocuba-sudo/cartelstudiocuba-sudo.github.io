@@ -1,7 +1,7 @@
 .management-notice-bell{position:fixed;z-index:1000;top:max(12px,env(safe-area-inset-top));right:16px;width:46px;height:46px;border:1px solid #6d5c26;border-radius:14px;background:linear-gradient(#30363d,#1a2027);color:#ffda03;box-shadow:0 4px 12px #0005;cursor:pointer;display:grid;place-items:center}
 .management-notice-bell svg,.management-notice-dialog svg{width:24px;height:24px;display:block}
 .management-notice-count{position:absolute;top:-5px;right:-5px;min-width:21px;padding:3px;border-radius:20px;background:#d84754;color:white;font-size:11px;font-weight:800}
-.management-notice-dialog{box-sizing:border-box;width:min(480px,calc(100vw - 24px));height:min(84vh,740px);height:min(84dvh,740px);max-height:calc(100% - 24px);padding:18px;border:1px solid #44474e;border-radius:18px;background:linear-gradient(145deg,rgba(23,25,30,.84),rgba(16,17,20,.84));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#f5f5f7;box-shadow:0 24px 80px #000b;overflow:hidden}
+.management-notice-dialog{box-sizing:border-box;width:min(480px,calc(100vw - 24px));height:min(84vh,740px);height:min(84dvh,740px);max-height:calc(100% - 24px);padding:18px;border:1px solid #44474e;border-radius:18px;background:linear-gradient(145deg,rgba(23,25,30,.76),rgba(16,17,20,.76));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#f5f5f7;box-shadow:0 24px 80px #000b;overflow:hidden}
 .management-notice-dialog[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;gap:12px;animation:management-notice-enter .22s ease-out}
 .management-notice-dialog::backdrop{background:#0009;backdrop-filter:blur(3px)}
 .management-notice-dialog *{box-sizing:border-box}
@@ -19,7 +19,7 @@
 .management-notice-settings:hover,.management-notice-close:hover,.management-notice-check:hover{background:#ffffff12}
 .management-notice-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:#1e2025;border:1px solid #383b41;border-radius:11px}
 .management-notice-tabs button{height:39px;border-radius:8px;font-size:14px;font-weight:650;color:#bfc1c8}
-.management-notice-tabs button[aria-pressed=true]{background:#ffda030c;color:#ffda03;border:1px solid #ffda0366;box-shadow:none}
+.management-notice-tabs button[aria-pressed=true]{background:#ffda0308;color:#ffda03;border:1px solid #ffda0366;box-shadow:none}
 .management-notice-read{align-self:flex-end;font-size:12px!important;color:#d3d5db!important;padding:5px 0}
 .management-notice-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;scrollbar-color:#ffffff38 transparent;scrollbar-gutter:stable;padding-right:14px;height:100%;max-height:100%;grid-row:4}
 .management-notice-day{font-size:13px;font-weight:700;color:#e5e6e9;padding:9px 0;border-bottom:1px solid #34363c}
@@ -64,8 +64,7 @@
 .management-notice-dialog[open]>header{grid-row:1}
 .management-notice-tabs{grid-row:2}
 
-.management-notice-request{font-size:13px;font-weight:650;color:#ffda03;line-height:1.35;overflow-wrap:anywhere}
 
-.management-notice-concept{font-size:13px;line-height:1.4;color:#f0f1f5;overflow-wrap:anywhere}
+.management-notice-concept{font-size:13px;font-weight:650;line-height:1.4;color:#ffda03;overflow-wrap:anywhere}
 .management-notice-scroll::-webkit-scrollbar{width:4px}
 .management-notice-scroll::-webkit-scrollbar-thumb{background:#ffffff38;border-radius:8px}
