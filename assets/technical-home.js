@@ -11,8 +11,28 @@ const states={pending:'Pendiente',in_progress:'En proceso',done:'Completada'};
 const active=t=>!['cancelled','deleted'].includes(t.status);
 const areas=[['Almacén','box','almacen'],['Set fotográfico','camera','set fotograf'],['Maquillaje','brush','maquillaje'],['Arte','art','closet de arte'],['Electricidad','bolt','electric'],['Climatización','snow','climatiz'],['Transporte','truck','transporte'],['Inmueble','building','inmueble']];
 const unique=rows=>[...new Map(rows.map(t=>[t.id,t])).values()];
+// Session-bound, in-memory deduplication for the two authorized inventory views.
+function equipmentBroker(client,userId){
+ let value=null,received=0,pending=null,epoch=0,active=true;
+ const ttl=60000;
+ function clear(){epoch++;value=null;received=0;pending=null;}
+ client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user?.id&&session.user.id!==userId)){active=false;clear();}});
+ function read(id,force=false){
+  if(!active||id!==userId)return Promise.reject(new Error('Sesión de inventario no disponible.'));
+  if(force)clear();
+  if(!force&&value&&Date.now()-received<ttl)return Promise.resolve(value);
+  if(pending)return pending;
+  const token=epoch;
+  const request=(async()=>{const r=await client.rpc('equipment_list');if(r.error)throw r.error;if(token!==epoch||!active)throw new Error('La consulta del inventario cambió.');value=r.data;received=Date.now();return value;})();
+  pending=request;
+  request.then(()=>{if(pending===request)pending=null},()=>{if(pending===request)pending=null});
+  return request;
+ }
+ return {read,invalidate(id){if(active&&id===userId)clear()}};
+}
 function mount(home,client,user,nav,openModule){
  if(home.querySelector('.tech-home'))return;
+ const shared=equipmentBroker(client,user.id);window.CartelEquipmentShared=shared;
  const motto=home.querySelector('.home-brand-motto');const root=el('section',null,'tech-home');home.prepend(root);home.classList.add('technical-dashboard-ready');
  const links=()=>[...nav.querySelectorAll('a[href]')].filter(a=>!a.closest('[hidden]'));
  function route(path){const url=new URL(path,location.href);return links().find(a=>new URL(a.href,location.href).pathname===url.pathname);}
@@ -74,7 +94,7 @@ function mount(home,client,user,nav,openModule){
  }
  function renderSupplies(){const stock=model.stock,budget=model.budget;metrics.stock.textContent=stock?String(stock.length):'—';metrics.budget.textContent=budget?String(budget.pending):'—';supplies.replaceChildren();const a=link('Abastecimiento','/nevera-audiovisual.html','box','tech-supply');a.append(el('small',stock?stock.length+' productos por reponer':'No disponible'));const b=link('Presupuestos','/inventario-presupuesto.html','doc','tech-supply');b.append(el('small',budget?budget.pending+' en revisión / trámite':'No disponible'));supplies.append(a,b);if(stock?.length)for(const p of stock.slice(0,2))supplies.append(el('small',(p.name||p.product||'Producto')+' · '+Number(p.stock||0)+' disponibles','tech-stock-item'))}
  async function load(){const token=++serial;refresh.disabled=true;message.textContent='Consultando información…';date.lastChild.textContent=formatDate(day());const rpc=async(name,args={})=>{const r=await client.rpc(name,args);if(r.error)throw r.error;return r.data};
- const jobs=[rpc('work_plan_global',{p_week:monday(day())}),rpc('equipment_list'),rpc('fridge_state'),Promise.all(['chief_pending','manager_pending'].map(async status=>{const r=await client.from('purchase_budget_requests').select('id',{head:true,count:'exact'}).eq('requester',user.id).eq('status',status);if(r.error)throw r.error;return r.count||0}))];
+ const jobs=[rpc('work_plan_global',{p_week:monday(day())}),shared.read(user.id),rpc('fridge_state'),Promise.all(['chief_pending','manager_pending'].map(async status=>{const r=await client.from('purchase_budget_requests').select('id',{head:true,count:'exact'}).eq('requester',user.id).eq('status',status);if(r.error)throw r.error;return r.count||0}))];
  const results=await Promise.allSettled(jobs);if(token!==serial)return;const value=i=>results[i].status==='fulfilled'?results[i].value:null;model={tasks:value(0),equipment:value(1),stock:value(2)?(value(2).products||[]).filter(p=>p.active&&Number(p.stock)<=Number(p.minimum||0)):null,budget:value(3)?{pending:value(3).reduce((a,b)=>a+b,0)}:null};renderTasks(model.tasks);renderEquipment(model.equipment);renderSupplies();message.textContent=results.some(r=>r.status==='rejected')?'Algunos datos no están disponibles. Puedes reintentar.':'Actualizado · '+new Intl.DateTimeFormat('es-CU',{hour:'2-digit',minute:'2-digit',timeZone:'America/Havana'}).format(new Date());refresh.disabled=false;}
  document.querySelector('[data-home]')?.addEventListener('click',()=>void load());document.addEventListener('visibilitychange',()=>{if(!document.hidden)void load()});window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===document.getElementById('frame')?.contentWindow&&e.data?.type==='work-plan-changed')void load()});
  void load();
