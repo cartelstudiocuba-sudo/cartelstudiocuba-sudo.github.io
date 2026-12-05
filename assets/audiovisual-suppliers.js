@@ -33,9 +33,49 @@ function drawIcons(){
 }
 document.querySelector('.hero-icon').replaceChildren(pictogram('tools'));
 function phone(value){if(!value)return node('span','—');const cleaned=value.replace(/[^\d+]/g,'');if(!cleaned)return node('span',value);const a=node('a',value,'phone');a.href='tel:'+(cleaned.length===8?'+53'+cleaned:cleaned);return a;}
-function editButton(row){const b=node('button','✎ Editar');b.type='button';b.addEventListener('click',()=>openEditor(row));return b;}
-function displayCard(row){const card=node('article',null,'card'),head=node('div',null,'name'),identity=node('div');identity.append(node('strong',row.name),node('p',row.service,'service'));head.append(avatar(row.icon_code),identity);const details=node('div',null,'details');for(const [label,value] of [['Celular',phone(row.mobile)],['Fijo',phone(row.landline)],['Dirección',node('div',row.address||'—')]]){const line=node('div');line.append(node('span',label),value);details.append(line);}const actions=node('div',null,'actions');actions.append(editButton(row));card.append(head,details,node('p',row.notes||'Sin observaciones','notes'),actions);return card;}
-function displayTable(items){const wrap=node('div',null,'table-scroll'),table=node('table'),thead=node('thead'),tr=node('tr');for(const title of ['Proveedor','Tipo de servicio','Celular','Fijo','Dirección','Observaciones','Acciones'])tr.append(node('th',title));thead.append(tr);const tbody=node('tbody');for(const row of items){const line=node('tr');for(const value of [(()=>{const n=node('div',null,'table-name');n.append(avatar(row.icon_code),node('span',row.name));return n;})(),node('span',row.service),phone(row.mobile),phone(row.landline),node('span',row.address||'—'),node('span',row.notes||'—'),editButton(row)]){const cell=node('td');cell.append(value);line.append(cell);}tbody.append(line);}table.append(thead,tbody);wrap.append(table);return wrap;}
+function displayCard(row){
+ const card=node('button',null,'card');
+ card.type='button';
+ const identity=node('span',null,'supplier-identity');
+ identity.append(node('strong',row.name),node('span',row.service,'service'));
+ card.append(avatar(row.icon_code),identity);
+ card.onclick=()=>openDetail(row);
+ return card;
+}
+function displayTable(items){
+ const list=node('div',null,'supplier-list');
+ for(const row of items)list.append(displayCard(row));
+ return list;
+}
+function resetDetail(){
+ $('supplier-detail').replaceChildren();
+ $('supplier-detail').hidden=$('detail-footer').hidden=true;
+ $('edit-content').hidden=false;
+}
+function openDetail(row){
+ if(!allowed||busy)return;
+ editing=row;
+ $('form').reset();
+ resetDetail();
+ $('edit-content').hidden=true;
+ $('supplier-detail').hidden=$('detail-footer').hidden=false;
+ $('dialog-title').textContent=row.name;
+ const identity=node('div',null,'name'),description=node('div');
+ description.append(node('strong',row.service),node('p',categoryOf(row),'service'));
+ identity.append(avatar(row.icon_code),description);
+ const details=node('div',null,'details');
+ for(const [label,value] of [['Celular',phone(row.mobile)],['Fijo',phone(row.landline)],['Dirección',node('div',row.address||'—')]]){
+  const line=node('div');
+  line.append(node('span',label),value);
+  details.append(line);
+ }
+ const notes=node('section',null,'supplier-notes');
+ notes.append(node('h3','Observaciones'),node('p',row.notes||'Sin observaciones','notes'));
+ $('supplier-detail').append(identity,details,notes);
+ if(!$('editor').open)$('editor').showModal();
+ $('editor').scrollTop=0;
+ $('detail-edit').focus();
+}
 function render(){const query=normalize($('search').value),service=$('service').value;const visible=rows.filter(row=>(!activeCategory||categoryOf(row)===activeCategory)&&(!service||row.service===service)&&normalize(fields.map(key=>row[key]).join(' ')).includes(query));$('status').textContent=visible.length+' de '+rows.length+' proveedores';const result=$('results');result.replaceChildren();if(!visible.length){result.append(node('p','No hay proveedores que coincidan con la búsqueda.'));return;}if(view==='table'){result.append(displayTable(visible));return;}const grid=node('div',null,'grid');for(const row of visible)grid.append(displayCard(row));result.append(grid);}
 const customChoice='new';
 function fillEditorChoice(key,values,selected){
@@ -57,13 +97,16 @@ function editorChoice(key){
 }
 for(const key of ['service','category'])$('editor-'+key).addEventListener('change',()=>{syncCustomChoice(key);if($('editor-'+key).value===customChoice)$('custom-'+key).focus();});
 async function load(){const {data,error}=await client.from('audiovisual_suppliers').select('*').order('name');if(error)throw error;rows=data||[];const serviceList=[...new Set(rows.map(row=>row.service))].sort((a,b)=>a.localeCompare(b,'es'));const selected=$('service').value;$('service').replaceChildren(new Option('Todos los servicios',''),...serviceList.map(s=>new Option(s,s)));if(serviceList.includes(selected))$('service').value=selected;if(activeCategory&&!categoryList().includes(activeCategory))activeCategory='';categoryButtons();render();}
-function openEditor(row){if(!allowed||busy)return;editing=row||null;$('form').reset();for(const key of fields.filter(key=>key!=='service'&&key!=='category'))$('form').elements[key].value=row?.[key]||'';fillEditorChoice('service',[...new Set(rows.map(r=>r.service))].sort((a,b)=>a.localeCompare(b,'es')),row?.service||'');fillEditorChoice('category',[...categoryList(),'Otros servicios'],row?.category||activeCategory||'');selectedIcon=row?.icon_code||'general';$('icon-search').value='';drawIcons();$('dialog-title').textContent=row?'Editar proveedor':'Nuevo proveedor';$('form-error').textContent='';$('editor').showModal();}
+function openEditor(row){if(!allowed||busy)return;editing=row||null;resetDetail();$('form').reset();for(const key of fields.filter(key=>key!=='service'&&key!=='category'))$('form').elements[key].value=row?.[key]||'';fillEditorChoice('service',[...new Set(rows.map(r=>r.service))].sort((a,b)=>a.localeCompare(b,'es')),row?.service||'');fillEditorChoice('category',[...categoryList(),'Otros servicios'],row?.category||activeCategory||'');selectedIcon=row?.icon_code||'general';$('icon-search').value='';drawIcons();$('dialog-title').textContent=row?'Editar proveedor':'Nuevo proveedor';$('form-error').textContent='';if(!$('editor').open)$('editor').showModal();$('editor').scrollTop=0;$('form').elements.name.focus();}
 function closeEditor(){if(!busy)$('editor').close();}
-$('close').onclick=$('cancel').onclick=closeEditor;
+$('close').onclick=$('detail-close').onclick=closeEditor;
+$('cancel').onclick=()=>editing?openDetail(editing):closeEditor();
+$('detail-edit').onclick=()=>openEditor(editing);
+$('editor').addEventListener('close',()=>{editing=null;$('form').reset();resetDetail();});
 $('editor').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
 $('add').onclick=()=>openEditor(null);$('icon-search').addEventListener('input',drawIcons);
 $('search').addEventListener('input',render);$('service').addEventListener('change',render);
 for(const key of ['cards','table'])$(key).onclick=()=>{view=key;for(const mode of ['cards','table'])$(mode).setAttribute('aria-pressed',String(mode===view));render();};
-$('form').addEventListener('submit',async e=>{e.preventDefault();if(busy||!allowed)return;const payload=Object.fromEntries(fields.map(key=>[key,key==='service'||key==='category'?editorChoice(key):$('form').elements[key].value.trim()]));payload.icon_code=selectedIcon;if(!payload.name||!payload.service||!payload.category){$('form-error').textContent='Indica el nombre, el tipo de servicio y la categoría.';return;}busy=true;$('save').disabled=$('close').disabled=$('cancel').disabled=true;$('form-error').textContent='';try{const request=editing?client.from('audiovisual_suppliers').update(payload).eq('id',editing.id).eq('updated_at',editing.updated_at):client.from('audiovisual_suppliers').insert(payload);const {data,error}=await request.select('id');if(error)throw error;if(!data?.length){await load();throw new Error('La ficha cambió. Cierra y vuelve a abrirla para editar los datos actuales.');}$('editor').close();try{await load();}catch{$('status').textContent='Guardado. Actualiza la página para consultar los cambios.';}}catch(err){$('form-error').textContent=err.message||'No se pudo guardar el proveedor.';}finally{busy=false;$('save').disabled=$('close').disabled=$('cancel').disabled=false;}});
+$('form').addEventListener('submit',async e=>{e.preventDefault();if(busy||!allowed||$('edit-content').hidden)return;const payload=Object.fromEntries(fields.map(key=>[key,key==='service'||key==='category'?editorChoice(key):$('form').elements[key].value.trim()]));payload.icon_code=selectedIcon;if(!payload.name||!payload.service||!payload.category){$('form-error').textContent='Indica el nombre, el tipo de servicio y la categoría.';return;}busy=true;$('save').disabled=$('close').disabled=$('cancel').disabled=true;$('form-error').textContent='';try{const request=editing?client.from('audiovisual_suppliers').update(payload).eq('id',editing.id).eq('updated_at',editing.updated_at):client.from('audiovisual_suppliers').insert(payload);const {data,error}=await request.select('id');if(error)throw error;if(!data?.length){await load();throw new Error('La ficha cambió. Cierra y vuelve a abrirla para editar los datos actuales.');}$('editor').close();try{await load();}catch{$('status').textContent='Guardado. Actualiza la página para consultar los cambios.';}}catch(err){$('form-error').textContent=err.message||'No se pudo guardar el proveedor.';}finally{busy=false;$('save').disabled=$('close').disabled=$('cancel').disabled=false;}});
 (async()=>{try{const {data,error}=await client.rpc('audiovisual_suppliers_access');if(error||data!==true){$('status').textContent='No tienes acceso a este directorio.';return;}allowed=true;await load();$('add').disabled=false;}catch{$('status').textContent='No se pudo cargar el directorio. Actualiza la página para reintentar.';}})();
 })();

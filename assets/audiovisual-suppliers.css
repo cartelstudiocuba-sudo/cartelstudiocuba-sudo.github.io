@@ -17,3 +17,27 @@ header .primary{margin-left:76px}
 .hero-icon svg{width:32px;height:32px}@media(max-width:680px){.hero-icon svg{width:25px;height:25px}}
 
 .fields .choice-field{display:grid;gap:8px;min-width:0;align-content:start}.fields .choice-field select{width:100%;max-width:100%;min-height:44px;color:var(--text)}.fields .choice-field label[hidden]{display:none!important}
+
+/* Compact supplier directory */
+[hidden]{display:none!important}
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.card{width:100%;flex-direction:row;align-items:center;text-align:left;white-space:normal;min-height:82px;padding:13px;gap:12px;box-shadow:none;transition:background .2s,border-color .2s,transform .2s}
+.card:hover{border-color:var(--yellow);background:#263e56;transform:translateY(-2px)}
+.card:active{transform:translateY(0)}
+.card .avatar{width:48px;height:48px}
+.card .avatar svg{width:28px;height:28px}
+.supplier-identity{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.supplier-identity strong{font-size:16px;line-height:1.25}
+.supplier-identity .service{font-size:12px;line-height:1.35}
+.supplier-list{display:grid;gap:8px}
+.supplier-list .card{min-height:64px}
+.supplier-list .avatar{width:40px;height:40px}
+#supplier-detail{display:grid;gap:16px}
+#supplier-detail .name,#supplier-detail .details,.supplier-notes{padding:15px;border:1px solid var(--line);border-radius:12px;background:#14243a}
+#supplier-detail .details{gap:12px}
+#supplier-detail .details div{grid-template-columns:minmax(76px,100px) minmax(0,1fr)}
+.supplier-notes h3{font-size:14px;margin:0 0 8px;color:var(--muted)}
+#detail-footer{justify-content:space-between}
+dialog[open]{animation:supplier-enter .25s ease-out}
+@keyframes supplier-enter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}.card{transition:none}.card:hover{transform:none}}
