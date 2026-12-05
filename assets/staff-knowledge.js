@@ -222,28 +222,50 @@ function mountVoiceInput({panel,form,question,submit,ask}){
  question.addEventListener('input',()=>{if(!session)message('');});
 }
 function makeAssistantMovable(launch){
- const storageKey='cartel.assistant.position.v1';let position=null,gesture=null,suppressClick=false;
- const margin=8;
- function clamp(x,y){const rect=launch.getBoundingClientRect();return {x:Math.max(margin,Math.min(x,Math.max(margin,window.innerWidth-rect.width-margin))),y:Math.max(margin,Math.min(y,Math.max(margin,window.innerHeight-rect.height-margin)))};}
- function place(x,y){position=clamp(x,y);launch.style.left=position.x+'px';launch.style.top=position.y+'px';launch.style.right='auto';launch.style.bottom='auto';}
+ const storageKey='cartel.assistant.position.v1';
+ let position=null,gesture=null,suppressClick=false;
+ const margin=8,compactSize=50;
+ function clamp(x,y,width=compactSize,height=compactSize){
+  return {x:Math.max(margin,Math.min(x,Math.max(margin,window.innerWidth-width-margin))),y:Math.max(margin,Math.min(y,Math.max(margin,window.innerHeight-height-margin)))};
+ }
+ function fit(){
+  if(!position)return;
+  const visible=clamp(position.x,position.y,launch.offsetWidth||compactSize,launch.offsetHeight||compactSize);
+  launch.classList.add('assistant-positioned');
+  launch.style.left=visible.x+'px';launch.style.top=visible.y+'px';launch.style.right='auto';launch.style.bottom='auto';
+ }
+ function place(x,y){position=clamp(x,y);fit();}
  function save(){if(position)try{localStorage.setItem(storageKey,JSON.stringify(position))}catch{}}
  try{const stored=JSON.parse(localStorage.getItem(storageKey)||'null');if(stored&&Number.isFinite(stored.x)&&Number.isFinite(stored.y))place(stored.x,stored.y)}catch{}
- launch.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0)return;
-  suppressClick=false;const rect=launch.getBoundingClientRect();gesture={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top,moved:false};
-  try{launch.setPointerCapture(e.pointerId)}catch{}
+ launch.addEventListener('pointerdown',event=>{
+  if(event.isPrimary===false||event.button!==0||gesture)return;
+  suppressClick=false;
+  const rect=launch.getBoundingClientRect();
+  gesture={id:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left,top:rect.top,moved:false};
+  launch.classList.add('assistant-engaged');
+  try{launch.setPointerCapture(event.pointerId)}catch{}
  });
- launch.addEventListener('pointermove',e=>{
-  if(!gesture||gesture.id!==e.pointerId)return;
-  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
-  if(!gesture.moved&&Math.hypot(dx,dy)<7)return;
-  gesture.moved=true;launch.classList.add('assistant-dragging');place(gesture.left+dx,gesture.top+dy);e.preventDefault();
- });
- function finish(e){if(!gesture||gesture.id!==e.pointerId)return;const moved=gesture.moved;gesture=null;launch.classList.remove('assistant-dragging');if(moved){suppressClick=true;save();}}
- launch.addEventListener('pointerup',finish);launch.addEventListener('pointercancel',finish);launch.addEventListener('lostpointercapture',finish);
- launch.addEventListener('click',e=>{if(suppressClick&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
- function fit(){if(position&&!gesture?.moved)place(position.x,position.y);}
- window.addEventListener('resize',fit);if(typeof ResizeObserver==='function')new ResizeObserver(fit).observe(launch);
+ window.addEventListener('pointermove',event=>{
+  if(!gesture||gesture.id!==event.pointerId)return;
+  const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
+  if(!gesture.moved&&Math.hypot(dx,dy)<3)return;
+  gesture.moved=true;launch.classList.add('assistant-dragging');
+  place(gesture.left+dx,gesture.top+dy);
+  if(event.cancelable)event.preventDefault();
+ },{passive:false});
+ function finish(event){
+  if(!gesture||gesture.id!==event.pointerId)return;
+  const moved=gesture.moved;
+  gesture=null;
+  launch.classList.remove('assistant-engaged','assistant-dragging');
+  if(moved){suppressClick=true;save();}
+ }
+ window.addEventListener('pointerup',finish);window.addEventListener('pointercancel',finish);launch.addEventListener('lostpointercapture',finish);
+ launch.addEventListener('contextmenu',event=>event.preventDefault());
+ launch.addEventListener('keydown',()=>{suppressClick=false;});
+ launch.addEventListener('click',event=>{if(suppressClick){event.preventDefault();event.stopImmediatePropagation();suppressClick=false;}},true);
+ window.addEventListener('resize',()=>{if(position)place(position.x,position.y);});
+ if(typeof ResizeObserver==='function')new ResizeObserver(fit).observe(launch);
 }
 function mountAssistant(client,openModule){if(document.getElementById('cartel-assistant-launch'))return;const launch=button('','cartel-assistant-launch',()=>{if(!panel.open){panel.showModal();if(matchMedia('(pointer: fine)').matches)question.focus();}});launch.id='cartel-assistant-launch';launch.setAttribute('aria-label','Pregúntame lo que quieras');launch.append(el('span','✦','assistant-star'),el('span','Pregúntame','assistant-launch-label'));
 const panel=el('dialog','','cartel-assistant');panel.setAttribute('aria-label','Asistente Cartel');const head=el('header','','assistant-head');const branding=el('div');branding.append(el('strong','Asistente Cartel'),el('small','Consulta tus protocolos y módulos'));head.append(el('span','✦','assistant-star'),branding,button('×','knowledge-close',()=>panel.close()));const log=el('div','','assistant-log');log.setAttribute('role','log');const welcome=el('div','¡Hola! Pregúntame lo que quieras. 👋','assistant-answer');log.append(welcome);const quick=el('div','','assistant-quick');const form=el('form','','assistant-form'),question=el('input');question.type='text';question.placeholder='Escribe tu pregunta';question.maxLength=500;question.required=true;question.setAttribute('aria-label','Pregunta');const submit=el('button','↑','assistant-send');submit.type='submit';submit.setAttribute('aria-label','Enviar pregunta');form.append(question,submit);panel.append(head,log,quick,form);document.body.append(launch,panel);makeAssistantMovable(launch);
