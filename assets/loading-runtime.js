@@ -9,8 +9,44 @@
   if (root.parent !== root && new URLSearchParams(root.location.search).get('embedded') === '1') document.documentElement.classList.add('cartel-cinematic-embedded');
   const sheet = document.createElement("link");
   sheet.rel = "stylesheet";
-  sheet.href = "/assets/cartel-cinematic-glass.css?v=12";
+  sheet.href = "/assets/cartel-cinematic-glass.css?v=13";
   document.head.append(sheet);
+  // Keep native dialogs in the top layer until their exit motion actually completes.
+  // The assistant already has an independent animation and is deliberately excluded.
+  if (root.HTMLDialogElement && root.Element.prototype.animate && !root.HTMLDialogElement.prototype.close.cartelAnimatedClose) {
+   const originalClose = root.HTMLDialogElement.prototype.close;
+   const pendingClose = new WeakSet();
+   function animatedClose(...args) {
+    const dialog = this;
+    if (!(dialog instanceof root.HTMLDialogElement) || !dialog.open || !dialog.isConnected || dialog.matches('.cartel-assistant,[data-print]') || root.matchMedia('(prefers-reduced-motion: reduce)').matches || getComputedStyle(dialog).display === 'none') return originalClose.apply(dialog,args);
+    if (pendingClose.has(dialog)) return;
+    pendingClose.add(dialog);
+    if (args.length) dialog.returnValue = String(args[0]);
+    let finished = false, motion, timeout;
+    const finish = () => {
+     if (finished) return;
+     finished = true; root.clearTimeout(timeout); pendingClose.delete(dialog);
+     try { if (dialog.open) originalClose.apply(dialog,args); }
+     finally { dialog.classList.remove('cartel-popup-closing'); motion?.cancel(); }
+    };
+    try {
+     const style = getComputedStyle(dialog);
+     const initialScale = style.scale === 'none' ? '1' : style.scale;
+     const initialOpacity = Number(style.opacity);
+     dialog.classList.add('cartel-popup-closing');
+     motion = dialog.animate([
+      {scale:initialScale,opacity:initialOpacity,offset:0},
+      {scale:'.73',opacity:initialOpacity,offset:.42},
+      {scale:'.40',opacity:initialOpacity*.78,offset:.75},
+      {scale:'.20',opacity:0,offset:1}
+     ],{duration:680,easing:'cubic-bezier(.25,.1,.45,1)',fill:'forwards'});
+     timeout = root.setTimeout(finish,760);
+     motion.finished.then(finish,finish);
+    } catch (_) { finish(); }
+   }
+   animatedClose.cartelAnimatedClose = true;
+   root.HTMLDialogElement.prototype.close = animatedClose;
+  }
   // Animate only cards as they first enter the viewport, including dynamically rendered lists.
   if ('IntersectionObserver' in root && 'MutationObserver' in root && !root.matchMedia('(prefers-reduced-motion: reduce)').matches) {
    const candidates = '.card,[class*="-card"],[class*="-tile"],.stat,.module,.worker-metric,.worker-chart,.operational-shortcut,.equipment-dashboard-metric,.equipment-dashboard-recent,.equipment-widget,.area-chief-metric,.role-condition,.role-module,.knowledge-category,.knowledge-visual-card,.knowledge-policy-card';
