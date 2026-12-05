@@ -915,6 +915,20 @@ function editItem(p){
   });
 }
 
+// Encode the selected physical dimensions in the PNG pHYs chunk.
+async function qrPngPhysicalSize(blob,pixels,cm){
+ const bytes=new Uint8Array(await blob.arrayBuffer()),chunk=new Uint8Array(21),view=new DataView(chunk.buffer);
+ view.setUint32(0,9);chunk.set([112,72,89,115],4);
+ const ppm=Math.round(pixels*100/cm);view.setUint32(8,ppm);view.setUint32(12,ppm);chunk[16]=1;
+ let crc=0xffffffff;for(let i=4;i<17;i++){crc^=chunk[i];for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}view.setUint32(17,(crc^0xffffffff)>>>0);
+ const parts=[bytes.subarray(0,8)];let offset=8,inserted=false;
+ while(offset+12<=bytes.length){const len=new DataView(bytes.buffer,bytes.byteOffset+offset,4).getUint32(0),end=offset+12+len;if(end>bytes.length)throw Error('PNG inválido');
+  const type=String.fromCharCode(...bytes.subarray(offset+4,offset+8));
+  if(type!=='pHYs')parts.push(bytes.subarray(offset,end));
+  if(type==='IHDR'){parts.push(chunk);inserted=true;}offset=end;
+ }
+ if(!inserted||offset!==bytes.length)throw Error('PNG inválido');return new Blob(parts,{type:'image/png'});
+}
 function qrImage(code){const img=n('img',null,'qr');try{const q=qrcode(0,'M');q.addData(code);q.make();img.src=q.createDataURL(4,4);img.alt='Código QR '+code;}catch{img.alt='Código no disponible';}return img;}
 function recordIcon(kind){
   const paths={
@@ -1559,13 +1573,38 @@ function openContainerDetail(c,initialFilter='total',initialQuery=''){
  const closeQr=()=>{qrActions.hidden=true;qrButton.setAttribute('aria-expanded','false');};
  qrWrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!qrActions.hidden){e.preventDefault();e.stopPropagation();closeQr();qrButton.focus();}});
  header.addEventListener('click',e=>{if(!qrWrap.contains(e.target))closeQr();});metrics.addEventListener('click',closeQr);
- const qrFilename='QR-'+String(linked?.code||c.code).replace(/[^a-z0-9_-]/gi,'-')+'.png';let qrFile=null;
- const downloadQr=()=>{if(!qrFile)return;const url=URL.createObjectURL(qrFile),link=n('a');link.href=url;link.download=qrFilename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ const qrSizeFields=n('div',null,'container-qr-size-fields'),qrSizeLabel=n('p','Medidas del QR (cm)','container-qr-size-label');
+ const sizeInputs=['Alto','Ancho'].map(label=>{const wrap=n('label',label),input=n('input');input.type='number';input.min='1';input.max='18';input.step='0.1';input.value='5';input.inputMode='decimal';input.setAttribute('aria-label',label+' del QR en centímetros');wrap.append(input);qrSizeFields.append(wrap);return input;});
+ let qrFile=null,qrPrintUrl='',qrSize=5,qrGeneration=0;
+ const qrBase='QR-'+String(linked?.code||c.code).replace(/[^a-z0-9_-]/gi,'-');
+ const downloadQr=()=>{if(!qrFile)return;const url=URL.createObjectURL(qrFile),link=n('a');link.href=url;link.download=qrFile.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  const shareQr=b('Enviar por WhatsApp','container-qr-action',async()=>{if(!qrFile)return;const files=[qrFile];if(typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files})){try{await navigator.share({files,title:c.name});return;}catch(err){if(err.name==='AbortError')return;}}downloadQr();window.open('https://wa.me/?text='+encodeURIComponent('Código QR · '+c.name),'_blank','noopener');qrStatus.textContent='Imagen descargada. Adjunta el PNG en el chat de WhatsApp.';});
- const saveQr=b('Guardar como imagen','container-qr-action',downloadQr),printQr=b('Imprimir directo','container-qr-action',()=>{const sheet=$('print-sheet');sheet.replaceChildren(n('h2',c.name),n('p',linked?.code||c.code),qrImage(c.code));void printReady(sheet);});
+ const saveQr=b('Guardar como imagen','container-qr-action',downloadQr),printQr=b('Imprimir directo','container-qr-action',()=>{if(!qrPrintUrl)return;const sheet=$('print-sheet'),img=n('img',null,'container-qr-print-image');img.src=qrPrintUrl;img.alt='Código QR '+c.code;img.style.width=img.style.height=qrSize+'cm';sheet.replaceChildren(n('h2',c.name),n('p',linked?.code||c.code),img);void printReady(sheet);});
  for(const [button,icon] of [[shareQr,'transfer'],[saveQr,'gallery'],[printQr,'detail']])button.prepend(recordIcon(icon));
- shareQr.disabled=saveQr.disabled=true;qrActions.append(n('h3','Código QR de la agrupación'),shareQr,saveQr,printQr,qrStatus);
- if(qr.decode)void qr.decode().then(()=>{const canvas=n('canvas');canvas.width=canvas.height=(qr.naturalWidth||256)*4;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{if(!blob)return;qrFile=new File([blob],qrFilename,{type:'image/png'});shareQr.disabled=saveQr.disabled=false;},'image/png');}).catch(()=>{qrStatus.textContent='No se pudo preparar la imagen del QR.';});
+ function setQrEnabled(enabled){shareQr.disabled=saveQr.disabled=printQr.disabled=!enabled;}
+ async function prepareQr(size){
+  const generation=++qrGeneration;setQrEnabled(false);qrFile=null;qrPrintUrl='';qrStatus.textContent='';
+  if(!Number.isFinite(size)||size<1||size>18){qrStatus.textContent='Introduce una medida entre 1 y 18 cm.';return;}
+  try{
+   const q=qrcode(0,'M');q.addData(c.code);q.make();
+   const total=q.getModuleCount()+8,canvas=n('canvas');canvas.width=canvas.height=Math.round(size*300/2.54);
+   const ctx=canvas.getContext('2d'),pixels=canvas.width;ctx.fillStyle='#fff';ctx.fillRect(0,0,pixels,pixels);ctx.fillStyle='#000';
+   for(let row=0;row<total-8;row++)for(let col=0;col<total-8;col++)if(q.isDark(row,col)){
+    const x=Math.round((col+4)*pixels/total),y=Math.round((row+4)*pixels/total);
+    ctx.fillRect(x,y,Math.round((col+5)*pixels/total)-x,Math.round((row+5)*pixels/total)-y);
+   }
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG');
+   const png=await qrPngPhysicalSize(blob,pixels,size);
+   if(generation!==qrGeneration)return;
+   qrSize=size;qrPrintUrl=canvas.toDataURL('image/png');qrFile=new File([png],qrBase+'-'+size+'x'+size+'cm.png',{type:'image/png'});setQrEnabled(true);
+  }catch{if(generation===qrGeneration)qrStatus.textContent='No se pudo preparar la imagen del QR.';}
+ }
+ for(const input of sizeInputs){
+  input.addEventListener('input',()=>{for(const other of sizeInputs)if(other!==input)other.value=input.value;void prepareQr(input.valueAsNumber);});
+  input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();input.blur();}});
+ }
+ qrActions.append(n('h3','Código QR de la agrupación'),qrSizeLabel,qrSizeFields,shareQr,saveQr,printQr,qrStatus);
+ void prepareQr(5);
  qrWrap.append(qrButton,qrActions);header.append(picture,info,qrWrap);root.append(header,metrics);
  const nested=descendants(c.id);nested.delete(c.id);
  const composition=n('section',null,'wide equipment-container-section container-concept-content'),toolbar=n('div',null,'container-concept-toolbar'),searchWrap=n('div',null,'container-concept-search'),searchBox=n('input'),list=n('div',null,'container-concept-list');
