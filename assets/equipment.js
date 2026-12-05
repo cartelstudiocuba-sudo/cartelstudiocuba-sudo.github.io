@@ -1261,7 +1261,7 @@ function editKit(kit){
   const iconButton=(symbol,label,cls,fn)=>{const button=b(symbol,cls,fn);button.setAttribute('aria-label',label);button.title=label;return button;};
   const expand=iconButton('⌄','Ver contenido de la agrupación','kit-member-expand',()=>{nested.hidden=!nested.hidden;expand.setAttribute('aria-expanded',String(!nested.hidden));});
   expand.setAttribute('aria-expanded','false');
-  const edit=iconButton('✎','Editar componente','kit-member-edit',()=>{setEditing(controls.hidden);if(!controls.hidden)picker.focus();});
+  const edit=iconButton('✎','Editar componente','kit-member-edit',()=>{setEditing(controls.hidden);if(!controls.hidden)picker.focus();});edit.removeAttribute('title');
   const remove=iconButton('','Quitar componente','equipment-kit-member-remove',()=>{row.remove();applyFilter()});remove.append(recordIcon('retire'));
   const minus=iconButton('−','Reducir cantidad','kit-member-step',()=>{qty.value=Math.max(1,(Number(qty.value)||1)-1);syncQuantityBadge();});
   const plus=iconButton('+','Aumentar cantidad','kit-member-step',()=>{qty.value=Math.min(99999,(Number(qty.value)||1)+1);syncQuantityBadge();});
