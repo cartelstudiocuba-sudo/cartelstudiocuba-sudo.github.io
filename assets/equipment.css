@@ -2157,3 +2157,16 @@ dialog.equipment-ungrouped-dialog[open]{width:min(680px,calc(100% - 20px));heigh
 .container-qr-dropdown .container-qr-stepper .container-qr-step-btn{background:#ffda03;color:#161616;font-weight:700;border-radius:5px;width:22px;height:28px;justify-self:center}
 .container-qr-dropdown .container-qr-stepper .container-qr-step-btn:hover{background:#ffe75b}
 .container-qr-dropdown .container-qr-stepper .container-qr-step-btn:active{background:#e4c000}
+
+/* One continuous cinematic photograph behind both the title and navigation. */
+@media screen{
+ .equipment-module-hero{background:linear-gradient(90deg,rgba(16,19,24,.76) 0%,rgba(16,19,24,.40) 36%,rgba(16,19,24,.06) 70%,rgba(16,19,24,.25) 100%),url('/assets/equipment-cinematic-banner.webp') center 50%/cover no-repeat}
+ .equipment-module-hero .hero-copy{background:transparent}
+ .equipment-module-hero .equipment-section-strip{background:rgba(13,17,21,.22)}
+ .equipment-module-hero .equipment-section-strip .category{background:rgba(13,17,21,.15)}
+ .equipment-module-hero .equipment-section-strip .category-photo{opacity:.38}
+ .equipment-module-hero .equipment-section-strip .category::after{background:linear-gradient(0deg,#0b0e12a8 0%,#0b0e1238 60%,#0b0e1212 100%)}
+ .equipment-module-hero .equipment-section-strip .category[aria-pressed=true]::after{background:linear-gradient(0deg,#403000b0,#4f3c0050 48%,#ffda0324)}
+}
+@media screen and (max-width:900px){.equipment-module-hero{background-position:64% center}}
+@media screen and (max-width:600px){.equipment-module-hero{background-position:62% center}}
