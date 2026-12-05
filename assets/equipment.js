@@ -1597,7 +1597,7 @@ function openContainerDetail(c,initialFilter='total',initialQuery=''){
    let fontSize=Math.max(1,Math.floor(pixels*.046)),lines=[];
    function wrapName(){const rows=[];let line='';for(const word of label.split(/\s+/)){if(ctx.measureText(word).width>maxWidth){if(line){rows.push(line);line='';}for(const char of word){if(line&&ctx.measureText(line+char).width>maxWidth){rows.push(line);line=char;}else line+=char;}}else if(line&&ctx.measureText(line+' '+word).width>maxWidth){rows.push(line);line=word;}else line+= (line?' ':'')+word;}if(line)rows.push(line);return rows;}
    do{ctx.font='600 '+fontSize+'px Arial, sans-serif';lines=wrapName();if(lines.length*fontSize*1.18<=labelHeight*.85||fontSize<=1)break;fontSize--;}while(true);
-   ctx.textAlign='center';ctx.textBaseline='middle';const lineHeight=fontSize*1.18,top=pixels+(labelHeight-lines.length*lineHeight)/2;lines.forEach((line,i)=>ctx.fillText(line,pixels/2,top+(i+.5)*lineHeight,maxWidth));
+   ctx.textAlign='center';ctx.textBaseline='middle';const lineHeight=fontSize*1.18,top=pixels;lines.forEach((line,i)=>ctx.fillText(line,pixels/2,top+(i+.5)*lineHeight,maxWidth));
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG');
    const png=await qrPngPhysicalSize(blob,pixels,size);
    if(generation!==qrGeneration)return;
