@@ -31,10 +31,17 @@ async function addBudgetNames(items){
  try{
   const names=new Map();
   for(let offset=0;offset<ids.length;offset+=50){
-   const {data,error}=await sb.from('purchase_budget_requests').select('id,product').in('id',ids.slice(offset,offset+50));
-   if(!error)for(const request of data||[])names.set(request.id,request.product);
+   const {data,error}=await sb.from('purchase_budget_requests').select('id,product,details,items,reason').in('id',ids.slice(offset,offset+50));
+   if(!error)for(const request of data||[])names.set(request.id,request);
   }
-  return items.map(item=>({...item,requestName:names.get(budgetRequestId(item))||''}));
+  return items.map(item=>{
+   const request=names.get(budgetRequestId(item));
+   if(!request)return item;
+   const products=Array.isArray(request.items)?request.items.map(product=>String(product?.name||'').trim()).filter(Boolean):[];
+   const concept=String(request.details?.concept||'').trim();
+   const description=concept||[...new Set(products)].join(', ')||String(request.reason||'').trim();
+   return {...item,requestName:request.product||'',requestConcept:description===request.product?'':description};
+  });
  }catch{return items;}
 }
 const dayFormat=new Intl.DateTimeFormat('es-CU',{timeZone:'America/Havana',dateStyle:'medium'});
@@ -54,6 +61,7 @@ function render(){
   const kind=category(item),content=el('span','','management-notice-content'),title=el('strong',item.title);
   content.append(title);
   if(item.requestName)content.append(el('span',item.requestName,'management-notice-request'));
+  if(item.requestConcept)content.append(el('span',item.requestConcept,'management-notice-concept'));
   content.append(el('span',item.body,'management-notice-body'));
   open.append(icon(kind,'management-notice-icon '+kind),content);open.onclick=()=>void openNotice(item);
   const actions=el('div','','management-notice-actions');actions.append(el('time',validDate?timeFormat.format(date):'—'));
