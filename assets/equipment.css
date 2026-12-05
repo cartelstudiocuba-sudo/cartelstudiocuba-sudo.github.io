@@ -2216,3 +2216,9 @@ dialog.equipment-kit-editor-dialog[open]{width:min(680px,calc(100% - 20px));heig
 .equipment-location-map .equipment-path-card .equipment-path-readonly{grid-row:3;grid-column:1;display:grid;gap:3px;padding:5px 6px;min-width:0;text-align:center;border-radius:7px;background:#ffffff08;color:#e6e9ef}
 .equipment-path-readonly strong{font-size:11px;font-weight:500;line-height:1.25;overflow-wrap:anywhere}.equipment-path-readonly small{font-size:10px;color:#b9c0ca;overflow-wrap:anywhere}
 .equipment-path-current-badge{justify-self:center;padding:2px 6px;border:1px solid #ffffff38;border-radius:20px;font-size:9px;color:#ebedf0;background:#ffffff10}
+
+/* Match the shared glass finish in inventory list and card layouts. */
+@media screen{
+ html.cartel-cinematic .equipment-catalog-grid :is(.equipment-compact-card,.equipment-catalog-card){background:linear-gradient(145deg,var(--cartel-glass-raised),var(--cartel-glass))!important;border-color:var(--cartel-glass-line)!important;box-shadow:inset 0 1px 0 #ffffff0f,0 4px 14px #00000029}
+ html.cartel-cinematic .equipment-catalog-grid :is(.equipment-compact-card,.equipment-catalog-card):is(:hover,:focus-visible){background:linear-gradient(145deg,var(--cartel-glass-raised),var(--cartel-glass))!important;border-color:#ffda03!important}
+}
