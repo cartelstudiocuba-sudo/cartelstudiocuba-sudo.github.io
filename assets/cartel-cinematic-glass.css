@@ -132,25 +132,25 @@
   @supports (transition-behavior: allow-discrete) {
     html.cartel-cinematic :is(dialog:not(.cartel-assistant),[popover]) {
       opacity:0; scale:.20;
-      transition:opacity .40s ease-in .28s,scale .68s cubic-bezier(.35,.04,.55,1),display .68s allow-discrete,overlay .68s allow-discrete;
+      transition:opacity .16s ease-in .36s,scale .52s cubic-bezier(.58,.05,.82,.48),display .52s allow-discrete,overlay .52s allow-discrete;
       transform-origin:center;
     }
     html.cartel-cinematic :is(dialog[open]:not(.cartel-assistant),[popover]:popover-open) {opacity:1;scale:1}
     html.cartel-cinematic dialog:not(.cartel-assistant)::backdrop {
       opacity:0;
       background:rgba(0,0,0,.28) !important;
-      transition:opacity .68s ease-in,display .68s allow-discrete,overlay .68s allow-discrete;
+      transition:opacity .52s ease-in,display .52s allow-discrete,overlay .52s allow-discrete;
     }
     html.cartel-cinematic dialog[open]:not(.cartel-assistant)::backdrop {opacity:1}
     html.cartel-cinematic :is(.global-modal,.promo-overlay,.report-overlay,.modal-backdrop,#inventory-product-editor,.inventory-suppliers-modal,.weekly-export-backdrop,.agenda-print-overlay,.plazas-modal) {
-      transition:display .68s allow-discrete,opacity .68s ease-in;
+      transition:display .52s allow-discrete,opacity .52s ease-in;
     }
     html.cartel-cinematic :is(.global-modal:not(.open),.promo-overlay:not(.open),.report-overlay[hidden],.modal-backdrop[hidden],#inventory-product-editor[hidden],.inventory-suppliers-modal[hidden],.weekly-export-backdrop[hidden],.agenda-print-overlay[hidden],.plazas-modal[hidden]) {
       opacity:0;pointer-events:none;
     }
-    @keyframes cartel-popup-shrink {from{scale:1;opacity:1}45%{opacity:1;scale:.73}75%{opacity:.78;scale:.40}to{scale:.20;opacity:0}}
+    @keyframes cartel-popup-shrink {from{scale:1;opacity:1}70%{opacity:1;scale:.66;animation-timing-function:cubic-bezier(.55,.05,.82,.55)}to{scale:.20;opacity:0}}
     html.cartel-cinematic :is(.global-modal:not(.open),.promo-overlay:not(.open),.report-overlay[hidden],.modal-backdrop[hidden],#inventory-product-editor[hidden],.inventory-suppliers-modal[hidden],.weekly-export-backdrop[hidden],.agenda-print-overlay[hidden],.plazas-modal[hidden]) > :is(.global-modal-card,.promo-modal,.panel,.report-dialog,.modal-sheet,.modal-card,.inventory-suppliers-card,.weekly-export-dialog,.agenda-print-modal,.plazas-modal-card) {
-      animation:cartel-popup-shrink .68s ease-in both !important;
+      animation:cartel-popup-shrink .52s ease-in both !important;
     }
   }
 }
@@ -174,7 +174,7 @@
     pointer-events:none!important;
   }
   html.cartel-cinematic dialog.cartel-popup-closing:not(.cartel-assistant)::backdrop {
-    animation:cartel-popup-exit-veil .68s ease-out both!important;
+    animation:cartel-popup-exit-veil .52s ease-out both!important;
     transition:none!important;
   }
 }

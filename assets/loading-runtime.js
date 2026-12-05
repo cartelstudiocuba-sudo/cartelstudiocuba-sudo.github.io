@@ -9,7 +9,7 @@
   if (root.parent !== root && new URLSearchParams(root.location.search).get('embedded') === '1') document.documentElement.classList.add('cartel-cinematic-embedded');
   const sheet = document.createElement("link");
   sheet.rel = "stylesheet";
-  sheet.href = "/assets/cartel-cinematic-glass.css?v=13";
+  sheet.href = "/assets/cartel-cinematic-glass.css?v=14";
   document.head.append(sheet);
   // Keep native dialogs in the top layer until their exit motion actually completes.
   // The assistant already has an independent animation and is deliberately excluded.
@@ -36,11 +36,10 @@
      dialog.classList.add('cartel-popup-closing');
      motion = dialog.animate([
       {scale:initialScale,opacity:initialOpacity,offset:0},
-      {scale:'.73',opacity:initialOpacity,offset:.42},
-      {scale:'.40',opacity:initialOpacity*.78,offset:.75},
+      {scale:'.66',opacity:initialOpacity,offset:.70,easing:'cubic-bezier(.55,.05,.82,.55)'},
       {scale:'.20',opacity:0,offset:1}
-     ],{duration:680,easing:'cubic-bezier(.25,.1,.45,1)',fill:'forwards'});
-     timeout = root.setTimeout(finish,760);
+     ],{duration:520,easing:'linear',fill:'forwards'});
+     timeout = root.setTimeout(finish,600);
      motion.finished.then(finish,finish);
     } catch (_) { finish(); }
    }
