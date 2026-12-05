@@ -2280,3 +2280,17 @@ dialog.equipment-kit-editor-dialog[open]{width:min(680px,calc(100% - 20px));heig
  .equipment-module-hero .equipment-section-strip{background:rgba(13,17,21,.19)}
  .equipment-module-hero .equipment-section-strip .category{background:rgba(13,17,21,.12)}
 }
+
+/* Expanded operational kit contents: match the grouping tree branches. */
+.equipment-kit-editor-dialog .kit-member-nested{margin:0 5px 4px 22px;padding:5px 0 0 14px;gap:5px;border:0;border-radius:0;background:transparent!important}
+.equipment-kit-editor-dialog .kit-member-nested-heading{padding:0 0 4px}
+.equipment-kit-editor-dialog .kit-member-nested-line{position:relative;min-width:0;padding:5px 7px;border:1px solid #ffffff24;border-radius:7px;background:#ffffff06}
+.equipment-kit-editor-dialog .kit-member-nested-line::before{content:"";position:absolute;left:-15px;top:50%;width:14px;border-top:1px solid #ffda0366;pointer-events:none}
+.equipment-kit-editor-dialog .kit-member-nested-line::after{content:"";position:absolute;left:-15px;top:-6px;bottom:-6px;border-left:1px solid #ffda0366;pointer-events:none}
+.equipment-kit-editor-dialog .kit-member-nested-line:last-child::after{bottom:50%}
+@media(max-width:600px){
+ .equipment-kit-editor-dialog .kit-member-nested{margin-left:10px;margin-right:2px;padding-left:9px}
+ .equipment-kit-editor-dialog .kit-member-nested-line{padding:5px 4px}
+ .equipment-kit-editor-dialog .kit-member-nested-line::before{left:-10px;width:9px}
+ .equipment-kit-editor-dialog .kit-member-nested-line::after{left:-10px}
+}
