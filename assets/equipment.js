@@ -72,6 +72,20 @@ function drawHeroActions(){
   actions.hidden=false;
 }
 let equipmentLoadEpoch=0;
+// Refresh unchanged item photos by reference rather than downloading them again.
+async function equipmentDeltaRead(client,previous){
+ const full=async()=>{const r=await client.rpc('equipment_list');if(r.error)throw r.error;return r.data;};
+ if(!previous?.items?.length)return full();
+ const prior=new Map(previous.items.filter(p=>typeof p.updated_at==='string'&&Object.hasOwn(p,'photo')).map(p=>[p.id,p]));
+ const known=Object.fromEntries([...prior].map(([id,p])=>[id,p.updated_at]));
+ if(!prior.size)return full();
+ const r=await client.rpc('equipment_list_delta',{p_known:known});
+ if(r.error){if(r.error.code==='PGRST202'||r.error.code==='42883')return full();throw r.error;}
+ if(!Array.isArray(r.data?.items))return full();
+ const items=[];
+ for(const p of r.data.items){if(Object.hasOwn(p,'photo'))items.push(p);else{const old=prior.get(p.id);if(!old||old.updated_at!==p.updated_at)return full();items.push({...p,photo:old.photo});}}
+ return {...r.data,items};
+}
 async function readEquipment(force=false){
  let shared=null;
  if(window.parent!==window){try{shared=window.parent.CartelEquipmentShared}catch{}}
@@ -80,9 +94,9 @@ async function readEquipment(force=false){
   const userId=sessionData?.session?.user?.id;
   if(userId)return shared.read(userId,force);
  }
- return rpc('equipment_list');
+ return equipmentDeltaRead(client,ready?data:null);
 }
-async function load(force=false){const token=++equipmentLoadEpoch;const next=await readEquipment(force);if(token!==equipmentLoadEpoch)throw Error('La consulta cambió.');data=next;ready=true;drawHeroActions();$('message').textContent='';content.hidden=false;drawDock();render();requestNav();}
+async function load(force=false){const token=++equipmentLoadEpoch;const next=await readEquipment(force);if(token!==equipmentLoadEpoch)throw Error('La consulta cambió.');data=next;ready=true;for(const node of [content,$('equipment-sections'),$('hero-actions'),$('dock')])node.inert=false;drawHeroActions();$('message').textContent='';content.hidden=false;drawDock();render();requestNav();}
 function categoryGallery(){
  const sections=$('equipment-sections');
  let grid=sections.querySelector('.equipment-section-strip');
@@ -669,7 +683,7 @@ function editItem(p){
   let image=p?.photo||'',processing=false;
   const root=showDialog(p?'Editar equipo':'Nuevo equipo',async()=>{
     if(processing)throw Error('Espera la compresión de la foto');
-    const payload={...values(),photo:image};
+    const payload={...values()};if(!p||image!==(p.photo||''))payload.photo=image;
     if(p){if(Number(payload.quantity)===Number(p.quantity))delete payload.quantity;else payload.expected_quantity=p.quantity;}
     applyStorage(payload);
     payload.accessory_parent_id=isAccessory.checked?accessoryParent.value:'';
@@ -2062,7 +2076,7 @@ function render(){
 }
 function restoreEquipmentDetail(){const previous=detailReturn;detailReturn=null;if(previous?.ungrouped){openUngroupedDetail();return true;}if(previous?.containerId){const group=container(previous.containerId);if(!group)return false;openContainerDetail(group,previous.filter,previous.query||'');return true;}const p=previous&&item(previous.id);if(!p)return false;detailItem(p,previous.tab,previous.origin);return true;}
 function closeEditor(){if(!busy){if(restoreEquipmentDetail())return;dialogEpoch++;stopScan();submitAction=null;dialog.close();}}
-$('close').onclick=$('cancel').onclick=closeEditor;dialog.addEventListener('cancel',e=>{e.preventDefault();closeEditor();});form.onsubmit=async e=>{e.preventDefault();if(!submitAction||busy)return;if(activeEquipmentWizard&&!activeEquipmentWizard.atEnd()){activeEquipmentWizard.advance();return;}if(activeEquipmentWizard&&!activeEquipmentWizard.validateAll())return;busy=true;$('save').disabled=true;try{await submitAction();dialogEpoch++;stopScan();submitAction=null;if(!detailReturn)dialog.close();await load(true);if(detailReturn&&!restoreEquipmentDetail())dialog.close();}catch(err){$('form-error').textContent=err.message||'No se pudo guardar.';}finally{busy=false;$('save').disabled=false;}};
+$('close').onclick=$('cancel').onclick=closeEditor;dialog.addEventListener('cancel',e=>{e.preventDefault();closeEditor();});form.onsubmit=async e=>{e.preventDefault();if(!submitAction||busy)return;if(activeEquipmentWizard&&!activeEquipmentWizard.atEnd()){activeEquipmentWizard.advance();return;}if(activeEquipmentWizard&&!activeEquipmentWizard.validateAll())return;busy=true;const save=$('save'),original=[...save.childNodes],isItem=dialog.classList.contains('equipment-editor');save.disabled=true;if(isItem){save.textContent='Guardando…';$('form-error').textContent='';}let committed=false;try{await submitAction();committed=true;dialogEpoch++;stopScan();submitAction=null;if(isItem){save.textContent='Guardado';$('form-error').textContent='Actualizando inventario…';}if(!detailReturn)dialog.close();await load(true);if(detailReturn&&!restoreEquipmentDetail())dialog.close();}catch(err){if(committed){detailReturn=null;dialog.close();const msg=$('message');msg.textContent='Cambios guardados. No se pudo actualizar el inventario.';for(const node of [content,$('equipment-sections'),$('hero-actions'),$('dock')])node.inert=true;msg.append(document.createTextNode(' '),b('Actualizar','',async()=>{try{await load(true);}catch{msg.textContent='Cambios guardados. Recarga la vista para actualizar el inventario.';}}));}else{$('form-error').textContent=err.message||'No se pudo guardar.';if(isItem)save.replaceChildren(...original);}}finally{busy=false;save.disabled=false;}};
 client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){equipmentLoadEpoch++;ready=false;detailReturn=null;pendingOperations.clear();stopScan();data={caps:{},items:[],containers:[],orders:[],movements:[],incidents:[]};content.replaceChildren();content.hidden=true;$('equipment-sections').hidden=true;$('dashboard-overview').hidden=true;$('dashboard-charts').replaceChildren();$('dock').hidden=true;$('hero-actions').hidden=true;$('hero-actions').replaceChildren();dialog.close();closeMore();$('message').textContent='Sesión terminada.';requestNav();}});
 window.addEventListener('pagehide',stopScan);
 async function initialEquipmentLoad(){try{$('message').textContent='Cargando inventario…';await load();const params=new URLSearchParams(location.search),view=params.get('view'),action=params.get('action');if(tabs.some(x=>x[0]===view)){const requested=params.get('status');status=view==='orders'&&['returns','overdue','pending'].includes(requested)||view==='incidents'&&Object.hasOwn(incidentNames,requested)?requested:'';setTab(view,true);}const selected=item(params.get('item'));if(selected)detailItem(selected);if(manage()){if(action==='scan')scanDialog(null,true);else if(action==='incident')incidentPicker();else if(action==='out')editOrder(null,true);else if(action==='return')returnPicker();}}catch(e){const message=$('message');message.textContent=e.message||'No se pudo cargar el inventario.';message.append(document.createTextNode(' '),b('Reintentar','',()=>void initialEquipmentLoad()));}};void initialEquipmentLoad();

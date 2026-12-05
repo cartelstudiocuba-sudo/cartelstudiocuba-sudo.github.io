@@ -12,6 +12,20 @@ const active=t=>!['cancelled','deleted'].includes(t.status);
 const areas=[['Almacén','box','almacen'],['Set fotográfico','camera','set fotograf'],['Maquillaje','brush','maquillaje'],['Arte','art','closet de arte'],['Electricidad','bolt','electric'],['Climatización','snow','climatiz'],['Transporte','truck','transporte'],['Inmueble','building','inmueble']];
 const unique=rows=>[...new Map(rows.map(t=>[t.id,t])).values()];
 // Session-bound, in-memory deduplication for the two authorized inventory views.
+// Refresh unchanged item photos by reference rather than downloading them again.
+async function equipmentDeltaRead(client,previous){
+ const full=async()=>{const r=await client.rpc('equipment_list');if(r.error)throw r.error;return r.data;};
+ if(!previous?.items?.length)return full();
+ const prior=new Map(previous.items.filter(p=>typeof p.updated_at==='string'&&Object.hasOwn(p,'photo')).map(p=>[p.id,p]));
+ const known=Object.fromEntries([...prior].map(([id,p])=>[id,p.updated_at]));
+ if(!prior.size)return full();
+ const r=await client.rpc('equipment_list_delta',{p_known:known});
+ if(r.error){if(r.error.code==='PGRST202'||r.error.code==='42883')return full();throw r.error;}
+ if(!Array.isArray(r.data?.items))return full();
+ const items=[];
+ for(const p of r.data.items){if(Object.hasOwn(p,'photo'))items.push(p);else{const old=prior.get(p.id);if(!old||old.updated_at!==p.updated_at)return full();items.push({...p,photo:old.photo});}}
+ return {...r.data,items};
+}
 function equipmentBroker(client,userId){
  let value=null,received=0,pending=null,epoch=0,active=true;
  const ttl=60000;
@@ -19,11 +33,12 @@ function equipmentBroker(client,userId){
  client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user?.id&&session.user.id!==userId)){active=false;clear();}});
  function read(id,force=false){
   if(!active||id!==userId)return Promise.reject(new Error('Sesión de inventario no disponible.'));
+  const previous=value;
   if(force)clear();
   if(!force&&value&&Date.now()-received<ttl)return Promise.resolve(value);
   if(pending)return pending;
   const token=epoch;
-  const request=(async()=>{const r=await client.rpc('equipment_list');if(r.error)throw r.error;if(token!==epoch||!active)throw new Error('La consulta del inventario cambió.');value=r.data;received=Date.now();return value;})();
+  const request=(async()=>{const next=await equipmentDeltaRead(client,previous);if(token!==epoch||!active)throw new Error('La consulta del inventario cambió.');value=next;received=Date.now();return value;})();
   pending=request;
   request.then(()=>{if(pending===request)pending=null},()=>{if(pending===request)pending=null});
   return request;
