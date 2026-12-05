@@ -8,7 +8,7 @@
   document.documentElement.classList.add("cartel-cinematic");
   const sheet = document.createElement("link");
   sheet.rel = "stylesheet";
-  sheet.href = "/assets/cartel-cinematic-glass.css?v=2";
+  sheet.href = "/assets/cartel-cinematic-glass.css?v=3";
   document.head.append(sheet);
  }
 
