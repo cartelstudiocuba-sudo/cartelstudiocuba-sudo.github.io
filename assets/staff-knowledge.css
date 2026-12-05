@@ -38,7 +38,7 @@
 @media(prefers-reduced-motion:reduce){.cartel-assistant[open]::backdrop,.cartel-assistant.assistant-closing::backdrop{animation:none}}
 
 /* Assistant glass design */
-.cartel-assistant{border:1px solid #ffffff50;background:linear-gradient(150deg,rgba(52,57,65,.78),rgba(18,23,29,.87));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 20px 54px #0006,inset 0 1px #ffffff1c}
+.cartel-assistant{border:1px solid #ffffff50;background:linear-gradient(150deg,rgba(52,57,65,.60),rgba(18,23,29,.72));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 20px 54px #0006,inset 0 1px #ffffff1c}
 .cartel-assistant::backdrop{background:#0004}
 .cartel-assistant .assistant-head{flex-shrink:0;padding:16px 18px;background:#ffffff08;border-bottom:1px solid #ffffff20;gap:10px}
 .cartel-assistant .assistant-head .assistant-star{background:transparent;color:#ffda03;font-size:30px;width:30px;height:32px}
@@ -72,3 +72,5 @@
 .cartel-assistant .assistant-send svg{width:22px;height:22px}
 @media(max-width:380px){.cartel-assistant .assistant-log{padding:15px 11px}.cartel-assistant .assistant-chip{padding:9px 6px;font-size:11px}.cartel-assistant .assistant-form{margin:6px 9px 10px}.cartel-assistant .assistant-head{padding:12px}.cartel-assistant .assistant-head strong{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.cartel-assistant .assistant-chip{transition:none}.cartel-assistant .assistant-chip:hover{transform:none}}
+
+.assistant-response-mode{display:block;font-size:11px;color:#c3c9d4;margin-top:10px}
