@@ -2170,3 +2170,8 @@ dialog.equipment-ungrouped-dialog[open]{width:min(680px,calc(100% - 20px));heigh
 }
 @media screen and (max-width:900px){.equipment-module-hero{background-position:64% center}}
 @media screen and (max-width:600px){.equipment-module-hero{background-position:62% center}}
+
+/* Fill the available catalog width and add columns instead of leaving an empty right rail. */
+.kit-cards-grid:not(.grouping-list){width:100%;max-width:none;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+@media(max-width:1000px){.kit-cards-grid:not(.grouping-list){grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}}
+@media(max-width:600px){.kit-cards-grid:not(.grouping-list){grid-template-columns:minmax(0,1fr)}}
