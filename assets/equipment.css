@@ -2127,3 +2127,11 @@ dialog.equipment-ungrouped-dialog[open]{width:min(680px,calc(100% - 20px));heigh
 
 /* Compact add-equipment button in the grouping editor only. */
 .equipment-group-members-dialog .grouping-edit-heading button.grouping-edit-add{flex:0 0 auto;width:auto;min-width:0;min-height:30px;padding:5px 9px;font-size:11px;line-height:1.2;font-weight:500;border-radius:7px}
+
+/* Give both kit and physical-container cards the same hover feedback. */
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .kit-cards-grid>.kit-card{transition:transform .22s cubic-bezier(.2,.8,.25,1),border-color .22s,box-shadow .22s}
+ .kit-cards-grid>.kit-card:hover{border-color:#ffda03aa;box-shadow:0 8px 22px #0005}
+ .kit-cards-grid>.kit-card:not(:has(.kit-card-toggle[aria-expanded="true"])):hover{transform:translateY(-4px) scale(1.008);z-index:2}
+ .kit-cards-grid>.kit-card:not(:has(.kit-card-toggle[aria-expanded="true"])):active{transform:translateY(-1px) scale(.995)}
+}
