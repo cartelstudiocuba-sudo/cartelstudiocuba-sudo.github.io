@@ -9,7 +9,7 @@
   if (root.parent !== root && new URLSearchParams(root.location.search).get('embedded') === '1') document.documentElement.classList.add('cartel-cinematic-embedded');
   const sheet = document.createElement("link");
   sheet.rel = "stylesheet";
-  sheet.href = "/assets/cartel-cinematic-glass.css?v=24-havana-c66";
+  sheet.href = "/assets/cartel-cinematic-glass.css?v=25-faster-close";
   document.head.append(sheet);
   // Keep native dialogs in the top layer until their exit motion actually completes.
   // The assistant already has an independent animation and is deliberately excluded.
@@ -38,8 +38,8 @@
       {scale:initialScale,opacity:initialOpacity,offset:0},
       {scale:'.66',opacity:initialOpacity,offset:.70,easing:'cubic-bezier(.55,.05,.82,.55)'},
       {scale:'.20',opacity:0,offset:1}
-     ],{duration:520,easing:'linear',fill:'forwards'});
-     timeout = root.setTimeout(finish,600);
+     ],{duration:400,easing:'linear',fill:'forwards'});
+     timeout = root.setTimeout(finish,480);
      motion.finished.then(finish,finish);
     } catch (_) { finish(); }
    }
