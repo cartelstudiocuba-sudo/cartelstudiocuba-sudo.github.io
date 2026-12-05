@@ -2100,3 +2100,21 @@ dialog.equipment-photo-preview>img{display:block;width:100%!important;height:min
 .equipment-ungrouped-dialog #fields>.grouping-edit-list{flex:1 1 0;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 
 dialog.equipment-ungrouped-dialog[open]{width:min(680px,calc(100% - 20px));height:min(760px,calc(100dvh - 24px));box-sizing:border-box}.equipment-ungrouped-dialog #form,.equipment-ungrouped-dialog #fields{flex:1 1 auto;min-height:0}
+
+
+/* Match the grouping overview's button feedback in edit and verification. */
+.container-qr-anchor .container-qr-dropdown :is(h3,.container-qr-action,p){font-weight:400}
+.equipment-group-members-dialog footer :is(#cancel,#save),
+.equipment-container-concept-c.equipment-container-verifying footer :is(#save,.container-action-verify){transition:transform .2s cubic-bezier(.2,.8,.3,1),border-color .2s,background .2s}
+@media(hover:hover) and (pointer:fine){
+ .equipment-group-members-dialog footer :is(#cancel,#save):not(:disabled):not([hidden]):hover,
+ .equipment-container-concept-c.equipment-container-verifying footer :is(#save,.container-action-verify):not(:disabled):not([hidden]):hover{transform:translateY(-3px);border-color:#ffda03aa!important;background:#ffffff15!important}
+}
+.equipment-group-members-dialog footer :is(#cancel,#save):not(:disabled):active,
+.equipment-container-concept-c.equipment-container-verifying footer :is(#save,.container-action-verify):not(:disabled):active{transform:translateY(0) scale(.98)}
+@media(prefers-reduced-motion:reduce){
+ .equipment-group-members-dialog footer :is(#cancel,#save),
+ .equipment-container-concept-c.equipment-container-verifying footer :is(#save,.container-action-verify){transition:none}
+ .equipment-group-members-dialog footer :is(#cancel,#save):not(:disabled):is(:hover,:active),
+ .equipment-container-concept-c.equipment-container-verifying footer :is(#save,.container-action-verify):not(:disabled):is(:hover,:active){transform:none}
+}
