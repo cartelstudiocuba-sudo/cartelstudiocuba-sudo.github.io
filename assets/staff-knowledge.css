@@ -36,3 +36,39 @@
 @keyframes assistant-backdrop-in{from{opacity:0}to{opacity:1}}
 @keyframes assistant-backdrop-out{from{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.cartel-assistant[open]::backdrop,.cartel-assistant.assistant-closing::backdrop{animation:none}}
+
+/* Assistant glass design */
+.cartel-assistant{border:1px solid #ffffff50;background:linear-gradient(150deg,rgba(52,57,65,.78),rgba(18,23,29,.87));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 20px 54px #0006,inset 0 1px #ffffff1c}
+.cartel-assistant::backdrop{background:#0004}
+.cartel-assistant .assistant-head{flex-shrink:0;padding:16px 18px;background:#ffffff08;border-bottom:1px solid #ffffff20;gap:10px}
+.cartel-assistant .assistant-head .assistant-star{background:transparent;color:#ffda03;font-size:30px;width:30px;height:32px}
+.cartel-assistant .assistant-head strong{font-size:20px;font-weight:700;letter-spacing:-.35px}
+.cartel-assistant .assistant-head .knowledge-close{background:transparent;border:0;box-shadow:none;color:#f5f6f8;font-size:24px}
+.cartel-assistant .assistant-log{padding:22px 17px 14px;gap:14px;scrollbar-width:thin;scrollbar-gutter:stable;scrollbar-color:#ffffff30 transparent}
+.assistant-welcome{padding:9px 2px 0}
+.assistant-welcome h3{font-size:clamp(22px,4vw,27px);line-height:1.18;letter-spacing:-.65px;margin:0 0 10px;color:#f8f9fa}
+.assistant-welcome p{font-size:14px;line-height:1.5;color:#cacfda;margin:0}
+.cartel-assistant .assistant-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:4px 0 0}
+.cartel-assistant .assistant-quick[hidden],.assistant-welcome[hidden]{display:none}
+.cartel-assistant .assistant-chip{min-width:0;min-height:90px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;text-align:left;padding:11px 10px;border-radius:13px;border:1px solid #ffffff28;background:linear-gradient(145deg,#ffffff17,#ffffff09);color:#f5f6f8;font-size:12px;line-height:1.3;white-space:normal;box-shadow:none;transition:background .18s,border-color .18s,transform .18s}
+.cartel-assistant .assistant-chip svg{width:24px;height:24px;color:#ffda03;flex-shrink:0}
+.cartel-assistant .assistant-chip:hover{background:#ffffff20;border-color:#ffda0388;transform:translateY(-2px)}
+.cartel-assistant .assistant-answer,.cartel-assistant .assistant-question{position:relative;max-width:calc(100% - 40px);padding:12px 14px;border-radius:15px;border:1px solid #ffffff24;background:#ffffff0e;color:#f2f5f8;box-shadow:none}
+.cartel-assistant .assistant-answer{margin-left:34px}
+.cartel-assistant .assistant-question{margin-right:34px;background:#ffffff19}
+.cartel-assistant .assistant-answer::before,.cartel-assistant .assistant-question::after{position:absolute;top:2px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#ffffff10;border:1px solid #ffffff19;font-size:17px}
+.cartel-assistant .assistant-answer::before{content:'✦';left:-35px;color:#ffda03}
+.cartel-assistant .assistant-question::after{content:'';right:-35px;background:#ffffff12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e7eaf0' stroke-width='1.5'%3E%3Ccircle cx='12' cy='8' r='3'/%3E%3Cpath d='M5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2z'/%3E%3C/svg%3E") center/17px no-repeat}
+.cartel-assistant .assistant-source{border:1px solid #ffffff25;border-radius:12px;padding:12px;background:#ffffff0b}
+.cartel-assistant .assistant-source h4{color:#f1f3f7;font-size:13px}
+.cartel-assistant .assistant-source-link{color:#ffda03}
+.cartel-assistant .assistant-form{flex-shrink:0;margin:8px 14px 14px;padding:6px;gap:5px;align-items:center;border:1px solid #ffffff43;border-radius:15px;background:#ffffff0a}
+.cartel-assistant .assistant-form input{background:transparent;border:0;border-radius:0;padding:10px 6px 10px 8px;min-height:42px;font-size:13px;outline:none}
+.cartel-assistant .assistant-form input::placeholder{color:#bcc3cf}
+.cartel-assistant .assistant-form:focus-within{border-color:#ffda0388}
+.cartel-assistant .assistant-mic{background:transparent;border:0;color:#f3f5f9;box-shadow:none;flex-basis:36px;min-height:40px}
+.cartel-assistant .assistant-mic.is-recording{background:#b72336;color:#fff}
+.cartel-assistant .assistant-send{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:11px;background:#ffda03;box-shadow:none}
+.cartel-assistant .assistant-send svg{width:22px;height:22px}
+@media(max-width:380px){.cartel-assistant .assistant-log{padding:15px 11px}.cartel-assistant .assistant-chip{padding:9px 6px;font-size:11px}.cartel-assistant .assistant-form{margin:6px 9px 10px}.cartel-assistant .assistant-head{padding:12px}.cartel-assistant .assistant-head strong{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.cartel-assistant .assistant-chip{transition:none}.cartel-assistant .assistant-chip:hover{transform:none}}
