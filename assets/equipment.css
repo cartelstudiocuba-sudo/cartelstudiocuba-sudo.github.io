@@ -1967,3 +1967,8 @@ dialog.equipment-container-dialog.equipment-container-concept-c[open]{width:min(
 .kit-card-inventory .grouping-quantity-summary{grid-template-columns:27px 38px minmax(0,1fr) auto}
 .kit-card-inventory .kit-container-body .grouping-quantity-summary{grid-template-columns:27px 32px minmax(0,1fr) auto}
 @media(max-width:600px){.grouping-quantity-badge{width:23px;height:23px;font-size:11px}.equipment-container-dialog .grouping-edit-row,.equipment-group-editor-a .grouping-edit-row{grid-template-columns:23px 38px minmax(0,1fr) auto;gap:5px}.equipment-container-concept-c .kit-card-inventory .grouping-quantity-row.kit-inventory-open{grid-template-columns:23px 36px minmax(0,1fr) 17px 10px;gap:5px}.kit-card-inventory .grouping-quantity-summary{grid-template-columns:23px 32px minmax(0,1fr) auto}}
+
+/* Flat yellow creation controls — no raised lip or gradient. */
+button.equipment-flat-create,button.equipment-flat-create:hover,button.equipment-flat-create:active{background:#ffda03!important;border-color:#ffda03!important;color:#161616!important;box-shadow:none!important;text-shadow:none!important;transform:none!important}
+button.equipment-flat-create:hover{background:#ffe13b!important}
+button.equipment-flat-create:active{background:#e8c700!important}

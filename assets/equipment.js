@@ -295,7 +295,7 @@ function itemsView(){
  viewFilter.setAttribute('aria-label','Tipo de vista');
  const controls=toolbar(searchInput('Buscar equipo, código o referencia…',drawItems),categoryFilter,stateFilter,sortFilter,viewFilter);
  controls.classList.add('equipment-catalog-toolbar');
- if(manage())controls.append(b('＋ Nuevo equipo','primary',()=>editItem()),b('▦ Escanear','',()=>scanDialog()));
+ if(manage())controls.append(b('＋ Nuevo equipo','primary equipment-flat-create',()=>editItem()),b('▦ Escanear','',()=>scanDialog()));
  content.append(controls);
  const grid=n('div',null,'grid equipment-catalog-grid');grid.id='item-results';content.append(grid);drawItems();
 }
@@ -1340,7 +1340,7 @@ function groupingToolbar(kind,redraw,onCreate,createLabel){
  const categoryBox=select([['','Todas las categorías'],...categories.map(label=>[label,label])],state.category,value=>{state.category=value;redraw();});categoryBox.setAttribute('aria-label','Categoría');
  const viewBox=select([['cards','▦ Tarjetas'],['list','☰ Lista']],state.view,value=>{state.view=value;redraw();});viewBox.setAttribute('aria-label','Tipo de vista');
  const controls=toolbar(searchBox,categoryBox,viewBox);controls.classList.add('equipment-catalog-toolbar','grouping-toolbar');
- if(manage())controls.append(b(createLabel,'primary',onCreate));
+ if(manage())controls.append(b(createLabel,'primary equipment-flat-create',onCreate));
  return controls;
 }
 function groupingMatches(state,labels,items){
@@ -1438,7 +1438,7 @@ function editGroupingMembers(c,initialFilter='total',initialQuery=''){
  const current=n('section',null,'wide equipment-container-section grouping-edit-current'),picker=n('section',null,'wide equipment-container-section grouping-edit-picker'),list=n('div',null,'grouping-edit-list'),choices=n('div',null,'grouping-edit-list'),notice=n('p','','grouping-edit-notice'),count=n('small','','grouping-edit-count');
  const currentSearch=n('input');currentSearch.type='search';currentSearch.placeholder='Buscar equipo en esta agrupación…';currentSearch.setAttribute('aria-label','Buscar en la agrupación');currentSearch.oninput=draw;
  const searchBox=n('input');searchBox.type='search';searchBox.placeholder='Buscar en todo el equipamiento…';searchBox.setAttribute('aria-label','Buscar equipo para insertar');
- const toggle=b('＋ Añadir equipo','primary grouping-edit-add',()=>{picker.hidden=!picker.hidden;toggle.setAttribute('aria-expanded',String(!picker.hidden));if(!picker.hidden)searchBox.focus()});toggle.setAttribute('aria-expanded','false');
+ const toggle=b('＋ Añadir equipo','primary grouping-edit-add equipment-flat-create',()=>{picker.hidden=!picker.hidden;toggle.setAttribute('aria-expanded',String(!picker.hidden));if(!picker.hidden)searchBox.focus()});toggle.setAttribute('aria-expanded','false');
  const title=n('div',null,'grouping-edit-heading');title.append(n('h3','Componentes de la agrupación'),toggle);current.append(currentSearch,title,count,list);
  picker.append(n('h3','Seleccionar equipamiento'),n('p','Si un equipo pertenece a otra agrupación, se indicará antes de trasladarlo.','muted'),searchBox,choices);picker.hidden=true;
  function origin(p){const old=container(p.container_id);return old?containerDisplay(old):'Sin maleta asignada';}
@@ -1622,7 +1622,7 @@ let orderCategory='',orderSort='recent',orderView='cards';
 function ordersView(){
  const results=n('div',null,'equipment-order-results');
  const filters=toolbar(searchInput('Buscar pedido, proyecto, responsable o equipo…',draw),select([['','Todas las categorías'],...categories.map(label=>[label,label])],orderCategory,v=>{orderCategory=v;draw();}),select([['','Todos los estados'],['pending','Solicitudes pendientes'],['requested','Solicitados'],['preparing','En preparación'],['returns','Pendientes de devolución'],['overdue','Devoluciones vencidas'],['delivered','Entregados'],['returned','Devueltos'],['cancelled','Cancelados']],status,v=>{status=v;draw();}),select([['recent','Más recientes'],['oldest','Más antiguos'],['due','Fecha de devolución'],['name','Proyecto A–Z']],orderSort,v=>{orderSort=v;draw();}),select([['cards','▦ Tarjetas'],['list','☰ Lista']],orderView,v=>{orderView=v;draw();}));
- filters.classList.add('equipment-catalog-toolbar','grouping-toolbar');if(canOrder())filters.append(b('＋ Nuevo pedido','primary',()=>editOrder()));content.append(filters,results);
+ filters.classList.add('equipment-catalog-toolbar','grouping-toolbar');if(canOrder())filters.append(b('＋ Nuevo pedido','primary equipment-flat-create',()=>editOrder()));content.append(filters,results);
  function draw(){
   results.replaceChildren();results.classList.toggle('equipment-order-list',orderView==='list');
   const orders=data.orders.filter(o=>{
