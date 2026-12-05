@@ -1989,33 +1989,45 @@ function incidentHero(i){
  const p=item(i.item_id),preview=n('section',null,'wide incident-workflow-hero'),picture=n('div',null,'incident-workflow-photo'),copy=n('div',null,'equipment-move-copy');
  picture.append(photo(p));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'),badge(incidentNames[i.status]||i.status,'equipment-incident-badge '+i.status));preview.append(picture,copy);return preview;
 }
-function incidentEdit(i,mode='followup'){
+const incidentGuide={
+ detected:{title:'Comprobar y revisar el problema',instruction:'Comprueba el estado real del equipo y confirma qué ocurrió. Inicia la revisión para decidir la medida que corresponde.',actions:[['review','Iniciar revisión']]},
+ review:{title:'Decidir cómo resolver la incidencia',instruction:'Determina si el equipo necesita reparación o si puede resolverse mediante reposición u otra medida sin reparación.',actions:[['repair','Enviar a reparación'],['resolved','Resolver sin reparación']]},
+ repair:{title:'Verificar el resultado de la reparación',instruction:'Comprueba que la reparación se haya completado y registra el resultado antes de cerrar la incidencia.',actions:[['resolved','Confirmar resolución']]},
+ resolved:{title:'Incidencia resuelta',instruction:'La gestión está cerrada. Puedes consultar el historial o añadir una observación.',actions:[]}
+};
+function incidentGuidePanel(i){
+ const config=incidentGuide[i.status]||incidentGuide.detected,section=n('section',null,'wide incident-guide-panel'),copy=n('div',null,'incident-guide-copy');
+ copy.append(n('small','PASO '+(incidentStages.indexOf(i.status)+1)+' DE 4'),n('h3',config.title),n('p',config.instruction));section.append(recordIcon(i.status==='resolved'?'check':'detail'),copy);
+ return section;
+}
+function incidentEdit(i,mode='followup',targetStatus=null){
  if(!manage())return;
- const next=incidentNextStates(i.status);if(mode==='advance'&&!next.length){incidentDetail(i);return;}
- const root=showDialog(mode==='advance'?'Actualizar estado':'Añadir seguimiento',async()=>{
-  const note=noteField.value.trim(),target=mode==='advance'?stateField.value:i.status;
-  if(!note)throw Error('Describe la medida adoptada o el seguimiento.');
-  if(mode==='advance'&&!next.includes(target))throw Error('Selecciona el siguiente paso.');
+ const next=incidentNextStates(i.status);if(mode==='advance'&&!next.includes(targetStatus)){incidentDetail(i);return;}
+ const advancing=mode==='advance',target=advancing?targetStatus:i.status,action=incidentGuide[i.status]?.actions.find(([key])=>key===target)?.[1]||'Confirmar paso';
+ const prompt=advancing?(target==='review'?'¿Qué comprobaste al revisar el equipo?':target==='repair'?'¿Qué reparación se necesita y cómo se gestionará?':'¿Qué medida resolvió la incidencia y cómo verificaste el resultado?'):'¿Qué avance o medida quieres registrar?';
+ const root=showDialog(advancing?action:'Añadir seguimiento',async()=>{
+  const note=noteField.value.trim();
+  if(!note)throw Error('Completa la información solicitada para continuar.');
+  if(advancing&&!next.includes(target))throw Error('Selecciona el siguiente paso.');
   await mutate('incident_update',i.id,{status:target,solution:incidentAppendFollowup(i.solution,target,note)});
  });
  detailReturn={incidentId:i.id};dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');$('dialog-title').prepend(recordIcon('warning'));root.append(incidentHero(i),incidentProgress(i.status));
- let stateField=null;
- if(mode==='advance'){stateField=field(root,'Siguiente paso','status',next[0],'text',{wide:true,required:true,options:next.map(key=>[key,key==='resolved'&&i.status==='review'?'Resuelta (sin reparación)':incidentNames[key]])});}
- const noteField=incidentSolution(root,'',true);noteField.placeholder=mode==='advance'?'Describe qué se decidió o qué medida se aplicó para pasar al siguiente estado.':'Describe el avance, la medida adoptada o lo que queda pendiente.';
- $('cancel').textContent='Volver';$('save').textContent=mode==='advance'?'Confirmar paso':'Guardar seguimiento';
+ const guidance=n('section',null,'wide incident-guide-panel'),copy=n('div',null,'incident-guide-copy');copy.append(n('small',advancing?'PASO '+(incidentStages.indexOf(target)+1)+' DE 4':'SEGUIMIENTO DEL PASO '+(incidentStages.indexOf(i.status)+1)),n('h3',advancing?incidentNames[target]:'Registrar avance'),n('p',prompt));guidance.append(recordIcon('detail'),copy);root.append(guidance);
+ const noteField=field(root,prompt,'solution','','textarea',{wide:true,required:true});noteField.rows=5;noteField.placeholder=advancing?'Describe la comprobación, decisión o resultado…':'Describe el seguimiento…';
+ $('cancel').textContent='Volver';$('save').textContent=advancing?(target==='review'?'Confirmar revisión':target==='repair'?'Confirmar envío a reparación':'Confirmar resolución'):'Guardar seguimiento';
 }
 let incidentType='',incidentFrom='',incidentTo='';
 function incidentDetail(i){
  const root=showDialog('Gestión de incidencia',null);dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');$('dialog-title').prepend(recordIcon('warning'));
  root.append(incidentHero(i),incidentProgress(i.status));
- const problem=n('section',null,'wide incident-workflow-problem'),glyph=recordIcon('warning'),problemCopy=n('div');problemCopy.append(n('h3','Problema detectado'),n('p',i.problem||'Sin descripción'));problem.append(glyph,problemCopy);root.append(problem);
+ const problem=n('section',null,'wide incident-workflow-problem'),glyph=recordIcon('warning'),problemCopy=n('div');problemCopy.append(n('h3','Problema detectado'),n('p',i.problem||'Sin descripción'));problem.append(glyph,problemCopy);root.append(problem,incidentGuidePanel(i));
  const meta=n('section',null,'wide incident-workflow-meta');meta.append(facts([['Detección',i.detected_on],['Última actualización',i.updated_at?localDay(i.updated_at):'—'],['Proyecto',i.project||'Sin asignar'],['Responsable',i.responsible||'Sin asignar']]));root.append(meta);
  const history=n('section',null,'wide incident-workflow-history');history.append(n('h3','Seguimiento'));
  const timeline=n('div',null,'incident-workflow-timeline'),initial=n('article',null,'incident-workflow-event');initial.append(n('strong',i.detected_on||'Fecha no registrada'),n('p','Incidencia detectada.'));timeline.append(initial);
  for(const entry of incidentHistory(i.solution)){const row=n('article',null,'incident-workflow-event');row.append(n('strong',entry.legacy?'Registro anterior':localDay(entry.date)+' · '+(incidentNames[entry.status]||entry.status)),n('p',entry.text||'Sin descripción'));timeline.append(row);}
  history.append(timeline);root.append(history);
  const footer=n('div',null,'wide incident-workflow-actions');footer.append(b('Volver','',closeEditor));
- if(manage()){if(incidentNextStates(i.status).length)footer.append(b('Actualizar estado','',()=>incidentEdit(i,'advance')));footer.append(b('＋ Añadir seguimiento','primary',()=>incidentEdit(i,'followup')));}
+ if(manage()){footer.append(b('＋ Seguimiento','',()=>incidentEdit(i,'followup')));for(const [target,label] of incidentGuide[i.status]?.actions||[])footer.append(b(label,target==='repair'||i.status!=='review'?'primary':'incident-guide-secondary',()=>incidentEdit(i,'advance',target)));}
  form.querySelector('footer').append(footer);$('cancel').hidden=true;
 }
 function retirementDetail(m){
