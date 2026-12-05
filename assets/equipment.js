@@ -299,7 +299,7 @@ function itemsView(){
  content.append(controls);
  const grid=n('div',null,'grid equipment-catalog-grid');grid.id='item-results';content.append(grid);drawItems();
 }
-function showDialog(title,action){form.querySelector('.equipment-container-footer-actions')?.remove();$('cancel').textContent='Cancelar';detailReturn=null;$('close').setAttribute('aria-label','Cerrar');activeEquipmentWizard?.destroy();activeEquipmentWizard=null;form.noValidate=false;dialog.classList.remove('equipment-detail-dialog','equipment-move-dialog','equipment-incident-dialog','equipment-container-dialog','equipment-kit-editor-dialog');$('save').textContent='Guardar';dialog.classList.remove('equipment-wizard');dialog.classList.remove('equipment-editor');$('fields').classList.remove('equipment-editor-fields');stopScan();dialogEpoch++;submitAction=action;$('dialog-title').textContent=title;$('fields').replaceChildren();$('form-error').textContent='';$('save').hidden=!action;$('save').disabled=false;if(!dialog.open)dialog.showModal();return $('fields');}
+function showDialog(title,action){form.querySelector('.equipment-container-footer-actions')?.remove();$('cancel').textContent='Cancelar';detailReturn=null;$('close').setAttribute('aria-label','Cerrar');activeEquipmentWizard?.destroy();activeEquipmentWizard=null;form.noValidate=false;dialog.classList.remove('equipment-detail-dialog','equipment-move-dialog','equipment-incident-dialog','equipment-container-dialog','equipment-kit-editor-dialog','equipment-group-members-dialog');$('save').textContent='Guardar';dialog.classList.remove('equipment-wizard');dialog.classList.remove('equipment-editor');$('fields').classList.remove('equipment-editor-fields');stopScan();dialogEpoch++;submitAction=action;$('dialog-title').textContent=title;$('fields').replaceChildren();$('form-error').textContent='';$('save').hidden=!action;$('save').disabled=false;if(!dialog.open)dialog.showModal();return $('fields');}
 function field(root,label,name,value='',type='text',opts={}){const wrap=n('label',label,opts.wide?'wide':'');let input;if(opts.options){input=n('select');for(const [v,t] of opts.options)input.append(new Option(t,v));}else if(type==='textarea'){input=n('textarea');input.rows=3;}else{input=n('input');input.type=type;}input.name=name;input.value=String(value??'');if(opts.required)input.required=true;if(opts.min!=null)input.min=opts.min;if(opts.step!=null)input.step=opts.step;if(opts.max!=null)input.max=opts.max;if(opts.readonly)input.readOnly=true;wrap.append(input);root.append(wrap);return input;}
 function values(){return Object.fromEntries(new FormData(form).entries());}
 const inventoryPhotoAiEndpoint='https://jhumvctocphyiwhszeaz.supabase.co/functions/v1/inventory-photo-clean';
@@ -1021,7 +1021,7 @@ function detailItem(p,initialTab=0,origin=null){
   actions.append(b('▦ Etiqueta QR','equipment-record-print',()=>printLabel(p)));
   for(const button of actions.children){const [icon,...words]=button.textContent.split(' ');const glyph=n('span',icon,'equipment-record-action-icon');glyph.setAttribute('aria-hidden','true');button.replaceChildren(glyph,n('span',words.join(' ')));}
   box.append(actions);root.append(box);
-  if(origin?.containerId){detailReturn=origin;$('close').setAttribute('aria-label','Volver a la agrupación');$('cancel').textContent='Volver a la agrupación';}
+  if(origin?.containerId||origin?.ungrouped){detailReturn=origin;const back=origin.ungrouped?'Volver a equipos sin maletas':'Volver a la agrupación';$('close').setAttribute('aria-label',back);$('cancel').textContent=back;}
 }
 
 function editContainer(c){const root=showDialog(c?'Editar agrupación':'Nueva agrupación',()=>mutate('container',c?.id,values()));field(root,'Código / letra','code',c?.code||'','text',{required:true});field(root,'Nombre','name',c?.name||'','text',{required:true});field(root,'Tipo','kind',c?.kind||'maleta','text',{options:Object.entries(containerNames).filter(([key])=>key!=='kit'||c?.kind==='kit')});field(root,'Contenedor superior','parent_id',c?.parent_id||'','text',{options:[['','Sin contenedor superior'],...data.containers.filter(x=>x.id!==c?.id).map(x=>[x.id,x.code+' · '+x.name])]});field(root,'Estante','shelf',c?.shelf||'');field(root,'Ubicación','location',c?.location||'Almacén');field(root,'Observaciones','notes',c?.notes||'','textarea',{wide:true});}
@@ -1402,8 +1402,73 @@ function positionGroupingComposition(card,panel){
  panel.classList.toggle('opens-above',opensAbove);
  panel.style.maxHeight=Math.min(480,Math.max(120,opensAbove?above:below))+'px';
 }
+function ungroupedEquipment(){
+ const physical=new Set(data.containers.map(x=>x.equipment_item_id).filter(Boolean));
+ return data.items.filter(p=>!p.container_id&&p.retired<p.quantity&&!physical.has(p.id)).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+}
+function ungroupedContainerCard(){
+ const items=ungroupedEquipment(),card=n('article',null,'card kit-card container-card equipment-ungrouped-card'),header=n('div',null,'container-card-header'),picture=n('div',null,'container-card-photo'),copy=n('div',null,'kit-card-copy');
+ picture.append(recordIcon('warning'));copy.append(n('h3','Equipamiento sin maletas'),n('small','Sin contenedor físico asignado'),n('p',items.length+' equipos distintos · '+items.reduce((sum,p)=>sum+p.quantity-p.retired,0)+' unidades','kit-card-metrics'));
+ header.append(picture,copy);const open=b('Ver equipamiento ›','equipment-ungrouped-open',openUngroupedDetail);card.append(header,open);card.onclick=e=>{if(!e.target.closest('button'))openUngroupedDetail()};return card;
+}
+function groupingEditRow(p,caption,action){
+ const row=n('div',null,'grouping-edit-row'),picture=n('span',null,'kit-inventory-photo'),copy=n('span',null,'kit-inventory-copy');
+ picture.append(photo(p,true));copy.append(n('strong',p.name),n('small',p.code+' · '+(p.quantity-p.retired)+' uds.'),n('small',caption,'grouping-edit-caption'));
+ row.append(picture,copy,action);return row;
+}
+function openUngroupedDetail(){
+ const root=showDialog('Equipamiento sin maletas',null);dialog.classList.add('equipment-container-dialog');
+ const items=ungroupedEquipment(),summary=n('section',null,'wide grouping-edit-summary'),searchBox=n('input'),list=n('div',null,'grouping-edit-list');
+ summary.append(recordIcon('warning'),n('div',items.reduce((sum,p)=>sum+p.quantity-p.retired,0)+' unidades sin contenedor físico'));
+ searchBox.type='search';searchBox.placeholder='Buscar equipo por nombre o código…';searchBox.setAttribute('aria-label','Buscar equipamiento sin maletas');
+ function draw(){list.replaceChildren();for(const p of items.filter(p=>normalize(p.name+' '+p.code).includes(normalize(searchBox.value)))){const open=b('Ver ficha ›','grouping-edit-open',()=>detailItem(p,0,{ungrouped:true}));list.append(groupingEditRow(p,'Sin maleta asignada · '+kitLocation(p),open));}if(!list.children.length)list.append(sectionEmpty('No hay equipos sin maletas que coincidan.'));}
+ searchBox.oninput=draw;root.append(summary,searchBox,list);draw();
+}
+function editGroupingMembers(c,initialFilter='total'){
+ if(!manage())return;
+ const original=contents(c),originalIds=new Set(original.map(p=>p.id)),changes=new Map();
+ const physical=new Map(data.containers.filter(x=>x.equipment_item_id).map(x=>[x.equipment_item_id,x]));
+ const root=showDialog('Editar agrupación · '+c.name,async()=>{
+  if(!changes.size)throw Error('No hay cambios pendientes.');
+  await mutate('group_members',c.id,{changes:[...changes.values()].map(({p,to_id})=>({item_id:p.id,from_id:p.container_id||null,to_id}))});
+ });
+ dialog.classList.add('equipment-container-dialog','equipment-group-members-dialog');detailReturn={containerId:c.id,filter:initialFilter};$('close').setAttribute('aria-label','Volver a la agrupación');$('cancel').textContent='Cancelar';$('save').textContent='Guardar composición';
+ const summary=n('section',null,'wide grouping-edit-summary'),summaryCopy=n('div');summaryCopy.append(n('strong',c.name),n('small','Los cambios se aplicarán únicamente al guardar.'));summary.append(recordIcon('container'),summaryCopy);root.append(summary);
+ const current=n('section',null,'wide equipment-container-section grouping-edit-current'),picker=n('section',null,'wide equipment-container-section grouping-edit-picker'),list=n('div',null,'grouping-edit-list'),choices=n('div',null,'grouping-edit-list'),notice=n('p','','grouping-edit-notice'),count=n('small','','grouping-edit-count');
+ const searchBox=n('input');searchBox.type='search';searchBox.placeholder='Buscar en todo el equipamiento…';searchBox.setAttribute('aria-label','Buscar equipo para insertar');
+ const toggle=b('＋ Añadir equipo','primary grouping-edit-add',()=>{picker.hidden=!picker.hidden;toggle.setAttribute('aria-expanded',String(!picker.hidden));if(!picker.hidden)searchBox.focus()});toggle.setAttribute('aria-expanded','false');
+ const title=n('div',null,'grouping-edit-heading');title.append(n('h3','Componentes de la agrupación'),toggle);current.append(title,count,list,notice);
+ picker.append(n('h3','Seleccionar equipamiento'),n('p','Si un equipo pertenece a otra agrupación, se indicará antes de trasladarlo.','muted'),searchBox,choices);picker.hidden=true;
+ function origin(p){const old=container(p.container_id);return old?containerDisplay(old):'Sin maleta asignada';}
+ function physicalNote(p,to){const own=physical.get(p.id);if(!own)return '';if(to&&['maleta','guacal'].includes(own.kind))return ' · Se convertirá en submaleta y conservará su contenido';if(!to&&['submaleta','pack'].includes(own.kind))return ' · Saldrá como maleta independiente con su contenido';return ' · Conserva su contenido';}
+ function stage(p,to){if((p.container_id||null)===to){changes.delete(p.id);}else changes.set(p.id,{p,to_id:to});draw();}
+ function undo(p){changes.delete(p.id);draw();}
+ function draw(){
+  list.replaceChildren();choices.replaceChildren();
+  const currentRows=[...original,...[...changes.values()].filter(x=>x.to_id===c.id&&!originalIds.has(x.p.id)).map(x=>x.p)];
+  const movingGroups=[...changes.values()].filter(x=>!x.to_id&&physical.has(x.p.id)).map(x=>descendants(physical.get(x.p.id).id));
+  for(const p of currentRows){
+   const change=changes.get(p.id),passiveMove=!change&&movingGroups.some(ids=>ids.has(p.container_id));
+   const caption=change?(change.to_id?'Se añadirá desde '+origin(p):'Se quitará de la agrupación')+physicalNote(p,change.to_id):passiveMove?'Saldrá con su contenedor superior':origin(p);
+   const action=change?b('Deshacer','grouping-edit-undo',()=>undo(p)):passiveMove?n('span','Incluido','muted'):b('×','grouping-edit-remove',()=>stage(p,null));
+   if(!change&&!passiveMove)action.setAttribute('aria-label','Quitar '+p.name+' de la agrupación');
+   const row=groupingEditRow(p,caption,action);if(change)row.dataset.pending=change.to_id?'add':'remove';else if(passiveMove)row.dataset.pending='remove';list.append(row);
+  }
+  if(!list.children.length)list.append(sectionEmpty('Esta agrupación no tiene componentes.'));
+  count.textContent=(currentRows.filter(p=>changes.get(p.id)?.to_id!==null&&!movingGroups.some(ids=>ids.has(p.container_id))).length)+' equipos en la composición';
+  for(const p of data.items.filter(p=>p.retired<p.quantity&&p.id!==c.equipment_item_id&&!originalIds.has(p.id)&&!changes.has(p.id)&&!(physical.has(p.id)&&descendants(physical.get(p.id).id).has(c.id))).filter(p=>normalize(p.name+' '+p.code+' '+origin(p)).includes(normalize(searchBox.value))).sort((a,b)=>a.name.localeCompare(b.name,'es'))){
+   const transfer=!!p.container_id,caption=(transfer?'⚠ Ya pertenece a '+origin(p):'Sin maleta asignada')+physicalNote(p,c.id);
+   const action=b(transfer?'Trasladar aquí':'＋ Añadir','grouping-edit-insert',()=>stage(p,c.id));if(transfer)action.classList.add('grouping-edit-transfer');
+   const row=groupingEditRow(p,caption,action);if(transfer)row.dataset.source='assigned';choices.append(row);
+  }
+  if(!choices.children.length)choices.append(sectionEmpty('No hay equipos disponibles para añadir con esta búsqueda.'));
+  notice.textContent=changes.size?changes.size+' cambios pendientes de guardar. Ningún equipo será eliminado del inventario.':'Sin cambios pendientes.';$('save').disabled=!changes.size;
+ }
+ searchBox.oninput=draw;root.append(current,picker);draw();
+}
 function physicalContainerCards(groups){
  const grid=n('div',null,'kit-cards-grid container-cards-grid'+(groupingFilters.maletas.view==='list'?' grouping-list':''));
+ grid.append(ungroupedContainerCard());
  for(const c of groups){
   const linked=item(c.equipment_item_id),items=contents(c),card=n('article',null,'card kit-card container-card');
   const header=n('div',null,'container-card-header'),picture=n('div',null,'container-card-photo');
@@ -1477,7 +1542,7 @@ function openContainerDetail(c,initialFilter='total'){
  const actions=n('div',null,'equipment-container-footer-actions');
  const print=b('Imprimir inventario','equipment-container-action container-action-print',()=>printSheet(c));print.prepend(recordIcon('detail'));
  actions.append(print);
- let edit=null;if(manage()){edit=b(linked?'Editar equipo':'Editar agrupación','equipment-container-action container-action-edit',()=>linked?editItem(linked):editContainer(c));edit.prepend(recordIcon('tool'));actions.append(edit);}
+ let edit=null;if(manage()){edit=b('Editar agrupación','equipment-container-action container-action-edit',()=>{if(!busy)editGroupingMembers(c,activeFilter)});edit.prepend(recordIcon('tool'));actions.append(edit);}
  const verify=b('Verificación de inventario','equipment-container-action container-action-verify',()=>{if(!busy)setVerification(verification.hidden)});verify.prepend(recordIcon('check'));verify.setAttribute('aria-expanded','false');actions.append(verify);
  footer.insertBefore(actions,cancel);
  function setVerification(active){
@@ -1501,7 +1566,7 @@ function containersView(includeKits=true){
    const linked=item(c.equipment_item_id),members=contents(c);
    return groupingMatches(state,[containerDisplay(c),c.location,c.shelf,containerNames[c.kind]],linked?[linked,...members]:members);
   });
-  results.replaceChildren(groups.length?physicalContainerCards(groups):sectionEmpty('No hay maletas o guacales que coincidan con la selección.'));
+  results.replaceChildren(physicalContainerCards(groups));
  }
  const controls=groupingToolbar('maletas',draw,()=>editContainer(),'＋ Nueva agrupación');controls.insertBefore(picker,controls.children[1]);content.append(controls,results);draw();
  if(selected)openContainerDetail(selected);
@@ -1843,7 +1908,7 @@ function render(){
   if(!view.hidden)requestAnimationFrame(()=>{if(!view.hidden)view.classList.add('equipment-view-enter');});
  }
 }
-function restoreEquipmentDetail(){const previous=detailReturn;detailReturn=null;if(previous?.containerId){const group=container(previous.containerId);if(!group)return false;openContainerDetail(group,previous.filter);return true;}const p=previous&&item(previous.id);if(!p)return false;detailItem(p,previous.tab,previous.origin);return true;}
+function restoreEquipmentDetail(){const previous=detailReturn;detailReturn=null;if(previous?.ungrouped){openUngroupedDetail();return true;}if(previous?.containerId){const group=container(previous.containerId);if(!group)return false;openContainerDetail(group,previous.filter);return true;}const p=previous&&item(previous.id);if(!p)return false;detailItem(p,previous.tab,previous.origin);return true;}
 function closeEditor(){if(!busy){if(restoreEquipmentDetail())return;dialogEpoch++;stopScan();submitAction=null;dialog.close();}}
 $('close').onclick=$('cancel').onclick=closeEditor;dialog.addEventListener('cancel',e=>{e.preventDefault();closeEditor();});form.onsubmit=async e=>{e.preventDefault();if(!submitAction||busy)return;if(activeEquipmentWizard&&!activeEquipmentWizard.atEnd()){activeEquipmentWizard.advance();return;}if(activeEquipmentWizard&&!activeEquipmentWizard.validateAll())return;busy=true;$('save').disabled=true;try{await submitAction();dialogEpoch++;stopScan();submitAction=null;if(!detailReturn)dialog.close();await load();if(detailReturn&&!restoreEquipmentDetail())dialog.close();}catch(err){$('form-error').textContent=err.message||'No se pudo guardar.';}finally{busy=false;$('save').disabled=false;}};
 client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){ready=false;detailReturn=null;pendingOperations.clear();stopScan();data={caps:{},items:[],containers:[],orders:[],movements:[],incidents:[]};content.replaceChildren();content.hidden=true;$('equipment-sections').hidden=true;$('dashboard-overview').hidden=true;$('dashboard-charts').replaceChildren();$('dock').hidden=true;$('hero-actions').hidden=true;$('hero-actions').replaceChildren();dialog.close();closeMore();$('message').textContent='Sesión terminada.';requestNav();}});
