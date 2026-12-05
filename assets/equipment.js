@@ -264,7 +264,7 @@ function summary(){
   for(const [filter,label] of [['','Todos'],['requested','Pendientes'],['preparing','En preparación']]){const button=b(label+' ('+requests.filter(o=>!filter||o.status===filter).length+')','',()=>drawOrders(filter));button.dataset.filter=filter;filters.append(button);}
   orderPanel.append(filters,orderList);drawOrders('');
   const incidentPanel=panel('Incidencias y reparaciones','warning',openIncidents.length,()=>setTab('incidents'),'widget-incidents'),incidentList=n('div',null,'equipment-widget-list');
-  for(const i of openIncidents.slice(0,4)){const p=item(i.item_id),row=b('','equipment-widget-row equipment-incident-row',()=>manage()?incidentEdit(i):setTab('incidents'));row.append(thumb(p,'warning'),copy(p?.name||'Equipo',i.problem||'Sin descripción'),n('span',incidentNames[i.status]||i.status,'equipment-widget-status '+i.status),n('span','›'));incidentList.append(row);}
+  for(const i of openIncidents.slice(0,4)){const p=item(i.item_id),row=b('','equipment-widget-row equipment-incident-row',()=>incidentDetail(i));row.append(thumb(p,'warning'),copy(p?.name||'Equipo',i.problem||'Sin descripción'),n('span',incidentNames[i.status]||i.status,'equipment-widget-status '+i.status),n('span','›'));incidentList.append(row);}
   incidentPanel.append(incidentList);if(!openIncidents.length)empty(incidentPanel,'No hay incidencias abiertas.');
   $('dashboard-charts').append(metrics,work);animateDashboardCounters(counters);
 }
@@ -327,7 +327,7 @@ function itemsView(){
  const grid=n('div',null,'grid equipment-catalog-grid');grid.id='item-results';content.append(grid);drawItems();
 }
 let kitPreviewReturn=null;
-function showDialog(title,action){kitPreviewReturn=null;dialog.classList.remove('kit-product-preview-mode');$('form-error').hidden=false;form.querySelector('.equipment-container-footer-actions')?.remove();$('cancel').textContent='Cancelar';$('cancel').hidden=false;detailReturn=null;$('close').setAttribute('aria-label','Cerrar');activeEquipmentWizard?.destroy();activeEquipmentWizard=null;form.noValidate=false;dialog.classList.remove('equipment-detail-dialog','equipment-move-dialog','equipment-incident-dialog','equipment-container-dialog','equipment-kit-editor-dialog','equipment-group-members-dialog','equipment-container-concept-c','equipment-group-editor-a','equipment-container-verifying','equipment-ungrouped-dialog');$('save').textContent='Guardar';dialog.classList.remove('equipment-wizard');dialog.classList.remove('equipment-editor');$('fields').classList.remove('equipment-editor-fields');stopScan();dialogEpoch++;submitAction=action;$('dialog-title').textContent=title;$('fields').replaceChildren();$('form-error').textContent='';$('save').hidden=!action;$('save').disabled=false;if(!dialog.open)dialog.showModal();return $('fields');}
+function showDialog(title,action){kitPreviewReturn=null;dialog.classList.remove('incident-workflow-dialog');dialog.classList.remove('kit-product-preview-mode');$('form-error').hidden=false;form.querySelector('.equipment-container-footer-actions')?.remove();form.querySelector('.incident-workflow-actions')?.remove();$('cancel').textContent='Cancelar';$('cancel').hidden=false;detailReturn=null;$('close').setAttribute('aria-label','Cerrar');activeEquipmentWizard?.destroy();activeEquipmentWizard=null;form.noValidate=false;dialog.classList.remove('equipment-detail-dialog','equipment-move-dialog','equipment-incident-dialog','equipment-container-dialog','equipment-kit-editor-dialog','equipment-group-members-dialog','equipment-container-concept-c','equipment-group-editor-a','equipment-container-verifying','equipment-ungrouped-dialog');$('save').textContent='Guardar';dialog.classList.remove('equipment-wizard');dialog.classList.remove('equipment-editor');$('fields').classList.remove('equipment-editor-fields');stopScan();dialogEpoch++;submitAction=action;$('dialog-title').textContent=title;$('fields').replaceChildren();$('form-error').textContent='';$('save').hidden=!action;$('save').disabled=false;if(!dialog.open)dialog.showModal();return $('fields');}
 function field(root,label,name,value='',type='text',opts={}){const wrap=n('label',label,opts.wide?'wide':'');let input;if(opts.options){input=n('select');for(const [v,t] of opts.options)input.append(new Option(t,v));}else if(type==='textarea'){input=n('textarea');input.rows=3;}else{input=n('input');input.type=type;}input.name=name;input.value=String(value??'');if(opts.required)input.required=true;if(opts.min!=null)input.min=opts.min;if(opts.step!=null)input.step=opts.step;if(opts.max!=null)input.max=opts.max;if(opts.readonly)input.readOnly=true;wrap.append(input);root.append(wrap);return input;}
 function values(){return Object.fromEntries(new FormData(form).entries());}
 const inventoryPhotoAiEndpoint='https://jhumvctocphyiwhszeaz.supabase.co/functions/v1/inventory-photo-clean';
@@ -1962,20 +1962,61 @@ function incidentDialog(p){
   incidentSolution(root,'',true);
   $('save').textContent='Registrar incidencia';
 }
-function incidentEdit(i){
-  const root=showDialog('Seguimiento de incidencia',()=>mutate('incident_update',i.id,values()));
-  dialog.classList.add('equipment-incident-dialog');$('dialog-title').prepend(recordIcon('warning'));
-  equipmentChoice(root,'Estado','status',i.status,Object.entries(incidentNames));
-  incidentSolution(root,i.solution||'');
-  $('save').textContent='Guardar seguimiento';
+const incidentStages=['detected','review','repair','resolved'];
+function incidentNextStates(status){
+ if(status==='detected')return ['review'];
+ if(status==='review')return ['repair','resolved'];
+ if(status==='repair')return ['resolved'];
+ return [];
+}
+function incidentHistory(solution){
+ const raw=String(solution||'').trim(),pattern=/^\[Seguimiento (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z) · (detected|review|repair|resolved)\]$/gm;
+ const matches=[...raw.matchAll(pattern)],entries=[];
+ const previous=raw.slice(0,matches[0]?.index??raw.length).trim();if(previous)entries.push({legacy:true,text:previous});
+ for(let j=0;j<matches.length;j++){const m=matches[j],end=matches[j+1]?.index??raw.length;entries.push({date:m[1],status:m[2],text:raw.slice(m.index+m[0].length,end).trim()});}
+ return entries;
+}
+function incidentAppendFollowup(old,status,note,date=new Date().toISOString()){
+ return [String(old||'').trim(),'[Seguimiento '+date+' · '+status+']\n'+note.trim()].filter(Boolean).join('\n\n');
+}
+function incidentProgress(status){
+ const stage=n('div',null,'wide incident-workflow-steps'),index=incidentStages.indexOf(status);
+ stage.setAttribute('aria-label','Estado actual: '+(incidentNames[status]||status));
+ for(const [j,key] of incidentStages.entries()){const step=n('div',null,'incident-workflow-step'),circle=n('span',String(j+1),'incident-workflow-dot');step.dataset.phase=j===index?'current':j<index?'past':'future';if(j===index)step.setAttribute('aria-current','step');step.append(circle,n('span',incidentNames[key]));stage.append(step);}
+ return stage;
+}
+function incidentHero(i){
+ const p=item(i.item_id),preview=n('section',null,'wide incident-workflow-hero'),picture=n('div',null,'incident-workflow-photo'),copy=n('div',null,'equipment-move-copy');
+ picture.append(photo(p));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'),badge(incidentNames[i.status]||i.status,'equipment-incident-badge '+i.status));preview.append(picture,copy);return preview;
+}
+function incidentEdit(i,mode='followup'){
+ if(!manage())return;
+ const next=incidentNextStates(i.status);if(mode==='advance'&&!next.length){incidentDetail(i);return;}
+ const root=showDialog(mode==='advance'?'Actualizar estado':'Añadir seguimiento',async()=>{
+  const note=noteField.value.trim(),target=mode==='advance'?stateField.value:i.status;
+  if(!note)throw Error('Describe la medida adoptada o el seguimiento.');
+  if(mode==='advance'&&!next.includes(target))throw Error('Selecciona el siguiente paso.');
+  await mutate('incident_update',i.id,{status:target,solution:incidentAppendFollowup(i.solution,target,note)});
+ });
+ detailReturn={incidentId:i.id};dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');$('dialog-title').prepend(recordIcon('warning'));root.append(incidentHero(i),incidentProgress(i.status));
+ let stateField=null;
+ if(mode==='advance'){stateField=field(root,'Siguiente paso','status',next[0],'text',{wide:true,required:true,options:next.map(key=>[key,key==='resolved'&&i.status==='review'?'Resuelta (sin reparación)':incidentNames[key]])});}
+ const noteField=incidentSolution(root,'',true);noteField.placeholder=mode==='advance'?'Describe qué se decidió o qué medida se aplicó para pasar al siguiente estado.':'Describe el avance, la medida adoptada o lo que queda pendiente.';
+ $('cancel').textContent='Volver';$('save').textContent=mode==='advance'?'Confirmar paso':'Guardar seguimiento';
 }
 let incidentType='',incidentFrom='',incidentTo='';
 function incidentDetail(i){
- const p=item(i.item_id),root=showDialog('Detalle de incidencia',null);dialog.classList.add('equipment-incident-dialog');
- const preview=n('section',null,'wide equipment-move-preview'),picture=n('div',null,'equipment-move-picture'),copy=n('div',null,'equipment-move-copy');
- picture.append(photo(p));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'),badge(incidentNames[i.status]||i.status,'equipment-incident-badge '+i.status));preview.append(picture,copy);root.append(preview);
- const info=n('div',null,'wide');info.append(facts([['Detección',i.detected_on],['Última actualización',i.updated_at?localDay(i.updated_at):'—'],['Proyecto',i.project||'—'],['Responsable',i.responsible||'—']]),heading('Problema detectado'),n('p',i.problem||'Sin descripción'),heading('Seguimiento'),n('p',i.solution||'Sin solución registrada','muted'));root.append(info);
- if(manage())root.append(b('Registrar seguimiento','primary wide',()=>incidentEdit(i)));
+ const root=showDialog('Gestión de incidencia',null);dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');$('dialog-title').prepend(recordIcon('warning'));
+ root.append(incidentHero(i),incidentProgress(i.status));
+ const problem=n('section',null,'wide incident-workflow-problem'),glyph=recordIcon('warning'),problemCopy=n('div');problemCopy.append(n('h3','Problema detectado'),n('p',i.problem||'Sin descripción'));problem.append(glyph,problemCopy);root.append(problem);
+ const meta=n('section',null,'wide incident-workflow-meta');meta.append(facts([['Detección',i.detected_on],['Última actualización',i.updated_at?localDay(i.updated_at):'—'],['Proyecto',i.project||'Sin asignar'],['Responsable',i.responsible||'Sin asignar']]));root.append(meta);
+ const history=n('section',null,'wide incident-workflow-history');history.append(n('h3','Seguimiento'));
+ const timeline=n('div',null,'incident-workflow-timeline'),initial=n('article',null,'incident-workflow-event');initial.append(n('strong',i.detected_on||'Fecha no registrada'),n('p','Incidencia detectada.'));timeline.append(initial);
+ for(const entry of incidentHistory(i.solution)){const row=n('article',null,'incident-workflow-event');row.append(n('strong',entry.legacy?'Registro anterior':localDay(entry.date)+' · '+(incidentNames[entry.status]||entry.status)),n('p',entry.text||'Sin descripción'));timeline.append(row);}
+ history.append(timeline);root.append(history);
+ const footer=n('div',null,'wide incident-workflow-actions');footer.append(b('Volver','',closeEditor));
+ if(manage()){if(incidentNextStates(i.status).length)footer.append(b('Actualizar estado','',()=>incidentEdit(i,'advance')));footer.append(b('＋ Añadir seguimiento','primary',()=>incidentEdit(i,'followup')));}
+ form.querySelector('footer').append(footer);$('cancel').hidden=true;
 }
 function retirementDetail(m){
  const p=item(m.item_id),root=showDialog('Detalle de baja',null);dialog.classList.add('equipment-incident-dialog');
@@ -2150,7 +2191,7 @@ function render(){
   if(!view.hidden)requestAnimationFrame(()=>{if(!view.hidden)view.classList.add('equipment-view-enter');});
  }
 }
-function restoreEquipmentDetail(){const previous=detailReturn;detailReturn=null;if(previous?.ungrouped){openUngroupedDetail();return true;}if(previous?.containerId){const group=container(previous.containerId);if(!group)return false;openContainerDetail(group,previous.filter,previous.query||'');return true;}const p=previous&&item(previous.id);if(!p)return false;detailItem(p,previous.tab,previous.origin);return true;}
+function restoreEquipmentDetail(){const previous=detailReturn;detailReturn=null;if(previous?.incidentId){const incident=data.incidents.find(i=>i.id===previous.incidentId);if(!incident)return false;incidentDetail(incident);return true;}if(previous?.ungrouped){openUngroupedDetail();return true;}if(previous?.containerId){const group=container(previous.containerId);if(!group)return false;openContainerDetail(group,previous.filter,previous.query||'');return true;}const p=previous&&item(previous.id);if(!p)return false;detailItem(p,previous.tab,previous.origin);return true;}
 function closeEditor(){if(!busy){if(kitPreviewReturn){kitPreviewReturn();return;}if(restoreEquipmentDetail())return;dialogEpoch++;stopScan();submitAction=null;dialog.close();}}
 $('close').onclick=$('cancel').onclick=closeEditor;dialog.addEventListener('cancel',e=>{e.preventDefault();closeEditor();});form.onsubmit=async e=>{e.preventDefault();if(!submitAction||busy||kitPreviewReturn)return;if(activeEquipmentWizard&&!activeEquipmentWizard.atEnd()){activeEquipmentWizard.advance();return;}if(activeEquipmentWizard&&!activeEquipmentWizard.validateAll())return;busy=true;const save=$('save'),original=[...save.childNodes],isItem=dialog.classList.contains('equipment-editor');save.disabled=true;if(isItem){save.textContent='Guardando…';$('form-error').textContent='';}let committed=false;try{await submitAction();committed=true;dialogEpoch++;stopScan();submitAction=null;if(isItem){save.textContent='Guardado';$('form-error').textContent='Actualizando inventario…';}if(!detailReturn)dialog.close();await load(true);if(detailReturn&&!restoreEquipmentDetail())dialog.close();}catch(err){if(committed){detailReturn=null;dialog.close();const msg=$('message');msg.textContent='Cambios guardados. No se pudo actualizar el inventario.';for(const node of [content,$('equipment-sections'),$('hero-actions'),$('dock')])node.inert=true;msg.append(document.createTextNode(' '),b('Actualizar','',async()=>{try{await load(true);}catch{msg.textContent='Cambios guardados. Recarga la vista para actualizar el inventario.';}}));}else{$('form-error').textContent=err.message||'No se pudo guardar.';if(isItem)save.replaceChildren(...original);}}finally{busy=false;save.disabled=false;}};
 client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){equipmentLoadEpoch++;ready=false;detailReturn=null;pendingOperations.clear();stopScan();data={caps:{},items:[],containers:[],orders:[],movements:[],incidents:[]};content.replaceChildren();content.hidden=true;$('equipment-sections').hidden=true;$('dashboard-overview').hidden=true;$('dashboard-charts').replaceChildren();$('dock').hidden=true;$('hero-actions').hidden=true;$('hero-actions').replaceChildren();dialog.close();closeMore();$('message').textContent='Sesión terminada.';requestNav();}});
