@@ -1,6 +1,17 @@
 /* Shared loading protection. No query values, tokens or personal data in diagnostics. */
 (function (root) {
  'use strict';
+ // Apply the visual theme only to internal application routes; public forms and print documents retain their own design.
+ const cinematicRoutes = new Set(["dashboard","rrhh","rrhh-20261101","rrhh-debug","recursos-humanos","trabajador-ficha","usuarios-permisos","accesos","proveedores-audiovisuales","propuestas-inversion","inventario-pedidos","inventario-insumos","inventario-aprobaciones","inventario-presupuesto","inventario-solicitud","consulta-insumos-grafica","equipamiento","tesoreria","fichas-costo","nevera-audiovisual","cuadre-nevera","plan-trabajo","protocolos","mi-plaza","nomencladores","plazas","plaza-ficha","contratados","bajas","entrevistas","contratacion","cv-admin","alta-trabajador","gestionar-cierre-prueba","expediente-contratacion"]);
+ const routeName = (root.location?.pathname || "").split("/").pop().replace(/\.html$/, "");
+ if (cinematicRoutes.has(routeName)) {
+  document.documentElement.classList.add("cartel-cinematic");
+  const sheet = document.createElement("link");
+  sheet.rel = "stylesheet";
+  sheet.href = "/assets/cartel-cinematic-glass.css?v=1";
+  document.head.append(sheet);
+ }
+
  const nativeFetch=root.fetch.bind(root), inflight=new Map(), authFlights=new WeakMap(), diagnostics=[];
  const LIMITS={readMs:12000,documentMs:120000,sessionMs:10000,retries:1,backoffMs:350};
  function failure(code){const error=new Error(code);error.code=code;return error;}
