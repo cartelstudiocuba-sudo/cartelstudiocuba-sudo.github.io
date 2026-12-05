@@ -1,4 +1,5 @@
 const origins = new Set(["https://gestion.elcartelstudio.com", "https://cartelstudiocuba-sudo.github.io"]);
+const oauthClientId = "f5dc132a-cdb4-4b1d-8984-4aa72739e3c6";
 const toolDefinitions = [
   { name: "consultar_protocolos", description: "Buscar protocolos, funciones y normas autorizados de la plaza." },
   { name: "consultar_equipamiento", description: "Consultar existencias actuales, maletas, guacales y ubicación de equipos." },
@@ -99,20 +100,33 @@ export function createHandler(env, fetcher=fetch) {
     const origin=request.headers.get("origin")||"";
     const headers={"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Headers":"authorization,apikey,content-type,x-client-info,mcp-protocol-version","Access-Control-Allow-Methods":"POST,OPTIONS"};
     if(origins.has(origin))headers["Access-Control-Allow-Origin"]=origin;
-    const respond=(body,status=200)=>new Response(body===null?null:JSON.stringify(body),{status,headers});
+    const base=env("SUPABASE_URL");
+    const resource=base?.replace(/\/$/,"")+"/functions/v1/cartel-assistant";
+    const metadata=resource+"/.well-known/oauth-protected-resource";
+    const respond=(body,status=200,extra={})=>new Response(body===null?null:JSON.stringify(body),{status,headers:{...headers,...extra}});
+    const unauthorized=()=>respond({error:"Sesión requerida"},401,{"WWW-Authenticate":'Bearer resource_metadata="'+metadata+'"'});
+    if(request.method==="GET"&&base&&new URL(request.url).pathname.endsWith("/cartel-assistant/.well-known/oauth-protected-resource")){
+      return respond({resource,authorization_servers:[base.replace(/\/$/,"")+"/auth/v1"],bearer_methods_supported:["header"]});
+    }
     if(origin&&!origins.has(origin))return respond({error:"Origen no permitido"},403);
     if(request.method==="OPTIONS")return respond(null,204);
     if(request.method!=="POST")return respond({error:"Método no permitido"},405);
     const authorization=request.headers.get("authorization")||"";
-    if(!/^Bearer [^ ]+$/.test(authorization))return respond({error:"Sesión requerida"},401);
-    const base=env("SUPABASE_URL"),key=env("SUPABASE_ANON_KEY")||(()=>{try{return JSON.parse(env("SUPABASE_PUBLISHABLE_KEYS")||"{}").default;}catch{return null;}})();
+    if(!/^Bearer [^ ]+$/.test(authorization))return unauthorized();
+    const key=env("SUPABASE_ANON_KEY")||(()=>{try{return JSON.parse(env("SUPABASE_PUBLISHABLE_KEYS")||"{}").default;}catch{return null;}})();
     if(!base||!key)return respond({error:"Servicio no configurado"},503);
     const authHeaders={apikey:key,Authorization:authorization,"Content-Type":"application/json"};
     try{
       const auth=await fetcher(base+"/auth/v1/user",{headers:authHeaders,signal:AbortSignal.timeout(5000)});
-      if(!auth.ok)return respond({error:"Sesión no válida"},401);
+      if(!auth.ok)return unauthorized();
       const user=await auth.json();
-      if(!user.id)return respond({error:"Sesión no válida"},401);
+      if(!user.id)return unauthorized();
+      // The Auth service validated this bearer token before its claims are used.
+      let claims;
+      try{claims=JSON.parse(atob(authorization.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));}
+      catch{return unauthorized();}
+      const isConnector=claims.client_id===oauthClientId&&claims.role==="cartel_mcp_reader";
+      if(claims.client_id&&!isConnector)return respond({error:"Cliente OAuth no autorizado"},403);
       const api={
         async rpc(name,args={}){const r=await fetcher(base+"/rest/v1/rpc/"+name,{method:"POST",headers:authHeaders,body:JSON.stringify(args),signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error("unavailable");return r.json();},
         async get(table,params){const r=await fetcher(base+"/rest/v1/"+table+"?"+params,{headers:authHeaders,signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error("unavailable");return r.json();}
@@ -125,6 +139,7 @@ export function createHandler(env, fetcher=fetch) {
       const body=JSON.parse(raw);
       const run=async(name,query)=>{try{return await readTool(name,short(query,500),scopedApi);}catch{return unavailable("No pude consultar ese módulo con los permisos de tu sesión.");}};
       if(body.jsonrpc==="2.0"){
+        if(!isConnector)return respond({error:"El conector requiere una sesión OAuth de lectura"},403);
         const result=value=>respond({jsonrpc:"2.0",id:body.id??null,result:value});
         if(body.method==="initialize")return result({protocolVersion:"2025-11-25",capabilities:{tools:{}},serverInfo:{name:"cartel-assistant",version:"1.0.0"}});
         if(body.method==="notifications/initialized")return respond(null,202);
@@ -136,6 +151,7 @@ export function createHandler(env, fetcher=fetch) {
         }
         return respond({jsonrpc:"2.0",id:body.id??null,error:{code:-32601,message:"Método o herramienta no disponible"}});
       }
+      if(isConnector)return respond({error:"El cliente OAuth utiliza únicamente las herramientas MCP"},403);
       const question=typeof body.question==="string"?body.question.trim():"";
       if(!question||question.length>500)return respond({error:"Pregunta inválida"},400);
       if(/contrase[nñ]a|credencial|clave de acceso|token de acceso|c[oó]digo de alarma/i.test(question))return respond({...unavailable("Consulta las credenciales desde el módulo Accesos, si tu perfil tiene permiso."),mode:"consulta"});
