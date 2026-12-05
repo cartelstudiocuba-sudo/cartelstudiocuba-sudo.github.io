@@ -2343,3 +2343,12 @@ dialog.equipment-kit-editor-dialog[open]{width:min(680px,calc(100% - 20px));heig
 /* Constrain the preview image to its own frame, even under shared global image styles. */
 .equipment-kit-editor-dialog .kit-product-preview-photo{position:relative;min-width:0;min-height:0;background:#fff}
 .equipment-kit-editor-dialog .kit-product-preview-photo>img{position:absolute;inset:0;display:block;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center center!important;padding:8px;box-sizing:border-box}
+
+/* Full-row interaction for incident and retirement records. */
+.equipment-incident-panel .equipment-incident-clickable td:last-child{padding:8px 9px}
+.equipment-incident-clickable tbody tr{cursor:pointer;transition:background .18s ease,box-shadow .18s ease,transform .18s ease}
+.equipment-incident-clickable tbody tr td{transition:background .18s ease}
+.equipment-incident-clickable tbody tr:is(:hover,:focus-visible){background:#ffda0312;box-shadow:inset 3px 0 #ffda03;outline:1px solid #ffda0388;outline-offset:-1px}
+@media(hover:hover) and (pointer:fine){.equipment-incident-clickable tbody tr:hover{transform:translateY(-1px)}}
+.equipment-incident-clickable tbody tr:active{transform:scale(.997)}
+@media(prefers-reduced-motion:reduce){.equipment-incident-clickable tbody tr,.equipment-incident-clickable tbody tr td{transition:none}.equipment-incident-clickable tbody tr:is(:hover,:active){transform:none}}

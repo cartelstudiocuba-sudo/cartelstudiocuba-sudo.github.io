@@ -1992,6 +1992,13 @@ function incidentsView(){
  function inRange(date){return (!incidentFrom||date>=incidentFrom)&&(!incidentTo||date<=incidentTo);}
  function matches(p,fields){const q=normalize(search.trim());return !q||[p?.name,p?.code,...fields].some(value=>normalize(value).includes(q));}
  function equipmentCell(p){const cell=n('span',null,'equipment-incident-equipment'),picture=n('span',null,'equipment-incident-thumbnail'),copy=n('span');picture.append(photo(p,true,true));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'));cell.append(picture,copy);return cell;}
+ function clickableRecords(headers,records,cells,open,label){
+  const view=table(headers,records.map(cells));view.classList.add('equipment-incident-clickable');
+  [...view.querySelectorAll('tbody tr')].forEach((row,index)=>{
+   const record=records[index];row.tabIndex=0;row.setAttribute('aria-label',label+' · '+(item(record.item_id)?.name||'Equipo'));
+   row.onclick=()=>open(record);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(record);}};
+  });return view;
+ }
  function draw(){
   summary.replaceChildren();results.replaceChildren();
   const incidents=data.incidents.filter(i=>inRange(i.detected_on)&&matches(item(i.item_id),[i.problem,i.solution,i.responsible,i.project,incidentNames[i.status]]));
@@ -2003,13 +2010,11 @@ function incidentsView(){
   if(incidentType!=='retired'){
    const list=incidents.filter(i=>!status||i.status===status).sort((a,b)=>String(b.detected_on).localeCompare(String(a.detected_on))),panel=n('section',null,'equipment-incident-panel');
    panel.append(n('h2','Incidencias ('+list.length+')'));
-   panel.append(list.length?table(['Equipo','Descripción de la incidencia','Detectada','Última actualización','Estado',''],list.map(i=>[equipmentCell(item(i.item_id)),i.problem||'—',i.detected_on,i.updated_at?localDay(i.updated_at):'—',badge(incidentNames[i.status]||i.status,'equipment-incident-badge '+i.status),b('›','equipment-incident-open',()=>incidentDetail(i))])):sectionEmpty('No hay incidencias en esta selección.'));
-   for(const button of panel.querySelectorAll('.equipment-incident-open'))button.setAttribute('aria-label','Ver detalle de incidencia');results.append(panel);
+   panel.append(list.length?clickableRecords(['Equipo','Descripción de la incidencia','Detectada','Última actualización','Estado'],list,i=>[equipmentCell(item(i.item_id)),i.problem||'—',i.detected_on,i.updated_at?localDay(i.updated_at):'—',badge(incidentNames[i.status]||i.status,'equipment-incident-badge '+i.status)],incidentDetail,'Ver detalle de incidencia'):sectionEmpty('No hay incidencias en esta selección.'));results.append(panel);
   }
   if(incidentType!=='incidents'){
    const panel=n('section',null,'equipment-incident-panel');panel.append(n('h2','Bajas ('+bajas.length+')'));
-   panel.append(bajas.length?table(['Equipo','Motivo de baja','Fecha','Cantidad','Valor unitario',''],bajas.map(m=>[equipmentCell(item(m.item_id)),m.notes||'—',localDay(m.occurred_at),m.quantity,money(m.unit_value),b('›','equipment-incident-open',()=>retirementDetail(m))])):sectionEmpty('No hay bajas en esta selección.'));
-   for(const button of panel.querySelectorAll('.equipment-incident-open'))button.setAttribute('aria-label','Ver detalle de baja');results.append(panel);
+   panel.append(bajas.length?clickableRecords(['Equipo','Motivo de baja','Fecha','Cantidad','Valor unitario'],bajas,m=>[equipmentCell(item(m.item_id)),m.notes||'—',localDay(m.occurred_at),m.quantity,money(m.unit_value)],retirementDetail,'Ver detalle de baja'):sectionEmpty('No hay bajas en esta selección.'));results.append(panel);
   }
   results.classList.toggle('single-panel',incidentType!=='');
  }
