@@ -9,7 +9,7 @@
   }
   html.cartel-cinematic body {
     min-height: 100dvh;
-    background: #101418 url('/assets/cartel-havana-sunset-soft.webp') center center / cover fixed no-repeat !important;
+    background: #101418 url('/assets/cartel-havana-branded.webp') center center / cover fixed no-repeat !important;
   }
   /* Embedded modules use the shell wallpaper once, without a seam at the navigation rail. */
   /* Match the host iframe color scheme so Chromium does not paint an opaque white canvas. */
@@ -42,8 +42,8 @@
     background: linear-gradient(145deg, rgba(45,52,60,.36), rgba(20,25,31,.42)) !important;
     border-color: var(--cartel-glass-line) !important;
     box-shadow: none !important;
-    backdrop-filter: blur(10px) saturate(115%);
-    -webkit-backdrop-filter: blur(10px) saturate(115%);
+    backdrop-filter: blur(24px) saturate(115%);
+    -webkit-backdrop-filter: blur(24px) saturate(115%);
   }
   html.cartel-cinematic :is(.equipment-module-hero, .equipment-position-tabs, .fr-entry-tabs, .fr-receipt-tabs) {
     background-color: rgba(20,25,31,.35) !important;
@@ -75,14 +75,14 @@
   html.cartel-cinematic :is(dialog:not(.cartel-assistant), [role="dialog"][aria-modal="true"]:not(.report-overlay):not(.modal-backdrop):not(.modal):not(.inventory-suppliers-modal):not(.weekly-export-backdrop):not(.agenda-print-overlay):not(.plazas-modal), [role="alertdialog"], .global-modal-card, .promo-modal, .candidate-back-dialog, #trialClosureDecisionOverlay .trial-modern, .report-overlay > :is(.panel,.report-dialog), .modal-backdrop > .modal-sheet, #inventory-product-editor > .modal-card, .inventory-suppliers-modal > .inventory-suppliers-card, .weekly-export-backdrop > .weekly-export-dialog, .agenda-print-overlay > .agenda-print-modal, .plazas-modal > .plazas-modal-card):not([data-print]):not(.promo-modal) {
     background: linear-gradient(150deg,rgba(52,57,65,.76),rgba(18,23,29,.85)) !important;
     border-color: rgba(235,241,250,.30) !important;
-    backdrop-filter: blur(16px) saturate(110%);
-    -webkit-backdrop-filter: blur(16px) saturate(110%);
+    backdrop-filter: blur(28px) saturate(110%);
+    -webkit-backdrop-filter: blur(28px) saturate(110%);
     box-shadow: 0 20px 54px #0006,inset 0 1px #ffffff1c !important;
   }
   html.cartel-cinematic .promo-modal {
     background: rgba(248,249,250,.88) !important;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
   }
   html.cartel-cinematic :is(dialog:not(.cartel-assistant), [role="dialog"][aria-modal="true"]:not(.report-overlay):not(.modal-backdrop):not(.modal):not(.inventory-suppliers-modal):not(.weekly-export-backdrop):not(.agenda-print-overlay):not(.plazas-modal), [role="alertdialog"], .global-modal-card, .promo-modal, .candidate-back-dialog, #trialClosureDecisionOverlay .trial-modern, .report-overlay > :is(.panel,.report-dialog), .modal-backdrop > .modal-sheet, #inventory-product-editor > .modal-card, .inventory-suppliers-modal > .inventory-suppliers-card, .weekly-export-backdrop > .weekly-export-dialog, .agenda-print-overlay > .agenda-print-modal, .plazas-modal > .plazas-modal-card):not(dialog:not([open])),
   html.cartel-cinematic :is([popover]:popover-open) {
@@ -103,8 +103,8 @@
   html.cartel-cinematic details[open] > :is(.equipment-options,.equipment-kit-menu) {
     background: rgba(25,31,39,.88) !important;
     border-color: rgba(235,241,250,.26) !important;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
     animation: cartel-popup-grow .24s cubic-bezier(.16,.78,.24,1) backwards;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -177,4 +177,21 @@
     animation:cartel-popup-exit-veil .52s ease-out both!important;
     transition:none!important;
   }
+}
+
+/* Frosted floating surfaces across authenticated modules; leave screen veils and print untouched. */
+@media screen {
+ html.cartel-cinematic :is([role="menu"],.dropdown-menu,.context-menu,.popover,.container-qr-dropdown,.equipment-search-panel,.kit-cards-grid .kit-composition,details[open]>.picker-options,details[open]>.icon-options):not([data-print]){
+   background:linear-gradient(145deg,rgba(45,52,60,.72),rgba(18,23,29,.82))!important;
+   border-color:rgba(235,241,250,.26)!important;
+   backdrop-filter:blur(28px) saturate(110%)!important;
+   -webkit-backdrop-filter:blur(28px) saturate(110%)!important;
+ }
+ html.cartel-cinematic .cartel-assistant{
+   backdrop-filter:blur(28px) saturate(110%)!important;
+   -webkit-backdrop-filter:blur(28px) saturate(110%)!important;
+ }
+ @media(prefers-reduced-transparency:reduce){
+  html.cartel-cinematic :is([role="menu"],.dropdown-menu,.context-menu,.popover,.container-qr-dropdown,.equipment-search-panel,.kit-cards-grid .kit-composition,details[open]>.picker-options,details[open]>.icon-options,.cartel-assistant){background:#20262f!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ }
 }
