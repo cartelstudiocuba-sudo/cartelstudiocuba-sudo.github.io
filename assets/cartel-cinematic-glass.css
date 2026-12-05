@@ -11,6 +11,9 @@
     min-height: 100dvh;
     background: #101418 url('/assets/cartel-cinematic-wallpaper.webp') center center / cover fixed no-repeat !important;
   }
+  /* Embedded modules use the shell wallpaper once, without a seam at the navigation rail. */
+  html.cartel-cinematic.cartel-cinematic-embedded,
+  html.cartel-cinematic.cartel-cinematic-embedded body { background: transparent !important; }
   html.cartel-cinematic :is(.app, .workspace, .dashboard, .module-frame, .selection-frame-wrap, .selection-frame, #dashboard-overview) {
     background: transparent !important;
   }
@@ -26,9 +29,12 @@
     background: rgba(29,34,40,.32) !important;
     border-color: var(--cartel-glass-line);
     box-shadow: none !important;
-    backdrop-filter: blur(10px) saturate(115%);
-    -webkit-backdrop-filter: blur(10px) saturate(115%);
+    filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
+  html.cartel-cinematic .app.desktop-rail > aside::before,
+  html.cartel-cinematic .app.desktop-rail > aside::after { box-shadow: none !important; filter: none !important; }
   html.cartel-cinematic dialog:not([data-print]):not(.cartel-assistant) {
     background: rgba(28,33,39,.84);
     border-color: var(--cartel-glass-line);

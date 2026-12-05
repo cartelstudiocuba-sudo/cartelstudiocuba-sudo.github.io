@@ -6,9 +6,10 @@
  const routeName = (root.location?.pathname || "").split("/").pop().replace(/\.html$/, "");
  if (cinematicRoutes.has(routeName)) {
   document.documentElement.classList.add("cartel-cinematic");
+  if (root.parent !== root && new URLSearchParams(root.location.search).get('embedded') === '1') document.documentElement.classList.add('cartel-cinematic-embedded');
   const sheet = document.createElement("link");
   sheet.rel = "stylesheet";
-  sheet.href = "/assets/cartel-cinematic-glass.css?v=6";
+  sheet.href = "/assets/cartel-cinematic-glass.css?v=7";
   document.head.append(sheet);
  }
 
