@@ -12,6 +12,8 @@
     background: #101418 url('/assets/cartel-cinematic-wallpaper.webp') center center / cover fixed no-repeat !important;
   }
   /* Embedded modules use the shell wallpaper once, without a seam at the navigation rail. */
+  /* Match the host iframe color scheme so Chromium does not paint an opaque white canvas. */
+  html.cartel-cinematic.cartel-cinematic-embedded { color-scheme: dark; }
   html.cartel-cinematic.cartel-cinematic-embedded,
   html.cartel-cinematic.cartel-cinematic-embedded body { background: transparent !important; }
   html.cartel-cinematic :is(.app, .workspace, .dashboard, .module-frame, .selection-frame-wrap, .selection-frame, #dashboard-overview) {
