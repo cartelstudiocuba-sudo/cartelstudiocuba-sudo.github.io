@@ -2152,3 +2152,8 @@ dialog.equipment-ungrouped-dialog[open]{width:min(680px,calc(100% - 20px));heigh
 .container-qr-dropdown .container-qr-step-btn:hover{background:#ffffff14}
 .container-qr-dropdown .container-qr-step-btn:active{background:#ffda0322}
 .container-qr-dropdown .container-qr-stepper :is(input,button):focus-visible{outline:2px solid #ffda03;outline-offset:-2px}
+
+/* Solid yellow QR stepper controls, with high-contrast symbols. */
+.container-qr-dropdown .container-qr-stepper .container-qr-step-btn{background:#ffda03;color:#161616;font-weight:700;border-radius:5px;width:22px;height:28px;justify-self:center}
+.container-qr-dropdown .container-qr-stepper .container-qr-step-btn:hover{background:#ffe75b}
+.container-qr-dropdown .container-qr-stepper .container-qr-step-btn:active{background:#e4c000}
