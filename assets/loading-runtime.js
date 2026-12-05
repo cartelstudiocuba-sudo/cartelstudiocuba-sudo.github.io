@@ -9,7 +9,7 @@
   if (root.parent !== root && new URLSearchParams(root.location.search).get('embedded') === '1') document.documentElement.classList.add('cartel-cinematic-embedded');
   const sheet = document.createElement("link");
   sheet.rel = "stylesheet";
-  sheet.href = "/assets/cartel-cinematic-glass.css?v=11";
+  sheet.href = "/assets/cartel-cinematic-glass.css?v=12";
   document.head.append(sheet);
   // Animate only cards as they first enter the viewport, including dynamically rendered lists.
   if ('IntersectionObserver' in root && 'MutationObserver' in root && !root.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -23,9 +23,9 @@
      if (!item.isIntersecting) continue;
      const el = item.target; observer.unobserve(el);
      if (!el.isConnected || el.closest(excluded)) continue;
-     el.style.setProperty('--cartel-rise-delay', Math.min(order++ * 24, 96) + 'ms');
-     el.classList.add('cartel-card-rise');
-     root.setTimeout(() => { el.classList.remove('cartel-card-rise'); el.style.removeProperty('--cartel-rise-delay'); }, 550);
+     if (typeof el.animate !== 'function') continue;
+     // Web Animations avoids toggling CSS animation declarations, which can restart a card's existing animation.
+     el.animate([{translate:'0 30px',opacity:.28},{translate:'0 0',opacity:1}], {duration:560, delay:Math.min(order++ * 30,120), easing:'cubic-bezier(.18,.75,.24,1)', fill:'backwards'});
     }
    }, { threshold: 0.08 });
    const register = el => { if (seen.has(el) || !isCard(el) || el.closest(excluded)) return; seen.add(el); observer.observe(el); };
