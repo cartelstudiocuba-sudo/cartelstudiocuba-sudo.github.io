@@ -299,7 +299,7 @@ function itemsView(){
  content.append(controls);
  const grid=n('div',null,'grid equipment-catalog-grid');grid.id='item-results';content.append(grid);drawItems();
 }
-function showDialog(title,action){detailReturn=null;$('close').setAttribute('aria-label','Cerrar');activeEquipmentWizard?.destroy();activeEquipmentWizard=null;form.noValidate=false;dialog.classList.remove('equipment-detail-dialog','equipment-move-dialog','equipment-incident-dialog','equipment-container-dialog','equipment-kit-editor-dialog');$('save').textContent='Guardar';dialog.classList.remove('equipment-wizard');dialog.classList.remove('equipment-editor');$('fields').classList.remove('equipment-editor-fields');stopScan();dialogEpoch++;submitAction=action;$('dialog-title').textContent=title;$('fields').replaceChildren();$('form-error').textContent='';$('save').hidden=!action;$('save').disabled=false;if(!dialog.open)dialog.showModal();return $('fields');}
+function showDialog(title,action){form.querySelector('.equipment-container-footer-actions')?.remove();detailReturn=null;$('close').setAttribute('aria-label','Cerrar');activeEquipmentWizard?.destroy();activeEquipmentWizard=null;form.noValidate=false;dialog.classList.remove('equipment-detail-dialog','equipment-move-dialog','equipment-incident-dialog','equipment-container-dialog','equipment-kit-editor-dialog');$('save').textContent='Guardar';dialog.classList.remove('equipment-wizard');dialog.classList.remove('equipment-editor');$('fields').classList.remove('equipment-editor-fields');stopScan();dialogEpoch++;submitAction=action;$('dialog-title').textContent=title;$('fields').replaceChildren();$('form-error').textContent='';$('save').hidden=!action;$('save').disabled=false;if(!dialog.open)dialog.showModal();return $('fields');}
 function field(root,label,name,value='',type='text',opts={}){const wrap=n('label',label,opts.wide?'wide':'');let input;if(opts.options){input=n('select');for(const [v,t] of opts.options)input.append(new Option(t,v));}else if(type==='textarea'){input=n('textarea');input.rows=3;}else{input=n('input');input.type=type;}input.name=name;input.value=String(value??'');if(opts.required)input.required=true;if(opts.min!=null)input.min=opts.min;if(opts.step!=null)input.step=opts.step;if(opts.max!=null)input.max=opts.max;if(opts.readonly)input.readOnly=true;wrap.append(input);root.append(wrap);return input;}
 function values(){return Object.fromEntries(new FormData(form).entries());}
 const inventoryPhotoAiEndpoint='https://jhumvctocphyiwhszeaz.supabase.co/functions/v1/inventory-photo-clean';
@@ -1419,11 +1419,12 @@ function physicalContainerCards(groups){
  return grid.children.length?grid:sectionEmpty('Crea una maleta o guacal y asigna sus elementos desde la ficha de equipo.');
 }
 function openContainerDetail(c){
- const items=contents(c),linked=item(c.equipment_item_id),counts=new Map();
- const root=showDialog('Agrupación · '+c.name,manage()&&items.length?async()=>{
+ const items=contents(c),linked=item(c.equipment_item_id),counts=new Map(),canVerify=manage()&&items.length>0;
+ const registerVerification=async()=>{
    for(const input of counts.values())if(input.value===''||!input.checkValidity()){input.focus();throw Error('Completa todas las cantidades verificadas.');}
    await rpc('equipment_verify',{p_container:c.id,p_counts:[...counts].map(([item_id,input])=>({item_id,count:Number(input.value)}))});
- }:null);
+ };
+ const root=showDialog('Agrupación · '+c.name,null);
  dialog.classList.add('equipment-container-dialog');$('save').textContent='Registrar verificación';
  const header=n('section',null,'wide equipment-container-summary'),picture=n('span',null,'equipment-container-picture'),info=n('div',null,'equipment-container-info');
  picture.append(safePhoto(linked?.photo)?photo(linked):recordIcon('container'));
@@ -1431,17 +1432,31 @@ function openContainerDetail(c){
  const metrics=n('div',null,'equipment-container-metrics');
  for(const [label,value] of [['Referencias',items.length],['Unidades',items.reduce((a,p)=>a+p.quantity-p.retired,0)],['En almacén',items.reduce((a,p)=>a+p.on_hand,0)]]){const tile=n('span');tile.append(n('strong',String(value)),n('small',label));metrics.append(tile);}
  info.append(metrics);header.append(picture,info,qrImage(c.code));root.append(header);
- const actions=n('div',null,'wide actions');actions.append(b('Imprimir inventario','primary kit-print-flat',()=>printSheet(c)));
- if(manage())actions.append(b(linked?'Editar equipo':'Editar agrupación','',()=>linked?editItem(linked):editContainer(c)));
- root.append(actions);
  const nested=descendants(c.id);nested.delete(c.id);
  const composition=n('section',null,'wide equipment-container-section');composition.append(n('h3','Contenido de la agrupación'),kitCompositionTree({members:[...nested].map(id=>({kind:'container',id}))},items.map(p=>({p,quantity:p.quantity-p.retired})),c));root.append(composition);
  const verification=n('section',null,'wide equipment-container-section');verification.append(n('h3','Verificación de inventario'));
- if(items.length)verification.append(table(['Foto','Equipo','Cant. esperada','En almacén','Ubicación','Cant. verificada'],items.map(p=>{const check=n('input');check.type='number';check.min=0;check.max=99999;check.step=1;check.placeholder='—';check.disabled=!manage();check.required=manage();check.setAttribute('aria-label','Cantidad verificada de '+p.name);counts.set(p.id,check);return [photo(p,true),p.name,p.quantity-p.retired,p.on_hand,p.shelf||c.shelf,check];})));
+ if(items.length)verification.append(table(['Foto','Equipo','Cant. esperada','En almacén','Ubicación','Cant. verificada'],items.map(p=>{const check=n('input');check.type='number';check.min=0;check.max=99999;check.step=1;check.placeholder='—';check.disabled=true;check.required=false;check.setAttribute('aria-label','Cantidad verificada de '+p.name);counts.set(p.id,check);return [photo(p,true),p.name,p.quantity-p.retired,p.on_hand,p.shelf||c.shelf,check];})));
  else verification.append(sectionEmpty('No hay equipos asignados.'));
  root.append(verification);
  const history=n('section',null,'wide equipment-container-section'),records=(data.verifications||[]).filter(v=>v.container_id===c.id).sort((a,b)=>String(b.checked_at).localeCompare(String(a.checked_at)));
  history.append(n('h3','Últimas verificaciones'),records.length?table(['Fecha','Referencias','Diferencias'],records.map(v=>[new Date(v.checked_at).toLocaleString('es-CU'),v.items.length,v.items.filter(i=>i.expected!==i.checked).length])):sectionEmpty('Todavía no hay verificaciones.'));root.append(history);
+ const footer=form.querySelector('footer'),save=$('save'),cancel=$('cancel');
+ const actions=n('div',null,'equipment-container-footer-actions');
+ const print=b('Imprimir inventario','equipment-container-action container-action-print',()=>printSheet(c));print.prepend(recordIcon('detail'));
+ actions.append(print);
+ let edit=null;if(manage()){edit=b(linked?'Editar equipo':'Editar agrupación','equipment-container-action container-action-edit',()=>linked?editItem(linked):editContainer(c));edit.prepend(recordIcon('tool'));actions.append(edit);}
+ const verify=b('Verificación de inventario','equipment-container-action container-action-verify',()=>{if(!busy)setVerification(verification.hidden)});verify.prepend(recordIcon('check'));verify.setAttribute('aria-expanded','false');actions.append(verify);
+ footer.insertBefore(actions,cancel);
+ function setVerification(active){
+  composition.hidden=active;verification.hidden=!active;history.hidden=!active;
+  print.hidden=active;if(edit)edit.hidden=active;
+  verify.replaceChildren(recordIcon(active?'return':'check'),document.createTextNode(active?' Volver al inventario':' Verificación de inventario'));
+  verify.setAttribute('aria-expanded',String(active));
+  for(const input of counts.values()){input.disabled=!active||!canVerify;input.required=active&&canVerify;}
+  submitAction=active&&canVerify?registerVerification:null;save.hidden=!submitAction;
+  $('form-error').textContent='';root.scrollTop=0;
+ }
+ setVerification(false);
 }
 function containersView(includeKits=true){
  if(includeKits)operationalKits();
