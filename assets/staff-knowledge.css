@@ -26,3 +26,13 @@
 .cartel-assistant-launch.assistant-dragging{cursor:grabbing}
 
 .knowledge-page #knowledge-main{max-width:none}.knowledge-categories .protocol-category{border-color:color-mix(in srgb,var(--protocol-color) 75%,#233747);background:linear-gradient(145deg,color-mix(in srgb,var(--protocol-color) 30%,#1d334a),#152639)}.knowledge-categories .protocol-category .knowledge-category-icon{color:var(--protocol-color)}.knowledge-categories .protocol-category[aria-pressed=true]{border-color:var(--protocol-color);box-shadow:inset 0 0 0 1px var(--protocol-color),0 4px 12px #0005}.knowledge-categories .protocol-category[aria-pressed=true] strong{color:var(--protocol-color)}
+
+/* Morph the assistant from its floating circular control. */
+.cartel-assistant{transform-origin:top left}
+.cartel-assistant-launch.assistant-panel-open{visibility:hidden;animation:none;width:50px}
+.cartel-assistant-launch.assistant-panel-open .assistant-launch-label{animation:none;max-width:0;margin-left:0;opacity:0}
+.cartel-assistant[open]::backdrop{animation:assistant-backdrop-in .42s ease-out both}
+.cartel-assistant.assistant-closing::backdrop{animation:assistant-backdrop-out .28s ease-in both}
+@keyframes assistant-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes assistant-backdrop-out{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.cartel-assistant[open]::backdrop,.cartel-assistant.assistant-closing::backdrop{animation:none}}

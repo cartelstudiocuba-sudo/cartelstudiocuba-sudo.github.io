@@ -223,7 +223,7 @@ function mountVoiceInput({panel,form,question,submit,ask}){
 }
 function makeAssistantMovable(launch){
  const storageKey='cartel.assistant.position.v1';
- let position=null,gesture=null,suppressClick=false;
+ let position=null,gesture=null,suppressClick=false,releaseAnimation=null;
  const margin=8,compactSize=50;
  function clamp(x,y,width=compactSize,height=compactSize){
   return {x:Math.max(margin,Math.min(x,Math.max(margin,window.innerWidth-width-margin))),y:Math.max(margin,Math.min(y,Math.max(margin,window.innerHeight-height-margin)))};
@@ -240,6 +240,7 @@ function makeAssistantMovable(launch){
  launch.addEventListener('pointerdown',event=>{
   if(event.isPrimary===false||event.button!==0||gesture)return;
   suppressClick=false;
+  releaseAnimation?.cancel();releaseAnimation=null;
   const rect=launch.getBoundingClientRect();
   gesture={id:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left,top:rect.top,moved:false};
   launch.classList.add('assistant-engaged');
@@ -248,7 +249,7 @@ function makeAssistantMovable(launch){
  window.addEventListener('pointermove',event=>{
   if(!gesture||gesture.id!==event.pointerId)return;
   const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
-  if(!gesture.moved&&Math.hypot(dx,dy)<3)return;
+  if(!gesture.moved&&Math.hypot(dx,dy)<2)return;
   gesture.moved=true;launch.classList.add('assistant-dragging');
   place(gesture.left+dx,gesture.top+dy);
   if(event.cancelable)event.preventDefault();
@@ -258,7 +259,12 @@ function makeAssistantMovable(launch){
   const moved=gesture.moved;
   gesture=null;
   launch.classList.remove('assistant-engaged','assistant-dragging');
-  if(moved){suppressClick=true;save();}
+  if(moved){
+   suppressClick=true;save();
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof launch.animate==='function'){
+    releaseAnimation=launch.animate([{transform:'scale(1.12)'},{transform:'scale(.96)',offset:.65},{transform:'scale(1)'}],{duration:310,easing:'cubic-bezier(.2,.8,.25,1)'});
+   }
+  }
  }
  window.addEventListener('pointerup',finish);window.addEventListener('pointercancel',finish);launch.addEventListener('lostpointercapture',finish);
  launch.addEventListener('contextmenu',event=>event.preventDefault());
@@ -267,10 +273,59 @@ function makeAssistantMovable(launch){
  window.addEventListener('resize',()=>{if(position)place(position.x,position.y);});
  if(typeof ResizeObserver==='function')new ResizeObserver(fit).observe(launch);
 }
-function mountAssistant(client,openModule){if(document.getElementById('cartel-assistant-launch'))return;const launch=button('','cartel-assistant-launch',()=>{if(!panel.open){panel.showModal();if(matchMedia('(pointer: fine)').matches)question.focus();}});launch.id='cartel-assistant-launch';launch.setAttribute('aria-label','Pregúntame lo que quieras');launch.append(el('span','✦','assistant-star'),el('span','Pregúntame','assistant-launch-label'));
-const panel=el('dialog','','cartel-assistant');panel.setAttribute('aria-label','Asistente Cartel');const head=el('header','','assistant-head');const branding=el('div');branding.append(el('strong','Asistente Cartel'),el('small','Consulta tus protocolos y módulos'));head.append(el('span','✦','assistant-star'),branding,button('×','knowledge-close',()=>panel.close()));const log=el('div','','assistant-log');log.setAttribute('role','log');const welcome=el('div','¡Hola! Pregúntame lo que quieras. 👋','assistant-answer');log.append(welcome);const quick=el('div','','assistant-quick');const form=el('form','','assistant-form'),question=el('input');question.type='text';question.placeholder='Escribe tu pregunta';question.maxLength=500;question.required=true;question.setAttribute('aria-label','Pregunta');const submit=el('button','↑','assistant-send');submit.type='submit';submit.setAttribute('aria-label','Enviar pregunta');form.append(question,submit);panel.append(head,log,quick,form);document.body.append(launch,panel);makeAssistantMovable(launch);
-function navigate(path){panel.close();openModule(path);}
-async function ask(input,{voice=false}={}){if(submit.disabled)return;const q=input.trim();if(!q)return;log.append(el('div',q,'assistant-question'));question.value='';submit.disabled=true;quick.hidden=true;const reply=el('div','Consultando tu información…','assistant-answer');log.append(reply);log.scrollTop=log.scrollHeight;try{const data=await getLibrary(client);const matches=find(data.documents||[],q).slice(0,3);const links=authorizedLinks();const relevant=find(links.map(a=>({title:a.textContent.trim(),body:'',link:a})),q).slice(0,2);reply.replaceChildren();if(matches.length){reply.append(el('strong','Encontré información relacionada:'));for(const doc of matches){const block=el('section','','assistant-source');block.append(el('h4',doc.title),el('p',excerpt(doc,q)),button('Leer documento completo ›','assistant-source-link',()=>navigate((doc.category==='Protocolos'?'/protocolos.html':'/mi-plaza.html')+'?doc='+encodeURIComponent(doc.id))));reply.append(block);}}else reply.append(el('p','No encontré una respuesta directa en los documentos disponibles para tu plaza.'));for(const {link} of relevant)reply.append(button('Abrir '+link.textContent.trim()+' ›','assistant-source-link',()=>{panel.close();link.click();}));if(!matches.length&&!relevant.length)reply.append(el('small','Prueba con una palabra clave o consulta tu biblioteca de protocolos.'));}catch(e){reply.textContent='No pude consultar tu información. Inténtalo nuevamente.';}finally{submit.disabled=false;log.scrollTop=log.scrollHeight;if(!voice&&panel.open)question.focus();}}
+function assistantPopupMotion(launch,panel){
+ let motion=null,closing=false;
+ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||typeof panel.animate!=='function';
+ function origin(){
+  const button=launch.getBoundingClientRect(),star=launch.querySelector('.assistant-star').getBoundingClientRect();
+  const size=Math.min(button.width,button.height);
+  return {left:star.left+star.width/2-size/2,top:star.top+star.height/2-size/2,width:size,height:size};
+ }
+ function transform(from,to){
+  return 'translate('+(from.left-to.left)+'px,'+(from.top-to.top)+'px) scale('+from.width/to.width+','+from.height/to.height+')';
+ }
+ function open(){
+  if(panel.open)return;
+  const from=origin();
+  launch.classList.add('assistant-panel-open');
+  panel.showModal();
+  if(reduced())return;
+  const to=panel.getBoundingClientRect();
+  if(!to.width||!to.height)return;
+  motion=panel.animate([
+   {transform:transform(from,to),borderRadius:'50%',opacity:.55},
+   {transform:'none',borderRadius:'20px',opacity:1}
+  ],{duration:420,easing:'cubic-bezier(.2,.82,.22,1)',fill:'both'});
+  const current=motion;
+  current.finished.then(()=>{if(motion===current){current.cancel();motion=null;}},()=>{});
+ }
+ function close(after){
+  if(!panel.open||closing)return;
+  closing=true;
+  const from=panel.getBoundingClientRect();
+  motion?.cancel();motion=null;
+  const to=panel.getBoundingClientRect();
+  const finish=()=>{panel.close();after?.();};
+  if(reduced()||!to.width||!to.height){finish();return;}
+  panel.classList.add('assistant-closing');
+  motion=panel.animate([
+   {transform:transform(from,to),borderRadius:'20px',opacity:1},
+   {transform:transform(origin(),to),borderRadius:'50%',opacity:.35}
+  ],{duration:280,easing:'cubic-bezier(.45,0,.72,.35)',fill:'both'});
+  motion.finished.then(finish,()=>{if(panel.open)finish();});
+ }
+ panel.addEventListener('cancel',event=>{event.preventDefault();close();});
+ panel.addEventListener('close',()=>{
+  motion?.cancel();motion=null;closing=false;
+  panel.classList.remove('assistant-closing');
+  launch.classList.remove('assistant-panel-open');
+ });
+ return {open,close};
+}
+function mountAssistant(client,openModule){if(document.getElementById('cartel-assistant-launch'))return;const launch=button('','cartel-assistant-launch',()=>{if(!panel.open){popup.open();if(matchMedia('(pointer: fine)').matches)question.focus();}});launch.id='cartel-assistant-launch';launch.setAttribute('aria-label','Pregúntame lo que quieras');launch.append(el('span','✦','assistant-star'),el('span','Pregúntame','assistant-launch-label'));
+const panel=el('dialog','','cartel-assistant');panel.setAttribute('aria-label','Asistente Cartel');const head=el('header','','assistant-head');const branding=el('div');branding.append(el('strong','Asistente Cartel'),el('small','Consulta tus protocolos y módulos'));head.append(el('span','✦','assistant-star'),branding,button('×','knowledge-close',()=>popup.close()));const log=el('div','','assistant-log');log.setAttribute('role','log');const welcome=el('div','¡Hola! Pregúntame lo que quieras. 👋','assistant-answer');log.append(welcome);const quick=el('div','','assistant-quick');const form=el('form','','assistant-form'),question=el('input');question.type='text';question.placeholder='Escribe tu pregunta';question.maxLength=500;question.required=true;question.setAttribute('aria-label','Pregunta');const submit=el('button','↑','assistant-send');submit.type='submit';submit.setAttribute('aria-label','Enviar pregunta');form.append(question,submit);panel.append(head,log,quick,form);document.body.append(launch,panel);makeAssistantMovable(launch);const popup=assistantPopupMotion(launch,panel);
+function navigate(path){popup.close(()=>openModule(path));}
+async function ask(input,{voice=false}={}){if(submit.disabled)return;const q=input.trim();if(!q)return;log.append(el('div',q,'assistant-question'));question.value='';submit.disabled=true;quick.hidden=true;const reply=el('div','Consultando tu información…','assistant-answer');log.append(reply);log.scrollTop=log.scrollHeight;try{const data=await getLibrary(client);const matches=find(data.documents||[],q).slice(0,3);const links=authorizedLinks();const relevant=find(links.map(a=>({title:a.textContent.trim(),body:'',link:a})),q).slice(0,2);reply.replaceChildren();if(matches.length){reply.append(el('strong','Encontré información relacionada:'));for(const doc of matches){const block=el('section','','assistant-source');block.append(el('h4',doc.title),el('p',excerpt(doc,q)),button('Leer documento completo ›','assistant-source-link',()=>navigate((doc.category==='Protocolos'?'/protocolos.html':'/mi-plaza.html')+'?doc='+encodeURIComponent(doc.id))));reply.append(block);}}else reply.append(el('p','No encontré una respuesta directa en los documentos disponibles para tu plaza.'));for(const {link} of relevant)reply.append(button('Abrir '+link.textContent.trim()+' ›','assistant-source-link',()=>popup.close(()=>link.click())));if(!matches.length&&!relevant.length)reply.append(el('small','Prueba con una palabra clave o consulta tu biblioteca de protocolos.'));}catch(e){reply.textContent='No pude consultar tu información. Inténtalo nuevamente.';}finally{submit.disabled=false;log.scrollTop=log.scrollHeight;if(!voice&&panel.open)question.focus();}}
 mountVoiceInput({panel,form,question,submit,ask});
 form.onsubmit=e=>{e.preventDefault();void ask(question.value);};for(const q of ['¿Cuáles son mis funciones?','¿Qué normas debo cumplir?','¿Cómo solicito un presupuesto?'])quick.append(button(q,'assistant-chip',()=>void ask(q)));
 panel.addEventListener('close',()=>launch.focus());
