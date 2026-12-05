@@ -1590,3 +1590,38 @@ dialog.equipment-container-dialog{width:min(920px,calc(100% - 20px));max-height:
 .equipment-container-section h3{font-size:15px;color:var(--eq-ink);border-left:3px solid var(--y);padding-left:8px}
 .equipment-container-section .kit-card-inventory{max-height:300px;overflow:auto}.equipment-container-section input[type=number]{min-width:74px}
 @media(max-width:600px){.equipment-container-summary{grid-template-columns:72px minmax(0,1fr);gap:8px;padding:8px}.equipment-container-picture{width:72px;height:82px}.equipment-container-summary .qr{grid-column:1;width:60px;height:60px}.equipment-container-info h3{font-size:16px}.equipment-container-metrics>span{padding:5px}.equipment-container-metrics strong{font-size:16px}.equipment-container-metrics small{font-size:10px}.equipment-container-section{padding:8px}}
+
+/* Incidents and retirement — approved layout A. */
+.equipment-incident-filters{align-items:center}
+.equipment-incident-date{display:flex;align-items:center;gap:6px;color:var(--eq-muted);font-size:12px;min-width:0}
+.equipment-incident-date input{width:142px;min-width:0;font-size:12px}
+.equipment-incident-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.equipment-incident-metric{display:flex;align-items:center;gap:12px;min-height:62px;padding:10px 14px;border:1px solid var(--eq-line);background:linear-gradient(145deg,#26313b,#171e26);border-radius:10px;text-align:left;box-shadow:inset 0 1px #ffffff0c}
+.equipment-incident-metric[aria-pressed=true],.equipment-incident-metric:hover{border-color:var(--y)}
+.equipment-incident-metric .equipment-record-svg{width:30px;height:30px;flex:none;color:var(--y)}
+.equipment-incident-metric svg{width:100%;height:100%}
+.equipment-incident-metric>span:last-child{display:grid;gap:3px;min-width:0}
+.equipment-incident-metric small{font-size:12px;color:var(--eq-light);font-weight:500;line-height:1.2}
+.equipment-incident-metric strong{font-size:24px;color:var(--eq-ink);line-height:1.1}
+.equipment-incident-results{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px;align-items:start}
+.equipment-incident-results.single-panel{grid-template-columns:minmax(0,1fr)}
+.equipment-incident-panel{min-width:0;border:1px solid var(--eq-line);border-radius:12px;overflow:hidden;background:var(--eq-panel)}
+.equipment-incident-panel h2{font-size:15px;padding:12px 14px;background:linear-gradient(145deg,#27313b,#1c252e);border-bottom:1px solid var(--eq-line)}
+.equipment-incident-panel .table-wrap{margin:0;border:0;border-radius:0;overflow:auto}
+.equipment-incident-panel table{width:100%;min-width:620px}
+.equipment-incident-panel th,.equipment-incident-panel td{font-size:12px;padding:8px 9px;vertical-align:middle}
+.equipment-incident-panel th{font-weight:600;color:var(--eq-light);white-space:nowrap}
+.equipment-incident-panel td:nth-child(2){min-width:140px;overflow-wrap:anywhere}
+.equipment-incident-panel td:nth-child(3),.equipment-incident-panel td:nth-child(4){white-space:nowrap}
+.equipment-incident-panel td:last-child{padding:4px}
+.equipment-incident-equipment{display:flex;align-items:center;gap:8px;min-width:142px}
+.equipment-incident-thumbnail{display:grid;place-items:center;width:50px;height:43px;flex:0 0 50px;background:#303942;border-radius:6px;overflow:hidden;color:var(--eq-muted)}
+.equipment-incident-thumbnail img{width:100%;height:100%;object-fit:contain}
+.equipment-incident-equipment>span:last-child{display:grid;gap:3px;min-width:0}
+.equipment-incident-equipment strong{font-size:12px;font-weight:600;overflow-wrap:anywhere}.equipment-incident-equipment small{font-size:10px;color:var(--eq-muted)}
+.equipment-incident-badge{font-size:11px;white-space:nowrap;border:1px solid transparent}
+.equipment-incident-badge.detected{background:#1e4c7a;color:#d6eaff;border-color:#356b9f}.equipment-incident-badge.review{background:#594719;color:#ffe092;border-color:#897136}.equipment-incident-badge.repair,.equipment-incident-badge.retired{background:#633335;color:#ffd0cf;border-color:#a05c5d}.equipment-incident-badge.resolved{background:#21583a;color:#c5f5d5;border-color:#40855c}
+.equipment-incident-open{color:var(--y);font-size:26px;line-height:1;min-width:28px;min-height:30px;background:none;border:0;box-shadow:none;padding:2px}
+.equipment-incident-panel .empty{margin:12px}
+@media(max-width:1200px){.equipment-incident-results{grid-template-columns:1fr}}
+@media(max-width:650px){.equipment-incident-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.equipment-incident-metric{min-height:54px;padding:8px;gap:7px}.equipment-incident-metric .equipment-record-svg{width:24px;height:24px}.equipment-incident-date{flex:1 1 40%;flex-wrap:wrap}.equipment-incident-date input{width:100%}}
