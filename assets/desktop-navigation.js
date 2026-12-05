@@ -63,6 +63,11 @@
  toggle.onclick=()=>app.classList.contains('desktop-rail-expanded')?collapse():expand();
  sidebar.addEventListener('click',event=>{
   if(!desktop.matches||event.target.closest('.desktop-rail-toggle'))return;
+  // Close only after a leaf view is selected, not when opening a category.
+  if(event.target.closest('.submenu a[href]:not([data-soon])')){
+   setTimeout(collapse,0);
+   return;
+  }
   if(event.target.closest('.nav-item,.nav-parent'))expand();
   else if(app.classList.contains('desktop-rail-expanded'))schedule();
  },true);
