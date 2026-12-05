@@ -1985,3 +1985,12 @@ dialog.equipment-container-dialog:is(.equipment-container-concept-c,.equipment-g
 .equipment-container-concept-c .equipment-container-metrics .equipment-container-filter:first-child{border-radius:11px 0 0 11px}
 .equipment-container-concept-c .equipment-container-metrics .equipment-container-filter:last-child{border-radius:0 11px 11px 0}
 @media(max-width:600px){.equipment-container-concept-c .equipment-container-metrics{min-height:67px;grid-auto-rows:minmax(65px,max-content)}.equipment-container-concept-c .equipment-container-metrics .equipment-container-filter{min-height:65px}}
+
+/* Shared grouping footer appearance in detail, edit and verification. */
+.equipment-group-members-dialog footer,.equipment-container-concept-c.equipment-container-verifying footer{display:flex;align-items:stretch;justify-content:stretch;gap:7px;flex-wrap:nowrap}
+.equipment-group-members-dialog footer #cancel,.equipment-group-members-dialog footer #save,.equipment-container-concept-c.equipment-container-verifying footer #save,.equipment-container-concept-c.equipment-container-verifying footer .container-action-verify{display:flex;align-items:center;justify-content:center;gap:5px;flex:1 1 0;min-width:0;min-height:44px;padding:7px 5px;font-size:11px;line-height:1.2;border-radius:10px;white-space:normal;text-align:center;background:#ffffff0b!important;color:#eef5fc!important;border:1px solid #ffffff30!important;box-shadow:none!important}
+.equipment-group-members-dialog footer :is(#cancel,#save) .equipment-record-svg,.equipment-container-concept-c.equipment-container-verifying footer #save .equipment-record-svg{width:17px;height:17px;flex:none;color:#ffda03}
+.equipment-group-members-dialog footer :is(#cancel,#save) svg,.equipment-container-concept-c.equipment-container-verifying footer #save svg{width:100%;height:100%}
+.equipment-group-members-dialog footer #save:disabled,.equipment-container-concept-c.equipment-container-verifying footer #save:disabled{opacity:.45}
+.equipment-container-concept-c.equipment-container-verifying footer #cancel[hidden],.equipment-container-concept-c.equipment-container-verifying footer #save[hidden]{display:none!important}
+@media(max-width:520px){.equipment-group-members-dialog footer #cancel,.equipment-group-members-dialog footer #save,.equipment-container-concept-c.equipment-container-verifying footer #save,.equipment-container-concept-c.equipment-container-verifying footer .container-action-verify{min-height:40px}}
