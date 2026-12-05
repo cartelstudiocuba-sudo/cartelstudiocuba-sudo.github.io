@@ -1959,7 +1959,7 @@ dialog.equipment-container-dialog.equipment-container-concept-c[open]{width:min(
 .equipment-container-dialog footer #cancel{background:linear-gradient(145deg,#9b3541cc,#591b28aa)!important;border:1px solid #ed7484!important;color:#fff!important;box-shadow:inset 0 1px #ffffff1c!important}
 .equipment-container-concept-c .equipment-container-footer-actions :is(.container-action-print,.container-action-edit,.container-action-verify){background:#ffffff0b!important;color:#eef5fc!important;border:1px solid #ffffff30!important}
 .equipment-container-concept-c .equipment-container-footer-actions :is(.container-action-print,.container-action-edit,.container-action-verify) .equipment-record-svg{color:#ffda03!important}
-.grouping-quantity-badge{display:grid;place-items:center;justify-self:center;width:27px;height:27px;border-radius:50%;background:#ffda0319;border:1px solid #ffda0366;color:#ffda03;font-size:12px;font-weight:700;line-height:1;box-sizing:border-box;flex:none}
+.grouping-quantity-badge{display:grid;place-items:center;justify-self:center;width:27px;height:27px;border-radius:50%;background:#43d99520;border:1px solid #43d99588;color:#83e9b2;font-size:12px;font-weight:700;line-height:1;box-sizing:border-box;flex:none}
 .equipment-container-dialog .grouping-edit-row,.equipment-group-editor-a .grouping-edit-row{grid-template-columns:27px 44px minmax(0,1fr) auto}
 .kit-card-inventory .grouping-quantity-row{grid-template-columns:27px 42px minmax(0,1fr);gap:8px}
 .kit-card-inventory .grouping-quantity-row.kit-inventory-open{grid-template-columns:27px 42px minmax(0,1fr) 14px}
