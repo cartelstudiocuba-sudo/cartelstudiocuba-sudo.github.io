@@ -1570,12 +1570,12 @@ function openContainerDetail(c,initialFilter='total',initialQuery=''){
  const print=b('Imprimir inventario','equipment-container-action container-action-print',()=>printSheet(c));print.prepend(recordIcon('detail'));
  actions.append(print);
  let edit=null;if(manage()){edit=b('Editar agrupación','equipment-container-action container-action-edit',()=>{if(!busy)editGroupingMembers(c,activeFilter,searchBox.value)});edit.prepend(recordIcon('tool'));actions.append(edit);}
- const verify=b('Verificación de inventario','equipment-container-action container-action-verify',()=>{if(!busy)setVerification(verification.hidden)});verify.prepend(recordIcon('check'));verify.setAttribute('aria-expanded','false');actions.append(verify);
+ const verify=b('Verificar inventario','equipment-container-action container-action-verify',()=>{if(!busy)setVerification(verification.hidden)});verify.prepend(recordIcon('check'));verify.setAttribute('aria-expanded','false');actions.append(verify);
  footer.insertBefore(actions,cancel);
  function setVerification(active){
   composition.hidden=active;verification.hidden=!active;history.hidden=!active;
   print.hidden=active;if(edit)edit.hidden=active;
-  verify.replaceChildren(recordIcon(active?'return':'check'),document.createTextNode(active?' Volver al inventario':' Verificación de inventario'));
+  verify.replaceChildren(recordIcon(active?'return':'check'),document.createTextNode(active?' Volver al inventario':' Verificar inventario'));
   verify.setAttribute('aria-expanded',String(active));
   for(const input of counts.values()){input.disabled=!active||!canVerify;input.required=active&&canVerify;}
   submitAction=active&&canVerify?registerVerification:null;save.hidden=!submitAction;

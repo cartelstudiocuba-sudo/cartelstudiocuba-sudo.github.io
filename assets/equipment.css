@@ -1945,3 +1945,12 @@ dialog.equipment-container-dialog[open]{width:min(790px,calc(100% - 20px))}
 .grouping-transfer-confirm{display:flex;align-items:center;justify-content:flex-end;gap:8px}
 .grouping-transfer-confirm small{flex:1;min-width:0}
 .grouping-transfer-confirm button{min-width:90px}
+
+/* Compact grouping popup with a full-width, evenly distributed action bar. */
+dialog.equipment-container-dialog.equipment-container-concept-c[open]{width:min(680px,calc(100% - 20px))}
+.equipment-container-concept-c footer{display:flex;justify-content:stretch;align-items:stretch;gap:7px;flex-wrap:nowrap}
+.equipment-container-concept-c .equipment-container-footer-actions{display:contents}
+.equipment-container-concept-c footer :is(.equipment-container-action,#cancel,#save){flex:1 1 0;min-width:0;min-height:44px;padding:7px 5px;font-size:11px;white-space:normal;text-align:center;justify-content:center;line-height:1.2}
+.equipment-container-concept-c footer .equipment-container-action{gap:5px}
+.equipment-container-concept-c footer .equipment-record-svg{width:17px;height:17px}
+@media(max-width:520px){.equipment-container-concept-c footer{flex-wrap:wrap}.equipment-container-concept-c footer :is(.equipment-container-action,#cancel,#save){flex:1 1 calc(50% - 7px);min-height:40px}}
