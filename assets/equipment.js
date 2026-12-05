@@ -1574,7 +1574,14 @@ function openContainerDetail(c,initialFilter='total',initialQuery=''){
  qrWrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!qrActions.hidden){e.preventDefault();e.stopPropagation();closeQr();qrButton.focus();}});
  header.addEventListener('click',e=>{if(!qrWrap.contains(e.target))closeQr();});metrics.addEventListener('click',closeQr);
  const qrSizeFields=n('div',null,'container-qr-size-fields'),qrSizeLabel=n('p','Medidas del QR (cm)','container-qr-size-label');
- const sizeInputs=['Alto','Ancho'].map(label=>{const wrap=n('label',label),input=n('input');input.type='number';input.min='1';input.max='18';input.step='0.1';input.value='5';input.inputMode='decimal';input.setAttribute('aria-label',label+' del QR en centímetros');wrap.append(input);qrSizeFields.append(wrap);return input;});
+ const sizeInputs=['Alto','Ancho'].map(label=>{
+  const wrap=n('div',null,'container-qr-size-field'),stepper=n('div',null,'container-qr-stepper'),input=n('input');
+  input.type='number';input.min='1';input.max='18';input.step='0.1';input.value='5';input.inputMode='decimal';input.setAttribute('aria-label',label+' del QR en centímetros');
+  const adjust=delta=>{const current=input.valueAsNumber;input.value=String(Math.max(1,Math.min(18,Math.round(((Number.isFinite(current)?current:5)+delta)*10)/10)));input.dispatchEvent(new Event('input',{bubbles:true}));};
+  const minus=b('−','container-qr-step-btn',()=>adjust(-.1)),plus=b('+','container-qr-step-btn',()=>adjust(.1));
+  minus.setAttribute('aria-label','Reducir '+label.toLowerCase());plus.setAttribute('aria-label','Aumentar '+label.toLowerCase());
+  stepper.append(minus,input,plus);wrap.append(n('span',label),stepper);qrSizeFields.append(wrap);return input;
+ });
  let qrFile=null,qrPrintUrl='',qrSize=5,qrGeneration=0;
  const qrBase='QR-'+String(linked?.code||c.code).replace(/[^a-z0-9_-]/gi,'-');
  const downloadQr=()=>{if(!qrFile)return;const url=URL.createObjectURL(qrFile),link=n('a');link.href=url;link.download=qrFile.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
@@ -1603,7 +1610,7 @@ function openContainerDetail(c,initialFilter='total',initialQuery=''){
   input.addEventListener('input',()=>{for(const other of sizeInputs)if(other!==input)other.value=input.value;void prepareQr(input.valueAsNumber);});
   input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();input.blur();}});
  }
- qrActions.append(n('h3','Código QR de la agrupación'),qrSizeLabel,qrSizeFields,shareQr,saveQr,printQr,qrStatus);
+ qrActions.append(qrSizeLabel,qrSizeFields,shareQr,saveQr,printQr,qrStatus);
  void prepareQr(5);
  qrWrap.append(qrButton,qrActions);header.append(picture,info,qrWrap);root.append(header,metrics);
  const nested=descendants(c.id);nested.delete(c.id);
