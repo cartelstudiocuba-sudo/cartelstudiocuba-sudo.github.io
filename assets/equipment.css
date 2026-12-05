@@ -2209,3 +2209,10 @@ dialog.equipment-kit-editor-dialog[open]{width:min(680px,calc(100% - 20px));heig
 .equipment-kit-editor-dialog footer :is(#cancel,#save):not(:disabled):active{transform:translateY(0) scale(.98)}
 @media(max-width:550px){.kit-editor-summary{padding:7px 9px}.kit-editor-summary-icon{width:36px;height:36px}.kit-editor-summary-copy strong{font-size:13px}.equipment-kit-editor-dialog footer :is(#cancel,#save){min-height:40px}}
 @media(prefers-reduced-motion:reduce){.equipment-kit-editor-dialog footer :is(#cancel,#save){transition:none}.equipment-kit-editor-dialog footer :is(#cancel,#save):is(:hover,:active){transform:none}}
+
+/* Read-only physical-container path includes the equipment currently being registered. */
+.equipment-location-map .equipment-path-disabled .equipment-path-card.equipment-path-current{border-color:#8b939c;box-shadow:inset 0 0 0 1px #ffffff18;background:linear-gradient(145deg,#41464c,#22262a)}
+.equipment-location-map .equipment-path-disabled:has(.equipment-path-current){opacity:.65}
+.equipment-location-map .equipment-path-card .equipment-path-readonly{grid-row:3;grid-column:1;display:grid;gap:3px;padding:5px 6px;min-width:0;text-align:center;border-radius:7px;background:#ffffff08;color:#e6e9ef}
+.equipment-path-readonly strong{font-size:11px;font-weight:500;line-height:1.25;overflow-wrap:anywhere}.equipment-path-readonly small{font-size:10px;color:#b9c0ca;overflow-wrap:anywhere}
+.equipment-path-current-badge{justify-self:center;padding:2px 6px;border:1px solid #ffffff38;border-radius:20px;font-size:9px;color:#ebedf0;background:#ffffff10}
