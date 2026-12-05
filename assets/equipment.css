@@ -1497,7 +1497,7 @@ body:not(.compact) main{padding-bottom:26px}
 .equipment-dashboard-metric-copy strong{font-size:28px}
 .equipment-dashboard-widgets{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.05fr) minmax(0,.78fr);grid-template-rows:minmax(190px,auto) minmax(178px,auto);gap:12px;align-items:stretch}
 .equipment-widget{min-width:0;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #665132;border-radius:14px;background:radial-gradient(ellipse at 0 0,#77501d35,transparent 52%),linear-gradient(145deg,#25221c,#151411 62%,#221b11);box-shadow:inset 0 1px #ffce6724,0 5px 16px #0005}
-.widget-returns{grid-column:1;grid-row:1}.widget-orders{grid-column:2;grid-row:1}.widget-incidents{grid-column:1;grid-row:2}.widget-kits{grid-column:2;grid-row:2}.widget-recent{grid-column:3;grid-row:1/3}
+.widget-returns{grid-column:1;grid-row:1}.widget-orders{grid-column:2;grid-row:1}.widget-incidents{grid-column:1/3;grid-row:2}.widget-recent{grid-column:3;grid-row:1/3}
 .equipment-widget-heading{display:flex;align-items:center;gap:8px;min-width:0;width:100%;border:0;border-radius:0;background:none;box-shadow:none;padding:0 0 10px;min-height:34px;border-bottom:1px solid #a67b3c3b;text-align:left;color:#f6f3ed;font-size:15px;font-weight:650}
 .equipment-widget-heading>span:nth-child(2){flex:1;min-width:0}
 .equipment-widget-heading .equipment-record-svg{width:23px;height:23px;flex:none;color:#ffcc3b}
@@ -1526,7 +1526,6 @@ body:not(.compact) main{padding-bottom:26px}
 .equipment-widget-progress::-webkit-progress-bar{background:#544b3e;border-radius:6px}.equipment-widget-progress::-webkit-progress-value{background:linear-gradient(90deg,#d99f1b,#ffdd70);border-radius:6px}.equipment-widget-progress::-moz-progress-bar{background:#ffca3b;border-radius:6px}
 .equipment-widget-status{border:1px solid #ad873c;color:#ffcf73;background:#7c541d35;padding:4px 7px;border-radius:12px;font-size:10px;white-space:nowrap}
 .equipment-widget-status.detected{border-color:#a55749;color:#ff8c7c;background:#7c342a35}.equipment-widget-status.review{border-color:#827a6d;color:#d9d4c9;background:#7773}
-.equipment-kit-row{align-items:flex-start}.equipment-kit-row .equipment-widget-thumb{width:56px;height:56px;flex-basis:56px}
 .equipment-widget-empty{padding:20px 10px;margin:0;text-align:center;color:#bcb3a3;font-size:13px;flex:1;display:grid;place-items:center;min-height:75px;border:1px dashed #80643a45;border-radius:8px;background:#0d0c0a44}
 .equipment-recent-row{background:transparent;border-bottom:1px solid #a67b3c2b;border-radius:0;padding:7px 0;gap:7px}
 .equipment-recent-row .equipment-widget-thumb{width:38px;height:38px;flex-basis:38px}
