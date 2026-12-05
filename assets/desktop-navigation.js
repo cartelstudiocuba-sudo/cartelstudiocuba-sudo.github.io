@@ -64,7 +64,7 @@
  sidebar.addEventListener('click',event=>{
   if(!desktop.matches||event.target.closest('.desktop-rail-toggle'))return;
   // Close only after a leaf view is selected, not when opening a category.
-  if(event.target.closest('.submenu a[href]:not([data-soon])')){
+  if(event.target.closest('[data-home],.submenu a[href]:not([data-soon])')){
    setTimeout(collapse,0);
    return;
   }
