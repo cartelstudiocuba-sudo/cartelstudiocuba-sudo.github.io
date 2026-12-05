@@ -1472,7 +1472,7 @@ function operationalKits(){
  const grid=n('div',null,'kit-cards-grid'+(state.view==='list'?' grouping-list':''));
  for(const {k,entries} of kits){
   const card=n('article',null,'card kit-card');
-  const ready=entries.length>0&&entries.every(({p,quantity})=>available(p)>=quantity);
+  const ready=entries.length>0&&entries.every(({p,quantity})=>groupingEquipmentHealth(p)!=='repair'&&Math.max(0,Number(p.on_hand)-reserved(p))>=quantity);
   const header=n('div',null,'kit-card-header'),icon=n('span',null,'kit-card-icon'),copy=n('div',null,'kit-card-copy');
   icon.append(kitIcon(k.icon));
   if(manage()){
