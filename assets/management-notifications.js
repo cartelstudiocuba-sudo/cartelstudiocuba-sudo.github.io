@@ -18,6 +18,25 @@ const icons={
 };
 function icon(name,cls=''){const node=el('span','',cls);node.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';return node;}
 function category(item){const title=(item.title||'').toLowerCase();if(/presupuesto/.test(title))return 'budget';if(/contrataci|cierre de prueba|expediente/.test(title))return 'budget';if(/cuadre|nevera|cierre/.test(title))return 'calculator';if(/insumo|pedido|inventario/.test(title))return 'box';return 'bell';}
+function budgetRequestId(item){
+ try{
+  const route=new URL(item.route,location.origin);
+  const id=route.searchParams.get('request');
+  return route.origin===location.origin&&route.pathname==='/inventario-presupuesto.html'&&/^[0-9a-f-]{36}$/i.test(id||'')?id:null;
+ }catch{return null;}
+}
+async function addBudgetNames(items){
+ const ids=[...new Set(items.map(budgetRequestId).filter(Boolean))];
+ if(!ids.length)return items;
+ try{
+  const names=new Map();
+  for(let offset=0;offset<ids.length;offset+=50){
+   const {data,error}=await sb.from('purchase_budget_requests').select('id,product').in('id',ids.slice(offset,offset+50));
+   if(!error)for(const request of data||[])names.set(request.id,request.product);
+  }
+  return items.map(item=>({...item,requestName:names.get(budgetRequestId(item))||''}));
+ }catch{return items;}
+}
 const dayFormat=new Intl.DateTimeFormat('es-CU',{timeZone:'America/Havana',dateStyle:'medium'});
 const timeFormat=new Intl.DateTimeFormat('es-CU',{timeZone:'America/Havana',hour:'2-digit',minute:'2-digit'});
 function render(){
@@ -33,7 +52,9 @@ function render(){
   const row=el('div','','management-notice-row '+(item.read_at?'read':'unread'));
   const open=el('button','','management-notice-open');open.type='button';
   const kind=category(item),content=el('span','','management-notice-content'),title=el('strong',item.title);
-  content.append(title,el('span',item.body,'management-notice-body'));
+  content.append(title);
+  if(item.requestName)content.append(el('span',item.requestName,'management-notice-request'));
+  content.append(el('span',item.body,'management-notice-body'));
   open.append(icon(kind,'management-notice-icon '+kind),content);open.onclick=()=>void openNotice(item);
   const actions=el('div','','management-notice-actions');actions.append(el('time',validDate?timeFormat.format(date):'—'));
   if(!item.read_at){const read=el('button','','management-notice-check');read.type='button';read.setAttribute('aria-label','Marcar como leída: '+item.title);read.append(icon('check'));read.onclick=()=>void markRead(item.id,read);actions.append(read);}else actions.append(icon('check','management-notice-read-icon'));
@@ -55,7 +76,8 @@ async function refresh(){
   unread=count.count||0;badge.textContent=unread>99?'99+':String(unread);badge.hidden=!unread;button.setAttribute('aria-label','Notificaciones: '+unread+' sin leer');
   // The device badge is independent of rendering the in-app list.
   if(navigator.setAppBadge){try{Promise.resolve(navigator.setAppBadge(unread)).catch(()=>{});}catch{}}
-  if(tab===requestedTab&&historyPage===requestedPage){hasMore=result.data.length>(requestedPage+1)*50;records=result.data.slice(0,(requestedPage+1)*50);render();if(status.textContent==='Consultando avisos…'||status.textContent.startsWith('No se pudieron consultar'))status.textContent='';}
+  const visible=await addBudgetNames(result.data.slice(0,(requestedPage+1)*50));
+  if(tab===requestedTab&&historyPage===requestedPage){hasMore=result.data.length>(requestedPage+1)*50;records=visible;render();if(status.textContent==='Consultando avisos…'||status.textContent.startsWith('No se pudieron consultar'))status.textContent='';}
  }catch{status.textContent='No se pudieron consultar los avisos. Reintenta en unos segundos.';}
  finally{loading=false;if(refreshAgain){refreshAgain=false;void refresh();}}
 }
