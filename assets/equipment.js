@@ -1435,6 +1435,19 @@ function equipmentConditionNote(p){
 function groupingHealthRank(p){return groupingEquipmentHealth(p)==='repair'?0:groupingEquipmentHealth(p)==='issue'?1:equipmentHistoryLabel(p)?2:3;}
 function groupingMeta(icon,label){const chip=n('span',null,'grouping-meta-chip');chip.append(recordIcon(icon),n('span',label));return chip;}
 function groupingHistoryBadge(p){const label=equipmentHistoryLabel(p);if(!label)return null;const note=groupingMeta('detail',label);note.classList.add('grouping-history-note');return note;}
+function groupingPreviewFacts(rows){
+ const icons={'Código':'detail','Categoría':'stock','Marca / modelo':'detail','Número de serie':'lock','Ubicación':'pin','Letra / número':'detail','Cantidad activa':'stock','En almacén':'warehouse','Disponibles':'check','Estado':'check','Tipo':'container','Estante / posición':'pin','Unidades dentro':'container'};
+ const list=n('dl',null,'grouping-preview-facts');
+ for(const [label,value] of rows){
+  if(value==null||String(value).trim()==='')continue;
+  const entry=n('div',null,'grouping-preview-fact'),term=n('dt'),description=n('dd',String(value));
+  if(label==='Ubicación')entry.classList.add('grouping-preview-location');
+  if(label==='Estado'){const health=value==='Buen estado'?'good':value==='En mantenimiento'?'repair':'issue';entry.dataset.state=health;term.append(recordIcon(health==='good'?'check':health==='repair'?'tool':'warning'));}
+  else term.append(recordIcon(icons[label]||'detail'));
+  term.append(n('span',label));entry.append(term,description);list.append(entry);
+ }
+ return list;
+}
 function groupingQuickPreview(p,group=null){
  const pane=n('section',null,'wide kit-product-preview'),hero=n('div',null,'kit-product-preview-hero'),picture=n('div',null,'kit-product-preview-photo'),copy=n('div',null,'kit-product-preview-copy');
  picture.append(safePhoto(p?.photo)?photo(p):recordIcon(group?'container':'stock'));
@@ -1446,7 +1459,7 @@ function groupingQuickPreview(p,group=null){
  const section=n('section',null,'kit-product-preview-section');
  const rows=group?[['Tipo',containerNames[group.kind]||'Agrupación'],['Ubicación',group.location||p?.location],['Estante / posición',group.shelf||p?.shelf],['Letra / número',p?.equipment_letter||inheritedContainerIdentifier(group.id)||'Sin asignar'],['Unidades dentro',contents(group).filter(x=>x.id!==p?.id).reduce((a,x)=>a+Math.max(0,x.quantity-x.retired),0)]]:[['Código',p.code],['Categoría',p.category],['Marca / modelo',p.brand_model],['Número de serie',p.serial],['Ubicación',kitLocation(p)],['Letra / número',p.equipment_letter]];
  if(p)rows.push(['Cantidad activa',Math.max(0,p.quantity-p.retired)],['En almacén',p.on_hand],['Disponibles',groupingAvailable(p)],['Estado',conditionNames[p.condition]]);
- section.append(n('h3',group?'Información de la agrupación':'Información del equipo'),facts(rows));pane.append(section);
+ section.classList.add('grouping-preview-information');section.append(n('h3',group?'Información de la agrupación':'Información del equipo'),groupingPreviewFacts(rows));pane.append(section);
  if(group){
   if(group.notes&&group.notes!==p?.notes){const notes=n('section',null,'kit-product-preview-section');notes.append(n('h3','Observaciones de la agrupación'),n('p',group.notes));pane.insertBefore(notes,section);}
   const flagged=contents(group).filter(x=>x.id!==p?.id&&(equipmentHistoryLabel(x)||groupingEquipmentHealth(x)!=='good'||x.notes)).sort((a,b)=>groupingHealthRank(a)-groupingHealthRank(b));

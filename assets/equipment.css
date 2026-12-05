@@ -2423,3 +2423,17 @@ dialog.incident-workflow-dialog[open]{width:min(680px,calc(100% - 20px));max-hei
 .equipment-movement-condition{grid-column:1/-1}
 .equipment-order-condition-copy{display:grid;gap:4px}
 .equipment-order-condition-copy summary{color:#f2c78b;cursor:pointer}
+
+/* Compact icon-based facts in equipment and grouping quick previews. */
+.kit-product-preview .grouping-preview-information{gap:5px;padding:10px 12px}
+.grouping-preview-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px;margin:0;padding:0}
+.grouping-preview-fact{position:relative;min-width:0;padding:6px 0 6px 26px;display:grid;align-content:start;gap:2px;background:none;border:0;box-shadow:none}
+.grouping-preview-fact dt{display:block;margin:0;color:var(--eq-muted);font-size:11px;font-weight:400;line-height:1.25}
+.grouping-preview-fact dt>.equipment-record-svg{position:absolute;left:0;top:8px;width:18px;height:18px;color:var(--y);display:grid;place-items:center}
+.grouping-preview-fact dt svg{width:100%;height:100%}
+.grouping-preview-fact dd{margin:0;color:var(--eq-ink);font-size:12px;font-weight:550;line-height:1.35;overflow-wrap:anywhere}
+.grouping-preview-fact.grouping-preview-location{grid-column:1/-1}
+.grouping-preview-fact[data-state=good] :is(dt>.equipment-record-svg,dd){color:#83e9b2}
+.grouping-preview-fact[data-state=issue] :is(dt>.equipment-record-svg,dd){color:#ffdd59}
+.grouping-preview-fact[data-state=repair] :is(dt>.equipment-record-svg,dd){color:#ff9ca5}
+@media(max-width:600px){.grouping-preview-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.grouping-preview-fact{padding:5px 0 5px 23px}.grouping-preview-fact dt>.equipment-record-svg{top:6px;width:16px;height:16px}}
