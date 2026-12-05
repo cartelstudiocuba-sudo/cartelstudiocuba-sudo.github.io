@@ -1972,3 +1972,8 @@ dialog.equipment-container-dialog.equipment-container-concept-c[open]{width:min(
 button.equipment-flat-create,button.equipment-flat-create:hover,button.equipment-flat-create:active{background:#ffda03!important;border-color:#ffda03!important;color:#161616!important;box-shadow:none!important;text-shadow:none!important;transform:none!important}
 button.equipment-flat-create:hover{background:#ffe13b!important}
 button.equipment-flat-create:active{background:#e8c700!important}
+
+/* Keep grouping detail, editing and verification in the same stable popup frame. */
+dialog.equipment-container-dialog:is(.equipment-container-concept-c,.equipment-group-members-dialog)[open]{width:min(680px,calc(100% - 20px));height:min(760px,calc(100dvh - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box}
+.equipment-container-dialog:is(.equipment-container-concept-c,.equipment-group-members-dialog) #form{flex:1 1 auto;min-height:0}
+.equipment-container-dialog:is(.equipment-container-concept-c,.equipment-group-members-dialog) #fields{flex:1 1 auto;min-height:0;align-content:start}
