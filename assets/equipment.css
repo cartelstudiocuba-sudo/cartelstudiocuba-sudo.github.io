@@ -2142,3 +2142,13 @@ dialog.equipment-ungrouped-dialog[open]{width:min(680px,calc(100% - 20px));heigh
 .container-qr-size-fields label{display:grid;gap:4px;min-width:0;font-size:11px;font-weight:400;color:var(--eq-light)}
 .container-qr-size-fields input{width:100%;min-width:0;height:34px;padding:5px 7px;font-size:13px;font-weight:400;border-radius:7px}
 @media print{#print-sheet .container-qr-print-image{display:block;max-width:none;max-height:none;object-fit:contain;border:0;border-radius:0;break-inside:avoid;image-rendering:pixelated;margin-top:3mm}}
+
+/* Compact linked QR steppers, with minus on the left and plus on the right. */
+.container-qr-dropdown .container-qr-size-field{display:grid;gap:4px;min-width:0;font-size:11px;font-weight:400;color:var(--eq-light)}
+.container-qr-dropdown .container-qr-stepper{display:grid;grid-template-columns:24px minmax(0,1fr) 24px;align-items:center;min-width:0;border:1px solid #ffffff38;border-radius:7px;background:#141b2455;overflow:hidden}
+.container-qr-dropdown .container-qr-stepper input{appearance:textfield;-moz-appearance:textfield;width:100%;min-width:0;min-height:0;height:34px;text-align:center;padding:0 1px;border:0;border-radius:0;background:transparent;box-shadow:none;font:inherit;color:var(--eq-ink)}
+.container-qr-stepper input::-webkit-inner-spin-button,.container-qr-stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.container-qr-dropdown .container-qr-stepper .container-qr-step-btn{min-width:0;min-height:0;width:24px;height:34px;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;color:#ffda03;font-size:19px;font-weight:400;line-height:1;cursor:pointer}
+.container-qr-dropdown .container-qr-step-btn:hover{background:#ffffff14}
+.container-qr-dropdown .container-qr-step-btn:active{background:#ffda0322}
+.container-qr-dropdown .container-qr-stepper :is(input,button):focus-visible{outline:2px solid #ffda03;outline-offset:-2px}
