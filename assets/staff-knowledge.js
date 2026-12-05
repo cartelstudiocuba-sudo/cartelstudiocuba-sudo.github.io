@@ -357,11 +357,13 @@ function assistantPopupMotion(launch,panel){
 function mountAssistant(client,openModule){if(document.getElementById('cartel-assistant-launch'))return;const launch=button('','cartel-assistant-launch',()=>{if(!panel.open){popup.open();if(matchMedia('(pointer: fine)').matches)question.focus();}});launch.id='cartel-assistant-launch';launch.setAttribute('aria-label','Pregúntame lo que quieras');launch.append(el('span','✦','assistant-star'),el('span','Pregúntame','assistant-launch-label'));
 const panel=el('dialog','','cartel-assistant');panel.setAttribute('aria-label','Asistente Cartel');const head=el('header','','assistant-head');const branding=el('div');branding.append(el('strong','Asistente Cartel'));head.append(el('span','✦','assistant-star'),branding,button('×','knowledge-close',()=>popup.close()));const log=el('div','','assistant-log');log.setAttribute('role','log');const welcome=el('section','','assistant-welcome');welcome.append(el('h3','¿En qué puedo ayudarte?'),el('p','Puedo orientarte en funciones del sistema, protocolos y solicitudes del estudio.'));const quick=el('div','','assistant-quick');log.append(welcome,quick);const form=el('form','','assistant-form'),question=el('input');question.type='text';question.placeholder='Escribe tu pregunta';question.maxLength=500;question.required=true;question.setAttribute('aria-label','Pregunta');const submit=el('button','','assistant-send');submit.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 9-18 9 4-9zM7 12h14"/></svg>';submit.type='submit';submit.setAttribute('aria-label','Enviar pregunta');form.append(question,submit);panel.append(head,log,form);document.body.append(launch,panel);makeAssistantMovable(launch);const popup=assistantPopupMotion(launch,panel);
 function navigate(path){popup.close(()=>openModule(path));}
+let previousQuestion='';
 async function connectedAnswer(q,reply){
  if(!client.functions?.invoke)return false;
  try{
-  const {data,error}=await client.functions.invoke('cartel-assistant',{body:{question:q}});
+  const {data,error}=await client.functions.invoke('cartel-assistant',{body:{question:q,previousQuestion}});
   if(error||typeof data?.answer!=='string'||!data.answer.trim())return false;
+  if(typeof data.contextQuestion==='string')previousQuestion=data.contextQuestion;
   reply.replaceChildren(el('p',data.answer));
   for(const item of Array.isArray(data.sources)?data.sources:[]){
    try{
