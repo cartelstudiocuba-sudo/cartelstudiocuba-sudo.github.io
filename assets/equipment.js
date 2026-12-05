@@ -1573,41 +1573,47 @@ function openContainerDetail(c,initialFilter='total',initialQuery=''){
  const closeQr=()=>{qrActions.hidden=true;qrButton.setAttribute('aria-expanded','false');};
  qrWrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!qrActions.hidden){e.preventDefault();e.stopPropagation();closeQr();qrButton.focus();}});
  header.addEventListener('click',e=>{if(!qrWrap.contains(e.target))closeQr();});metrics.addEventListener('click',closeQr);
+ const qrLabelRatio=1.16,roundQrMeasure=value=>Math.round(value*100)/100;
  const qrSizeFields=n('div',null,'container-qr-size-fields'),qrSizeLabel=n('p','Medidas del QR (cm)','container-qr-size-label');
  const sizeInputs=['Alto','Ancho'].map(label=>{
   const wrap=n('div',null,'container-qr-size-field'),stepper=n('div',null,'container-qr-stepper'),input=n('input');
-  input.type='number';input.min='1';input.max='18';input.step='0.1';input.value='5';input.inputMode='decimal';input.setAttribute('aria-label',label+' del QR en centímetros');
-  const adjust=delta=>{const current=input.valueAsNumber;input.value=String(Math.max(1,Math.min(18,Math.round(((Number.isFinite(current)?current:5)+delta)*10)/10)));input.dispatchEvent(new Event('input',{bubbles:true}));};
+  input.type='number';input.min=label==='Alto'?String(qrLabelRatio):'1';input.max=label==='Alto'?String(roundQrMeasure(18*qrLabelRatio)):'18';input.step='any';input.value=label==='Alto'?String(roundQrMeasure(5*qrLabelRatio)):'5';input.inputMode='decimal';input.setAttribute('aria-label',label+' del QR en centímetros');
+  const adjust=delta=>{const current=input.valueAsNumber;input.value=String(Math.max(Number(input.min),Math.min(Number(input.max),roundQrMeasure((Number.isFinite(current)?current:Number(input.min))+delta))));input.dispatchEvent(new Event('input',{bubbles:true}));};
   const minus=b('−','container-qr-step-btn',()=>adjust(-.1)),plus=b('+','container-qr-step-btn',()=>adjust(.1));
   minus.setAttribute('aria-label','Reducir '+label.toLowerCase());plus.setAttribute('aria-label','Aumentar '+label.toLowerCase());
   stepper.append(minus,input,plus);wrap.append(n('span',label),stepper);qrSizeFields.append(wrap);return input;
  });
- let qrFile=null,qrPrintUrl='',qrSize=5,qrGeneration=0;
+ let qrFile=null,qrPrintUrl='',qrSize=5,qrHeight=roundQrMeasure(5*qrLabelRatio),qrGeneration=0;
  const qrBase='QR-'+String(linked?.code||c.code).replace(/[^a-z0-9_-]/gi,'-');
  const downloadQr=()=>{if(!qrFile)return;const url=URL.createObjectURL(qrFile),link=n('a');link.href=url;link.download=qrFile.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
- const shareQr=b('Enviar por WhatsApp','container-qr-action',async()=>{if(!qrFile)return;const files=[qrFile],size=String(qrSize).replace('.',','),text='Imprimir este código QR en vinilo, a medida de '+size+' × '+size+' cm. '+c.name;if(typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files,text})){try{await navigator.share({files,text});return;}catch(err){if(err.name==='AbortError')return;}}downloadQr();window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');qrStatus.textContent='Imagen descargada. Adjunta el PNG en el chat de WhatsApp.';});
- const saveQr=b('Guardar como imagen','container-qr-action',downloadQr),printQr=b('Imprimir directo','container-qr-action',()=>{if(!qrPrintUrl)return;const sheet=$('print-sheet'),img=n('img',null,'container-qr-print-image');img.src=qrPrintUrl;img.alt='Código QR '+c.code;img.style.width=img.style.height=qrSize+'cm';sheet.replaceChildren(n('h2',c.name),n('p',linked?.code||c.code),img);void printReady(sheet);});
+ const shareQr=b('Enviar por WhatsApp','container-qr-action',async()=>{if(!qrFile)return;const files=[qrFile],width=String(qrSize).replace('.',','),height=String(qrHeight).replace('.',','),text='Imprimir este código QR en vinilo, a medida de '+width+' × '+height+' cm. '+c.name;if(typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files,text})){try{await navigator.share({files,text});return;}catch(err){if(err.name==='AbortError')return;}}downloadQr();window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');qrStatus.textContent='Imagen descargada. Adjunta el PNG en el chat de WhatsApp.';});
+ const saveQr=b('Guardar como imagen','container-qr-action',downloadQr),printQr=b('Imprimir directo','container-qr-action',()=>{if(!qrPrintUrl)return;const sheet=$('print-sheet'),img=n('img',null,'container-qr-print-image');img.src=qrPrintUrl;img.alt='Código QR '+c.code;img.style.width=qrSize+'cm';img.style.height=qrHeight+'cm';sheet.replaceChildren(n('h2',c.name),n('p',linked?.code||c.code),img);void printReady(sheet);});
  for(const [button,icon] of [[shareQr,'transfer'],[saveQr,'gallery'],[printQr,'detail']])button.prepend(recordIcon(icon));
  function setQrEnabled(enabled){shareQr.disabled=saveQr.disabled=printQr.disabled=!enabled;}
- async function prepareQr(size){
+ async function prepareQr(size,height=roundQrMeasure(size*qrLabelRatio)){
   const generation=++qrGeneration;setQrEnabled(false);qrFile=null;qrPrintUrl='';qrStatus.textContent='';
-  if(!Number.isFinite(size)||size<1||size>18){qrStatus.textContent='Introduce una medida entre 1 y 18 cm.';return;}
+  if(!Number.isFinite(size)||!Number.isFinite(height)||size<1||size>18||height<qrLabelRatio||height>roundQrMeasure(18*qrLabelRatio)){qrStatus.textContent='Introduce una medida válida (ancho de 1 a 18 cm).';return;}
   try{
    const q=qrcode(0,'M');q.addData(c.code);q.make();
-   const total=q.getModuleCount()+8,canvas=n('canvas');canvas.width=canvas.height=Math.round(size*300/2.54);
-   const ctx=canvas.getContext('2d'),pixels=canvas.width;ctx.fillStyle='#fff';ctx.fillRect(0,0,pixels,pixels);ctx.fillStyle='#000';
+   const total=q.getModuleCount()+8,canvas=n('canvas');canvas.width=Math.round(size*300/2.54);canvas.height=Math.round(canvas.width*height/size);
+   const ctx=canvas.getContext('2d'),pixels=canvas.width;ctx.fillStyle='#fff';ctx.fillRect(0,0,pixels,canvas.height);ctx.fillStyle='#000';
    for(let row=0;row<total-8;row++)for(let col=0;col<total-8;col++)if(q.isDark(row,col)){
     const x=Math.round((col+4)*pixels/total),y=Math.round((row+4)*pixels/total);
     ctx.fillRect(x,y,Math.round((col+5)*pixels/total)-x,Math.round((row+5)*pixels/total)-y);
    }
+   const label=String(c.name||c.code).trim(),maxWidth=pixels*(total-8)/total,labelHeight=canvas.height-pixels;
+   let fontSize=Math.max(1,Math.floor(pixels*.046)),lines=[];
+   function wrapName(){const rows=[];let line='';for(const word of label.split(/\s+/)){if(ctx.measureText(word).width>maxWidth){if(line){rows.push(line);line='';}for(const char of word){if(line&&ctx.measureText(line+char).width>maxWidth){rows.push(line);line=char;}else line+=char;}}else if(line&&ctx.measureText(line+' '+word).width>maxWidth){rows.push(line);line=word;}else line+= (line?' ':'')+word;}if(line)rows.push(line);return rows;}
+   do{ctx.font='600 '+fontSize+'px Arial, sans-serif';lines=wrapName();if(lines.length*fontSize*1.18<=labelHeight*.85||fontSize<=1)break;fontSize--;}while(true);
+   ctx.textAlign='center';ctx.textBaseline='middle';const lineHeight=fontSize*1.18,top=pixels+(labelHeight-lines.length*lineHeight)/2;lines.forEach((line,i)=>ctx.fillText(line,pixels/2,top+(i+.5)*lineHeight,maxWidth));
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG');
    const png=await qrPngPhysicalSize(blob,pixels,size);
    if(generation!==qrGeneration)return;
-   qrSize=size;qrPrintUrl=canvas.toDataURL('image/png');qrFile=new File([png],qrBase+'-'+size+'x'+size+'cm.png',{type:'image/png'});setQrEnabled(true);
+   qrSize=size;qrHeight=height;qrPrintUrl=canvas.toDataURL('image/png');qrFile=new File([png],qrBase+'-'+size+'x'+height+'cm.png',{type:'image/png'});setQrEnabled(true);
   }catch{if(generation===qrGeneration)qrStatus.textContent='No se pudo preparar la imagen del QR.';}
  }
  for(const input of sizeInputs){
-  input.addEventListener('input',()=>{for(const other of sizeInputs)if(other!==input)other.value=input.value;void prepareQr(input.valueAsNumber);});
+  input.addEventListener('input',()=>{const value=input.valueAsNumber,isHeight=input===sizeInputs[0],size=isHeight?roundQrMeasure(value/qrLabelRatio):value,height=isHeight?value:roundQrMeasure(value*qrLabelRatio);sizeInputs[isHeight?1:0].value=Number.isFinite(value)?String(isHeight?size:height):'';void prepareQr(size,height);});
   input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();input.blur();}});
  }
  qrActions.append(qrSizeLabel,qrSizeFields,shareQr,saveQr,printQr,qrStatus);
