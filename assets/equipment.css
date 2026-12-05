@@ -1920,3 +1920,10 @@ dialog.equipment-container-dialog[open]{width:min(790px,calc(100% - 20px))}
 .grouping-editor-a-pending p{flex:1;min-width:0}
 .grouping-editor-a-pending button{font-size:11px;min-height:34px}
 @media(max-width:600px){.equipment-group-editor-a .grouping-editor-a-banner .equipment-container-picture{width:68px;height:74px;flex-basis:68px}.equipment-group-editor-a .grouping-editor-a-banner strong{font-size:15px}.equipment-group-editor-a .grouping-edit-row{grid-template-columns:38px minmax(0,1fr) auto;gap:5px}.grouping-editor-row-actions{gap:3px}.grouping-editor-row-actions .grouping-edit-transfer{padding:4px;font-size:10px}.grouping-editor-row-actions .grouping-edit-transfer .equipment-record-svg{display:none}.grouping-editor-row-actions .grouping-edit-remove{min-width:30px}}
+
+/* Symmetrical grouping banner: full-size QR and matching yellow divider. */
+.equipment-container-concept-c .equipment-container-summary{grid-template-columns:112px minmax(0,1fr) 112px;align-items:center}
+.equipment-container-concept-c .equipment-container-info{border-right:1px solid #ffda0380;padding-right:15px;min-height:112px;align-content:center}
+.equipment-container-concept-c .equipment-container-summary .qr{width:112px!important;height:112px!important;max-width:100%;object-fit:contain;align-self:center;justify-self:center;aspect-ratio:1;border-radius:5px}
+@media(max-width:600px){.equipment-container-concept-c .equipment-container-summary{grid-template-columns:76px minmax(0,1fr) 76px;gap:8px}.equipment-container-concept-c .equipment-container-info{min-height:90px;padding-right:8px}.equipment-container-concept-c .equipment-container-summary .qr{width:76px!important;height:76px!important}}
+@media(max-width:380px){.equipment-container-concept-c .equipment-container-summary{grid-template-columns:58px minmax(0,1fr) 58px;gap:6px}.equipment-container-concept-c .equipment-container-picture{width:58px;height:72px}.equipment-container-concept-c .equipment-container-info{min-height:72px;padding-inline:6px}.equipment-container-concept-c .equipment-container-summary .qr{width:58px!important;height:58px!important}}
