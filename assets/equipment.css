@@ -2179,3 +2179,33 @@ dialog.equipment-ungrouped-dialog[open]{width:min(680px,calc(100% - 20px));heigh
 /* The static header uses one small cached image instead of eight full-size photographs. */
 .equipment-module-hero .equipment-section-strip .equipment-menu-thumb{display:block;background-image:url('/assets/equipment-menu-sprite.webp');background-size:800% 100%;background-position:var(--menu-pos) center;background-repeat:no-repeat}
 #equipment-sections[aria-busy=true] .category:disabled{opacity:1;cursor:progress}
+
+/* Kit editor: same stable popup proportions and footer as physical groupings. */
+dialog.equipment-kit-editor-dialog[open]{width:min(680px,calc(100% - 20px));height:min(760px,calc(100dvh - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box}
+.equipment-kit-editor-dialog #form{flex:1 1 auto;min-height:0}
+.equipment-kit-editor-dialog #fields{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;gap:9px;padding:0 3px 0 0}
+.equipment-kit-editor-dialog #fields>:is(.kit-editor-summary,.kit-editor-switches){flex:0 0 auto}
+.kit-editor-summary{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 11px;border:1px solid #ffffff24;border-radius:10px;background:#29343e66}
+.kit-editor-summary-icon{width:44px;height:44px;display:grid;place-items:center;flex:none;border:1px solid #ffffff24;border-radius:8px;background:#ffffff0b}.kit-editor-summary-icon .equipment-kit-glyph{width:28px;height:28px}.kit-editor-summary-icon svg{width:100%;height:100%}
+.kit-editor-summary-copy{display:grid;gap:3px;min-width:0}.kit-editor-summary-copy strong{font-size:15px;font-weight:600;overflow-wrap:anywhere}.kit-editor-summary-copy small{font-size:11px;color:var(--eq-muted)}
+.kit-editor-switches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.kit-editor-tab{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:36px;padding:6px 8px;background:#ffffff0b;color:#edf1f6;border:1px solid #ffffff25;box-shadow:none;font-size:12px;font-weight:500;border-radius:8px}
+.kit-editor-tab .equipment-record-svg{width:17px;height:17px;flex:none;color:#ffda03}.kit-editor-tab svg{width:100%;height:100%}.kit-editor-tab[aria-pressed=true]{background:#ffda0317;border-color:#ffda03;color:#ffda03}
+.kit-editor-identity-pane{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:9px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-inline-end:8px}
+.kit-editor-identity-pane>.equipment-kit-editor-section{flex:0 0 auto;padding:10px}
+.equipment-kit-editor-dialog .kit-editor-identity-pane .equipment-kit-icon-grid{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(65px,1fr));gap:6px}
+.equipment-kit-editor-dialog .kit-editor-identity-pane .equipment-kit-icon-option{min-height:54px}
+.kit-editor-composition-pane{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.equipment-kit-editor-dialog .kit-editor-composition-pane .kit-components-v2{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:9px;gap:8px}
+.kit-editor-composition-pane .kit-member-heading,.kit-editor-composition-pane .kit-member-toolbar,.kit-editor-composition-pane .kit-member-empty{flex:0 0 auto}
+.equipment-kit-editor-dialog .kit-editor-composition-pane .kit-member-list{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-inline-end:9px;align-content:start}
+.kit-editor-composition-pane .kit-member-nested{max-height:none;overflow:visible}
+.kit-editor-composition-pane .kit-member-heading h3{font-size:15px}.kit-editor-composition-pane .equipment-kit-add-component{min-height:30px;padding:5px 9px;font-size:11px;font-weight:500;border-radius:7px}
+.kit-editor-composition-pane .kit-member-toolbar>input{min-height:35px;font-size:12px}
+.equipment-kit-editor-dialog footer{display:flex;align-items:stretch;justify-content:stretch;gap:7px;flex-wrap:nowrap;margin-top:8px;padding-top:9px}
+.equipment-kit-editor-dialog footer :is(#cancel,#save){display:flex;align-items:center;justify-content:center;gap:5px;flex:1 1 0;min-width:0;min-height:44px;padding:7px 5px;font-size:11px;line-height:1.2;border-radius:10px;white-space:normal;text-align:center;background:#ffffff0b!important;color:#eef5fc!important;border:1px solid #ffffff30!important;box-shadow:none!important;transition:transform .2s cubic-bezier(.2,.8,.3,1),border-color .2s,background .2s}
+.equipment-kit-editor-dialog footer :is(#cancel,#save) .equipment-record-svg{width:17px;height:17px;flex:none;color:#ffda03}.equipment-kit-editor-dialog footer :is(#cancel,#save) svg{width:100%;height:100%}
+@media(hover:hover) and (pointer:fine){.equipment-kit-editor-dialog footer :is(#cancel,#save):not(:disabled):hover{transform:translateY(-3px);border-color:#ffda03aa!important;background:#ffffff15!important}}
+.equipment-kit-editor-dialog footer :is(#cancel,#save):not(:disabled):active{transform:translateY(0) scale(.98)}
+@media(max-width:550px){.kit-editor-summary{padding:7px 9px}.kit-editor-summary-icon{width:36px;height:36px}.kit-editor-summary-copy strong{font-size:13px}.equipment-kit-editor-dialog footer :is(#cancel,#save){min-height:40px}}
+@media(prefers-reduced-motion:reduce){.equipment-kit-editor-dialog footer :is(#cancel,#save){transition:none}.equipment-kit-editor-dialog footer :is(#cancel,#save):is(:hover,:active){transform:none}}
