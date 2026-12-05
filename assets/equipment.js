@@ -1255,13 +1255,16 @@ function editKit(kit){
   const picker=n('select'),qty=n('input'),picture=n('span',null,'equipment-kit-member-picture'),description=n('span',null,'equipment-kit-member-description'),badge=n('span','','kit-member-type'),nested=n('div',null,'kit-member-nested'),controls=n('div',null,'equipment-kit-member-controls'),stepper=n('div',null,'kit-member-stepper');
   picker.required=true;qty.type='number';qty.min=1;qty.max=99999;qty.step=1;qty.value=m.quantity||1;
   nested.hidden=true;controls.hidden=true;
+  const quantityBadge=groupingQuantityBadge(qty.value);quantityBadge.classList.add('kit-member-quantity-badge');
+  function syncQuantityBadge(){quantityBadge.textContent=qty.value||'1';quantityBadge.setAttribute('aria-label','Cantidad: '+(qty.value||'1'));quantityBadge.title=(qty.value||'1')+' unidades';}
+  qty.addEventListener('input',syncQuantityBadge);
   const iconButton=(symbol,label,cls,fn)=>{const button=b(symbol,cls,fn);button.setAttribute('aria-label',label);button.title=label;return button;};
   const expand=iconButton('⌄','Ver contenido de la agrupación','kit-member-expand',()=>{nested.hidden=!nested.hidden;expand.setAttribute('aria-expanded',String(!nested.hidden));});
   expand.setAttribute('aria-expanded','false');
   const edit=iconButton('✎','Editar componente','kit-member-edit',()=>{setEditing(controls.hidden);if(!controls.hidden)picker.focus();});
   const remove=iconButton('','Quitar componente','equipment-kit-member-remove',()=>{row.remove();applyFilter()});remove.append(recordIcon('retire'));
-  const minus=iconButton('−','Reducir cantidad','kit-member-step',()=>{qty.value=Math.max(1,(Number(qty.value)||1)-1);});
-  const plus=iconButton('+','Aumentar cantidad','kit-member-step',()=>{qty.value=Math.min(99999,(Number(qty.value)||1)+1);});
+  const minus=iconButton('−','Reducir cantidad','kit-member-step',()=>{qty.value=Math.max(1,(Number(qty.value)||1)-1);syncQuantityBadge();});
+  const plus=iconButton('+','Aumentar cantidad','kit-member-step',()=>{qty.value=Math.min(99999,(Number(qty.value)||1)+1);syncQuantityBadge();});
   stepper.append(minus,qty,plus);
   function setEditing(open){controls.hidden=!open;row.dataset.editing=String(open);edit.setAttribute('aria-expanded',String(open));applyFilter();}
   function refresh(value){
@@ -1277,14 +1280,14 @@ function editKit(kit){
    description.replaceChildren(n('strong',group?.name||p?.name||'Selecciona un componente'),n('small',group?containerDisplay(group):p?.code||''));
    row.dataset.kind=kind.value;row.dataset.search=(description.textContent+' '+kind.options[kind.selectedIndex]?.text).toLocaleLowerCase('es');
    badge.textContent=group?(containerNames[group.kind]||'Agrupación'):kind.value==='physical-item'?'Solo unidad':p?'Equipo':'Pendiente';
-   badge.dataset.kind=kind.value;expand.hidden=!group;
+   badge.dataset.kind=kind.value;expand.hidden=!group;quantityBadge.hidden=kind.value==='container';syncQuantityBadge();
    if(!group){nested.hidden=true;expand.setAttribute('aria-expanded','false');}
    nested.replaceChildren();if(group){const entries=kitContents({members:[{kind:'container',id:group.id}]}).filter(({p})=>p.id!==group.equipment_item_id);nested.append(n('strong','Contenido de la agrupación ('+entries.length+')','kit-member-nested-heading'));for(const {p,quantity} of entries){const line=n('div',null,'kit-member-nested-line'),pic=n('span',null,'kit-member-nested-photo');pic.append(safePhoto(p.photo)?photo(p,true):recordIcon('stock'));line.append(pic,n('span',p.name),n('small',p.code),n('b','× '+quantity));nested.append(line);}if(!entries.length)nested.append(n('p','No contiene otros equipos.','muted'));}
    applyFilter();
   }
   picker.onchange=()=>{updatePicture();if(picker.value)setEditing(false);};kind.setAttribute('aria-label','Tipo de componente');picker.setAttribute('aria-label','Seleccionar componente');qty.setAttribute('aria-label','Cantidad del componente');
   picker.addEventListener('invalid',()=>setEditing(true));qty.addEventListener('invalid',()=>{row.dataset.editing='true';applyFilter();});
-  const top=n('div',null,'equipment-kit-member-top');top.append(expand,picture,description,badge,stepper,edit,remove);
+  const top=n('div',null,'equipment-kit-member-top');top.append(expand,quantityBadge,picture,description,badge,stepper,edit,remove);
   controls.append(kind,picker,b('Listo','kit-member-done',()=>{if(picker.reportValidity())setEditing(false);}));
   row.append(top,controls,nested);list.append(row);refresh(m.id);setEditing(!picker.value);if(focus)picker.focus();
  }

@@ -2246,3 +2246,8 @@ dialog.equipment-kit-editor-dialog[open]{width:min(680px,calc(100% - 20px));heig
  .kit-card-inventory .kit-container-body>.kit-inventory-row .kit-inventory-photo{width:28px;height:28px}
  .kit-card-inventory .kit-container-body .grouping-quantity-badge{width:20px;height:20px;font-size:10px}
 }
+
+/* Quantity at the left of kit equipment; grouping rows keep their disclosure arrow. */
+.kit-components-v2 .kit-member-quantity-badge{grid-column:1;grid-row:1;align-self:center;justify-self:center;width:26px;height:26px;font-size:11px}
+.kit-components-v2 .kit-member-quantity-badge[hidden],.kit-components-v2 .kit-member-expand[hidden]{display:none!important}
+@media(max-width:600px){.kit-components-v2 .kit-member-quantity-badge{width:22px;height:22px;font-size:10px}}
