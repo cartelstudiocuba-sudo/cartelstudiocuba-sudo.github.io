@@ -9,9 +9,7 @@
   }
   html.cartel-cinematic body {
     min-height: 100dvh;
-    /* Lift shadows and midtones of the blurred wallpaper only; keep UI colors intact. */
-    background: linear-gradient(rgba(155,167,182,.095), rgba(155,167,182,.095)), #101418 url('/assets/cartel-cinematic-wallpaper.webp') center center / cover fixed no-repeat !important;
-    background-blend-mode: screen, normal;
+    background: #101418 url('/assets/cartel-cinematic-wallpaper.webp') center center / cover fixed no-repeat !important;
   }
   html.cartel-cinematic :is(.app, .workspace, .dashboard, .module-frame, .selection-frame-wrap, .selection-frame, #dashboard-overview) {
     background: transparent !important;
