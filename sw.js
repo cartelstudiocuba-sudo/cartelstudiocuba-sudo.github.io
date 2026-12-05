@@ -24,7 +24,7 @@ self.addEventListener('push', event => {
  const safeId=typeof id==='string'&&/^[0-9a-f-]{36}$/i.test(id)?id:'';
  event.waitUntil(self.registration.showNotification('Cartel Gestión',{
   body:typeof payload.title==='string'&&typeof payload.body==='string'?(payload.title+' · '+payload.body).slice(0,180):'Tienes una nueva notificación. Abre Gestión para consultarla.',
-  icon:'/assets/cartel-minimal-any-192.png',badge:'/assets/cartel-minimal-any-192.png',
+  icon:'/assets/cartel-original-any-192.png',badge:'/assets/cartel-original-any-192.png',
   tag:safeId||'cartel-notice',data:{id:safeId}
  }));
 });
