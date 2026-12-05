@@ -1386,7 +1386,6 @@ function kitCompositionTree(kit,entries,scope=null,options={}){
   if(scope){summary.classList.add('grouping-quantity-summary');summary.append(groupingQuantityBadge(group.entry?.quantity??groupUnits(group)));}summary.append(picture,copy,n('span','⌄','kit-toggle-chevron'));details.append(summary);if(options.expandGroups)details.open=true;
   const body=n('div',null,'kit-container-body');
   if(scope)renderOrdered(body,group);else{for(const child of group.groups.values())body.append(renderGroup(child));for(const entry of group.items)body.append(row(entry));}
-  if(options.onItem&&group.entry){const link=b('Ver ficha de '+group.entry.p.name+' ›','kit-container-open-ficha',()=>options.onItem(group.entry.p));body.prepend(link);}
   if(!body.children.length)body.append(n('p',scope?'Sin equipos dentro.':'Sin equipos del kit dentro.','muted'));
   details.append(body);return details;
  }
