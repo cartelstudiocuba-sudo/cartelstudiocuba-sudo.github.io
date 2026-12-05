@@ -1275,7 +1275,7 @@ function editKit(kit){
   const incidents=(data.incidents||[]).filter(i=>i.item_id===p.id&&i.status!=='resolved'),issues=n('section',null,'kit-product-preview-section');
   issues.append(n('h3','Incidencias y reparaciones'));
   for(const i of incidents){const card=n('div',null,'kit-product-preview-incident');card.dataset.health=i.status==='repair'?'repair':'issue';card.append(n('strong',incidentNames[i.status]||'Incidencia'),n('small',i.detected_on||''),n('p',i.problem||'Sin descripción registrada.'));if(i.solution)card.append(n('small','Solución / seguimiento'),n('p',i.solution));issues.append(card);}
-  if(!incidents.length)issues.append(n('p',health==='good'?'Sin incidencias activas.':'No hay descripción de incidencia activa registrada.','muted'));pane.append(issues);
+  if(!incidents.length)issues.append(n('p',health==='good'?'Sin incidencias activas.':'No hay descripción de incidencia activa registrada.','muted'));if(incidents.length||health!=='good')pane.insertBefore(issues,factsPanel);else pane.append(issues);
   if(p.notes){const notes=n('section',null,'kit-product-preview-section');notes.append(n('h3','Observaciones'),n('p',p.notes));pane.append(notes);}
   for(const [el] of original)el.hidden=true;root.append(pane);title.replaceChildren(recordIcon('detail'),document.createTextNode(' Detalle del equipo'));cancel.replaceChildren(recordIcon('return'),document.createTextNode(' Volver al kit'));save.hidden=true;error.hidden=true;close.setAttribute('aria-label','Volver al kit');dialog.classList.add('kit-product-preview-mode');
   kitPreviewReturn=()=>{kitPreviewReturn=null;pane.remove();for(const [el,wasHidden] of original)el.hidden=wasHidden;title.replaceChildren(...oldTitle);cancel.replaceChildren(...oldCancel);save.hidden=wasSaveHidden;error.hidden=wasErrorHidden;close.setAttribute('aria-label',oldClose||'Cerrar');dialog.classList.remove('kit-product-preview-mode');trigger?.focus({preventScroll:true});};
@@ -1346,6 +1346,9 @@ function editKit(kit){
      for(const {p,quantity} of entries.filter(e=>e.p.container_id===box.id&&!linked.has(e.p.id))){
       const line=n('div',null,'kit-member-nested-line'),pic=n('span',null,'kit-member-nested-photo');pic.append(safePhoto(p.photo)?photo(p,true):recordIcon('stock'));const copy=n('span',p.name,'kit-member-nested-copy'),mark=kitEditorHealthMark(line,groupingEquipmentHealth(p));if(mark)copy.append(mark);line.append(groupingQuantityBadge(quantity),pic,copy,n('small',p.code));kitPreviewTarget(line,p);target.append(line);
      }
+     const rank=el=>({repair:0,issue:1,good:2}[el.dataset.health||el.querySelector('summary')?.dataset.health]??2);
+     const rows=[...target.children].filter(el=>el.classList.contains('kit-member-nested-group')||el.classList.contains('kit-member-nested-line'));
+     rows.sort((a,b)=>rank(a)-rank(b));for(const row of rows)target.append(row);
     }
     renderBranch(group,nested);if(nested.children.length===1)nested.append(n('p','No contiene otros equipos.','muted'));
    }
@@ -1359,7 +1362,7 @@ function editKit(kit){
  }
  const heading=n('div',null,'kit-member-heading'),headingCopy=n('div');headingCopy.append(n('h3','Componentes del kit'),count);heading.append(headingCopy,b('＋ Añadir componente','equipment-kit-add-component',()=>{filter='all';searchBox.value='';add(undefined,true);}));
  const toolbar=n('div',null,'kit-member-toolbar');toolbar.append(searchBox,filters);wrap.append(heading,toolbar,list,empty);compositionPane.append(wrap);list.addEventListener('invalid',()=>showPane('composition'),true);
- for(const m of kitEditorMembers(kit))add(m);if(!list.children.length)add();applyFilter();showPane(kit?'composition':'identity');
+ const memberRank=m=>({repair:0,issue:1,good:2}[kitEditorHealth(m.kind==='container'?item(container(m.id)?.equipment_item_id):item(m.id),m.kind==='container'?container(m.id):null)]??2);for(const m of kitEditorMembers(kit).sort((a,b)=>memberRank(a)-memberRank(b)))add(m);if(!list.children.length)add();applyFilter();showPane(kit?'composition':'identity');
 }
 function printKit(kit){
  const sheet=$('print-sheet'),document=n('div',null,'kit-print-document'),entries=kitContents(kit);
