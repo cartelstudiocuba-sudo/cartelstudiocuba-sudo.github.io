@@ -1927,3 +1927,21 @@ dialog.equipment-container-dialog[open]{width:min(790px,calc(100% - 20px))}
 .equipment-container-concept-c .equipment-container-summary .qr{width:112px!important;height:112px!important;max-width:100%;object-fit:contain;align-self:center;justify-self:center;aspect-ratio:1;border-radius:5px}
 @media(max-width:600px){.equipment-container-concept-c .equipment-container-summary{grid-template-columns:76px minmax(0,1fr) 76px;gap:8px}.equipment-container-concept-c .equipment-container-info{min-height:90px;padding-right:8px}.equipment-container-concept-c .equipment-container-summary .qr{width:76px!important;height:76px!important}}
 @media(max-width:380px){.equipment-container-concept-c .equipment-container-summary{grid-template-columns:58px minmax(0,1fr) 58px;gap:6px}.equipment-container-concept-c .equipment-container-picture{width:58px;height:72px}.equipment-container-concept-c .equipment-container-info{min-height:72px;padding-inline:6px}.equipment-container-concept-c .equipment-container-summary .qr{width:58px!important;height:58px!important}}
+
+/* Photo-based physical grouping destination picker. */
+.grouping-transfer-panel.grouping-transfer-visual{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.grouping-transfer-menu{display:grid;gap:5px;max-height:250px;overflow:auto;scrollbar-gutter:stable;padding-inline-end:8px}
+.grouping-transfer-category{display:grid;gap:5px;min-width:0}
+.grouping-transfer-category h4{margin:5px 0 0;padding:4px 8px;border-left:2px solid #ffda03;color:#ffda03;font-size:11px;letter-spacing:.03em}
+.grouping-transfer-menu .grouping-transfer-option{display:grid;grid-template-columns:40px minmax(0,1fr) 20px;align-items:center;gap:9px;min-width:0;width:100%;min-height:47px;padding:5px 8px;background:#ffffff08;border:1px solid #ffffff22;border-radius:8px;text-align:left;font-size:12px;box-shadow:none;color:#e9edf2;font-weight:500;overflow-wrap:anywhere}
+.grouping-transfer-menu .grouping-transfer-option:hover{background:#ffffff13;border-color:#ffda0388}
+.grouping-transfer-menu .grouping-transfer-option[aria-pressed=true]{background:#ffda0318;border-color:#ffda03}
+.grouping-transfer-photo{width:40px;height:36px;border-radius:5px;display:grid;place-items:center;overflow:hidden;background:#ffffff0b;color:#ffda03}
+.grouping-transfer-photo img{width:100%;height:100%;object-fit:contain;background:#fff}
+.grouping-transfer-photo .equipment-record-svg{width:23px;height:23px}
+.grouping-transfer-photo svg,.grouping-transfer-option>.equipment-record-svg svg{width:100%;height:100%}
+.grouping-transfer-option>.equipment-record-svg{width:18px;height:18px;color:#ffda03;opacity:0}
+.grouping-transfer-option[aria-pressed=true]>.equipment-record-svg{opacity:1}
+.grouping-transfer-confirm{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.grouping-transfer-confirm small{flex:1;min-width:0}
+.grouping-transfer-confirm button{min-width:90px}

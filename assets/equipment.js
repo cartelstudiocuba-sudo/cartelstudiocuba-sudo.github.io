@@ -1456,8 +1456,25 @@ function editGroupingMembers(c,initialFilter='total',initialQuery=''){
    else if(passiveMove)action.append(n('span','Incluido','muted'));
    else{const transfer=b('Trasladar','grouping-edit-transfer',()=>{transferOpen=transferOpen===p.id?null:p.id;draw()});transfer.prepend(recordIcon('transfer'));transfer.setAttribute('aria-expanded',String(transferOpen===p.id));transfer.setAttribute('aria-label','Trasladar '+p.name);const remove=b('×','grouping-edit-remove',()=>stage(p,null));remove.setAttribute('aria-label','Quitar '+p.name+' de la agrupación');action.append(transfer,remove);}
    const row=groupingEditRow(p,caption,action);if(change)row.dataset.pending=inside.has(change.to_id)?'add':'remove';else if(passiveMove)row.dataset.pending='remove';
-   if(transferOpen===p.id&&!change&&!passiveMove){const panel=n('div',null,'grouping-transfer-panel'),own=physical.get(p.id),blocked=own?descendants(own.id):new Set(),destination=select([['','Seleccionar destino…'],['__none__','Sin maleta asignada'],...data.containers.filter(g=>g.id!==p.container_id&&!blocked.has(g.id)).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(g=>[g.id,containerDisplay(g)])],'',()=>{apply.disabled=!destination.value;hint.textContent=destination.value?physicalNote(p,destination.value==='__none__'?null:destination.value).replace(/^ · /,''):'';});
-    destination.setAttribute('aria-label','Destino para '+p.name);const hint=n('small','','muted'),apply=b('Trasladar','primary',()=>{if(destination.value)stage(p,destination.value==='__none__'?null:destination.value)});apply.disabled=true;panel.append(destination,apply,hint);row.append(panel);}
+   if(transferOpen===p.id&&!change&&!passiveMove){
+    const panel=n('div',null,'grouping-transfer-panel grouping-transfer-visual'),own=physical.get(p.id),blocked=own?descendants(own.id):new Set(),menu=n('div',null,'grouping-transfer-menu'),hint=n('small','','muted');let destination;
+    menu.setAttribute('role','group');menu.setAttribute('aria-label','Destino para '+p.name);
+    const apply=b('Trasladar','primary',()=>{if(destination!==undefined)stage(p,destination)});apply.disabled=true;
+    function option(group){
+     const id=group?.id||null,asset=group?item(group.equipment_item_id):null,btn=b('','grouping-transfer-option',()=>{
+      destination=id;for(const other of menu.querySelectorAll('.grouping-transfer-option'))other.setAttribute('aria-pressed',String(other===btn));apply.disabled=false;hint.textContent=physicalNote(p,id).replace(/^ · /,'');
+     }),pic=n('span',null,'grouping-transfer-photo');
+     pic.append(group&&safePhoto(asset?.photo)?photo(asset,true):recordIcon(group?'container':'warning'));
+     btn.append(pic,n('span',group?group.name:'Sin maleta asignada'),recordIcon('check'));btn.setAttribute('aria-pressed','false');return btn;
+    }
+    menu.append(option(null));
+    const eligible=data.containers.filter(g=>g.id!==p.container_id&&!blocked.has(g.id));
+    for(const [label,kinds] of [['Maletas / guacales',['maleta','guacal']],['Submaletas',['submaleta']],['Packs',['pack']]]){
+     const rows=eligible.filter(g=>kinds.includes(g.kind)).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+     if(!rows.length)continue;const section=n('div',null,'grouping-transfer-category');section.append(n('h4',label));for(const g of rows)section.append(option(g));menu.append(section);
+    }
+    const footer=n('div',null,'grouping-transfer-confirm');footer.append(hint,apply);panel.append(menu,footer);row.append(panel);
+   }
    list.append(row);
   }
   if(!list.children.length)list.append(sectionEmpty(currentSearch.value.trim()?'No hay equipos que coincidan con la búsqueda.':'Esta agrupación no tiene componentes.'));
