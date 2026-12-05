@@ -1542,3 +1542,31 @@ body:not(.compact) main{padding-bottom:26px}
 @media(prefers-reduced-motion:no-preference){.equipment-view-enter .equipment-widget{animation:equipment-card-appear .4s ease-out backwards}.equipment-widget:nth-child(2){animation-delay:40ms}.equipment-widget:nth-child(3){animation-delay:80ms}.equipment-widget:nth-child(4){animation-delay:120ms}.equipment-widget:nth-child(5){animation-delay:160ms}.equipment-widget-row:active{transform:scale(.985)}}
 @media(max-width:1120px){.equipment-dashboard-widgets{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}.widget-recent{grid-column:1/-1;grid-row:auto}.widget-recent .equipment-widget-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){#dashboard-overview{padding:8px;gap:9px}.equipment-dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.equipment-dashboard-metric{min-height:58px;padding:9px;gap:7px}.equipment-dashboard-metric .equipment-record-svg{width:24px;height:24px}.equipment-dashboard-metric-copy strong{font-size:23px}.equipment-dashboard-widgets{grid-template-columns:1fr;gap:9px}.equipment-widget{grid-column:1;grid-row:auto;padding:10px}.widget-recent .equipment-widget-list{grid-template-columns:1fr}#hero-actions.equipment-action-bar{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.equipment-order-meter{flex-basis:85px}}
+
+/* Shared equipment palette: cool graphite widgets and a distinct blue action bar. */
+#dashboard-overview{background:var(--eq-background);border-color:var(--eq-line);box-shadow:none}
+.equipment-dashboard-metric{background:linear-gradient(145deg,#202a35,#151a22);border-color:var(--eq-edge);box-shadow:inset 0 1px #ffffff0d,0 3px 9px #0003}
+.equipment-dashboard-metric.yellow{border-color:var(--eq-edge)}
+.equipment-dashboard-metric .equipment-record-svg,.equipment-widget-heading .equipment-record-svg{color:var(--y)}
+.equipment-widget{background:linear-gradient(145deg,#263b4c 0%,#202a35 32%,#141c25 85%);border-color:#475a6c;box-shadow:inset 0 1px #a6cfff14,0 4px 12px #0004}
+.equipment-widget-heading{color:var(--eq-ink);border-bottom-color:#748da242}
+.equipment-widget-count{color:var(--y);background:#141c25a8}
+.equipment-widget-chevron{color:var(--eq-light)}
+.equipment-widget-row{background:#10161d85}
+.equipment-widget-row:hover{background:#2b4155;border-color:#64829e}
+.equipment-widget-copy strong{color:var(--eq-ink)}
+.equipment-widget-copy small,.equipment-recent-date,.equipment-order-meter{color:var(--eq-muted)}
+.equipment-widget-thumb{background:linear-gradient(145deg,#334759,#17212b);color:var(--y)}
+.equipment-agenda-date,.equipment-agenda-date strong{color:var(--eq-muted)}
+.equipment-widget-filters button{background:var(--eq-input);border-color:var(--eq-edge);color:var(--eq-light)}
+.equipment-widget-filters button[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#16181a}
+.equipment-order-state{border-color:var(--eq-subtle)}
+.equipment-order-state.preparing{box-shadow:inset 0 0 0 3px var(--eq-panel)}
+.equipment-widget-progress,.equipment-widget-progress::-webkit-progress-bar{background:#435567}
+.equipment-widget-progress::-webkit-progress-value{background:linear-gradient(90deg,#e5b900,#ffda03)}
+.equipment-widget-empty{color:var(--eq-muted);border-color:#627d964a;background:#10161d50}
+.equipment-recent-row{border-bottom-color:#748da22b}
+#hero-actions.equipment-action-bar .hero-action,#hero-actions.equipment-action-bar .dashboard-actions-primary .hero-action:is(.hero-new,.hero-return,.hero-issue),#hero-actions.equipment-action-bar .dashboard-actions-secondary .hero-action{background:linear-gradient(145deg,#365c82,#233b58 55%,#182b43);border-color:#577b9f;box-shadow:inset 0 1px #d1e6ff28,0 4px 0 #111e2d; color:var(--eq-ink)}
+#hero-actions.equipment-action-bar .hero-action .hero-action-icon,#hero-actions.equipment-action-bar .hero-action .hero-action-icon svg{color:#d7e8fa}
+#hero-actions.equipment-action-bar .hero-action:hover,#hero-actions.equipment-action-bar .hero-action:focus-visible{border-color:#96c2ed;box-shadow:inset 0 0 15px #a9d4ff18,0 4px 10px #0004}
+@supports(content-visibility:auto){.equipment-catalog-grid .equipment-catalog-card{content-visibility:auto;contain-intrinsic-size:auto 115px}.equipment-catalog-grid.equipment-catalog-list .equipment-catalog-card{contain-intrinsic-size:auto 68px}}
