@@ -1829,3 +1829,64 @@ dialog.equipment-container-dialog[open]{width:min(790px,calc(100% - 20px))}
  .grouping-edit-row .kit-inventory-photo{width:38px;height:38px}
  .grouping-edit-row button{padding:5px;font-size:10px}
 }
+
+/* Approved concept C — streamlined grouping inventory modal. */
+.equipment-container-concept-c .dialog-head h2{display:flex;align-items:center;gap:9px;font-size:18px}
+.equipment-container-concept-c .dialog-head h2 .equipment-record-svg{width:25px;height:25px;color:#ffda03}
+.equipment-container-concept-c .dialog-head h2 svg{width:100%;height:100%}
+.equipment-container-concept-c #fields{gap:12px}
+.equipment-container-concept-c .equipment-container-summary{grid-template-columns:112px minmax(0,1fr) 62px;align-items:center;gap:16px;padding:12px;background:linear-gradient(145deg,#50555c55,#171c2366);border-color:#ffffff25}
+.equipment-container-concept-c .equipment-container-picture{width:112px;height:112px;border-radius:10px}
+.equipment-container-concept-c .equipment-container-info{border-left:1px solid #ffda0380;padding-left:15px;gap:10px}
+.equipment-container-concept-c .equipment-container-info h3{font-size:clamp(16px,2.1vw,21px);line-height:1.2;margin:0}
+.equipment-container-concept-c .equipment-container-summary .qr{width:62px;height:62px;align-self:end}
+.container-concept-tags{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.container-concept-tags>span{font-size:11px;line-height:1.3;padding:4px 7px;border:1px solid #ffffff24;background:#ffffff0b;border-radius:6px;color:#e1e6eb;overflow-wrap:anywhere}
+.equipment-container-concept-c .equipment-container-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:linear-gradient(145deg,#30374066,#171b2266);border:1px solid #ffffff25;border-radius:12px;overflow:hidden}
+.equipment-container-concept-c .equipment-container-metrics .equipment-container-filter{border:0;border-right:1px solid #ffffff24;border-radius:0;text-align:center;justify-items:center;gap:3px;min-height:76px;background:transparent;box-shadow:none;padding:8px 4px;color:#e5e9ee}
+.equipment-container-concept-c .equipment-container-filter:last-child{border-right:0}
+.equipment-container-concept-c .equipment-container-filter .equipment-record-svg{width:21px;height:21px;color:var(--filter-accent)}
+.equipment-container-concept-c .equipment-container-filter .equipment-record-svg svg{width:100%;height:100%}
+.equipment-container-concept-c .equipment-container-filter strong{font-size:21px;line-height:1.15}
+.equipment-container-concept-c .equipment-container-filter small{color:inherit;font-size:11px}
+.equipment-container-concept-c .equipment-container-filter[aria-pressed=true]{background:var(--filter-accent);color:#181a1c;box-shadow:inset 0 1px #ffffff50}
+.equipment-container-concept-c .equipment-container-filter[aria-pressed=true] :is(strong,small,.equipment-record-svg){color:#181a1c}
+.equipment-container-concept-c .equipment-container-filter:not([aria-pressed=true]):hover{background:#ffffff12}
+.equipment-container-concept-c .container-concept-content{padding:0;border:0;background:transparent;gap:10px}
+.container-concept-toolbar{display:flex;align-items:center;gap:9px}
+.container-concept-search{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:1px solid #ffffff3b;border-radius:22px;background:#171e2666;padding:0 12px}
+.container-concept-search>.equipment-record-svg{width:20px;height:20px;flex:none;color:#c9d0d8}
+.container-concept-search .equipment-record-svg svg{width:100%;height:100%}
+.container-concept-search input{min-width:0;min-height:40px;width:100%;border:0!important;background:transparent!important;box-shadow:none!important;padding:5px 0}
+.container-concept-clear{background:#ffffff0b;border:1px solid #ffffff30;border-radius:10px;font-size:12px;min-height:40px;padding:7px 12px;box-shadow:none;white-space:nowrap}
+.container-concept-clear:disabled{opacity:.45}
+.container-concept-list{display:grid;gap:8px;min-width:0}
+.equipment-container-concept-c .container-concept-list h3{border:0;padding:0;font-size:14px;color:var(--eq-light);margin:0}
+.equipment-container-concept-c .kit-card-inventory{border:1px solid #ffffff24;border-radius:12px;padding:5px 14px 5px 7px;background:#20262c55;max-height:330px;scrollbar-gutter:stable}
+.equipment-container-concept-c .kit-inventory-open{grid-template-columns:44px minmax(0,1fr) 24px 62px 14px;gap:9px;min-height:55px;padding:7px 5px}
+.equipment-container-concept-c .kit-inventory-quantity{text-align:right}
+.container-concept-status{width:20px;height:20px;display:grid;place-items:center;color:#8c98a4}
+.container-concept-status svg{width:100%;height:100%}
+.container-concept-status[data-status=available]{color:#6ce2a1}
+.container-concept-status[data-status=issue]{color:#ffda03}
+.container-concept-status[data-status=repair]{color:#ff8791}
+.equipment-container-concept-c .container-action-print{background:#ffffff0b;color:#eef5fc;border-color:#ffffff30}
+.equipment-container-concept-c .container-action-print .equipment-record-svg{color:#ffda03}
+.equipment-container-concept-c .container-action-verify{background:#ffda03;color:#151515;border-color:#ffda03}
+.equipment-container-concept-c .container-action-verify .equipment-record-svg{color:#151515}
+@media(max-width:600px){
+ .equipment-container-concept-c .equipment-container-summary{grid-template-columns:76px minmax(0,1fr) 45px;gap:8px;padding:8px}
+ .equipment-container-concept-c .equipment-container-picture{width:76px;height:90px}
+ .equipment-container-concept-c .equipment-container-summary .qr{grid-column:3;width:45px;height:45px}
+ .equipment-container-concept-c .equipment-container-info{padding-left:8px}
+ .equipment-container-concept-c .equipment-container-info h3{font-size:15px}
+ .container-concept-tags>span{font-size:9px;padding:3px 5px}
+ .equipment-container-concept-c .equipment-container-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .equipment-container-concept-c .equipment-container-metrics .equipment-container-filter{min-height:65px;padding:5px 2px}
+ .equipment-container-concept-c .equipment-container-filter strong{font-size:18px}
+ .equipment-container-concept-c .equipment-container-filter small{font-size:9px}
+ .equipment-container-concept-c .kit-inventory-open{grid-template-columns:36px minmax(0,1fr) 17px 40px 10px;gap:5px}
+ .container-concept-status{width:17px;height:17px}
+ .equipment-container-concept-c .kit-inventory-quantity{font-size:10px}
+ .container-concept-clear{padding:5px 7px;font-size:10px}
+}
