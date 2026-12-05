@@ -466,6 +466,7 @@
    const item=$('budget-items').firstElementChild;item.querySelector('[name=item_quantity]').value=proposal.quantity;item.querySelector('[name=item_currency]').value=proposal.currency;updateTotals();
    report('Propuesta de inversión vinculada. Revisa los datos y confirma el envío.');
   }
+  if(!proposalId&&new URLSearchParams(location.search).get('new')==='1'&&canSubmit())openForm();
   const requestedId=new URLSearchParams(location.search).get('request');
   const requested=requests.find(request=>request.id===requestedId);
   if(requested){
