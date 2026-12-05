@@ -3,18 +3,18 @@
   html.cartel-cinematic {
     min-height: 100%;
     background: #101418;
-    --cartel-glass: rgba(30, 35, 41, .66);
-    --cartel-glass-raised: rgba(48, 54, 61, .70);
+    --cartel-glass: rgba(30, 35, 41, .53);
+    --cartel-glass-raised: rgba(48, 54, 61, .58);
     --cartel-glass-line: rgba(235, 241, 250, .20);
   }
   html.cartel-cinematic body {
     min-height: 100dvh;
     background: #101418 url('/assets/cartel-cinematic-wallpaper.webp') center center / cover fixed no-repeat !important;
   }
-  html.cartel-cinematic :is(.app, .workspace, .dashboard, .module-frame, .selection-frame-wrap, .selection-frame) {
+  html.cartel-cinematic :is(.app, .workspace, .dashboard, .module-frame, .selection-frame-wrap, .selection-frame, #dashboard-overview) {
     background: transparent !important;
   }
-  html.cartel-cinematic :is(.panel, .card, .stat, .dashboard-panel, .equipment-widget, .equipment-dashboard-metric, .equipment-dashboard-recent, .equipment-action-bar, .area-chief-card, .area-chief-metric, .plan-team-card, .budget-review-card, .budget-finance-card, .admin-overview-action, .knowledge-card, .directory, .ops-outgoing-card, .ops-detail-group, .equipment-incident-metric):not(.active):not(.selected):not([aria-selected="true"]):not([aria-pressed="true"]) {
+  html.cartel-cinematic :is(.panel, .card, .stat, .dashboard-panel, .equipment-widget, .equipment-dashboard-metric, .equipment-dashboard-recent, .equipment-action-bar, .area-chief-card, .area-chief-metric, .plan-team-card, .budget-review-card, .budget-finance-card, .admin-overview-action, .knowledge-card, .directory, .ops-outgoing-card, .ops-detail-group, .equipment-incident-metric, .worker-metric, .worker-chart, .operational-shortcut):not(.active):not(.selected):not([aria-selected="true"]):not([aria-pressed="true"]) {
     background: linear-gradient(145deg, var(--cartel-glass-raised), var(--cartel-glass)) !important;
     border-color: var(--cartel-glass-line) !important;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 4px 14px rgba(0,0,0,.16);
