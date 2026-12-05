@@ -35,16 +35,55 @@ document.addEventListener('click',event=>{for(const id of pickerIds){const picke
 document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;const open=pickerIds.map(id=>$(id+'-picker')).find(p=>p.open);if(open){event.preventDefault();event.stopPropagation();open.open=false;open.querySelector('summary').focus();}},true);
 function safeLink(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:'';}catch{return '';}}
 async function rpc(name,args={}){const {data,error}=await client.rpc(name,args);if(error)throw error;return data;}
-function clear(){generation++;rows=[];editing=null;allowed=false;userId=null;$('cards').replaceChildren();form.reset();$('editor').close();$('directory').hidden=true;$('new').hidden=true;}
+function clear(){generation++;rows=[];editing=null;allowed=false;userId=null;$('cards').replaceChildren();form.reset();resetDetail();$('editor').close();$('directory').hidden=true;$('new').hidden=true;}
 function copyRow(label,value){const row=n('div',null,'credential-row'),box=n('div',null,'credential-value');box.append(n('code',value||'—'));if(value){const button=b('▢','copy',async()=>{try{await navigator.clipboard.writeText(value);button.textContent='✓';setTimeout(()=>button.textContent='▢',1000);}catch{$('status').textContent='No se pudo copiar. Selecciona el valor para copiarlo.';}});button.setAttribute('aria-label','Copiar '+label);box.append(button);}row.append(n('span',label),box);return row;}
-function card(row){const el=n('article',null,'card'),head=n('div',null,'card-head'),icon=n('span',null,'card-icon');icon.dataset.color=row.color||'yellow';icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[row.icon]||icons.general)+'</svg>';const text=n('div',null,'identity');text.append(n('h3',row.title),n('small','Área: '+row.area));head.append(icon,text,b('✎ Editar','',()=>openEditor(row)));el.append(head,copyRow('Usuario',row.username),copyRow(kindLabels[row.credential_kind]||'Credencial',row.credential));const actions=n('div',null,'card-actions'),url=safeLink(row.url);if(url){const a=n('a','Acceder ↗','action primary');a.href=url;a.target='_blank';a.rel='noopener noreferrer';actions.append(a);}else actions.append(n('small','Sin enlace registrado'));el.append(actions);return el;}
+function card(row){
+  const el=b('','card',()=>openDetail(row));
+  const icon=pickerIcon(row.icon,row.color);
+  icon.className='card-icon';
+  const identity=n('span',null,'identity');
+  identity.append(n('strong',row.title),n('small','Área: '+row.area));
+  el.append(icon,identity);
+  return el;
+}
+function resetDetail(){
+  $('access-detail').replaceChildren();
+  $('access-detail').hidden=$('detail-footer').hidden=true;
+  $('edit-body').hidden=$('edit-footer').hidden=false;
+}
+function openDetail(row){
+  if(!allowed||busy)return;
+  editing=row;
+  form.reset();
+  resetDetail();
+  $('edit-body').hidden=$('edit-footer').hidden=true;
+  const detail=$('access-detail');
+  detail.hidden=$('detail-footer').hidden=false;
+  $('editor-title').textContent=row.title;
+  const section=n('section',null,'editor-section access-information');
+  const identity=n('div',null,'card-head');
+  const icon=pickerIcon(row.icon,row.color);
+  icon.className='card-icon';
+  identity.append(icon,n('strong','Área: '+row.area));
+  section.append(identity,copyRow('Usuario',row.username),copyRow(kindLabels[row.credential_kind]||'Credencial',row.credential));
+  const actions=n('div',null,'card-actions'),url=safeLink(row.url);
+  if(url){
+    const link=n('a','Acceder ↗','action primary');
+    link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+    actions.append(link);
+  }else actions.append(n('small','Sin enlace registrado'));
+  section.append(actions);
+  detail.append(section);
+  if(!$('editor').open)$('editor').showModal();
+  detail.scrollTop=0;
+}
 function render(){if(!allowed)return;const search=normalized($('search').value);const shown=rows.filter(r=>normalized(r.title+' '+r.area).includes(search));$('cards').replaceChildren(...(shown.length?shown.map(card):[n('p','No hay accesos en esta selección.','empty')]));}
 async function load(){const gen=++generation;try{const result=await client.auth.getUser();if(gen!==generation)return;const user=result.data.user;if(!user){clear();$('status').textContent='Inicia sesión para consultar los accesos.';return;}const data=await rpc('technical_access_list');if(gen!==generation)return;userId=user.id;rows=data||[];allowed=true;$('new').hidden=false;$('directory').hidden=false;$('status').textContent='';render();}catch{if(gen===generation){clear();$('status').textContent='No tienes acceso a este directorio o no se pudo cargar.';}}}
-function openEditor(row){if(!allowed||busy)return;editing=row||null;form.reset();for(const key of fields)field(key).value=row?.[key]??({icon:'general',color:'yellow',credential_kind:'password'}[key]||'');$('icon-search').value='';for(const id of pickerIds)$(id+'-picker').open=false;drawIcon();drawColor();drawKind();$('editor-title').textContent=row?'Editar acceso':'Nuevo acceso';$('form-status').textContent='';$('editor').showModal();$('editor').querySelector('.editor-body').scrollTop=0;}
-function closeEditor(){if(!busy){form.reset();editing=null;$('editor').close();}}
-$('new').onclick=()=>openEditor(null);$('close').onclick=$('cancel').onclick=closeEditor;$('editor').addEventListener('cancel',e=>{e.preventDefault();closeEditor();});
+function openEditor(row){if(!allowed||busy)return;editing=row||null;resetDetail();form.reset();for(const key of fields)field(key).value=row?.[key]??({icon:'general',color:'yellow',credential_kind:'password'}[key]||'');$('icon-search').value='';for(const id of pickerIds)$(id+'-picker').open=false;drawIcon();drawColor();drawKind();$('editor-title').textContent=row?'Editar acceso':'Nuevo acceso';$('form-status').textContent='';if(!$('editor').open)$('editor').showModal();$('edit-body').scrollTop=0;field('title').focus();}
+function closeEditor(){if(!busy){form.reset();resetDetail();editing=null;$('editor').close();}}
+$('new').onclick=()=>openEditor(null);$('detail-edit').onclick=()=>openEditor(editing);$('detail-close').onclick=$('close').onclick=closeEditor;$('cancel').onclick=()=>editing?openDetail(editing):closeEditor();$('editor').addEventListener('cancel',e=>{e.preventDefault();closeEditor();});
 $('search').oninput=render;$('refresh').onclick=()=>{if(!busy)void load();};
-form.onsubmit=async event=>{event.preventDefault();if(!allowed||busy)return;const data=Object.fromEntries(fields.map(key=>[key,field(key).value]));data.title=data.title.trim();data.area='Audiovisuales';data.url=data.url.trim();if(!data.title||!data.area||data.url&&!safeLink(data.url)){$('form-status').textContent='Completa nombre, área y un enlace válido (si corresponde).';return;}if(editing)data.updated_at=editing.updated_at;busy=true;$('save').disabled=true;const gen=generation;try{await rpc('technical_access_save',{p_id:editing?.id||null,p_data:data});if(gen!==generation)return;form.reset();editing=null;$('editor').close();await load();}catch{if(gen===generation)$('form-status').textContent='No se pudo guardar. Actualiza la lista y vuelve a intentarlo.';}finally{busy=false;$('save').disabled=false;}};
+form.onsubmit=async event=>{event.preventDefault();if(!allowed||busy||$('edit-body').hidden)return;const data=Object.fromEntries(fields.map(key=>[key,field(key).value]));data.title=data.title.trim();data.area='Audiovisuales';data.url=data.url.trim();if(!data.title||!data.area||data.url&&!safeLink(data.url)){$('form-status').textContent='Completa nombre, área y un enlace válido (si corresponde).';return;}if(editing)data.updated_at=editing.updated_at;busy=true;$('save').disabled=true;const gen=generation;try{await rpc('technical_access_save',{p_id:editing?.id||null,p_data:data});if(gen!==generation)return;form.reset();editing=null;$('editor').close();await load();}catch{if(gen===generation)$('form-status').textContent='No se pudo guardar. Actualiza la lista y vuelve a intentarlo.';}finally{busy=false;$('save').disabled=false;}};
 client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(userId&&session?.user?.id!==userId)){clear();$('status').textContent='Inicia sesión para consultar los accesos.';}});
 window.addEventListener('pagehide',clear);window.addEventListener('pageshow',e=>{if(e.persisted)void load();});
 void load();

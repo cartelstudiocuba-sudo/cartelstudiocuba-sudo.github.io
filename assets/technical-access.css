@@ -10,3 +10,19 @@
 @media(max-width:650px){#editor{max-height:94dvh}#form{max-height:calc(94dvh - 2px)}.editor-head,.editor-footer{padding:12px}.editor-body{padding:10px}.editor-section{padding:12px}.editor-footer .primary{min-width:0;flex:1}.editor-symbol{width:38px;height:38px}.editor-section h3{font-size:17px}.filter-area{min-width:140px}}
 
 [data-color=yellow]{--icon-color:#ffda03}[data-color=blue]{--icon-color:#68b9ff}[data-color=green]{--icon-color:#66e3a6}[data-color=purple]{--icon-color:#bda0ff}[data-color=orange]{--icon-color:#ffab63}[data-color=pink]{--icon-color:#f79aca}[data-color=red]{--icon-color:#ff777e}[data-color=cyan]{--icon-color:#4de0de}[data-color=white]{--icon-color:#f1f6fa}[data-color=slate]{--icon-color:#a8b7c8}.card-icon,.picker-icon{color:var(--icon-color,#ffda03)}.color-swatch{display:block;width:22px;height:22px;border:1px solid #ffffff55;border-radius:7px;background:var(--icon-color,#ffda03);flex-shrink:0}.icon-search-wrap{padding:6px 0 0}.icon-search-wrap input{min-height:40px;padding:8px 10px}.icon-options{max-height:275px}.icon-options .picker-option{min-height:40px}.icon-options .empty{padding:10px;border:0}.access-picker:not([open])>.icon-search-wrap,.access-picker:not([open])>.picker-options{display:none}
+
+/* Compact access directory and detail view */
+.cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.card{display:flex;align-items:center;text-align:left;gap:12px;padding:13px;min-height:82px;box-shadow:none;transition:background .2s,border-color .2s,transform .2s}
+.card:hover{border-color:var(--y);background:#253b50;transform:translateY(-2px)}
+.card:active{transform:translateY(0)}
+.card .card-icon{width:48px;height:48px}
+.card .card-icon svg{width:28px;height:28px}
+.card .identity{display:grid;gap:3px}
+.card .identity strong{font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.card .identity small{font-size:12px;line-height:1.3}
+.access-information{display:grid;gap:16px}
+.access-information .card-head{padding-bottom:12px;border-bottom:1px solid var(--line)}
+#editor[open]{animation:access-enter .25s ease-out}
+@keyframes access-enter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#editor[open]{animation:none}.card{transition:none}.card:hover{transform:none}}
