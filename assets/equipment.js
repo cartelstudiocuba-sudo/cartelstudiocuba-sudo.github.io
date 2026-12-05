@@ -73,25 +73,27 @@ function drawHeroActions(){
 }
 async function load(){data=await rpc('equipment_list');ready=true;drawHeroActions();$('message').textContent='';content.hidden=false;drawDock();render();requestNav();}
 function categoryGallery(){
- const grid=n('div',null,'categories equipment-category-strip equipment-section-strip');
+ const sections=$('equipment-sections');
+ let grid=sections.querySelector('.equipment-section-strip');
+ if(!grid)grid=n('div',null,'categories equipment-category-strip equipment-section-strip');
  const entries=[
-  ['summary','','Dashboard','/assets/investment-banner.webp','Resumen y acciones','detail'],
-  ['items','__kits','Kits','/assets/equipment-category-kits.webp',(data.kits||[]).length+' kits','stock'],
-  ['items','__maletas','Maletas','/assets/equipment-location-maleta.webp',data.containers.filter(c=>['maleta','guacal'].includes(c.kind)).length+' maletas / guacales','container'],
-  ['items','','Inventario','/assets/equipment-category-1.webp',data.items.filter(p=>p.retired<p.quantity).length+' referencias','detail'],
-  ['orders','','Pedidos','/assets/protocol-inventory-entry.webp','Solicitudes y entregas','detail'],
-  ['moves','','Movimientos','/assets/equipment-category-2.webp','Entradas y salidas','transfer'],
-  ['incidents','','Incidencias y bajas','/assets/equipment-category-7.webp','Estado del equipo','warning'],
-  ['map','','Mapa 3D','/assets/protocol-studio-warehouse.webp','Almacén tecnológico','warehouse']
+  ['summary','','Dashboard','Resumen y acciones','detail'],
+  ['items','__kits','Kits',(data.kits||[]).length+' kits','stock'],
+  ['items','__maletas','Maletas',data.containers.filter(c=>['maleta','guacal'].includes(c.kind)).length+' maletas / guacales','container'],
+  ['items','','Inventario',data.items.filter(p=>p.retired<p.quantity).length+' referencias','detail'],
+  ['orders','','Pedidos','Solicitudes y entregas','detail'],
+  ['moves','','Movimientos','Entradas y salidas','transfer'],
+  ['incidents','','Incidencias y bajas','Estado del equipo','warning'],
+  ['map','','Mapa 3D','Almacén tecnológico','warehouse']
  ];
- for(const [target,key,label,photoPath,description,iconName] of entries){
+ for(const [index,[target,key,label,description,iconName]] of entries.entries()){
   const active=target==='items'?(tab==='items'&&(key?category===key:!['__kits','__maletas'].includes(category)))||(tab==='containers'&&key==='__maletas'):tab===target;
-  const el=b('','category',()=>{category=key;search='';status='';selectedKit=null;selectedContainer=null;setTab(target,true);});
-  el.setAttribute('aria-pressed',String(active));const img=n('img',null,'category-photo');img.src=photoPath;img.alt='';
-  const caption=n('span',null,'category-caption'),icon=n('span',null,'category-icon'),copy=n('span',null,'category-copy');
-  icon.append(recordIcon(iconName));copy.append(n('strong',label));caption.append(icon,copy);el.title=description;el.append(img,caption);grid.append(el);
+  let el=grid.querySelector('[data-section-index="'+index+'"]');
+  if(!el){el=b('','category',()=>{});el.dataset.sectionIndex=index;const img=n('span',null,'category-photo equipment-menu-thumb');img.setAttribute('aria-hidden','true');img.style.setProperty('--menu-pos',index/7*100+'%');const caption=n('span',null,'category-caption'),icon=n('span',null,'category-icon'),copy=n('span',null,'category-copy');icon.append(recordIcon(iconName));copy.append(n('strong',label));caption.append(icon,copy);el.append(img,caption);grid.append(el);}
+  el.disabled=!ready;el.onclick=()=>{if(!ready)return;category=key;search='';status='';selectedKit=null;selectedContainer=null;setTab(target,true);};
+  el.setAttribute('aria-pressed',String(active));el.title=description;
  }
- return grid;
+ sections.setAttribute('aria-busy',String(!ready));return grid;
 }
 function dashboardPanel(title,link,handler){
   const panel=n('section',null,'dashboard-panel'),head=n('div',null,'dashboard-panel-head');
@@ -2006,7 +2008,7 @@ function mapView(){
 }
 function render(){
  const sections=$('equipment-sections'),overview=$('dashboard-overview');
- sections.replaceChildren(categoryGallery());sections.hidden=false;overview.hidden=tab!=='summary';$('dashboard-charts').replaceChildren();$('hero-actions').hidden=tab!=='summary';
+ const gallery=categoryGallery();if(gallery.parentNode!==sections)sections.replaceChildren(gallery);sections.hidden=false;overview.hidden=tab!=='summary';$('dashboard-charts').replaceChildren();$('hero-actions').hidden=tab!=='summary';
  content.replaceChildren();({summary,items:itemsView,containers:containersView,orders:ordersView,moves:movesView,incidents:incidentsView,map:mapView}[tab]||summary)();
  for(const view of [content,overview]){
   view.classList.remove('equipment-view-enter');

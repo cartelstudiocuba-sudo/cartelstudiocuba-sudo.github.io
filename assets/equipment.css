@@ -2175,3 +2175,7 @@ dialog.equipment-ungrouped-dialog[open]{width:min(680px,calc(100% - 20px));heigh
 .kit-cards-grid:not(.grouping-list){width:100%;max-width:none;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
 @media(max-width:1000px){.kit-cards-grid:not(.grouping-list){grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}}
 @media(max-width:600px){.kit-cards-grid:not(.grouping-list){grid-template-columns:minmax(0,1fr)}}
+
+/* The static header uses one small cached image instead of eight full-size photographs. */
+.equipment-module-hero .equipment-section-strip .equipment-menu-thumb{display:block;background-image:url('/assets/equipment-menu-sprite.webp');background-size:800% 100%;background-position:var(--menu-pos) center;background-repeat:no-repeat}
+#equipment-sections[aria-busy=true] .category:disabled{opacity:1;cursor:progress}
