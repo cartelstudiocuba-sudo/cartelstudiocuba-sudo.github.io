@@ -5,7 +5,7 @@
  const toggle=document.createElement('button');
  toggle.type='button';toggle.className='desktop-rail-toggle';toggle.setAttribute('aria-label','Expandir menú');
  toggle.setAttribute('aria-expanded','false');
- toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+ toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path class="rail-menu-lines" d="M4 6h16M4 12h16M4 18h16"/><path class="rail-collapse-lines" d="M14 5l-7 7 7 7M20 5v14"/></svg>';
  sidebar.insertBefore(toggle,nav);
  let timer;
  const delay=5000;
@@ -28,10 +28,34 @@
   if(desktop.matches)app.classList.add('desktop-rail');
   else{collapse();app.classList.remove('desktop-rail');}
  }
+ const sectionIcons={
+  inicio:'M3 10l9-7 9 7v10h-7v-6h-4v6H3z',
+  organizacion:'M9 3h6v5H9zM2 16h6v5H2zM16 16h6v5h-6zM12 8v4M5 16v-4h14v4',
+  inventario:'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9M7.5 5.5l9 5',
+  finanzas:'M3 5h16a2 2 0 012 2v12H3a2 2 0 01-2-2V7a2 2 0 012-2zM21 10h-6a2 2 0 000 4h6M16 12h.01',
+  'recursos humanos':'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M13 7a4 4 0 11-8 0 4 4 0 018 0M22 21v-2a4 4 0 00-3-4M17 3a4 4 0 010 8',
+  protocolos:'M8 3h8v4H8zM8 5H5v16h14V5h-3M8 12l2 2 4-4M8 18h8',
+  comercial:'M3 4h3l3 11h10l2-8H7M10 21h.01M18 21h.01',
+  'plan de trabajo':'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 15l2 2 5-5',
+  clientes:'M12 12a4 4 0 100-8 4 4 0 000 8M4 21v-2a5 5 0 015-5h6a5 5 0 015 5v2',
+  'usuarios y accesos':'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM9 12l2 2 4-4',
+  documentacion:'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8',
+  reportes:'M4 3v18h17M8 17v-5M13 17V8M18 17V5'
+ };
  function decorate(){
   for(const control of nav.querySelectorAll('.nav-item,.nav-parent')){
    const label=control.dataset.navigationLabel||[...control.childNodes].filter(node=>node.nodeType===3||(node.nodeType===1&&!node.classList.contains('ico')&&!node.classList.contains('chev')&&!/badge|count/.test(node.className||''))).map(node=>node.textContent).join('').trim();
-   if(label){control.title=label;if(!control.hasAttribute('aria-label'))control.setAttribute('aria-label',label);}
+   if(label){
+    control.title=label;
+    if(!control.hasAttribute('aria-label'))control.setAttribute('aria-label',label);
+    const key=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const icon=control.querySelector(':scope > .ico');
+    if(icon&&sectionIcons[key]&&icon.dataset.sectionIcon!==key){
+     icon.dataset.sectionIcon=key;
+     icon.setAttribute('aria-hidden','true');
+     icon.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+sectionIcons[key]+'"/></svg>';
+    }
+   }
   }
   // Keep the existing user actions accessible when only their icons are displayed.
   const logout=sidebar.querySelector('#cartel-sign-out');if(logout)logout.setAttribute('aria-label','Cerrar sesión');
