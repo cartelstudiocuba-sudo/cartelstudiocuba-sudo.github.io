@@ -2135,3 +2135,10 @@ dialog.equipment-ungrouped-dialog[open]{width:min(680px,calc(100% - 20px));heigh
  .kit-cards-grid>.kit-card:not(:has(.kit-card-toggle[aria-expanded="true"])):hover{transform:translateY(-4px) scale(1.008);z-index:2}
  .kit-cards-grid>.kit-card:not(:has(.kit-card-toggle[aria-expanded="true"])):active{transform:translateY(-1px) scale(.995)}
 }
+
+/* Linked square QR dimensions and physical-size printing. */
+.container-qr-dropdown .container-qr-size-label{font-size:11px;color:var(--eq-muted);padding:4px 5px 0}
+.container-qr-size-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 5px 6px}
+.container-qr-size-fields label{display:grid;gap:4px;min-width:0;font-size:11px;font-weight:400;color:var(--eq-light)}
+.container-qr-size-fields input{width:100%;min-width:0;height:34px;padding:5px 7px;font-size:13px;font-weight:400;border-radius:7px}
+@media print{#print-sheet .container-qr-print-image{display:block;max-width:none;max-height:none;object-fit:contain;border:0;border-radius:0;break-inside:avoid;image-rendering:pixelated;margin-top:3mm}}
