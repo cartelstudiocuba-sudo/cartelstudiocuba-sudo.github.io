@@ -2439,7 +2439,11 @@ dialog.incident-workflow-dialog[open]{width:min(680px,calc(100% - 20px));max-hei
 @media(max-width:600px){.grouping-preview-facts{gap:4px 10px}.grouping-preview-fact{gap:4px}.grouping-preview-fact dt{gap:3px}.grouping-preview-fact dt::after{margin-left:-3px}}
 
 /* Quick previews shrink independently of the grouping/kit editor frame. */
-dialog:is(.equipment-container-dialog.equipment-container-concept-c,.equipment-kit-editor-dialog).kit-product-preview-mode[open]{height:auto;max-height:calc(100dvh - 24px)}
+dialog#editor.kit-product-preview-mode[open]{height:fit-content!important;block-size:fit-content!important;min-height:0!important;max-height:calc(100dvh - 24px);margin:auto}
+dialog#editor.kit-product-preview-mode #form{flex:0 1 auto;min-height:0;height:auto;overflow:hidden}
+dialog#editor.kit-product-preview-mode #fields{flex:0 1 auto;min-height:0;height:auto;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:auto}
+dialog#editor.kit-product-preview-mode #fields>.kit-product-preview{flex:0 0 auto;height:auto;min-height:0;overflow:visible}
+dialog#editor.kit-product-preview-mode #fields>[hidden]{display:none!important}
 dialog.kit-product-preview-mode .dialog-head{flex:0 0 auto;margin-bottom:10px}
 dialog.kit-product-preview-mode .dialog-head h2{min-width:0;font-size:18px;line-height:1.25}
 dialog.kit-product-preview-mode .dialog-head h2>.equipment-record-svg{flex:none}
