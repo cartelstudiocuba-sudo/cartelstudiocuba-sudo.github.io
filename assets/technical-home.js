@@ -55,6 +55,19 @@ function mount(home,client,user,nav,openModule){
  function button(label,key,action,cls=''){const b=el('button',null,'tech-button '+cls);b.type='button';if(key)b.append(icon(key));b.append(el('span',label));b.onclick=action;return b}
  function link(label,path,key,cls=''){const b=button(label,key,()=>go(path),cls);b.disabled=!route(path);return b}
  const banner=el('header',null,'tech-banner'),who=el('div',null,'tech-who'),avatar=el('span',null,'tech-avatar');avatar.append(icon('person'));const identity=el('div',null,'tech-identity'),name=el('small','Área Audiovisual');identity.append(el('h1','Gestor Técnico'),name);who.append(avatar,identity);
+ let portraitUrl=null,portraitActive=true,avatarInitials='';
+ function resetPortrait(){if(portraitUrl){URL.revokeObjectURL(portraitUrl);portraitUrl=null;}avatar.replaceChildren(avatarInitials?document.createTextNode(avatarInitials):icon('person'));}
+ async function loadPortrait(){
+  try{
+   const {data:source,error}=await client.rpc('technical_home_portrait');
+   if(error||!portraitActive||!source||!['hr-hiring-private','hr-candidate-files'].includes(source.bucket)||typeof source.path!=='string')return;
+   const result=await client.storage.from(source.bucket).download(source.path);
+   if(result.error||!portraitActive||!avatar.isConnected||!result.data||!/^image\/(jpeg|png|webp)$/i.test(result.data.type))return;
+   portraitUrl=URL.createObjectURL(result.data);const image=el('img');image.alt='Fotografía de perfil';image.decoding='async';image.onerror=()=>{if(portraitActive)resetPortrait();};image.src=portraitUrl;avatar.replaceChildren(image);
+  }catch{/* Keep the existing initials or person icon if the private photo cannot load. */}
+ }
+ client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user?.id&&session.user.id!==user.id)){portraitActive=false;resetPortrait();}});
+ window.addEventListener('pagehide',event=>{if(!event.persisted){portraitActive=false;resetPortrait();}});
  const meta=el('div',null,'tech-meta'),date=el('span',null,'tech-date'),status=el('span','Estado por verificar','tech-badge unverified');date.append(icon('calendar'),el('span',''));meta.append(date,status);if(motto){motto.hidden=false;meta.append(motto)}else meta.append(el('span','Siempre positivo','tech-motto'));banner.append(who,meta);root.append(banner);
  const kpis=el('div',null,'tech-kpis'),metrics={};for(const [id,label,key,path,tone] of [['tasks','Tareas de hoy','check','/plan-trabajo.html','yellow'],['issues','Incidencias','warning','/equipamiento.html?view=incidents','red'],['repair','En reparación','tool','/equipamiento.html?view=incidents&status=repair','orange'],['out','Equipos fuera','out','/equipamiento.html?view=orders&status=returns','red'],['stock','Por reponer','box','/nevera-audiovisual.html','yellow'],['budget','Presupuestos','doc','/inventario-presupuesto.html','yellow']]){const b=el('button',null,'tech-kpi '+tone);b.type='button';b.disabled=!route(path);b.onclick=()=>go(path);const copy=el('span',null,'tech-kpi-copy'),v=el('strong','—');copy.append(el('small',label),v);b.append(icon(key),copy);kpis.append(b);metrics[id]=v}root.append(kpis);
  const upper=el('div',null,'tech-upper'),lower=el('div',null,'tech-lower');
@@ -67,7 +80,7 @@ function mount(home,client,user,nav,openModule){
  function taskLink(t){return '/plan-trabajo.html?week='+encodeURIComponent(t.week_start||monday(day()))+'&task='+encodeURIComponent(t.id)}
  function taskRow(t){const b=el('button',null,'tech-task-row');b.type='button';b.disabled=!route('/plan-trabajo.html');b.onclick=()=>go(taskLink(t));const mark=el('span',t.status==='done'?'✓':t.status==='in_progress'?'◐':'','tech-check '+t.status);const copy=el('span',null,'tech-task-copy');copy.append(el('strong',t.title||'Tarea'),el('small',t.description||''));b.append(mark,el('time',t.start_time?.slice(0,5)||'—'),copy,el('span',states[t.status]||'Pendiente','tech-badge '+t.status));return b}
  function renderTasks(d){if(!d){metrics.tasks.textContent='—';empty(journey,'Plan de trabajo no disponible.');empty(plan,'No se pudo consultar el avance.');empty(maintenance,'No se pudo consultar la programación.');return}
- const self=(d.people||[]).find(p=>p.user_id===user.id);if(self?.full_name){name.textContent='Área Audiovisual · '+self.full_name;avatar.textContent=self.full_name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()}
+ const self=(d.people||[]).find(p=>p.user_id===user.id);if(self?.full_name){name.textContent='Área Audiovisual · '+self.full_name;avatarInitials=self.full_name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();if(!portraitUrl)avatar.textContent=avatarInitials}
  const rows=(d.tasks||[]).filter(t=>t.worker_id===user.id),global=(d.global||[]).filter(t=>t.worker_id===user.id),all=unique([...global,...rows]).filter(active),today=day(),end=shift(monday(today),6),daily=all.filter(t=>t.scheduled_on===today).sort((a,b)=>(a.start_time||'99').localeCompare(b.start_time||'99'));
  metrics.tasks.textContent=daily.filter(t=>t.status==='done').length+'/'+daily.length;journey.replaceChildren();if(!daily.length)journey.append(el('p','No hay tareas programadas para hoy.','tech-empty'));else for(const t of daily)journey.append(taskRow(t));
  if(!daily.length)journey.append(link('Consultar rutina diaria','/protocolos.html','doc','tech-inline'));
@@ -112,7 +125,7 @@ function mount(home,client,user,nav,openModule){
  const jobs=[rpc('work_plan_global',{p_week:monday(day())}),shared.read(user.id),rpc('fridge_state'),Promise.all(['chief_pending','manager_pending'].map(async status=>{const r=await client.from('purchase_budget_requests').select('id',{head:true,count:'exact'}).eq('requester',user.id).eq('status',status);if(r.error)throw r.error;return r.count||0}))];
  const results=await Promise.allSettled(jobs);if(token!==serial)return;const value=i=>results[i].status==='fulfilled'?results[i].value:null;model={tasks:value(0),equipment:value(1),stock:value(2)?(value(2).products||[]).filter(p=>p.active&&Number(p.stock)<=Number(p.minimum||0)):null,budget:value(3)?{pending:value(3).reduce((a,b)=>a+b,0)}:null};renderTasks(model.tasks);renderEquipment(model.equipment);renderSupplies();message.textContent=results.some(r=>r.status==='rejected')?'Algunos datos no están disponibles. Puedes reintentar.':'Actualizado · '+new Intl.DateTimeFormat('es-CU',{hour:'2-digit',minute:'2-digit',timeZone:'America/Havana'}).format(new Date());refresh.disabled=false;}
  document.querySelector('[data-home]')?.addEventListener('click',()=>void load());document.addEventListener('visibilitychange',()=>{if(!document.hidden)void load()});window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===document.getElementById('frame')?.contentWindow&&e.data?.type==='work-plan-changed')void load()});
- void load();
+ void loadPortrait();void load();
 }
 window.CartelTechnicalHome={mount};
 })();
