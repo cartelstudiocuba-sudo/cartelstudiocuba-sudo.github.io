@@ -2437,3 +2437,19 @@ dialog.incident-workflow-dialog[open]{width:min(680px,calc(100% - 20px));max-hei
 .grouping-preview-fact[data-state=issue] :is(dt>.equipment-record-svg,dd){color:#ffdd59}
 .grouping-preview-fact[data-state=repair] :is(dt>.equipment-record-svg,dd){color:#ff9ca5}
 @media(max-width:600px){.grouping-preview-facts{gap:4px 10px}.grouping-preview-fact{gap:4px}.grouping-preview-fact dt{gap:3px}.grouping-preview-fact dt::after{margin-left:-3px}}
+
+/* Quick previews shrink independently of the grouping/kit editor frame. */
+dialog:is(.equipment-container-dialog.equipment-container-concept-c,.equipment-kit-editor-dialog).kit-product-preview-mode[open]{height:auto;max-height:calc(100dvh - 24px)}
+dialog.kit-product-preview-mode .dialog-head{flex:0 0 auto;margin-bottom:10px}
+dialog.kit-product-preview-mode .dialog-head h2{min-width:0;font-size:18px;line-height:1.25}
+dialog.kit-product-preview-mode .dialog-head h2>.equipment-record-svg{flex:none}
+.grouping-preview-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 9px;min-width:0}
+.grouping-preview-title-name{overflow-wrap:anywhere}
+.grouping-preview-title-code{color:var(--eq-muted);font-size:12px;font-weight:500;white-space:nowrap}
+dialog:is(.equipment-container-dialog.equipment-container-concept-c,.equipment-kit-editor-dialog).kit-product-preview-mode #fields>.kit-product-preview{flex:0 1 auto;min-height:0;overflow:auto;scrollbar-gutter:auto;padding:0 3px 0 0;gap:8px}
+dialog.kit-product-preview-mode .kit-product-preview-hero{grid-template-columns:minmax(0,35%) minmax(0,1fr);align-items:start;gap:10px;padding:0;background:none;border:0}
+dialog.kit-product-preview-mode .kit-product-preview-photo{height:auto;aspect-ratio:1;min-height:0;max-height:230px}
+dialog.kit-product-preview-mode .grouping-preview-information{min-width:0;align-self:stretch;align-content:start;gap:8px;padding:9px 10px}
+dialog.kit-product-preview-mode .grouping-preview-facts{gap:6px 12px}
+dialog.kit-product-preview-mode footer{flex:0 0 auto}
+@media(max-width:600px){dialog.kit-product-preview-mode .dialog-head h2{font-size:16px}dialog.kit-product-preview-mode .kit-product-preview-hero{grid-template-columns:minmax(0,32%) minmax(0,1fr);gap:7px}dialog.kit-product-preview-mode .grouping-preview-information{padding:7px;gap:5px}dialog.kit-product-preview-mode .grouping-preview-facts{gap:4px 8px}}
