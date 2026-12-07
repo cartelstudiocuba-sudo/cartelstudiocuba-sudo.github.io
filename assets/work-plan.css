@@ -517,3 +517,18 @@
 .plan-progress-undated{--progress-color:#ffb95d;--progress-dark:#cc7924;margin-top:5px;padding-top:9px;border-top:1px solid #52616d}
 .plan-progress-undated .plan-progress-d-body small{font-size:11px;line-height:1.35;color:#bac9d5;overflow-wrap:anywhere}
 @media(max-width:550px){.plan-progress-undated .plan-progress-d-body small{font-size:9px}}
+
+/* Graphic worker selector — only for area chiefs. */
+.plan-people.plan-people-visual{gap:9px;align-items:stretch;padding:3px 1px 10px;scrollbar-width:thin}
+.plan-people-visual .plan-person{display:flex;align-items:center;gap:10px;flex:1 0 0;min-width:158px;max-width:none;min-height:66px;padding:10px 12px;background:linear-gradient(145deg,#34495788,#182735bf);border:1px solid #6c849b50;border-radius:13px;box-shadow:inset 0 1px 0 #ffffff10;text-align:left;transition:transform .18s,border-color .18s,background .18s}
+.plan-people-visual .plan-person-mark{width:40px;height:40px;display:grid;place-items:center;flex:0 0 40px;border-radius:50%;background:#45678055;border:1px solid #86a9c55c;color:#d3e7f9;font-size:13px;font-weight:650;letter-spacing:.1px}
+.plan-people-visual .plan-person-mark svg{width:24px;height:24px}
+.plan-person-copy{display:grid;gap:3px;min-width:0}
+.plan-people-visual .plan-person strong{font-size:13px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+.plan-people-visual .plan-person small{margin:0;font-size:10px;line-height:1.25;color:#bed0df;overflow-wrap:anywhere}
+.plan-people-visual .plan-person[aria-pressed=true]{border-color:#ffda03;background:linear-gradient(145deg,#65561e91,#30362ac9);box-shadow:inset 0 0 0 1px #ffda0333,0 3px 12px #ffda0310}
+.plan-people-visual .plan-person[aria-pressed=true] .plan-person-mark{background:#ffda0325;border-color:#ffda03;color:#ffda03}
+.plan-people-visual .plan-person[aria-pressed=true] strong{color:#ffda03}
+@media(hover:hover) and (pointer:fine){.plan-people-visual .plan-person:hover{transform:translateY(-2px);border-color:#ffda03aa}}
+@media(max-width:600px){.plan-people-visual .plan-person{flex:0 0 auto;min-width:150px;max-width:195px;gap:8px;padding:9px;min-height:60px}.plan-people-visual .plan-person-mark{width:34px;height:34px;flex-basis:34px}.plan-people-visual .plan-person strong{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.plan-people-visual .plan-person{transition:none}.plan-people-visual .plan-person:hover{transform:none}}
