@@ -8,7 +8,7 @@ async function test(mode){
   if(name==='work_plan_global')return {data:{people:[{user_id:'self',full_name:'Test Worker'}],tasks:[],global:[]}};
   if(name==='equipment_list')return {data:{items:[],incidents:[],orders:[]}};
   return {data:{products:[]}};
- },storage:{from(bucket){assert.equal(bucket,'hr-hiring-private');return {download:async path=>{assert.equal(path,'test/portrait');return {data:new w.Blob(['synthetic'],{type:'image/jpeg'})}}}}},from(){return {select(){return this},eq(){return this},then(resolve){resolve({count:0})}}}};
+ },storage:{from(bucket){assert.equal(bucket,'hr-hiring-private');return {download:async path=>{assert.equal(path,'test/portrait');return {data:new w.Blob(['synthetic'],{type:'image/jpeg'})}}}}},from(){return {select(){return this},eq(){return this},in(){return this},order(){return this},then(resolve){resolve({data:[]})}}}};
  w.eval(source);w.CartelTechnicalHome.mount(w.document.querySelector('main'),api,{id:'self'},w.document.querySelector('nav'),()=>{});
  await new Promise(r=>setTimeout(r,30));const avatar=w.document.querySelector('.tech-avatar');
  if(mode==='missing')assert.equal(avatar.textContent,'TW');else{assert.equal(avatar.querySelector('img')?.src,'blob:portrait-test');callbacks.forEach(fn=>fn('SIGNED_OUT',null));assert.equal(avatar.querySelector('img'),null);assert.deepEqual(revoked,['blob:portrait-test']);}

@@ -64,3 +64,17 @@ dialog.tech-area-detail[open]{display:flex;flex-direction:column}
 
 /* Private portrait in the existing circular technical-home badge. */
 .tech-avatar{flex:0 0 48px;overflow:hidden}.tech-avatar>img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 35%;border-radius:50%}
+
+/* Technical dashboard: compact, actionable lists. */
+.tech-lower{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tech-journey-list,.tech-stock-list,.tech-budget-list{max-height:290px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;align-content:start}
+.tech-journey-group{display:grid;gap:3px;min-width:0}
+.tech-journey-group+.tech-journey-group{margin-top:6px;border-top:1px solid #ffffff20;padding-top:8px}
+.tech-journey-heading{display:flex;gap:6px;align-items:center;margin:0;font-size:12px;font-weight:600;color:#ffda03}
+.tech-journey-heading.late{color:#ff858a}.tech-journey-heading>.tech-icon{width:16px;height:16px;color:inherit}.tech-journey-heading b{margin-left:auto;font-size:12px}
+.tech-stock-row,.tech-budget-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;color:inherit;background:#ffffff08;border:1px solid #ffffff19;border-radius:8px;padding:5px 7px;text-align:left;cursor:pointer;font:inherit;min-height:45px}
+.tech-stock-photo{display:grid;place-items:center;width:42px;height:37px;overflow:hidden;background:#f4f5f6;border-radius:5px}.tech-stock-photo img{width:100%;height:100%;object-fit:contain}.tech-stock-photo>.tech-icon{color:#7f8790}
+.tech-stock-qty,.tech-budget-stage{display:grid;gap:2px;text-align:right;justify-items:end}.tech-stock-qty strong{font-size:18px;line-height:1;color:#ffbc68}.tech-stock-qty.empty strong{color:#ff858a}.tech-stock-qty small,.tech-budget-stage small{font-size:10px;color:var(--t-muted)}
+.tech-budget-row{grid-template-columns:24px minmax(0,1fr) auto}.tech-budget-row>.tech-icon{width:20px;height:20px}.tech-budget-row .tech-badge{white-space:nowrap}.tech-stock-row:not(:disabled):hover,.tech-budget-row:not(:disabled):hover{border-color:#ffda0366;background:#ffffff12}
+@media(max-width:900px){.tech-lower{grid-template-columns:repeat(2,minmax(0,1fr))}.tech-lower>.tech-panel:last-child{grid-column:1/-1}}
+@media(max-width:550px){.tech-lower{grid-template-columns:1fr}.tech-journey-list,.tech-stock-list,.tech-budget-list{max-height:260px}}
