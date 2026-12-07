@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../assets/work-plan-team.js'),'utf8');
+const sandbox={window:{},Intl,Date};vm.runInNewContext(source,sandbox);
+const api=sandbox.window.CartelPlanTeam,date='2026-12-07',worker='worker-a';
+const task=(id,scheduled_on,status='pending',week_start='2026-11-23')=>({id,scheduled_on,status,week_start,worker_id:worker});
+const backlog=task('backlog',null),past=task('past','2026-12-05'),today=task('today',date),future=task('future','2026-12-10'),done=task('done','2026-12-04','done'),cancelled=task('cancelled','2026-12-04','cancelled'),undatedDone=task('undated-done',null,'done'),inProgress=task('in-progress','2026-12-06','in_progress');
+const global=[backlog,past,today,future,done,cancelled,undatedDone,inProgress];
+assert.equal(api.isOverdue(backlog,date),false);assert.equal(api.isUndated(backlog),true);
+assert.equal(api.isOverdue(past,date),true);assert.equal(api.isOverdue(today,date),false);assert.equal(api.isOverdue(future,date),false);
+assert.equal(api.isOverdue(done,date),false);assert.equal(api.isOverdue(cancelled,date),false);assert.equal(api.isUndated(undatedDone),false);
+assert.equal(api.isOverdue(inProgress,date),true);
+const counts=api.counts({global,tasks:[done]},worker,date);
+assert.equal(counts.late,2);assert.equal(counts.undated,1);assert.equal(counts.this_week,2);assert.equal(counts.done,1);
+const plan=fs.readFileSync(path.join(__dirname,'../assets/work-plan.js'),'utf8');
+assert.ok(plan.includes('globalRows.filter(undatedTask)'));assert.ok(plan.includes('overdueTask(t)||undatedTask(t)||t.week_start===week'));
+assert.ok(!plan.includes('t.scheduled_on||shift(t.week_start,6)'));
+console.log('Date classification: old backlog, overdue, today, future, completed and in-progress tasks passed.');
