@@ -532,3 +532,12 @@
 @media(hover:hover) and (pointer:fine){.plan-people-visual .plan-person:hover{transform:translateY(-2px);border-color:#ffda03aa}}
 @media(max-width:600px){.plan-people-visual .plan-person{flex:0 0 auto;min-width:150px;max-width:195px;gap:8px;padding:9px;min-height:60px}.plan-people-visual .plan-person-mark{width:34px;height:34px;flex-basis:34px}.plan-people-visual .plan-person strong{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.plan-people-visual .plan-person{transition:none}.plan-people-visual .plan-person:hover{transform:none}}
+
+/* Compact inline assignment, matching the existing quick controls. */
+.plan-quick-actions .plan-quick-assignment{gap:4px;color:#c6d9f8;padding-inline:7px}
+.plan-assignment-icon{display:inline-flex;flex:0 0 auto;width:15px;height:15px;color:#8ebcff}
+.plan-assignment-icon svg{width:100%;height:100%}
+.plan-assignment-choice .plan-assignment-icon{width:20px;height:20px}
+.plan-assignment-choice[aria-pressed=true]{border-color:#8ebcff}
+.plan-quick-task:has(.plan-quick-assignment){flex-wrap:wrap}
+.plan-quick-task:has(.plan-quick-assignment) .plan-quick-actions{flex-wrap:wrap;max-width:100%;margin-left:auto}
