@@ -1715,11 +1715,15 @@ function editGroupingMembers(c,initialFilter='total',initialQuery=''){
  const original=contents(c),originalIds=new Set(original.map(p=>p.id)),changes=new Map(),inside=descendants(c.id);let transferOpen=null;
  const physical=new Map(data.containers.filter(x=>x.equipment_item_id).map(x=>[x.equipment_item_id,x]));
  const root=showDialog('Editar agrupación',async()=>{
-  if(!changes.size)throw Error('No hay cambios pendientes.');
-  await mutate('group_members',c.id,{changes:[...changes.values()].map(({p,to_id})=>({item_id:p.id,from_id:p.container_id||null,to_id}))});
+  const name=nameInput.value.trim();
+  if(!name||name.length>160){nameInput.setAttribute('aria-invalid','true');nameInput.focus();throw Error('Introduce un nombre de agrupación de 1 a 160 caracteres.');}
+  if(!changes.size&&name===c.name)throw Error('No hay cambios pendientes.');
+  const payload={changes:[...changes.values()].map(({p,to_id})=>({item_id:p.id,from_id:p.container_id||null,to_id}))};
+  if(name!==c.name){payload.name=name;payload.expected_name=c.name;}
+  await mutate('group_members',c.id,payload);
  });
- dialog.classList.add('equipment-container-dialog','equipment-group-members-dialog','equipment-group-editor-a');$('dialog-title').prepend(recordIcon('container'));detailReturn={containerId:c.id,filter:initialFilter,query:initialQuery};$('close').setAttribute('aria-label','Volver al inventario');$('cancel').replaceChildren(recordIcon('return'),document.createTextNode(' Volver al inventario'));$('save').replaceChildren(recordIcon('check'),document.createTextNode(' Guardar composición'));
- const summary=n('section',null,'wide grouping-edit-summary grouping-editor-a-banner'),summaryCopy=n('div'),picture=n('span',null,'equipment-container-picture'),asset=item(c.equipment_item_id),counts=n('div',null,'grouping-editor-a-counts');picture.append(hasPhoto(asset)?photo(asset):recordIcon('container'));counts.append(n('span',original.length+' equipos'),n('span',original.reduce((sum,p)=>sum+p.quantity-p.retired,0)+' unidades'));summaryCopy.append(n('strong',c.name),n('small',[asset?.equipment_letter,asset?.code||c.code,c.location,c.shelf].filter(Boolean).join(' · ')),counts);summary.append(picture,summaryCopy);root.append(summary);
+ dialog.classList.add('equipment-container-dialog','equipment-group-members-dialog','equipment-group-editor-a');$('dialog-title').prepend(recordIcon('container'));detailReturn={containerId:c.id,filter:initialFilter,query:initialQuery};$('close').setAttribute('aria-label','Volver al inventario');$('cancel').replaceChildren(recordIcon('return'),document.createTextNode(' Volver al inventario'));$('save').replaceChildren(recordIcon('check'),document.createTextNode(' Guardar cambios'));
+ const summary=n('section',null,'wide grouping-edit-summary grouping-editor-a-banner'),summaryCopy=n('div'),picture=n('span',null,'equipment-container-picture'),asset=item(c.equipment_item_id),counts=n('div',null,'grouping-editor-a-counts');picture.append(hasPhoto(asset)?photo(asset):recordIcon('container'));counts.append(n('span',original.length+' equipos'),n('span',original.reduce((sum,p)=>sum+p.quantity-p.retired,0)+' unidades'));const nameLabel=n('label',null,'grouping-editor-name'),nameInput=n('input');nameInput.name='grouping_name';nameInput.type='text';nameInput.required=true;nameInput.maxLength=160;nameInput.value=c.name;nameLabel.append(n('span','Nombre de la agrupación *'),nameInput);summaryCopy.append(nameLabel,n('small',[asset?.equipment_letter,asset?.code||c.code,c.location,c.shelf].filter(Boolean).join(' · ')),counts);summary.append(picture,summaryCopy);root.append(summary);
  const current=n('section',null,'wide equipment-container-section grouping-edit-current'),picker=n('section',null,'wide equipment-container-section grouping-edit-picker'),list=n('div',null,'grouping-edit-list'),choices=n('div',null,'grouping-edit-list'),notice=n('p','','grouping-edit-notice'),count=n('small','','grouping-edit-count');
  const currentSearch=n('input');currentSearch.type='search';currentSearch.placeholder='Buscar equipo en esta agrupación…';currentSearch.setAttribute('aria-label','Buscar en la agrupación');currentSearch.oninput=draw;
  const searchBox=n('input');searchBox.type='search';searchBox.placeholder='Buscar en todo el equipamiento…';searchBox.setAttribute('aria-label','Buscar equipo para insertar');
@@ -1771,9 +1775,16 @@ function editGroupingMembers(c,initialFilter='total',initialQuery=''){
    const row=groupingEditRow(p,caption,action);if(transfer)row.dataset.source='assigned';choices.append(row);
   }
   if(!choices.children.length)choices.append(sectionEmpty('No hay equipos disponibles para añadir con esta búsqueda.'));
-  const added=[...changes.values()].filter(x=>!originalIds.has(x.p.id)&&!x.p.container_id).length,removed=[...changes.values()].filter(x=>!x.to_id).length,transferred=changes.size-added-removed;notice.textContent=changes.size?changes.size+' cambios pendientes · '+added+' por añadir · '+removed+' por quitar · '+transferred+' por trasladar':'Sin cambios pendientes.';undoAll.disabled=!changes.size;$('save').disabled=!changes.size;
+  updatePending();
  }
- const summaryBar=n('div',null,'wide grouping-editor-a-pending'),undoAll=b('Deshacer todo','grouping-edit-undo',()=>{changes.clear();transferOpen=null;draw()});summaryBar.append(recordIcon('warning'),notice,undoAll);const scrollArea=n('div',null,'wide grouping-editor-scroll');scrollArea.append(choices,compositionLabel,list);searchBox.oninput=draw;root.append(current,picker,scrollArea,summaryBar);draw();
+ function updatePending(){
+  const renamed=nameInput.value.trim()!==c.name,valid=!!nameInput.value.trim()&&nameInput.value.trim().length<=160;
+  const added=[...changes.values()].filter(x=>!originalIds.has(x.p.id)&&!x.p.container_id).length,removed=[...changes.values()].filter(x=>!x.to_id).length,transferred=changes.size-added-removed;
+  const pending=changes.size+Number(renamed);
+  notice.textContent=valid?(pending?pending+' cambios pendientes'+(renamed?' · Nombre modificado':'')+(changes.size?' · '+added+' por añadir · '+removed+' por quitar · '+transferred+' por trasladar':''):'Sin cambios pendientes.'):'Introduce un nombre válido para la agrupación.';
+  nameInput.setAttribute('aria-invalid',String(!valid));undoAll.disabled=!pending;$('save').disabled=!valid||!pending;
+ }
+ const summaryBar=n('div',null,'wide grouping-editor-a-pending'),undoAll=b('Deshacer todo','grouping-edit-undo',()=>{changes.clear();nameInput.value=c.name;transferOpen=null;draw()});nameInput.oninput=updatePending;summaryBar.append(recordIcon('warning'),notice,undoAll);const scrollArea=n('div',null,'wide grouping-editor-scroll');scrollArea.append(choices,compositionLabel,list);searchBox.oninput=draw;root.append(current,picker,scrollArea,summaryBar);draw();
 }
 function physicalContainerCards(groups){
  const grid=n('div',null,'kit-cards-grid container-cards-grid'+(groupingFilters.maletas.view==='list'?' grouping-list':''));
