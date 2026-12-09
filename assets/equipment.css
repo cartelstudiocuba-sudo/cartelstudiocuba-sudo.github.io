@@ -2467,6 +2467,12 @@ dialog.kit-product-preview-mode footer{flex:0 0 auto}
 .equipment-wizard #form-error:not(:empty){padding:9px 11px;border:1px solid #a34d59;border-radius:8px;background:#39252b;color:#ffc2ca;font-size:13px}
 
 /* Inline grouping name edits share the composition save action. */
-.equipment-group-editor-a .grouping-editor-name{display:grid;gap:4px;min-width:0;color:var(--eq-muted);font-size:12px}
-.equipment-group-editor-a .grouping-editor-name input{width:100%;font-size:16px;font-weight:700;padding:8px 10px;min-height:40px}
-.equipment-group-editor-a .grouping-editor-name input[aria-invalid=true]{border-color:#ff818d;outline:1px solid #ff818d}
+.equipment-group-editor-a .grouping-editor-a-banner>div{flex:1 1 0;min-width:0;width:100%}
+.equipment-group-editor-a .grouping-editor-name{display:grid;min-width:0;width:100%}
+.equipment-group-editor-a .grouping-editor-name-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;min-width:0}
+.equipment-group-editor-a .grouping-editor-name-text{white-space:normal;overflow:visible;overflow-wrap:anywhere;word-break:normal;min-width:0;padding:5px 0}
+.equipment-group-editor-a .grouping-editor-name-pencil{display:grid;place-items:center;min-width:34px;min-height:34px;width:34px;height:34px;padding:6px;color:var(--y);border-radius:8px;background:#ffffff08;box-shadow:none}
+.equipment-group-editor-a .grouping-editor-name-pencil .equipment-record-svg{width:19px;height:19px}
+.equipment-group-editor-a .grouping-editor-name-pencil .equipment-record-svg svg{width:100%;height:100%}
+.equipment-group-editor-a .grouping-editor-name textarea{width:100%;min-width:0;min-height:44px;font-size:16px;font-weight:700;line-height:1.35;padding:8px 10px;resize:none;overflow-y:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+.equipment-group-editor-a .grouping-editor-name textarea[aria-invalid=true]{border-color:#ff818d;outline:1px solid #ff818d}

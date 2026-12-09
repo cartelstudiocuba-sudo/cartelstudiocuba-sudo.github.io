@@ -1059,6 +1059,7 @@ function qrImage(code){const img=n('img',null,'qr');try{const q=qrcode(0,'M');q.
 function recordIcon(kind){
   const paths={
     check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    pencil:'<path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/>',
     tool:'<path d="M14 6a5 5 0 0 0-6 6L3 17a2 2 0 0 0 3 3l5-5a5 5 0 0 0 6-6l-3 3-3-3z"/>',
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
@@ -1727,14 +1728,22 @@ function editGroupingMembers(c,initialFilter='total',initialQuery=''){
  const physical=new Map(data.containers.filter(x=>x.equipment_item_id).map(x=>[x.equipment_item_id,x]));
  const root=showDialog('Editar agrupación',async()=>{
   const name=nameInput.value.trim();
-  if(!name||name.length>160){nameInput.setAttribute('aria-invalid','true');nameInput.focus();throw Error('Introduce un nombre de agrupación de 1 a 160 caracteres.');}
+  if(!name||name.length>160){nameInput.setAttribute('aria-invalid','true');if(!editingName)beginNameEdit();nameInput.focus();throw Error('Introduce un nombre de agrupación de 1 a 160 caracteres.');}
   if(!changes.size&&name===c.name)throw Error('No hay cambios pendientes.');
   const payload={changes:[...changes.values()].map(({p,to_id})=>({item_id:p.id,from_id:p.container_id||null,to_id}))};
   if(name!==c.name){payload.name=name;payload.expected_name=c.name;}
   await mutate('group_members',c.id,payload);
  });
  dialog.classList.add('equipment-container-dialog','equipment-group-members-dialog','equipment-group-editor-a');$('dialog-title').prepend(recordIcon('container'));detailReturn={containerId:c.id,filter:initialFilter,query:initialQuery};$('close').setAttribute('aria-label','Volver al inventario');$('cancel').replaceChildren(recordIcon('return'),document.createTextNode(' Volver al inventario'));$('save').replaceChildren(recordIcon('check'),document.createTextNode(' Guardar cambios'));
- const summary=n('section',null,'wide grouping-edit-summary grouping-editor-a-banner'),summaryCopy=n('div'),picture=n('span',null,'equipment-container-picture'),asset=item(c.equipment_item_id),counts=n('div',null,'grouping-editor-a-counts');picture.append(hasPhoto(asset)?photo(asset):recordIcon('container'));counts.append(n('span',original.length+' equipos'),n('span',original.reduce((sum,p)=>sum+p.quantity-p.retired,0)+' unidades'));const nameLabel=n('label',null,'grouping-editor-name'),nameInput=n('input');nameInput.name='grouping_name';nameInput.type='text';nameInput.required=true;nameInput.maxLength=160;nameInput.value=c.name;nameLabel.append(n('span','Nombre de la agrupación *'),nameInput);summaryCopy.append(nameLabel,n('small',[asset?.equipment_letter,asset?.code||c.code,c.location,c.shelf].filter(Boolean).join(' · ')),counts);summary.append(picture,summaryCopy);root.append(summary);
+ const summary=n('section',null,'wide grouping-edit-summary grouping-editor-a-banner'),summaryCopy=n('div'),picture=n('span',null,'equipment-container-picture'),asset=item(c.equipment_item_id),counts=n('div',null,'grouping-editor-a-counts');picture.append(hasPhoto(asset)?photo(asset):recordIcon('container'));counts.append(n('span',original.length+' equipos'),n('span',original.reduce((sum,p)=>sum+p.quantity-p.retired,0)+' unidades'));const nameLabel=n('div',null,'grouping-editor-name'),nameRow=n('div',null,'grouping-editor-name-row'),nameText=n('strong',c.name,'grouping-editor-name-text'),nameInput=n('textarea');nameInput.name='grouping_name';nameInput.required=true;nameInput.maxLength=160;nameInput.rows=1;nameInput.value=c.name;nameInput.hidden=true;nameInput.setAttribute('aria-label','Nombre de la agrupación');
+ let editingName=false,nameBeforeEdit=c.name;
+ const pencil=b('','grouping-editor-name-pencil',()=>editingName?finishNameEdit():beginNameEdit());
+ function resizeNameInput(){if(nameInput.hidden)return;nameInput.style.height='auto';nameInput.style.height=Math.max(44,nameInput.scrollHeight+2)+'px';}
+ function refreshNameView(){nameText.textContent=nameInput.value.trim()||c.name;nameText.hidden=editingName;nameInput.hidden=!editingName;pencil.replaceChildren(recordIcon(editingName?'check':'pencil'));pencil.setAttribute('aria-label',editingName?'Confirmar nombre':'Editar nombre de la agrupación');pencil.title=editingName?'Confirmar nombre':'Editar nombre';pencil.setAttribute('aria-expanded',String(editingName));resizeNameInput();}
+ function beginNameEdit(){nameBeforeEdit=nameInput.value;editingName=true;refreshNameView();nameInput.focus();nameInput.setSelectionRange(nameInput.value.length,nameInput.value.length);}
+ function finishNameEdit(){if(!nameInput.value.trim()||nameInput.value.trim().length>160){nameInput.focus();updatePending();return;}nameInput.value=nameInput.value.trim();editingName=false;refreshNameView();updatePending();pencil.focus();}
+ nameInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();finishNameEdit();}else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();nameInput.value=nameBeforeEdit;editingName=false;refreshNameView();updatePending();pencil.focus();}});
+ nameRow.append(nameText,nameInput,pencil);nameLabel.append(nameRow);refreshNameView();summaryCopy.append(nameLabel,n('small',[asset?.equipment_letter,asset?.code||c.code,c.location,c.shelf].filter(Boolean).join(' · ')),counts);summary.append(picture,summaryCopy);root.append(summary);
  const current=n('section',null,'wide equipment-container-section grouping-edit-current'),picker=n('section',null,'wide equipment-container-section grouping-edit-picker'),list=n('div',null,'grouping-edit-list'),choices=n('div',null,'grouping-edit-list'),notice=n('p','','grouping-edit-notice'),count=n('small','','grouping-edit-count');
  const currentSearch=n('input');currentSearch.type='search';currentSearch.placeholder='Buscar equipo en esta agrupación…';currentSearch.setAttribute('aria-label','Buscar en la agrupación');currentSearch.oninput=draw;
  const searchBox=n('input');searchBox.type='search';searchBox.placeholder='Buscar en todo el equipamiento…';searchBox.setAttribute('aria-label','Buscar equipo para insertar');
@@ -1795,7 +1804,7 @@ function editGroupingMembers(c,initialFilter='total',initialQuery=''){
   notice.textContent=valid?(pending?pending+' cambios pendientes'+(renamed?' · Nombre modificado':'')+(changes.size?' · '+added+' por añadir · '+removed+' por quitar · '+transferred+' por trasladar':''):'Sin cambios pendientes.'):'Introduce un nombre válido para la agrupación.';
   nameInput.setAttribute('aria-invalid',String(!valid));undoAll.disabled=!pending;$('save').disabled=!valid||!pending;
  }
- const summaryBar=n('div',null,'wide grouping-editor-a-pending'),undoAll=b('Deshacer todo','grouping-edit-undo',()=>{changes.clear();nameInput.value=c.name;transferOpen=null;draw()});nameInput.oninput=updatePending;summaryBar.append(recordIcon('warning'),notice,undoAll);const scrollArea=n('div',null,'wide grouping-editor-scroll');scrollArea.append(choices,compositionLabel,list);searchBox.oninput=draw;root.append(current,picker,scrollArea,summaryBar);draw();
+ const summaryBar=n('div',null,'wide grouping-editor-a-pending'),undoAll=b('Deshacer todo','grouping-edit-undo',()=>{changes.clear();nameInput.value=c.name;nameBeforeEdit=c.name;editingName=false;refreshNameView();transferOpen=null;draw()});nameInput.oninput=()=>{nameInput.value=nameInput.value.replace(/[\r\n]+/g,' ');resizeNameInput();updatePending();};summaryBar.append(recordIcon('warning'),notice,undoAll);const scrollArea=n('div',null,'wide grouping-editor-scroll');scrollArea.append(choices,compositionLabel,list);searchBox.oninput=draw;root.append(current,picker,scrollArea,summaryBar);draw();
 }
 function physicalContainerCards(groups){
  const grid=n('div',null,'kit-cards-grid container-cards-grid'+(groupingFilters.maletas.view==='list'?' grouping-list':''));
