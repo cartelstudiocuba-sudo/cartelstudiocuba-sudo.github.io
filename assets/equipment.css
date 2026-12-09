@@ -2591,3 +2591,10 @@ dialog.equipment-zoom-viewer[open]{width:min(1040px,calc(100% - 20px));max-width
 .incident-v2-obligations{min-width:0}
 .incident-v2-body .facts>div,.incident-economic-panel .facts>div{min-width:0;overflow-wrap:anywhere}
 .incident-evidence-thumb{width:86px;height:86px;object-fit:contain;border-radius:8px;background:#ffffff17;margin:5px}
+
+/* The equipment record uses the same QR actions as the grouping details. */
+.equipment-record-qr .container-qr-trigger{display:block;padding:0;border:0;background:none;box-shadow:none;width:auto;min-height:0;margin:auto;cursor:pointer}
+.equipment-record-qr .container-qr-trigger .qr{display:block}
+.equipment-record-qr .container-qr-dropdown{text-align:left}
+.equipment-record-panel:has(.container-qr-trigger[aria-expanded=true]){position:relative;z-index:15;overflow:visible}
+.equipment-record-qr .container-qr-action{white-space:normal}

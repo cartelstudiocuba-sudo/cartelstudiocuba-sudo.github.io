@@ -1150,7 +1150,8 @@ function detailItem(p,initialTab=0,origin=null){
   for(const [label,value] of [['Código',p.code],['Nombre',p.name],['Marca / modelo',p.brand_model?.trim()||'Sin marca o modelo'],['Categoría',p.category],['Número de serie',p.serial||'Sin número de serie'],['Letra o número asignado',p.equipment_letter||(inheritedLetter?inheritedLetter+' (heredado)':'Sin asignar')],['Kit operativo',kits.join(' · ')||'Sin kit operativo']]){
     const row=n('div');row.append(n('small',label),n('strong',String(value)));idFacts.append(row);
   }
-  const qrBlock=n('div',null,'equipment-record-qr');qrBlock.append(qrImage(p.code),n('small','Código de inventario'));
+  const qrBlock=n('div',null,'equipment-record-qr'),qrMenu=equipmentQrMenu(p);qrBlock.append(qrMenu.element,n('small','Código de inventario'));
+  box.addEventListener('click',e=>{if(!qrBlock.contains(e.target)&&!e.target.closest('.equipment-record-print'))qrMenu.close();});
   idBody.append(idFacts,qrBlock);idPanel.append(idBody);
   const place=panel('Ubicación y resguardo','⌖');
   const route=n('div',null,'equipment-record-route');
@@ -1187,7 +1188,7 @@ function detailItem(p,initialTab=0,origin=null){
   async function openAction(action){if(await action()===false)return;detailReturn={id:p.id,tab:selectedPage,origin};$('close').setAttribute('aria-label','Volver a la ficha');}
   const actions=n('div',null,'equipment-record-actions');
   if(manage())actions.append(b('✎ Editar ficha','primary',()=>openAction(()=>editItem(p))),b('⇄ Registrar movimiento','equipment-record-move',()=>openAction(()=>moveDialog(p))),b('⚠ Reportar incidencia','equipment-record-incident',()=>openAction(()=>incidentDialog(p))));
-  actions.append(b('▦ Etiqueta QR','equipment-record-print',()=>printLabel(p)));
+  actions.append(b('▦ Etiqueta QR','equipment-record-print',()=>{activate(0);qrMenu.open();qrMenu.trigger.scrollIntoView?.({block:'nearest',behavior:'smooth'});qrMenu.trigger.focus({preventScroll:true});}));
   for(const button of actions.children){const [icon,...words]=button.textContent.split(' ');const glyph=n('span',icon,'equipment-record-action-icon');glyph.setAttribute('aria-hidden','true');button.replaceChildren(glyph,n('span',words.join(' ')));}
   box.append(actions);root.append(box);
   if(origin?.containerId||origin?.ungrouped){detailReturn=origin;const back=origin.ungrouped?'Volver a equipos sin maletas':'Volver a la agrupación';$('close').setAttribute('aria-label',back);$('cancel').textContent=back;}
@@ -1217,7 +1218,60 @@ function printSheet(c){
  const signatures=n('div',null,'kit-print-signatures');for(const label of ['Responsable','Firma']){const field=n('div');field.append(n('strong',label),n('span','', 'kit-print-signature-line'));signatures.append(field);}
  doc.append(signatures,n('p','Fecha de verificación: ____________________','container-print-verification-date'));sheet.replaceChildren(doc);void printReady(sheet);
 }
-function printLabel(p){const sheet=$('print-sheet');sheet.replaceChildren(n('h2',p.name),n('p',p.code),qrImage(p.code));void printReady(sheet);}
+function equipmentQrMenu(c,fileCode=c.code){
+ const qr=qrImage(c.code),qrWrap=n('div',null,'container-qr-anchor'),qrButton=b('','container-qr-trigger',()=>{if(qrActions.hidden)openQr();else closeQr();});qrButton.append(qr);qrButton.setAttribute('aria-label','Opciones del código QR');qrButton.setAttribute('aria-expanded','false');
+ const qrActions=n('section',null,'container-qr-actions container-qr-dropdown'),qrStatus=n('p','','muted');qrActions.hidden=true;qrActions.setAttribute('aria-label','Acciones del código QR');
+ const closeQr=()=>{qrActions.hidden=true;qrButton.setAttribute('aria-expanded','false');};
+ qrWrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!qrActions.hidden){e.preventDefault();e.stopPropagation();closeQr();qrButton.focus();}});
+ const qrLabelRatio=1.16,roundQrMeasure=value=>Math.round(value*100)/100;
+ const qrSizeFields=n('div',null,'container-qr-size-fields'),qrSizeLabel=n('p','Medidas del QR (cm)','container-qr-size-label');
+ const sizeInputs=['Alto','Ancho'].map(label=>{
+  const wrap=n('div',null,'container-qr-size-field'),stepper=n('div',null,'container-qr-stepper'),input=n('input');
+  input.type='number';input.min=label==='Alto'?String(qrLabelRatio):'1';input.max=label==='Alto'?String(roundQrMeasure(18*qrLabelRatio)):'18';input.step='any';input.value=label==='Alto'?String(roundQrMeasure(5*qrLabelRatio)):'5';input.inputMode='decimal';input.setAttribute('aria-label',label+' del QR en centímetros');
+  const adjust=delta=>{const current=input.valueAsNumber;input.value=String(Math.max(Number(input.min),Math.min(Number(input.max),roundQrMeasure((Number.isFinite(current)?current:Number(input.min))+delta))));input.dispatchEvent(new Event('input',{bubbles:true}));};
+  const minus=b('−','container-qr-step-btn',()=>adjust(-.1)),plus=b('+','container-qr-step-btn',()=>adjust(.1));
+  minus.setAttribute('aria-label','Reducir '+label.toLowerCase());plus.setAttribute('aria-label','Aumentar '+label.toLowerCase());
+  stepper.append(minus,input,plus);wrap.append(n('span',label),stepper);qrSizeFields.append(wrap);return input;
+ });
+ let qrFile=null,qrPrintUrl='',qrSize=5,qrHeight=roundQrMeasure(5*qrLabelRatio),qrGeneration=0;
+ const qrBase='QR-'+String(fileCode||c.code).replace(/[^a-z0-9_-]/gi,'-');
+ const downloadQr=()=>{if(!qrFile)return;const url=URL.createObjectURL(qrFile),link=n('a');link.href=url;link.download=qrFile.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ const shareQr=b('Enviar por WhatsApp','container-qr-action',async()=>{if(!qrFile)return;const files=[qrFile],width=String(qrSize).replace('.',','),height=String(qrHeight).replace('.',','),text='Imprimir este código QR en vinilo, a medida de '+width+' × '+height+' cm. '+c.name;if(typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files,text})){try{await navigator.share({files,text});return;}catch(err){if(err.name==='AbortError')return;}}downloadQr();window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');qrStatus.textContent='Imagen descargada. Adjunta el PNG en el chat de WhatsApp.';});
+ const saveQr=b('Guardar como imagen','container-qr-action',downloadQr),printQr=b('Imprimir directo','container-qr-action',()=>{if(!qrPrintUrl)return;const sheet=$('print-sheet'),img=n('img',null,'container-qr-print-image');img.src=qrPrintUrl;img.alt='Código QR '+c.code;img.style.width=qrSize+'cm';img.style.height=qrHeight+'cm';sheet.replaceChildren(img);void printReady(sheet);});
+ for(const [button,icon] of [[shareQr,'transfer'],[saveQr,'gallery'],[printQr,'detail']])button.prepend(recordIcon(icon));
+ function setQrEnabled(enabled){shareQr.disabled=saveQr.disabled=printQr.disabled=!enabled;}
+ async function prepareQr(size,height=roundQrMeasure(size*qrLabelRatio)){
+  const generation=++qrGeneration;setQrEnabled(false);qrFile=null;qrPrintUrl='';qrStatus.textContent='';
+  if(!Number.isFinite(size)||!Number.isFinite(height)||size<1||size>18||height<qrLabelRatio||height>roundQrMeasure(18*qrLabelRatio)){qrStatus.textContent='Introduce una medida válida (ancho de 1 a 18 cm).';return;}
+  try{
+   const q=qrcode(0,'M');q.addData(c.code);q.make();
+   const total=q.getModuleCount()+8,canvas=n('canvas');canvas.width=Math.round(size*300/2.54);canvas.height=Math.round(canvas.width*height/size);
+   const ctx=canvas.getContext('2d'),pixels=canvas.width;ctx.fillStyle='#fff';ctx.fillRect(0,0,pixels,canvas.height);ctx.fillStyle='#000';
+   for(let row=0;row<total-8;row++)for(let col=0;col<total-8;col++)if(q.isDark(row,col)){
+    const x=Math.round((col+4)*pixels/total),y=Math.round((row+4)*pixels/total);
+    ctx.fillRect(x,y,Math.round((col+5)*pixels/total)-x,Math.round((row+5)*pixels/total)-y);
+   }
+   const label=String(c.name||c.code).trim(),maxWidth=pixels*(total-8)/total,labelHeight=canvas.height-pixels;
+   let fontSize=Math.max(1,Math.floor(pixels*.046)),lines=[];
+   function wrapName(){const rows=[];let line='';for(const word of label.split(/\s+/)){if(ctx.measureText(word).width>maxWidth){if(line){rows.push(line);line='';}for(const char of word){if(line&&ctx.measureText(line+char).width>maxWidth){rows.push(line);line=char;}else line+=char;}}else if(line&&ctx.measureText(line+' '+word).width>maxWidth){rows.push(line);line=word;}else line+= (line?' ':'')+word;}if(line)rows.push(line);return rows;}
+   do{ctx.font='600 '+fontSize+'px Arial, sans-serif';lines=wrapName();if(lines.length*fontSize*1.18<=labelHeight*.85||fontSize<=1)break;fontSize--;}while(true);
+   ctx.textAlign='center';ctx.textBaseline='middle';const lineHeight=fontSize*1.18,top=pixels;lines.forEach((line,i)=>ctx.fillText(line,pixels/2,top+(i+.5)*lineHeight,maxWidth));
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG');
+   const png=await qrPngPhysicalSize(blob,pixels,size);
+   if(generation!==qrGeneration)return;
+   qrSize=size;qrHeight=height;qrPrintUrl=canvas.toDataURL('image/png');qrFile=new File([png],qrBase+'-'+size+'x'+height+'cm.png',{type:'image/png'});setQrEnabled(true);
+  }catch{if(generation===qrGeneration)qrStatus.textContent='No se pudo preparar la imagen del QR.';}
+ }
+ for(const input of sizeInputs){
+  input.addEventListener('input',()=>{const value=input.valueAsNumber,isHeight=input===sizeInputs[0],size=isHeight?roundQrMeasure(value/qrLabelRatio):value,height=isHeight?value:roundQrMeasure(value*qrLabelRatio);sizeInputs[isHeight?1:0].value=Number.isFinite(value)?String(isHeight?size:height):'';void prepareQr(size,height);});
+  input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();input.blur();}});
+ }
+ qrActions.append(qrSizeLabel,qrSizeFields,shareQr,saveQr,printQr,qrStatus);
+ let started=false;setQrEnabled(false);
+ function openQr(){qrActions.hidden=false;qrButton.setAttribute('aria-expanded','true');if(!started){started=true;void prepareQr(5);}}
+ qrWrap.append(qrButton,qrActions);return {element:qrWrap,open:openQr,close:closeQr,trigger:qrButton};
+}
+
 function kitContents(kit){
  const quantities=new Map();
  for(const member of kit.members||[]){
@@ -1948,57 +2002,9 @@ function openContainerDetail(c,initialFilter='total',initialQuery=''){
  const isInactive=p=>groupingEquipmentHealth(p)!=='good';
  const matchHealth=(p,filter)=>filter==='total'||(filter==='available'?groupingAvailable(p)>0:filter==='issue'?hasIncidentHistory(p):isInactive(p));
  for(const [key,label,value] of [['total','Unidades',items.reduce((a,p)=>a+activeUnits(p),0)],['available','Disponibles',items.reduce((a,p)=>a+groupingAvailable(p),0)],['issue','Con antecedentes de incidencia',items.filter(hasIncidentHistory).reduce((a,p)=>a+activeUnits(p),0)],['repair','Inactivos',items.filter(isInactive).reduce((a,p)=>a+activeUnits(p),0)]]){const tile=b('','equipment-container-filter',()=>{if(busy)return;activeFilter=key;if(!verification.hidden)setVerification(false);drawComposition();});tile.dataset.health=key;tile.setAttribute('aria-label',label+': '+value);tile.setAttribute('aria-pressed',String(key===activeFilter));tile.append(recordIcon({total:'stock',available:'check',issue:'warning',repair:'tool'}[key]),n('strong',String(value)),n('small',label));metrics.append(tile);}
- const qr=qrImage(c.code),qrWrap=n('div',null,'container-qr-anchor'),qrButton=b('','container-qr-trigger',()=>{qrActions.hidden=!qrActions.hidden;qrButton.setAttribute('aria-expanded',String(!qrActions.hidden));});qrButton.append(qr);qrButton.setAttribute('aria-label','Opciones del código QR');qrButton.setAttribute('aria-expanded','false');
- const qrActions=n('section',null,'container-qr-actions container-qr-dropdown'),qrStatus=n('p','','muted');qrActions.hidden=true;qrActions.setAttribute('aria-label','Acciones del código QR');
- const closeQr=()=>{qrActions.hidden=true;qrButton.setAttribute('aria-expanded','false');};
- qrWrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!qrActions.hidden){e.preventDefault();e.stopPropagation();closeQr();qrButton.focus();}});
+ const qrMenu=equipmentQrMenu(c,linked?.code||c.code),qrWrap=qrMenu.element,closeQr=qrMenu.close;
  header.addEventListener('click',e=>{if(!qrWrap.contains(e.target))closeQr();});metrics.addEventListener('click',closeQr);
- const qrLabelRatio=1.16,roundQrMeasure=value=>Math.round(value*100)/100;
- const qrSizeFields=n('div',null,'container-qr-size-fields'),qrSizeLabel=n('p','Medidas del QR (cm)','container-qr-size-label');
- const sizeInputs=['Alto','Ancho'].map(label=>{
-  const wrap=n('div',null,'container-qr-size-field'),stepper=n('div',null,'container-qr-stepper'),input=n('input');
-  input.type='number';input.min=label==='Alto'?String(qrLabelRatio):'1';input.max=label==='Alto'?String(roundQrMeasure(18*qrLabelRatio)):'18';input.step='any';input.value=label==='Alto'?String(roundQrMeasure(5*qrLabelRatio)):'5';input.inputMode='decimal';input.setAttribute('aria-label',label+' del QR en centímetros');
-  const adjust=delta=>{const current=input.valueAsNumber;input.value=String(Math.max(Number(input.min),Math.min(Number(input.max),roundQrMeasure((Number.isFinite(current)?current:Number(input.min))+delta))));input.dispatchEvent(new Event('input',{bubbles:true}));};
-  const minus=b('−','container-qr-step-btn',()=>adjust(-.1)),plus=b('+','container-qr-step-btn',()=>adjust(.1));
-  minus.setAttribute('aria-label','Reducir '+label.toLowerCase());plus.setAttribute('aria-label','Aumentar '+label.toLowerCase());
-  stepper.append(minus,input,plus);wrap.append(n('span',label),stepper);qrSizeFields.append(wrap);return input;
- });
- let qrFile=null,qrPrintUrl='',qrSize=5,qrHeight=roundQrMeasure(5*qrLabelRatio),qrGeneration=0;
- const qrBase='QR-'+String(linked?.code||c.code).replace(/[^a-z0-9_-]/gi,'-');
- const downloadQr=()=>{if(!qrFile)return;const url=URL.createObjectURL(qrFile),link=n('a');link.href=url;link.download=qrFile.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
- const shareQr=b('Enviar por WhatsApp','container-qr-action',async()=>{if(!qrFile)return;const files=[qrFile],width=String(qrSize).replace('.',','),height=String(qrHeight).replace('.',','),text='Imprimir este código QR en vinilo, a medida de '+width+' × '+height+' cm. '+c.name;if(typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files,text})){try{await navigator.share({files,text});return;}catch(err){if(err.name==='AbortError')return;}}downloadQr();window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');qrStatus.textContent='Imagen descargada. Adjunta el PNG en el chat de WhatsApp.';});
- const saveQr=b('Guardar como imagen','container-qr-action',downloadQr),printQr=b('Imprimir directo','container-qr-action',()=>{if(!qrPrintUrl)return;const sheet=$('print-sheet'),img=n('img',null,'container-qr-print-image');img.src=qrPrintUrl;img.alt='Código QR '+c.code;img.style.width=qrSize+'cm';img.style.height=qrHeight+'cm';sheet.replaceChildren(img);void printReady(sheet);});
- for(const [button,icon] of [[shareQr,'transfer'],[saveQr,'gallery'],[printQr,'detail']])button.prepend(recordIcon(icon));
- function setQrEnabled(enabled){shareQr.disabled=saveQr.disabled=printQr.disabled=!enabled;}
- async function prepareQr(size,height=roundQrMeasure(size*qrLabelRatio)){
-  const generation=++qrGeneration;setQrEnabled(false);qrFile=null;qrPrintUrl='';qrStatus.textContent='';
-  if(!Number.isFinite(size)||!Number.isFinite(height)||size<1||size>18||height<qrLabelRatio||height>roundQrMeasure(18*qrLabelRatio)){qrStatus.textContent='Introduce una medida válida (ancho de 1 a 18 cm).';return;}
-  try{
-   const q=qrcode(0,'M');q.addData(c.code);q.make();
-   const total=q.getModuleCount()+8,canvas=n('canvas');canvas.width=Math.round(size*300/2.54);canvas.height=Math.round(canvas.width*height/size);
-   const ctx=canvas.getContext('2d'),pixels=canvas.width;ctx.fillStyle='#fff';ctx.fillRect(0,0,pixels,canvas.height);ctx.fillStyle='#000';
-   for(let row=0;row<total-8;row++)for(let col=0;col<total-8;col++)if(q.isDark(row,col)){
-    const x=Math.round((col+4)*pixels/total),y=Math.round((row+4)*pixels/total);
-    ctx.fillRect(x,y,Math.round((col+5)*pixels/total)-x,Math.round((row+5)*pixels/total)-y);
-   }
-   const label=String(c.name||c.code).trim(),maxWidth=pixels*(total-8)/total,labelHeight=canvas.height-pixels;
-   let fontSize=Math.max(1,Math.floor(pixels*.046)),lines=[];
-   function wrapName(){const rows=[];let line='';for(const word of label.split(/\s+/)){if(ctx.measureText(word).width>maxWidth){if(line){rows.push(line);line='';}for(const char of word){if(line&&ctx.measureText(line+char).width>maxWidth){rows.push(line);line=char;}else line+=char;}}else if(line&&ctx.measureText(line+' '+word).width>maxWidth){rows.push(line);line=word;}else line+= (line?' ':'')+word;}if(line)rows.push(line);return rows;}
-   do{ctx.font='600 '+fontSize+'px Arial, sans-serif';lines=wrapName();if(lines.length*fontSize*1.18<=labelHeight*.85||fontSize<=1)break;fontSize--;}while(true);
-   ctx.textAlign='center';ctx.textBaseline='middle';const lineHeight=fontSize*1.18,top=pixels;lines.forEach((line,i)=>ctx.fillText(line,pixels/2,top+(i+.5)*lineHeight,maxWidth));
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG');
-   const png=await qrPngPhysicalSize(blob,pixels,size);
-   if(generation!==qrGeneration)return;
-   qrSize=size;qrHeight=height;qrPrintUrl=canvas.toDataURL('image/png');qrFile=new File([png],qrBase+'-'+size+'x'+height+'cm.png',{type:'image/png'});setQrEnabled(true);
-  }catch{if(generation===qrGeneration)qrStatus.textContent='No se pudo preparar la imagen del QR.';}
- }
- for(const input of sizeInputs){
-  input.addEventListener('input',()=>{const value=input.valueAsNumber,isHeight=input===sizeInputs[0],size=isHeight?roundQrMeasure(value/qrLabelRatio):value,height=isHeight?value:roundQrMeasure(value*qrLabelRatio);sizeInputs[isHeight?1:0].value=Number.isFinite(value)?String(isHeight?size:height):'';void prepareQr(size,height);});
-  input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();input.blur();}});
- }
- qrActions.append(qrSizeLabel,qrSizeFields,shareQr,saveQr,printQr,qrStatus);
- void prepareQr(5);
- qrWrap.append(qrButton,qrActions);header.append(picture,info,qrWrap);root.append(header,metrics);
+ header.append(picture,info,qrWrap);root.append(header,metrics);
  const nested=descendants(c.id);nested.delete(c.id);
  const composition=n('section',null,'wide equipment-container-section container-concept-content'),toolbar=n('div',null,'container-concept-toolbar'),searchWrap=n('div',null,'container-concept-search'),searchBox=n('input'),list=n('div',null,'container-concept-list');
  searchBox.type='search';searchBox.placeholder='Buscar equipo o accesorio…';searchBox.value=initialQuery;searchBox.setAttribute('aria-label','Buscar en la agrupación');searchWrap.append(recordIcon('search'),searchBox);
@@ -2040,7 +2046,7 @@ function openContainerDetail(c,initialFilter='total',initialQuery=''){
  function setVerification(active){
   dialog.classList.toggle('equipment-container-verifying',active);cancel.hidden=active;
   if(active)save.replaceChildren(recordIcon('check'),document.createTextNode(' Registrar verificación'));
-  composition.hidden=active;metrics.hidden=active;verification.hidden=!active;qrActions.hidden=true;qrButton.setAttribute('aria-expanded','false');
+  composition.hidden=active;metrics.hidden=active;verification.hidden=!active;closeQr();
   print.hidden=active;if(edit)edit.hidden=active;
   verify.replaceChildren(recordIcon(active?'return':'check'),document.createTextNode(active?' Volver al inventario':' Verificar inventario'));
   verify.setAttribute('aria-expanded',String(active));
