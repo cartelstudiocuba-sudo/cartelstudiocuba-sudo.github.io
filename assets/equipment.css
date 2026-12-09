@@ -2570,3 +2570,9 @@ dialog.equipment-zoom-viewer[open]{width:min(1040px,calc(100% - 20px));max-width
 
 /* The incidence-history label may run onto two lines without clipping. */
 .equipment-container-concept-c .equipment-container-filter small{white-space:normal;overflow-wrap:anywhere;line-height:1.2;max-width:100%}
+
+/* Same image viewer on grouping covers and nested equipment previews. */
+.equipment-photo-zoom-target{position:relative}
+.container-concept-tags>.container-concept-value{display:inline-flex;align-items:center;gap:4px;color:#ffda03}
+.container-concept-value .equipment-record-svg{width:13px;height:13px;flex:none}
+.container-concept-value .equipment-record-svg svg{width:100%;height:100%}

@@ -1116,10 +1116,7 @@ function detailItem(p,initialTab=0,origin=null){
   const box=n('div',null,'wide equipment-record');
   const hero=n('section',null,'equipment-record-hero'),picture=n('div',null,'equipment-record-picture'),copy=n('div',null,'equipment-record-hero-copy');
   picture.append(photo(p,false,false,true));
-  if(hasPhoto(p)){
-    const zoomButton=b('','equipment-record-photo-open',()=>openGuidedPhoto(p,zoomButton));zoomButton.setAttribute('aria-label','Ampliar fotografía de '+p.name);zoomButton.title='Ampliar fotografía';
-    const zoomIcon=recordIcon('search');zoomIcon.classList.add('guided-photo-zoom-icon');zoomButton.append(zoomIcon);picture.append(zoomButton);
-  }
+  appendEquipmentZoomTrigger(picture,p);
   const identity=n('div',null,'equipment-record-chips');
   identity.append(n('span',p.code,'equipment-record-code'));
   if(p.equipment_letter||inheritedLetter)identity.append(n('span',p.equipment_letter||inheritedLetter,'equipment-record-letter'));
@@ -1551,7 +1548,7 @@ function groupingHealthRank(p){return groupingEquipmentHealth(p)==='repair'?0:gr
 function groupingMeta(icon,label){const chip=n('span',null,'grouping-meta-chip');chip.append(recordIcon(icon),n('span',label));return chip;}
 function groupingHistoryBadge(p){const label=equipmentHistoryLabel(p);if(!label)return null;const note=groupingMeta('detail',label);note.classList.add('grouping-history-note');return note;}
 function groupingPreviewFacts(rows){
- const icons={'Código':'detail','Categoría':'stock','Marca / modelo':'detail','Número de serie':'lock','Ubicación':'pin','Letra / número':'detail','Cantidad activa':'stock','En almacén':'warehouse','Disponibles':'check','Estado':'check','Tipo':'container','Estante / posición':'pin','Unidades dentro':'container'};
+ const icons={'Código':'detail','Categoría':'stock','Marca / modelo':'detail','Número de serie':'lock','Ubicación':'pin','Letra / número':'detail','Cantidad activa':'stock','En almacén':'warehouse','Disponibles':'check','Estado':'check','Tipo':'container','Estante / posición':'pin','Unidades dentro':'container','Valor unitario':'value'};
  const list=n('dl',null,'grouping-preview-facts');
  for(const [label,value] of rows){
   if(value==null||String(value).trim()==='')continue;
@@ -1571,11 +1568,12 @@ function setGroupingPreviewTitle(title,p,group=null){
 }
 function groupingQuickPreview(p,group=null){
  const pane=n('section',null,'wide kit-product-preview'),hero=n('div',null,'kit-product-preview-hero'),picture=n('div',null,'kit-product-preview-photo');
- picture.append(hasPhoto(p)?photo(p,false,false,true):recordIcon(group?'container':'stock'));
+ picture.append(hasPhoto(p)?photo(p,false,false,true):recordIcon(group?'container':'stock'));appendEquipmentZoomTrigger(picture,p);
  pane.append(hero);
  const note=equipmentConditionNote(p);if(note)pane.append(note);
  const section=n('section',null,'kit-product-preview-section');
  const rows=group?[['Tipo',containerNames[group.kind]||'Agrupación'],['Ubicación',group.location||p?.location],['Estante / posición',group.shelf||p?.shelf],['Letra / número',p?.equipment_letter||inheritedContainerIdentifier(group.id)||'Sin asignar'],['Unidades dentro',contents(group).filter(x=>x.id!==p?.id).reduce((a,x)=>a+Math.max(0,x.quantity-x.retired),0)]]:[['Categoría',p.category],['Marca / modelo',p.brand_model],['Número de serie',p.serial],['Ubicación',kitLocation(p)],['Letra / número',p.equipment_letter]];
+ if(p?.unit_value!=null)rows.push(['Valor unitario',money(p.unit_value)]);
  if(p)rows.push(['Cantidad activa',Math.max(0,p.quantity-p.retired)],['En almacén',p.on_hand],['Disponibles',groupingAvailable(p)],['Estado',conditionNames[p.condition]]);
  section.classList.add('grouping-preview-information');section.append(n('h3',group?'Información de la agrupación':'Información del equipo'),groupingPreviewFacts(rows));hero.append(picture,section);
  if(group){
@@ -1878,6 +1876,11 @@ function physicalContainerCards(groups){
  }
  return grid.children.length?grid:sectionEmpty('Crea una maleta o guacal y asigna sus elementos desde la ficha de equipo.');
 }
+function appendEquipmentZoomTrigger(picture,p){
+ if(!hasPhoto(p))return;
+ const zoomButton=b('','equipment-record-photo-open',()=>openGuidedPhoto(p,zoomButton));zoomButton.setAttribute('aria-label','Ampliar fotografía de '+p.name);zoomButton.title='Ampliar fotografía';
+ const zoomIcon=recordIcon('search');zoomIcon.classList.add('guided-photo-zoom-icon');zoomButton.append(zoomIcon);picture.classList.add('equipment-photo-zoom-target');picture.append(zoomButton);
+}
 function openGuidedPhoto(p,trigger){
  if(!hasPhoto(p))return;
  const preview=n('dialog',null,'equipment-photo-preview equipment-zoom-viewer'),head=n('div',null,'equipment-photo-preview-head'),close=b('×','',()=>preview.close()),image=photo(p,false,false,true);
@@ -1934,8 +1937,9 @@ function openContainerDetail(c,initialFilter='total',initialQuery=''){
  const root=showDialog('Agrupación',null);
  dialog.classList.add('equipment-container-dialog','equipment-container-concept-c');$('dialog-title').prepend(recordIcon('container'));$('save').textContent='Registrar verificación';
  const header=n('section',null,'wide equipment-container-summary'),picture=n('span',null,'equipment-container-picture'),info=n('div',null,'equipment-container-info');
- picture.append(hasPhoto(linked)?photo(linked):recordIcon('container'));
+ picture.append(hasPhoto(linked)?photo(linked):recordIcon('container'));appendEquipmentZoomTrigger(picture,linked);
  const tags=n('div',null,'container-concept-tags');for(const label of [linked?.equipment_letter,linked?.code||c.code,c.location,c.shelf||linked?.shelf,containerNames[c.kind]])if(label)tags.append(n('span',label));
+ if(linked&&linked.unit_value!=null){const value=n('span',null,'container-concept-value');value.append(recordIcon('value'),n('span',money(linked.unit_value)));value.title='Valor unitario de la agrupación';tags.append(value);}
  info.append(n('h3',c.name),tags);
  const metrics=n('div',null,'equipment-container-metrics');let activeFilter=['total','available','issue','repair'].includes(initialFilter)?initialFilter:'total';
  const activeUnits=p=>Math.max(0,Number(p.quantity)-Number(p.retired));
