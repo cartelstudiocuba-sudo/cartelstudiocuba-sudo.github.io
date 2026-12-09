@@ -1,0 +1,51 @@
+const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/strict'),fs=require('node:fs');
+(async()=>{const db=new PGlite();await db.exec(`
+create role anon;create role authenticated;create schema auth;create schema studio_access_private;
+create function auth.uid() returns uuid language sql as $$select '00000000-0000-0000-0000-000000000001'::uuid$$;
+create function studio_access_private.equipment_caps() returns jsonb language sql as $$select jsonb_build_object('manage',current_setting('test.role',true) is distinct from 'visitor','access',true)$$;
+create function studio_access_private.is_owner() returns boolean language sql as $$select coalesce(current_setting('test.role',true),'owner')='owner'$$;
+create function studio_access_private.inventory_order_role(text) returns boolean language sql as $$select false$$;
+create function studio_access_private.fridge_manager() returns boolean language sql as $$select coalesce(current_setting('test.role',true),'owner')='owner'$$;
+create function studio_access_private.inventory_actor_name() returns text language sql as $$select 'Test'::text$$;
+create function studio_access_private.work_plan_directory() returns table(user_id uuid,role_code text) language sql as $$select auth.uid(),'gestor_tecnico'::text$$;
+create table studio_access_private.equipment_items(id uuid primary key,name text,code text,quantity int,retired int,condition text,updated_at timestamptz,unit_value numeric);
+create table studio_access_private.equipment_incidents(id uuid primary key default gen_random_uuid(),item_id uuid,detected_on date,project text,responsible text,problem text,solution text,status text,created_at timestamptz default now(),updated_at timestamptz);
+create table studio_access_private.work_plan_tasks(id uuid primary key default gen_random_uuid(),worker_id uuid,created_by uuid,updated_by uuid,scheduled_on date,week_start date,title text,description text,priority text,status text,revision int default 1,progress_note text,updated_at timestamptz,repeat_kind text default 'none');
+insert into studio_access_private.equipment_items values ('00000000-0000-0000-0000-000000000002','Nevera','EQ-001',1,0,'good',now(),120);
+`);await db.exec(fs.readFileSync('supabase/migrations/20261209220744_equipment_incident_obligations.sql','utf8'));
+const item='00000000-0000-0000-0000-000000000002',uuid=()=>require('crypto').randomUUID();
+const call=async(fn,id,p)=> (await db.query('select public.'+fn+'($1,$2::jsonb) as id',[id,JSON.stringify(p)])).rows[0].id;
+const base={problem:'Rueda rota',solution:'Reparación',responsible:'Persona',detected_on:'2026-12-09',operational_state:'active',resulting_state:'reviewed',obligations:[],operation_id:uuid()};
+const register=p=>call('incident_v2_register',item,p);
+const info=async id=>(await db.query('select * from studio_access_private.equipment_incidents where id=$1',[id])).rows[0];
+let id=await register(base);assert.equal((await info(id)).status,'resolved');assert.equal(await register(base),id);
+const request={...base,operation_id:uuid(),operational_state:'inactive',resulting_state:'repair',obligations:[{kind:'repair',description:'Rueda',due_on:'2026-12-20'},{kind:'economic',description:'Cobro',payer:'Persona',amount:50,currency:'USD',due_on:'2026-12-20'}]};
+id=await register(request);let i=await info(id);assert.equal(i.obligations.length,2);assert.equal(i.status,'repair');const [tech,econ]=i.obligations;
+const change=(action,ob,extra={})=>call('incident_v2_change',id,{action,obligation_id:ob.id,operation_id:uuid(),...extra});
+await assert.rejects(db.query("update studio_access_private.work_plan_tasks set status='done' where id=$1",[tech.task_id]));
+await change('resolve',tech,{date:'2026-12-09',note:'Reparada',operational_state:'active',resulting_state:'repaired'});
+assert.equal((await info(id)).status,'repair');assert.equal((await db.query('select condition from studio_access_private.equipment_items')).rows[0].condition,'good');
+await assert.rejects(change('payment',econ,{amount:20,currency:'USD',date:'2026-12-09'}));
+await change('approve',econ);await change('payment',econ,{amount:20,currency:'USD',date:'2026-12-09'});
+assert.equal((await info(id)).obligations[1].status,'partial');await assert.rejects(change('payment',econ,{amount:31,currency:'USD',date:'2026-12-09'}));
+await change('payment',econ,{amount:30,currency:'USD',date:'2026-12-09'});assert.equal((await info(id)).status,'resolved');assert.equal((await info(id)).obligations[1].recovered,50);
+// Registered active/economic remains available; permissions tested under technical and visitor profiles.
+id=await register({...base,operation_id:uuid(),resulting_state:'economic',obligations:[request.obligations[1]]});i=await info(id);const activeEcon=i.obligations[0];assert.equal((await db.query('select condition from studio_access_private.equipment_items')).rows[0].condition,'good');
+await db.exec("select set_config('test.role','technical',false)");await assert.rejects(change('approve',activeEcon));await assert.rejects(change('payment',activeEcon,{amount:10,currency:'USD',date:'2026-12-09'}));
+await db.exec("select set_config('test.role','visitor',false)");await assert.rejects(register({...base,operation_id:uuid()}));
+await db.exec("select set_config('test.role','owner',false)");await change('approve',activeEcon);await assert.rejects(change('payment',activeEcon,{amount:10,currency:'CUP',date:'2026-12-09'}));await change('exempt',activeEcon,{note:'Aprobada exoneración'});assert.equal((await info(id)).status,'resolved');
+await change('archive',activeEcon);assert.ok((await info(id)).archived_at);
+// Replacement obligation can be resolved, then a new independent technical action creates exactly one task.
+id=await register({...base,operation_id:uuid(),operational_state:'inactive',resulting_state:'replacement',obligations:[{kind:'replacement',description:'Reponer',due_on:'2026-12-20'}]});i=await info(id);assert.equal((await db.query('select condition from studio_access_private.equipment_items')).rows[0].condition,'maintenance');await change('resolve',i.obligations[0],{date:'2026-12-09',note:'Repuesto',operational_state:'active',resulting_state:'repaired'});
+const newOp={action:'add',operation_id:uuid(),kind:'diagnosis',due_on:'2026-12-21',note:'Diagnóstico adicional'};
+await call('incident_v2_change',id,newOp);await call('incident_v2_change',id,newOp);assert.equal((await info(id)).obligations.length,2);
+i=await info(id);await change('resolve',i.obligations[1],{date:'2026-12-09',note:'Comprobado',operational_state:'active',resulting_state:'reviewed'});
+// Existing legacy incident is converted in place.
+const legacy=(await db.query("insert into studio_access_private.equipment_incidents(item_id,detected_on,project,responsible,problem,solution,status) values($1,'2026-12-08','','Persona','Anterior','Seguimiento viejo','review') returning id",[item])).rows[0].id;
+assert.equal(await register({...base,existing_incident:legacy,operation_id:uuid()}),legacy);assert.equal((await info(legacy)).history[0].action,'legacy');
+// Definitive retirement remains inactive and only authorized roles can approve it.
+id=await register({...base,operation_id:uuid(),operational_state:'inactive',resulting_state:'retirement',obligations:[{kind:'retirement',description:'Baja',due_on:'2026-12-20'}]});i=await info(id);
+await db.exec("select set_config('test.role','technical',false)");await assert.rejects(change('resolve',i.obligations[0],{date:'2026-12-09',note:'Baja',operational_state:'inactive',resulting_state:'retired'}));await db.exec("select set_config('test.role','owner',false)");
+await change('resolve',i.obligations[0],{date:'2026-12-09',note:'Baja aprobada',operational_state:'inactive',resulting_state:'retired'});assert.equal((await info(id)).status,'resolved');assert.equal((await db.query('select condition from studio_access_private.equipment_items')).rows[0].condition,'maintenance');
+console.log('Registro, idempotencia, doble obligación, permisos de aprobación, estado operativo, pagos, cierre y bloqueo de tarea: OK');await db.close();
+})().catch(e=>{console.error(e);process.exit(1)});

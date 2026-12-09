@@ -541,3 +541,4 @@
 .plan-assignment-choice[aria-pressed=true]{border-color:#8ebcff}
 .plan-quick-task:has(.plan-quick-assignment){flex-wrap:wrap}
 .plan-quick-task:has(.plan-quick-assignment) .plan-quick-actions{flex-wrap:wrap;max-width:100%;margin-left:auto}
+.plan-incident-photo{width:96px;height:96px;object-fit:contain;background:#ffffff12;border-radius:12px;margin-bottom:8px}

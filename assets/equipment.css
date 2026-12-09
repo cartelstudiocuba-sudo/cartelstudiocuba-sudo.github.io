@@ -2576,3 +2576,18 @@ dialog.equipment-zoom-viewer[open]{width:min(1040px,calc(100% - 20px));max-width
 .container-concept-tags>.container-concept-value{display:inline-flex;align-items:center;gap:4px;color:#ffda03}
 .container-concept-value .equipment-record-svg{width:13px;height:13px;flex:none}
 .container-concept-value .equipment-record-svg svg{width:100%;height:100%}
+/* Incident registration wizard */
+.incident-v2-body{display:grid;gap:12px;min-width:0}
+.incident-v2-body>label{display:grid;gap:5px}
+.incident-v2-body .facts{overflow-wrap:anywhere}
+.incident-v2-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.incident-v2-choice{width:100%;text-align:left;padding:12px;border:1px solid #ffffff38;border-radius:9px;background:#ffffff08;color:inherit}
+.incident-v2-choice[aria-pressed=true]{border-color:#ffda03;background:#ffda0314;color:#ffda03}
+.incident-v2-choices .incident-v2-choice:first-child[aria-pressed=true]{border-color:#70cf78;color:#95e397;background:#70cf7818}
+.incident-v2-choices .incident-v2-choice:last-child[aria-pressed=true]{border-color:#ef727b;color:#ff9ca3;background:#ef727b18}
+.incident-v2-list-card,.incident-economic-card,.incident-economic-panel{display:grid;gap:10px;text-align:left;border:1px solid #ffffff25;border-radius:12px;background:#ffffff08;padding:14px;margin:8px 0;width:100%}
+.incident-economic-panel progress{width:100%;height:12px;accent-color:#61ce70}
+.incident-economic-metrics{display:grid;gap:8px}
+.incident-v2-obligations{min-width:0}
+.incident-v2-body .facts>div,.incident-economic-panel .facts>div{min-width:0;overflow-wrap:anywhere}
+.incident-evidence-thumb{width:86px;height:86px;object-fit:contain;border-radius:8px;background:#ffffff17;margin:5px}
