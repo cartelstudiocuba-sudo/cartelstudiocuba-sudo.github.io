@@ -72,6 +72,25 @@
 
  const nativeFetch=root.fetch.bind(root), inflight=new Map(), authFlights=new WeakMap(), diagnostics=[];
  const LIMITS={readMs:12000,documentMs:120000,sessionMs:10000,retries:1,backoffMs:350};
+ // Compare the computer clock with the fresh server-issued token timestamp only for diagnostics.
+ // Never change the token, its expiry, or the server's authorization decisions.
+ let clockReference=null;
+ const clockWarning='La fecha u hora de este dispositivo no coincide con el servidor. Activa la hora automática de Windows y vuelve a intentar el acceso.';
+ function checkFreshSessionClock(session){
+  try{
+   const payload=String(session?.access_token||'').split('.')[1];
+   if(!payload)return clockProblem();
+   const part=payload.replace(/-/g,'+').replace(/_/g,'/');
+   const claims=JSON.parse(root.atob(part.padEnd(Math.ceil(part.length/4)*4,'=')));
+   if(!Number.isFinite(claims.iat)||claims.iat<=0)return clockProblem();
+   clockReference={serverMs:claims.iat*1000,monotonicMs:root.performance.now()};
+   if(clockProblem())record('auth_clock','clock_skew',0);
+  }catch(_){}
+  return clockProblem();
+ }
+ function clockProblem(){if(!clockReference)return '';const expected=clockReference.serverMs+Math.max(0,root.performance.now()-clockReference.monotonicMs);return Math.abs(Date.now()-expected)>180000?clockWarning:'';}
+ function authTokenRequest(input){try{const url=new URL(typeof input==='string'?input:input.url,root.location.href);if(url.pathname!=='/auth/v1/token')return null;return url.searchParams.get('grant_type');}catch(_){return null;}}
+
  function failure(code){const error=new Error(code);error.code=code;return error;}
  function record(label,code,duration){diagnostics.push({operation:String(label).replace(/[^a-z0-9_-]/gi,'').slice(0,50),code,duration:Math.round(duration)});if(diagnostics.length>50)diagnostics.shift();if(root.console&&root.console.debug)root.console.debug('CartelLoad '+JSON.stringify(diagnostics[diagnostics.length-1]));}
  function deadline(work,ms){let timer;return Promise.race([Promise.resolve().then(work),new Promise((_,reject)=>{timer=setTimeout(()=>reject(failure('timeout')),ms)})]).finally(()=>clearTimeout(timer));}
@@ -88,7 +107,15 @@
  async function guardedFetch(input,init={}) {
   const request=input instanceof Request?input:null, method=String(init.method||(request&&request.method)||'GET').toUpperCase();
   // Writes/auth/RPC are never retried or aborted by this transport.
-  if(!['GET','HEAD'].includes(method)){let shown=null;const reminder=setTimeout(()=>{shown=notice('La operación sigue pendiente de confirmación. No repitas el envío ni cierres la pantalla hasta conocer el resultado.');},25000);try{return await nativeFetch(input,init);}finally{clearTimeout(reminder);if(shown&&shown.isConnected&&shown.textContent==='La operación sigue pendiente de confirmación. No repitas el envío ni cierres la pantalla hasta conocer el resultado.')shown.remove();}}
+  if(!['GET','HEAD'].includes(method)){
+   const grantType=authTokenRequest(input);
+   // An incorrect clock otherwise makes every request appear to need a new token.
+   // Treat it as a temporary local failure, not a successful or revoked session.
+   if(grantType==='refresh_token'&&clockProblem()){notice(clockWarning,()=>root.location.reload());return new Response(JSON.stringify({message:'Device clock out of sync'}),{status:503,headers:{'Content-Type':'application/json'}});}
+   let shown=null;const reminder=setTimeout(()=>{shown=notice('La operación sigue pendiente de confirmación. No repitas el envío ni cierres la pantalla hasta conocer el resultado.');},25000);
+   try{const response=await nativeFetch(input,init);if(grantType&&response.ok){try{const fresh=await response.clone().json();if(checkFreshSessionClock(fresh)&&privatePage)notice(clockWarning,()=>root.location.reload());}catch(_){}}return response;}
+   finally{clearTimeout(reminder);if(shown&&shown.isConnected&&shown.textContent==='La operación sigue pendiente de confirmación. No repitas el envío ni cierres la pantalla hasta conocer el resultado.')shown.remove();}
+  }
   record('transport','start',0);const address=typeof input==='string'?input:(request&&request.url)||'';let documentRead=false,permissionRead=false;try{const path=new URL(address,root.location.href).pathname;documentRead=path.startsWith('/storage/v1/object/');permissionRead=path==='/rest/v1/rpc/system_has_permission';}catch(_){}
   const budget=documentRead?LIMITS.documentMs:permissionRead?60000:LIMITS.readMs;const retryLimit=permissionRead?2:LIMITS.retries;const start=Date.now(),external=init.signal||(request&&request.signal);let attempt=0;
   while(true){const remaining=budget-(Date.now()-start);if(remaining<=0)throw failure('timeout');const controller=new AbortController();const abort=()=>controller.abort();if(external&&external.aborted)throw failure('cancelled');if(external)external.addEventListener('abort',abort,{once:true});const attemptMs=permissionRead?Math.min(20000,remaining):remaining;const timer=setTimeout(abort,attemptMs);
@@ -111,7 +138,7 @@
  function blockPartialEdit(event){if(!readonly)return;const target=event.target;if(target.closest&&(target.closest('#cartel-load-notice')||target.closest('#cartel-sign-out')||target.closest('#cartel-logout-modal')))return;if(target.matches&&target.matches('input,select,textarea,[contenteditable="true"]')){event.preventDefault();event.stopImmediatePropagation();}}
  for(const type of ['beforeinput','input','change','click'])root.addEventListener(type,blockPartialEdit,true);
  function resizeFrame(frame){try{const body=frame.contentDocument&&frame.contentDocument.body;if(!body)return false;const height=Math.ceil(Math.max(body.scrollHeight,body.offsetHeight,body.getBoundingClientRect().height));if(height<=0)return false;const target=(height+8)+'px';if(frame.style.height!==target)frame.style.height=target;return true;}catch(_){return false;}}
- root.CartelLoad={resizeFrame,clearNotice:()=>{const bar=document.getElementById('cartel-load-notice');if(bar)bar.remove();},publicRead,setReadOnly:value=>{readonly=!!value;},createClient,wrap,fetch:guardedFetch,run,read,required,deadline,fail,notice,limits:LIMITS,diagnostics:()=>diagnostics.map(x=>({...x}))};
+ root.CartelLoad={resizeFrame,checkFreshSessionClock,clockProblem,clearNotice:()=>{const bar=document.getElementById('cartel-load-notice');if(bar)bar.remove();},publicRead,setReadOnly:value=>{readonly=!!value;},createClient,wrap,fetch:guardedFetch,run,read,required,deadline,fail,notice,limits:LIMITS,diagnostics:()=>diagnostics.map(x=>({...x}))};
  root.addEventListener('unhandledrejection',()=>fail(failure('load_failed')));
  root.addEventListener('error',event=>{if(['ResizeObserver loop completed with undelivered notifications.','ResizeObserver loop limit exceeded'].includes(event.message)){record('layout','observer_deferred',0);return;}if(event.target&&event.target.tagName==='SCRIPT'||event instanceof ErrorEvent)fail(failure('load_failed'));},true);
  // Session controls are independent of module permissions and never write business data.
@@ -125,22 +152,22 @@
  const privatePage=privatePages.has(pageName)&&!publicRoleDocument;
  function concealSession(){document.documentElement.setAttribute('data-session-pending','');}
  function revealSession(){document.documentElement.removeAttribute('data-session-pending');}
- function leaveSession(localOnly=false){
+ function leaveSession(localOnly=false,reason='session-ended'){
   if(leavingSession)return;leavingSession=true;concealSession();
   // Discard in-memory views by replacing the document. Persistent user data stays intact.
-  root.location.replace('/rrhh-login.html?next=%2Fdashboard.html'+(localOnly?'&logout=local-only':''));
+  root.location.replace('/rrhh-login.html?next=%2Fdashboard.html'+(localOnly?'&logout=local-only':reason?'&reason='+encodeURIComponent(reason):''));
  }
  function sameDocumentUser(session){
   const id=session?.user?.id;
-  if(documentUserId&&id!==documentUserId){leaveSession();return false;}
+  if(documentUserId&&id!==documentUserId){leaveSession(false,'account-changed');return false;}
   if(id)documentUserId=id;
   return !leavingSession;
  }
  async function checkSession(){
   if(!sessionClient||leavingSession)return;
   concealSession();
-  try{const {data,error}=await sessionClient.auth.getSession();if(leavingSession)return;if(error)throw error;if(!data.session)return leaveSession();if(!sameDocumentUser(data.session))return;updateAccount(data.session.user);revealSession();}
-  catch(_){notice('No se pudo comprobar la sesión. Reintenta para continuar.',checkSession);}
+  try{if(clockProblem())throw failure('clock_skew');const {data,error}=await sessionClient.auth.getSession();if(leavingSession)return;if(error)throw error;if(clockProblem())throw failure('clock_skew');if(!data.session)return leaveSession();if(!sameDocumentUser(data.session))return;updateAccount(data.session.user);revealSession();}
+  catch(_){notice(clockProblem()||'No se pudo comprobar la sesión. Reintenta para continuar.',checkSession);}
  }
 
  // A native dialog provides top-layer isolation, keyboard focus containment and inert background.
@@ -180,7 +207,7 @@
    authFlights.delete(sessionClient.auth);
    const result=await sessionClient.auth.getSession();
    if(result.error||result.data.session)throw error||result.error||new Error('session_remaining');
-   leaveSession(!!error);
+   leaveSession(!!error,'');
   }catch(_){notice('No se pudo completar el cierre de sesión. Comprueba la conexión y vuelve a intentarlo.',closeSession);}
   finally{signingOut=false;if(button){button.disabled=false;button.querySelector('span').textContent='Cerrar sesión';}}
  }
