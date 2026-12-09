@@ -2608,3 +2608,14 @@ dialog.equipment-zoom-viewer[open]{width:min(1040px,calc(100% - 20px));max-width
 .incident-draft-dialog .incident-draft-error{color:#ff9ca3;font-size:12px}
 .incident-draft-dialog footer{display:flex;flex-wrap:wrap}
 .incident-draft-dialog .incident-workflow-actions{display:flex;gap:6px;flex:1 1 100%}
+.incident-evidence-picker{display:grid;gap:8px;min-width:0;border:1px solid var(--eq-edge);background:var(--eq-panel);border-radius:10px;padding:10px}
+.incident-evidence-picker input[hidden]{display:none!important}
+.incident-evidence-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.incident-evidence-actions button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px}
+.incident-evidence-actions svg{width:18px;height:18px;color:#ffda03}
+.incident-evidence-picker p{font-size:12px}
+.incident-evidence-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:7px}
+.incident-evidence-card{position:relative;display:grid;gap:3px;min-width:0;text-align:center}
+.incident-evidence-card img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:7px;background:#15191e}
+.incident-evidence-card small{font-size:11px;color:var(--eq-muted)}
+.incident-evidence-card .incident-evidence-remove{position:absolute;right:3px;top:3px;min-width:26px;min-height:26px;width:26px;height:26px;padding:0;border-radius:50%;background:#292e36;color:white}

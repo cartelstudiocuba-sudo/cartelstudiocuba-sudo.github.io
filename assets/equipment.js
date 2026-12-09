@@ -2224,17 +2224,55 @@ function incidentSolution(root,value='',required=false){
 }
 const incidentOutcomes={active:[['reviewed','Revisado y funcional'],['repaired','Reparado y funcional'],['cosmetic','Funcional con afectación estética'],['limitations','Funcional con limitaciones temporales'],['preventive','Pendiente de reparación preventiva'],['economic','Pendiente de reposición de su valor'],['accessory','Pendiente de reposición de un accesorio']],inactive:[['diagnosis','Pendiente de diagnóstico técnico'],['repair','Pendiente de reparación'],['repairing','En proceso de reparación'],['spare','Pendiente de adquisición de repuesto'],['replacement','Pendiente de reposición del equipo'],['economic','Pendiente de reposición de su valor'],['retirement','Pendiente de aprobación de baja'],['retired','Baja definitiva aprobada']]};
 const incidentNoFollow=new Set(['reviewed','repaired','cosmetic','retired']);
+// Evidence keeps the original framing and aspect ratio (unlike catalog photos).
+const evidenceUploadLimit=5,evidenceByteLimit=200*1024;
+async function compressIncidentEvidence(file){
+ if(!file||file.size>30*1024*1024||file.type&&!file.type.startsWith('image/'))throw Error('Selecciona una fotografía válida de hasta 30 MB.');
+ const url=URL.createObjectURL(file),img=new Image();
+ try{
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('No se pudo leer la fotografía. Usa una imagen JPEG, PNG o WebP.'));img.src=url;});
+  const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw Error('La fotografía no tiene dimensiones válidas.');
+  let side=Math.min(1600,Math.max(w,h));const canvas=n('canvas');
+  while(side>=1){
+   const scale=Math.min(1,side/Math.max(w,h));canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+   const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo preparar la fotografía.');
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   for(const quality of [.85,.76,.66,.56,.46]){
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));if(!blob||blob.type!=='image/jpeg')throw Error('No se pudo comprimir la fotografía.');
+    if(blob.size<=evidenceByteLimit){const content=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('No se pudo preparar la evidencia.'));reader.readAsDataURL(blob);});if(!safePhoto(content))throw Error('Fotografía no válida.');return {filename:(file.name||'Evidencia').replace(/\.[^.]+$/,'')+'.jpg',content};}
+   }
+   if(side<=320)break;side=Math.max(320,Math.floor(side*.8));
+  }
+  throw Error('No se pudo reducir la fotografía a 200 KB. Intenta otra imagen.');
+ }finally{URL.revokeObjectURL(url);}
+}
+const pendingIncidentEvidence=new WeakSet();
 function incidentEvidenceInput(root,list,multiple=true){
- const wrap=n('label','Evidencias fotográficas (opcional)','wide'),input=n('input'),feedback=n('small');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.multiple=multiple;wrap.append(input,feedback);root.append(wrap);feedback.textContent=list.length?list.map(f=>f.filename).join(', '):'JPG, PNG o WebP · hasta 1 MB por imagen';
- input.onchange=async()=>{const files=[...input.files];if(files.length>5||files.some(f=>f.size>1000000||!['image/jpeg','image/png','image/webp'].includes(f.type))){input.value='';feedback.textContent='Selecciona hasta cinco imágenes de máximo 1 MB.';return;}input.setCustomValidity('Leyendo evidencias');try{const selected=await Promise.all(files.map(f=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve({filename:f.name,content:reader.result});reader.readAsDataURL(f);})));list.splice(0,list.length,...selected);feedback.textContent=list.map(f=>f.filename).join(', ');input.setCustomValidity('');}catch{input.setCustomValidity('No se pudo leer el archivo');}};
- return input;
+ const wrap=n('section',null,'wide incident-evidence-picker'),title=n('strong','Evidencias fotográficas (opcional)'),gallery=n('input'),camera=n('input'),feedback=n('p','','muted'),actions=n('div',null,'incident-evidence-actions'),preview=n('div',null,'incident-evidence-grid');
+ for(const input of [gallery,camera]){input.type='file';input.accept='image/*';input.hidden=true;}gallery.multiple=multiple;camera.setAttribute('capture','environment');gallery.setAttribute('aria-label','Seleccionar fotografías de evidencia');camera.setAttribute('aria-label','Tomar fotografía de evidencia');feedback.setAttribute('role','status');
+ const limit=multiple?evidenceUploadLimit:1;
+ const selectPhoto=b('Galería','',()=>gallery.click()),takePhoto=b('Tomar foto','',()=>camera.click());selectPhoto.prepend(recordIcon('gallery'));takePhoto.prepend(recordIcon('camera'));actions.append(selectPhoto,takePhoto);
+ wrap.append(title,actions,gallery,camera,feedback,preview);root.append(wrap);
+ const size=f=>Math.round((f.content.split(',')[1]?.length||0)*.75/1024);
+ function render(){preview.replaceChildren();for(const [index,f] of list.entries()){const card=n('div',null,'incident-evidence-card'),image=n('img'),remove=b('×','incident-evidence-remove',()=>{list.splice(index,1);render();feedback.textContent=summary();});image.src=f.content;image.alt=f.filename;remove.setAttribute('aria-label','Quitar foto '+(index+1));remove.disabled=pendingIncidentEvidence.has(list);card.append(image,remove,n('small',size(f)+' KB'));preview.append(card);}selectPhoto.disabled=takePhoto.disabled=pendingIncidentEvidence.has(list)||list.length>=limit;}
+ function summary(){return list.length?list.length+' de '+limit+' · '+list.reduce((sum,f)=>sum+size(f),0)+' KB en fotografías optimizadas':'Selecciona hasta '+limit+' '+(limit===1?'foto':'fotos')+' · compresión automática a 200 KB por imagen.';}
+ async function addFiles(files){
+  if(!files.length||pendingIncidentEvidence.has(list))return;
+  if(files.length>limit-list.length){feedback.textContent='Puedes añadir '+(limit-list.length)+' fotografía(s) más. Quita una si necesitas reemplazarla.';return;}
+  pendingIncidentEvidence.add(list);gallery.setCustomValidity('Espera a que se compriman las fotografías.');render();
+  const errors=[];
+  try{for(const [index,file] of files.entries()){feedback.textContent='Comprimiendo fotografía '+(index+1)+' de '+files.length+'…';try{list.push(await compressIncidentEvidence(file));}catch(error){errors.push(error.message||'No se pudo preparar una fotografía.');}}}
+  finally{pendingIncidentEvidence.delete(list);gallery.setCustomValidity('');render();feedback.textContent=errors.length?errors.join(' ')+' '+summary():summary();}
+ }
+ for(const input of [gallery,camera])input.onchange=()=>{const files=[...input.files];input.value='';void addFiles(files);};
+ render();feedback.textContent=summary();return gallery;
 }
 function incidentDialog(p,existing=null,embedded=null){
  const draft={detected_on:existing?.detected_on||today(),project:existing?.project||'',responsible:existing?.responsible||'',problem:existing?.problem||'',solution:existing?.solution||'',existing_incident:existing?.id||null,operational_state:'',resulting_state:'',technical:false,economic:false,obligations:[],evidence:[]};
  if(embedded?.draft)Object.assign(draft,JSON.parse(JSON.stringify(embedded.draft)));
  let step=0,op=embedded?.draft?.operation_id||crypto.randomUUID();
  let root,errorBox,saveButton,hostFooter,popup;
- const finish=async(detection=false)=>{if(embedded){embedded.onComplete({...draft,detection_only:detection,operation_id:op});popup.close();return;}await rpc('incident_v2_register',{p_item:p.id,p_data:{...draft,operation_id:op}});};
+ const finish=async(detection=false)=>{if(pendingIncidentEvidence.has(draft.evidence))throw Error('Espera a que se compriman las fotografías.');if(embedded){embedded.onComplete({...draft,detection_only:detection,operation_id:op});popup.close();return;}await rpc('incident_v2_register',{p_item:p.id,p_data:{...draft,operation_id:op}});};
  if(embedded){
   popup=n('dialog',null,'equipment-incident-dialog incident-workflow-dialog incident-draft-dialog');const head=n('header',null,'dialog-head'),close=b('×','',()=>cancelDraft());head.append(n('h2','Registrar incidencia'),close);close.setAttribute('aria-label','Cancelar incidencia');
   root=n('div',null,'incident-draft-fields');errorBox=n('p','','incident-draft-error');errorBox.setAttribute('role','alert');hostFooter=n('footer');saveButton=b('Guardar incidencia','primary',()=>{if(step===4)void finish();});hostFooter.append(saveButton);popup.append(head,root,errorBox,hostFooter);document.body.append(popup);
@@ -2253,7 +2291,7 @@ function incidentDialog(p,existing=null,embedded=null){
  const needsFollow=()=>draft.technical||draft.economic;
  const controls=[];
  function add(label,key,type='text',opts={}){const f=field(body,label,key,draft[key]??'',type,{wide:true,required:true,...opts});f.oninput=f.onchange=()=>draft[key]=f.value;controls.push(f);return f;}
- function validate(){for(const f of controls){if(!f.checkValidity()){f.reportValidity();return false;}}if(step===1&&!draft.operational_state||step===2&&!draft.resulting_state){errorBox.textContent='Selecciona una opción para continuar.';return false;}errorBox.textContent='';return true;}
+ function validate(){if(pendingIncidentEvidence.has(draft.evidence)){errorBox.textContent='Espera a que se compriman las fotografías.';return false;}for(const f of controls){if(!f.checkValidity()){f.reportValidity();return false;}}if(step===1&&!draft.operational_state||step===2&&!draft.resulting_state){errorBox.textContent='Selecciona una opción para continuar.';return false;}errorBox.textContent='';return true;}
  function choice(label,selected,fn){const button=b(label,'incident-v2-choice',fn);button.setAttribute('aria-pressed',String(selected));return button;}
  function collectObligations(){draft.obligations=[];if(draft.technical)draft.obligations.push({kind:draft.resulting_state==='economic'||incidentNoFollow.has(draft.resulting_state)?draft.technical_kind:draft.resulting_state,description:draft.technical_description,due_on:draft.technical_due,priority:draft.technical_priority,followup_responsible:draft.technical_responsible,notes:draft.technical_notes||''});if(draft.economic)draft.obligations.push({kind:'economic',payer:draft.payer,amount:Number(draft.amount),currency:draft.currency,due_on:draft.payment_due,description:draft.concept,notes:draft.economic_notes||'',priority:'normal'});}
  function draw(){
@@ -2389,7 +2427,7 @@ async function incidentV2Detail(i){
 }
 function incidentV2Action(i,o,action){
  const labels={payment:'Registrar pago',approve:'Aprobar responsabilidad económica',exempt:'Exonerar responsabilidad',resolve:'Registrar resolución',update:'Actualizar seguimiento',note:'Añadir seguimiento',archive:'Archivar incidencia',add:'Añadir obligación'},op=crypto.randomUUID(),evidence=[];
- const root=showDialog(labels[action],async()=>{const payload=values();if(action==='resolve'){payload.operational_state=o.kind==='retirement'?'inactive':'active';payload.resulting_state=o.kind==='retirement'?'retired':payload.resulting_state;}await rpc('incident_v2_change',{p_incident:i.id,p_data:{...payload,evidence,action,obligation_id:o?.id,operation_id:op}});});
+ const root=showDialog(labels[action],async()=>{if(pendingIncidentEvidence.has(evidence))throw Error('Espera a que se compriman las fotografías.');const payload=values();if(action==='resolve'){payload.operational_state=o.kind==='retirement'?'inactive':'active';payload.resulting_state=o.kind==='retirement'?'retired':payload.resulting_state;}await rpc('incident_v2_change',{p_incident:i.id,p_data:{...payload,evidence,action,obligation_id:o?.id,operation_id:op}});});
  dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');detailReturn={incidentId:i.id};root.append(incidentHero(i));
  if(action==='add'){
  const kind=field(root,'Acción pendiente','kind','diagnosis','text',{options:[...new Map([...incidentOutcomes.inactive,...incidentOutcomes.active].filter(([k])=>!incidentNoFollow.has(k))).entries()]});
@@ -2399,7 +2437,7 @@ function incidentV2Action(i,o,action){
  if(action==='resolve'){field(root,'Fecha de resolución','date',today(),'date',{required:true});field(root,'Costo en USD','cost','0','number',{min:0,step:.01});if(o.kind!=='retirement')field(root,'Estado resultante','resulting_state','repaired','text',{options:incidentOutcomes.active.filter(([k])=>incidentNoFollow.has(k))});}
  if(action==='update')field(root,'Fecha límite','due_on',o.due_on,'date',{required:true});
  if(action==='approve')root.append(economicPanel(o));
- if(['payment','resolve','note','update'].includes(action))incidentEvidenceInput(root,evidence,action!=='payment');
+ if(['payment','resolve','note','update'].includes(action))incidentEvidenceInput(root,evidence);
  field(root,action==='resolve'?'Trabajo realizado':action==='add'?'Descripción de la obligación':'Observaciones','note','','textarea',{wide:true,required:['resolve','update','note','exempt','add'].includes(action)});$('save').textContent=labels[action];
 }
 function retirementDetail(m){
