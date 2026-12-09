@@ -47,5 +47,30 @@ assert.equal(await register({...base,existing_incident:legacy,operation_id:uuid(
 id=await register({...base,operation_id:uuid(),operational_state:'inactive',resulting_state:'retirement',obligations:[{kind:'retirement',description:'Baja',due_on:'2026-12-20'}]});i=await info(id);
 await db.exec("select set_config('test.role','technical',false)");await assert.rejects(change('resolve',i.obligations[0],{date:'2026-12-09',note:'Baja',operational_state:'inactive',resulting_state:'retired'}));await db.exec("select set_config('test.role','owner',false)");
 await change('resolve',i.obligations[0],{date:'2026-12-09',note:'Baja aprobada',operational_state:'inactive',resulting_state:'retired'});assert.equal((await info(id)).status,'resolved');assert.equal((await db.query('select condition from studio_access_private.equipment_items')).rows[0].condition,'maintenance');
+// Combined item/incident transaction using the same idempotency semantics as equipment_action_once.
+await db.exec(`
+ create table studio_access_private.test_item_operations(req uuid primary key,payload jsonb,result uuid);
+ create function studio_access_private.equipment_action_once(p_action text,p_id uuid,p_data jsonb) returns uuid language plpgsql set search_path='' as $$
+ declare existing studio_access_private.test_item_operations%rowtype; new_id uuid;
+ begin
+ select * into existing from studio_access_private.test_item_operations where req=(p_data->>'operation_id')::uuid;
+ if found then if existing.payload<>p_data then raise exception 'Operación distinta';end if;return existing.result;end if;
+ insert into studio_access_private.equipment_items values(gen_random_uuid(),p_data->>'name',p_data->>'code',1,0,'good',now(),120) returning id into new_id;
+ insert into studio_access_private.test_item_operations values((p_data->>'operation_id')::uuid,p_data,new_id);
+ return new_id;
+ end $$;
+`);
+await db.exec(fs.readFileSync('supabase/migrations/20261209231720_equipment_item_with_incident.sql','utf8'));
+const combined=async(p,i)=>(await db.query('select public.equipment_item_with_incident($1::jsonb,$2::jsonb) id',[JSON.stringify(p),JSON.stringify(i)])).rows[0].id;
+const newItem={name:'Equipo nuevo',code:'EQ-NEW',operation_id:uuid()},newIncident={...request,operation_id:uuid()};
+const created=await combined(newItem,newIncident);assert.equal(await combined(newItem,newIncident),created);
+assert.equal((await db.query('select count(*)::int n from studio_access_private.equipment_incidents where item_id=$1',[created])).rows[0].n,1);
+assert.equal((await db.query('select condition from studio_access_private.equipment_items where id=$1',[created])).rows[0].condition,'maintenance');
+assert.equal((await db.query('select count(*)::int n from studio_access_private.work_plan_tasks where equipment_item_id=$1',[created])).rows[0].n,2);
+await assert.rejects(combined(newItem,{...newIncident,problem:'Otro'}));
+await assert.rejects(combined({...newItem,operation_id:uuid(),code:'EQ-FAIL'},{...newIncident,problem:'',operation_id:uuid()}));
+assert.equal((await db.query("select count(*)::int n from studio_access_private.equipment_items where code='EQ-FAIL'")).rows[0].n,0);
+await db.exec("select set_config('test.role','visitor',false)");await assert.rejects(combined({...newItem,operation_id:uuid(),code:'EQ-DENIED'},{...newIncident,operation_id:uuid()}));
+console.log('Alta combinada: transacción, idempotencia, tareas, estado y rollback verificados.');
 console.log('Registro, idempotencia, doble obligación, permisos de aprobación, estado operativo, pagos, cierre y bloqueo de tarea: OK');await db.close();
 })().catch(e=>{console.error(e);process.exit(1)});

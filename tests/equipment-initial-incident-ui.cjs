@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('jsdom');
+(async()=>{const w=new JSDOM(fs.readFileSync('equipamiento.html','utf8'),{url:'https://example.test/equipamiento.html',runScripts:'outside-only'}).window;
+let calls=[];w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}},rpc:async(name,args)=>{calls.push({name,args});return {data:'new-item'}}})};
+w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
+w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},editItem,submit:()=>submitAction()};\n})();'));
+w.test.setData({caps:{manage:true},items:[],containers:[],kits:[],orders:[],movements:[],incidents:[]});await w.test.editItem();
+const doc=w.document,$=s=>doc.querySelector(s),nested=()=>$('.incident-draft-dialog'),button=text=>[...nested().querySelectorAll('button')].find(x=>x.textContent.trim()===text),fill=(name,value,root=doc)=>{const e=root.querySelector('[name="'+name+'"]');assert.ok(e,name);e.value=value;e.dispatchEvent(new w.Event('input'));};
+fill('name','Cámara nueva');fill('category','Cámara');fill('unit_value','120');
+assert.equal($('[name="notes"]'),null);$('[aria-label="Tiene incidencia"]').click();assert.equal(nested().open,true);assert.match(nested().textContent,/Cámara nueva/);
+fill('responsible','Responsable',nested());fill('problem','Avería',nested());button('Continuar').click();fill('solution','Reparar',nested());button('🔴 Inactivo').click();button('Continuar').click();button('Pendiente de reparación').click();button('Continuar').click();fill('technical_description','Gestionar reparación',nested());fill('technical_due','2026-12-20',nested());button('Continuar').click();button('Guardar incidencia').click();assert.equal(nested(),null);assert.equal(calls.length,0);assert.equal($('[name="name"]').value,'Cámara nueva');assert.match($('.equipment-initial-incident').textContent,/Inactivo · Avería/);
+$('.equipment-initial-incident button').click();assert.equal(nested().querySelector('[name="problem"]').value,'Avería');nested().querySelector('[aria-label="Cancelar incidencia"]').click();assert.equal($('[aria-label="Tiene incidencia"]').checked,true);
+await w.test.submit();assert.equal(calls[0].name,'equipment_item_with_incident');assert.equal(calls[0].args.p_item.name,'Cámara nueva');assert.equal(calls[0].args.p_item.initial_condition,'good');assert.equal(calls[0].args.p_incident.obligations[0].kind,'repair');assert.equal(calls[0].args.p_incident.operational_state,'inactive');assert.ok(calls[0].args.p_incident.operation_id);assert.ok(calls[0].args.p_item.operation_id);
+await w.test.editItem();$('[aria-label="Tiene incidencia"]').click();nested().querySelector('[aria-label="Cancelar incidencia"]').click();assert.equal($('[aria-label="Tiene incidencia"]').checked,false);
+fill('name','Sin incidencia');fill('category','Cámara');await w.test.submit();assert.equal(calls.at(-1).name,'equipment_action');
+console.log('Nuevo equipo: incidencia integrada, datos preservados, borrador editable, alta conjunta, cancelación y alta normal OK');w.close();
+})().catch(e=>{console.error(e);process.exit(1)});

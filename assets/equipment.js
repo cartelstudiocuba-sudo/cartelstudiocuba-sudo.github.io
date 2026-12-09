@@ -753,7 +753,7 @@ function startEquipmentWizard(root,sections,validateExtra){
 }
 async function editItem(p){
   if(p?.has_photo&&!safePhoto(p.photo)){const epoch=dialogEpoch;try{await photoLoader.get(p);}catch(error){alert(error.message||'No se pudo cargar la fotografía. Actualiza el inventario.');return false;}if(epoch!==dialogEpoch||!manage())return false;}
-  let image=p?.photo||'',processing=false;
+  let image=p?.photo||'',processing=false,initialIncident=null;const itemOperation=crypto.randomUUID();
   const root=showDialog(p?'Editar equipo':'Nuevo equipo',async()=>{
     if(processing)throw Error('Espera la compresión de la foto');
     const payload={...values()};if(!p||image!==(p.photo||'')){payload.photo=image;payload.photo_thumbnail=await prepareEquipmentThumbnail(image);}
@@ -773,7 +773,7 @@ async function editItem(p){
     delete payload.kit_name_draft;delete payload.kit_icon_draft;
     if(!p&&payload.initial_condition!=='good'&&!payload.initial_problem?.trim())throw Error('Describe el problema del equipo.');
     if(payload.initial_condition==='good')delete payload.initial_problem;
-    try{await mutate('item',p?.id,payload);}
+    try{if(!p&&initialIncident){await rpc('equipment_item_with_incident',{p_item:{...payload,initial_condition:'good',operation_id:itemOperation},p_incident:initialIncident});}else await mutate('item',p?.id,payload);}
     catch(error){
       if(/equipment_items_unique_assigned_letter/i.test(error.message||'')){activeEquipmentWizard?.show(1);throw Error('Esta letra o número ya está asignado a otro equipo. Selecciona otro identificador.');}
       if(!p&&/código ya existe|duplicate key/i.test(error.message||'')){
@@ -979,12 +979,9 @@ async function editItem(p){
   }
   refreshAccessoryInheritance();
   const stateFields=n('div',null,'wide equipment-state-fields');identity.insertBefore(stateFields,valueRow);
-  if(!p){
-    let problem;
-    equipmentChoice(stateFields,'Estado del equipo','initial_condition','good',[['good','🟢 Buen estado'],['issue','🟠 Con incidencia'],['maintenance','🔴 En reparación']],value=>{problem.parentElement.style.display=value==='good'?'none':'';problem.required=value!=='good';if(!problem.required)clearEquipmentValidation(problem);});
-    problem=field(stateFields,'Descripción del problema','initial_problem','','textarea',{wide:true});
-    problem.parentElement.style.display='none';problem.placeholder='Describe la avería o defecto detectado';
-  }else stateFields.append(n('p','Estado del equipo: '+(conditionNames[p.condition]||'Buen estado'),'wide muted'));
+  let initialStatus;
+  if(!p){const state=n('input');state.type='hidden';state.name='initial_condition';state.value='good';initialStatus=n('p','🟢 Buen estado','wide equipment-initial-state');stateFields.append(state,n('span','Estado del equipo','equipment-label'),initialStatus);}
+  else stateFields.append(n('p','Estado del equipo: '+(conditionNames[p.condition]||'Buen estado'),'wide muted'));
   const photoField=n('div',null,'equipment-photo-field equipment-identity-photo'),card=n('div',null,'equipment-photo-card'),thumbnail=n('div',null,'equipment-photo-thumbnail'),preview=n('img',null,'equipment-photo-preview'),placeholder=n('span',null,'equipment-photo-placeholder');
   placeholder.innerHTML=categoryIcons[1];placeholder.append(n('span','Añadir fotografía','equipment-photo-placeholder-label'));placeholder.setAttribute('aria-hidden','true');preview.alt='Vista previa del equipo';thumbnail.append(placeholder,preview);
   const photoStatus=n('p',null,'equipment-photo-status'),progress=n('progress',null,'equipment-photo-progress'),photoActions=n('div',null,'equipment-photo-actions'),input=n('input'),camera=n('input');
@@ -1032,7 +1029,15 @@ async function editItem(p){
   const feedback=n('div',null,'equipment-photo-feedback');feedback.append(photoStatus,progress,retryPhoto);
   card.append(thumbnail,feedback,cameraPanel,photoActions);card.classList.add('equipment-integrated-photo');
   photoField.append(n('span','Foto del equipo','equipment-label'),card,input,camera);identificationRow.append(photoField);renderPhoto();
-  field(identity,'Observaciones','notes',p?.notes||'','textarea',{wide:true}).placeholder='Añade detalles relevantes sobre el equipo o su condición…';
+  if(p)field(identity,'Observaciones','notes',p.notes||'','textarea',{wide:true}).placeholder='Añade detalles relevantes sobre el equipo o su condición…';
+  else{
+    const section=n('section',null,'wide equipment-initial-incident'),label=n('label',null,'ops-check'),toggle=n('input'),copy=n('span'),edit=b('Configurar incidencia','',openInitialIncident),summary=n('p','Sin incidencia declarada','muted');
+    toggle.type='checkbox';toggle.setAttribute('aria-label','Tiene incidencia');copy.append(n('strong','Tiene incidencia'),n('small','Declara una incidencia mediante el asistente de registro.'));label.append(toggle,copy);section.append(label,summary,edit);edit.hidden=true;identity.append(section);
+    function refreshIncident(){edit.hidden=!toggle.checked;edit.textContent=initialIncident?'Editar incidencia':'Configurar incidencia';summary.textContent=initialIncident?(initialIncident.detection_only?'Detectada':initialIncident.operational_state==='active'?'Activo':'Inactivo')+' · '+initialIncident.problem:toggle.checked?'Completa el asistente antes de guardar.':'Sin incidencia declarada';initialStatus.textContent=initialIncident?(initialIncident.detection_only?'🟠 Detectada':initialIncident.operational_state==='active'?'🟢 Activo · Con antecedentes':'🔴 Inactivo'):'🟢 Buen estado';}
+    function openInitialIncident(){if(!toggle.checked)return;const equipment={name:nameField.value.trim()||'Nuevo equipo',code:codeField.value,unit_value:Number(root.querySelector('[name="unit_value"]').value||0),photo:image};incidentDialog(equipment,null,{draft:initialIncident,onComplete:value=>{initialIncident=value;refreshIncident();},onCancel:()=>{if(!initialIncident)toggle.checked=false;refreshIncident();}});}
+    toggle.onchange=()=>{if(toggle.checked)openInitialIncident();else initialIncident=null;refreshIncident();};
+  }
+
   for(const label of root.querySelectorAll('label')){const input=label.querySelector('input:not([type=checkbox]),textarea,select');if(input&&label.firstChild?.nodeType===Node.TEXT_NODE){const title=n('span',label.firstChild.textContent,'equipment-validation-label');label.firstChild.replaceWith(title);}}
   const categoryGrid=classification.querySelector('.equipment-category-grid');
   classification.firstElementChild.classList.add('equipment-required-heading');
@@ -2224,27 +2229,37 @@ function incidentEvidenceInput(root,list,multiple=true){
  input.onchange=async()=>{const files=[...input.files];if(files.length>5||files.some(f=>f.size>1000000||!['image/jpeg','image/png','image/webp'].includes(f.type))){input.value='';feedback.textContent='Selecciona hasta cinco imágenes de máximo 1 MB.';return;}input.setCustomValidity('Leyendo evidencias');try{const selected=await Promise.all(files.map(f=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve({filename:f.name,content:reader.result});reader.readAsDataURL(f);})));list.splice(0,list.length,...selected);feedback.textContent=list.map(f=>f.filename).join(', ');input.setCustomValidity('');}catch{input.setCustomValidity('No se pudo leer el archivo');}};
  return input;
 }
-function incidentDialog(p,existing=null){
+function incidentDialog(p,existing=null,embedded=null){
  const draft={detected_on:existing?.detected_on||today(),project:existing?.project||'',responsible:existing?.responsible||'',problem:existing?.problem||'',solution:existing?.solution||'',existing_incident:existing?.id||null,operational_state:'',resulting_state:'',technical:false,economic:false,obligations:[],evidence:[]};
- let step=0,op=crypto.randomUUID();
- const root=showDialog('Registrar incidencia',async()=>{if(step!==4)throw Error('Completa todos los pasos.');await rpc('incident_v2_register',{p_item:p.id,p_data:{...draft,operation_id:op}});});
- dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');
+ if(embedded?.draft)Object.assign(draft,JSON.parse(JSON.stringify(embedded.draft)));
+ let step=0,op=embedded?.draft?.operation_id||crypto.randomUUID();
+ let root,errorBox,saveButton,hostFooter,popup;
+ const finish=async(detection=false)=>{if(embedded){embedded.onComplete({...draft,detection_only:detection,operation_id:op});popup.close();return;}await rpc('incident_v2_register',{p_item:p.id,p_data:{...draft,operation_id:op}});};
+ if(embedded){
+  popup=n('dialog',null,'equipment-incident-dialog incident-workflow-dialog incident-draft-dialog');const head=n('header',null,'dialog-head'),close=b('×','',()=>cancelDraft());head.append(n('h2','Registrar incidencia'),close);close.setAttribute('aria-label','Cancelar incidencia');
+  root=n('div',null,'incident-draft-fields');errorBox=n('p','','incident-draft-error');errorBox.setAttribute('role','alert');hostFooter=n('footer');saveButton=b('Guardar incidencia','primary',()=>{if(step===4)void finish();});hostFooter.append(saveButton);popup.append(head,root,errorBox,hostFooter);document.body.append(popup);
+  function cancelDraft(){embedded.onCancel();popup.close();}
+  popup.addEventListener('cancel',event=>{event.preventDefault();cancelDraft();});popup.addEventListener('close',()=>popup.remove());popup.showModal();
+ }else{
+  root=showDialog('Registrar incidencia',async()=>{if(step!==4)throw Error('Completa todos los pasos.');await finish();});dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');errorBox=$('form-error');saveButton=$('save');hostFooter=form.querySelector('footer');
+ }
+
  const steps=n('div',null,'wide incident-workflow-steps'),body=n('div',null,'wide incident-v2-body');
- const hero=incidentHero({item_id:p.id,status:'detected'});appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);
+ const hero=incidentHero({item_id:p.id,status:'detected'},p);if(!embedded)appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);
  root.append(steps,hero,body);
  const footer=n('div',null,'wide incident-workflow-actions'),back=b('Atrás','',()=>{step=step===4&&!needsFollow()?2:step-1;draw();}),next=b('Continuar','primary',()=>{if(!validate())return;if(step===3)collectObligations();step=step===2&&!needsFollow()?4:step+1;draw();});
- form.querySelector('footer').append(footer);footer.append(back,next);
- const preliminary=b('Registrar como detectada','',async()=>{if(!validate())return;preliminary.disabled=true;try{await rpc('incident_v2_register',{p_item:p.id,p_data:{...draft,detection_only:true,operation_id:op}});dialog.close();await load(true);}catch(e){$('form-error').textContent=e.message||'No se pudo registrar';}finally{preliminary.disabled=false;}});footer.prepend(preliminary);
+ hostFooter.prepend(footer);footer.append(back,next);
+ const preliminary=b('Registrar como detectada','',async()=>{if(!validate())return;if(embedded){await finish(true);return;}preliminary.disabled=true;try{await rpc('incident_v2_register',{p_item:p.id,p_data:{...draft,detection_only:true,operation_id:op}});dialog.close();await load(true);}catch(e){errorBox.textContent=e.message||'No se pudo registrar';}finally{preliminary.disabled=false;}});footer.prepend(preliminary);
  const needsFollow=()=>draft.technical||draft.economic;
  const controls=[];
  function add(label,key,type='text',opts={}){const f=field(body,label,key,draft[key]??'',type,{wide:true,required:true,...opts});f.oninput=f.onchange=()=>draft[key]=f.value;controls.push(f);return f;}
- function validate(){for(const f of controls){if(!f.checkValidity()){f.reportValidity();return false;}}if(step===1&&!draft.operational_state||step===2&&!draft.resulting_state){$('form-error').textContent='Selecciona una opción para continuar.';return false;}$('form-error').textContent='';return true;}
+ function validate(){for(const f of controls){if(!f.checkValidity()){f.reportValidity();return false;}}if(step===1&&!draft.operational_state||step===2&&!draft.resulting_state){errorBox.textContent='Selecciona una opción para continuar.';return false;}errorBox.textContent='';return true;}
  function choice(label,selected,fn){const button=b(label,'incident-v2-choice',fn);button.setAttribute('aria-pressed',String(selected));return button;}
  function collectObligations(){draft.obligations=[];if(draft.technical)draft.obligations.push({kind:draft.resulting_state==='economic'||incidentNoFollow.has(draft.resulting_state)?draft.technical_kind:draft.resulting_state,description:draft.technical_description,due_on:draft.technical_due,priority:draft.technical_priority,followup_responsible:draft.technical_responsible,notes:draft.technical_notes||''});if(draft.economic)draft.obligations.push({kind:'economic',payer:draft.payer,amount:Number(draft.amount),currency:draft.currency,due_on:draft.payment_due,description:draft.concept,notes:draft.economic_notes||'',priority:'normal'});}
  function draw(){
-  controls.length=0;body.replaceChildren();steps.replaceChildren();$('form-error').textContent='';
+  controls.length=0;body.replaceChildren();steps.replaceChildren();errorBox.textContent='';
   ['Registro','Medida','Estado','Seguimiento','Confirmar'].forEach((label,index)=>{if(index===3&&step>2&&!needsFollow())return;const el=n('div',null,'incident-workflow-step');el.dataset.phase=index===step?'current':index<step?'past':'future';el.append(n('span',index<step?'✓':String(index+1),'incident-workflow-dot'),n('span',label));if(index<step){el.tabIndex=0;el.setAttribute('role','button');const jump=()=>{step=index;draw();};el.onclick=jump;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jump();}};}steps.append(el);});
-  preliminary.hidden=step!==0||!!existing;back.hidden=step===0;next.hidden=step===4;$('save').hidden=step!==4;$('save').textContent='Registrar incidencia';
+  preliminary.hidden=step!==0||!!existing;back.hidden=step===0;next.hidden=step===4;saveButton.hidden=step!==4;saveButton.textContent=embedded?'Guardar incidencia':'Registrar incidencia';
   if(step===0){body.append(heading('Registro de la incidencia'));add('Fecha de detección','detected_on','date');add('Proyecto','project','text',{required:false});add('Responsable','responsible');add('Problema detectado','problem','textarea');controls.push(incidentEvidenceInput(body,draft.evidence));}
   if(step===1){body.append(heading('Solución y medida adoptada'));add('Medida adoptada','solution','textarea');const protocol=n('a','Consultar protocolos');protocol.href='/protocolos.html';protocol.target='_blank';protocol.rel='noopener';body.append(protocol);const choices=n('div',null,'incident-v2-choices');for(const [key,label] of [['active','🟢 Activo'],['inactive','🔴 Inactivo']])choices.append(choice(label,draft.operational_state===key,()=>{if(draft.operational_state!==key){draft.operational_state=key;draft.resulting_state='';draft.technical=false;draft.economic=false;}draw();}));body.append(choices);}
   if(step===2){body.append(heading('Estado resultante'));for(const [key,label] of incidentOutcomes[draft.operational_state]||[])body.append(choice(label,draft.resulting_state===key,()=>{draft.resulting_state=key;draft.technical=!incidentNoFollow.has(key)&&key!=='economic';draft.economic=key==='economic';draw();}));if(draft.resulting_state){if(draft.resulting_state!=='economic')body.append(choice('Responsabilidad económica adicional',draft.economic,()=>{draft.economic=!draft.economic;draw();}));if(draft.resulting_state==='economic'||incidentNoFollow.has(draft.resulting_state))body.append(choice('Seguimiento técnico adicional',draft.technical,()=>{draft.technical=!draft.technical;draw();}));}}
@@ -2276,8 +2291,8 @@ function incidentProgress(status){
  for(const [j,key] of incidentStages.entries()){const step=n('div',null,'incident-workflow-step'),circle=n('span',String(j+1),'incident-workflow-dot');step.dataset.phase=j===index?'current':j<index?'past':'future';if(j===index)step.setAttribute('aria-current','step');step.append(circle,n('span',incidentNames[key]));stage.append(step);}
  return stage;
 }
-function incidentHero(i){
- const p=item(i.item_id),preview=n('section',null,'wide incident-workflow-hero'),picture=n('div',null,'incident-workflow-photo'),copy=n('div',null,'equipment-move-copy');
+function incidentHero(i,equipment=null){
+ const p=equipment||item(i.item_id),preview=n('section',null,'wide incident-workflow-hero'),picture=n('div',null,'incident-workflow-photo'),copy=n('div',null,'equipment-move-copy');
  picture.append(photo(p));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'),badge(i.archived_at?'Archivada':i.workflow_version===2&&i.status==='repair'?'En seguimiento':incidentNames[i.status]||i.status,'equipment-incident-badge '+i.status));preview.append(picture,copy);return preview;
 }
 const incidentGuide={

@@ -2598,3 +2598,13 @@ dialog.equipment-zoom-viewer[open]{width:min(1040px,calc(100% - 20px));max-width
 .equipment-record-qr .container-qr-dropdown{text-align:left}
 .equipment-record-panel:has(.container-qr-trigger[aria-expanded=true]){position:relative;z-index:15;overflow:visible}
 .equipment-record-qr .container-qr-action{white-space:normal}
+.equipment-initial-incident{grid-column:1/-1;display:grid;gap:8px;padding:10px;border:1px solid var(--eq-edge);border-radius:10px;background:var(--eq-panel)}
+.equipment-initial-incident .ops-check{margin:0}
+.equipment-initial-incident .ops-check span{display:grid;gap:3px}
+.equipment-initial-incident .ops-check small{color:var(--eq-muted);font-weight:400}
+.equipment-initial-incident button{justify-self:start}
+.equipment-initial-state{padding:10px;background:var(--eq-panel);border:1px solid var(--eq-line);border-radius:9px}
+.incident-draft-dialog .incident-draft-fields{display:grid;gap:10px;min-height:0;overflow:auto;padding:2px 5px 5px;overscroll-behavior:contain}
+.incident-draft-dialog .incident-draft-error{color:#ff9ca3;font-size:12px}
+.incident-draft-dialog footer{display:flex;flex-wrap:wrap}
+.incident-draft-dialog .incident-workflow-actions{display:flex;gap:6px;flex:1 1 100%}
