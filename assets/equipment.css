@@ -2457,3 +2457,11 @@ dialog.kit-product-preview-mode .grouping-preview-information{min-width:0;align-
 dialog.kit-product-preview-mode .grouping-preview-facts{gap:6px 12px}
 dialog.kit-product-preview-mode footer{flex:0 0 auto}
 @media(max-width:600px){dialog.kit-product-preview-mode .dialog-head h2{font-size:16px}dialog.kit-product-preview-mode .kit-product-preview-hero{grid-template-columns:minmax(0,32%) minmax(0,1fr);gap:7px}dialog.kit-product-preview-mode .grouping-preview-information{padding:7px;gap:5px}dialog.kit-product-preview-mode .grouping-preview-facts{gap:4px 8px}}
+
+/* Required fields and persistent, accessible inline validation in the equipment wizard. */
+.equipment-wizard label:has(:is(input,textarea,select):required) .equipment-validation-label::after,
+.equipment-wizard .equipment-required-heading::after,
+.equipment-wizard .equipment-required-choice > .equipment-label::after{content:' *';color:#ffda03;font-weight:800}
+.equipment-wizard :is(input,textarea,select,.equipment-category-grid,.equipment-choice,.equipment-container-parent-panel,.equipment-container-kind-cards)[aria-invalid=true]{outline:2px solid #ff818d;outline-offset:2px;border-radius:9px}
+.equipment-wizard .equipment-field-error{display:block;color:#ffb2b9;font-weight:650;font-size:12px;line-height:1.35;margin:3px 0 0;grid-column:1/-1}
+.equipment-wizard #form-error:not(:empty){padding:9px 11px;border:1px solid #a34d59;border-radius:8px;background:#39252b;color:#ffc2ca;font-size:13px}
