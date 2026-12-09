@@ -480,11 +480,10 @@ const warehouseWallSlots=[
  {value:'Suelto en el almacén',label:'Suelto en el almacén',kind:'floor-storage',zone:'floor'},
  {value:'Colgado en pared derecha del almacén',label:'Pared derecha',kind:'wall-hook',zone:'right'},
  {value:'Colgado en pared de entrada del almacén',label:'Pared de entrada',kind:'wall-hook',zone:'front'},
- {value:'Colgado en la pared',label:'Pared sin especificar',kind:'wall-hook',zone:'legacy'},
- {value:'',label:'Sin posición asignada',kind:'no-position',zone:'none'}
+ {value:'Colgado en la pared',label:'Pared sin especificar',kind:'wall-hook',zone:'legacy'}
 ];
 const warehouseWallTab='Colgado pared almacén';
-const warehousePositionGroups=[['Estantes almacén',equipmentPositions[0][1]],['Clóset del almacén',warehouseClosetSlots.map(slot=>slot.value)],[warehouseWallTab,warehouseWallSlots.map(slot=>slot.value)],['Clóset de arte',artClosetSlots.map(slot=>slot.value)]];
+const warehousePositionGroups=[['Estantes almacén',equipmentPositions[0][1]],['Clóset del almacén',warehouseClosetSlots.map(slot=>slot.value)],[warehouseWallTab,warehouseWallSlots.map(slot=>slot.value)],['Clóset de arte',artClosetSlots.map(slot=>slot.value)],['Sin posición asignada',['']]];
 function nextEquipmentCode(snapshot=data){
   const used=[...snapshot.items,...snapshot.containers].map(x=>String(x.code).trim());
   const highest=used.reduce((max,code)=>Math.max(max,Number(code.match(/^EQ-(\d{1,12})$/i)?.[1]||0)),0);
@@ -581,7 +580,8 @@ function equipmentShelf(root,initial,onChange,initialLocation,onLocationChange){
   }
   function show(index){
     for(const [i,button] of Array.from(tabs.children).entries())button.setAttribute('aria-pressed',String(i===index));
-    const [name,options]=groups[index],targetLocation=name==='Clóset de arte'?'Clóset de arte':'Almacén tecnológico';
+    const [name,options]=groups[index],targetLocation=name==='Sin posición asignada'?activeLocation:name==='Clóset de arte'?'Clóset de arte':'Almacén tecnológico';
+    panel.hidden=name==='Sin posición asignada';if(panel.hidden){grid.replaceChildren();choose('');return;}
     if(activeLocation!==targetLocation){activeLocation=targetLocation;input.value='';current.textContent='Posición seleccionada: Sin posición asignada';onLocationChange?.(targetLocation);}
     panelTitle.textContent=name===warehouseWallTab?'Posición en el almacén':name.startsWith('Clóset')?name:name+' disponibles';
     grid.replaceChildren();grid.className='equipment-position-grid '+({'Estantes almacén':'shelves','Clóset del almacén':'warehouse-closet','Clóset de arte':'warehouse-closet art-closet',[warehouseWallTab]:'warehouse-wall-map'}[name]);
@@ -597,7 +597,7 @@ function equipmentShelf(root,initial,onChange,initialLocation,onLocationChange){
       grid.append(button);
     }
   }
-  const icons={'Estantes almacén':'shelf','Clóset del almacén':'closet',[warehouseWallTab]:'wall-hook','Clóset de arte':'closet'};
+  const icons={'Estantes almacén':'shelf','Clóset del almacén':'closet',[warehouseWallTab]:'wall-hook','Clóset de arte':'closet','Sin posición asignada':'no-position'};
   function setLocation(location,starting=false){
     if(!starting&&activeLocation===location)return;
     activeLocation=location;
