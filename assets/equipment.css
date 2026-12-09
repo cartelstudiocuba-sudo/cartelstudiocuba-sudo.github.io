@@ -2537,3 +2537,14 @@ dialog.kit-product-preview-mode footer{flex:0 0 auto}
 @media(max-width:480px){
  .equipment-location-map .equipment-position-grid.warehouse-closet.art-closet{aspect-ratio:1/1.3}
 }
+
+/* Active incident summary directly below the condition badges. */
+.equipment-record-active-incidents{display:grid;gap:5px;min-width:0;padding:7px 9px;border:1px solid #e8ae7255;border-radius:8px;background:#a55c231b;color:#ffdfb7;line-height:1.35}
+.equipment-record-active-incident-heading{display:flex;align-items:center;gap:6px;color:#f9ce92}
+.equipment-record-active-incident-heading .equipment-record-svg{width:15px;height:15px;flex:none}
+.equipment-record-active-incident-heading .equipment-record-svg svg{width:100%;height:100%}
+.equipment-record-active-incident-heading strong{font-size:12px;font-weight:750}
+.equipment-record-active-incidents p{font-size:13px;color:#f1e5d8;white-space:pre-wrap;overflow-wrap:anywhere}
+.equipment-record-active-incident-row{display:grid;gap:2px}
+.equipment-record-active-incident-row+ .equipment-record-active-incident-row{padding-top:5px;border-top:1px solid #e8ae7233}
+.equipment-record-active-incident-row small{font-size:10px;color:#e1b98e}

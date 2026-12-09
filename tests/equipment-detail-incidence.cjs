@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{JSDOM}=require('jsdom');
+const repo=path.join(__dirname,'..'),w=new JSDOM(fs.readFileSync(path.join(repo,'equipamiento.html'),'utf8'),{url:'https://example.test/equipamiento.html',runScripts:'outside-only'}).window;
+w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}}})};
+w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+w.HTMLDialogElement.prototype.close=function(){this.open=false};
+w.eval(fs.readFileSync(path.join(repo,'assets/equipment.js'),'utf8').replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},detailItem};\n})();'));
+const base={id:'cooler',code:'EQ-0121',name:'Nevera',quantity:1,retired:0,on_hand:1,unit_value:120,condition:'issue',category:'Medios',shelf:'A3',location:'Almacén tecnológico'};
+const good={...base,id:'good',condition:'good',name:'Sano'},repair={...base,id:'repair',condition:'maintenance'};
+w.test.setData({caps:{manage:true},items:[base,good,repair],containers:[],kits:[],orders:[],movements:[],incidents:[{item_id:base.id,status:'detected',problem:'Rueda rota',detected_on:'2026-12-09'},{item_id:base.id,status:'review',problem:'Tapa dañada',detected_on:'2026-12-08'},{item_id:base.id,status:'resolved',problem:'Problema resuelto'},{item_id:good.id,status:'resolved',problem:'Incidencia anterior'},{item_id:repair.id,status:'repair',problem:'En reparación'}]});
+const $=s=>w.document.querySelector(s);
+w.test.detailItem(base);const panel=$('.equipment-record-active-incidents');
+assert.equal(panel.previousElementSibling.className,'equipment-record-chips');assert.equal(panel.nextElementSibling.className,'equipment-record-metrics');
+assert.match(panel.textContent,/Rueda rota/);assert.match(panel.textContent,/Tapa dañada/);assert.doesNotMatch(panel.textContent,/Problema resuelto/);assert.match(panel.textContent,/Incidencias activas \(2\)/);
+w.test.detailItem(good);assert.equal($('.equipment-record-active-incidents'),null);
+w.test.detailItem(repair);assert.match($('.equipment-record-active-incidents').textContent,/Incidencia en reparación/);
+console.log('Active incident summary below badge; resolved incidents excluded; repair status shown.');w.close();

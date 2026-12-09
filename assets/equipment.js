@@ -1126,7 +1126,17 @@ function detailItem(p,initialTab=0,origin=null){
     const glyph=recordIcon(icon);glyph.classList.add('equipment-record-metric-icon');
     metricCopy.append(n('small',label),n('strong',String(value)));metric.append(glyph,metricCopy);metrics.append(metric);
   }
-  copy.append(n('h3',p.name),identity,metrics);hero.append(picture,copy);box.append(hero);
+  copy.append(n('h3',p.name),identity);
+  const activeIncidents=equipmentIncidentRecords(p).filter(i=>i.status!=='resolved');
+  if(activeIncidents.length||['issue','maintenance'].includes(p.condition)){
+    const incidentSummary=n('section',null,'equipment-record-active-incidents'),incidentHeading=n('div',null,'equipment-record-active-incident-heading');
+    incidentHeading.append(recordIcon('warning'),n('strong',activeIncidents.length>1?'Incidencias activas ('+activeIncidents.length+')':p.condition==='maintenance'||activeIncidents.some(i=>i.status==='repair')?'Incidencia en reparación':'Incidencia activa'));
+    incidentSummary.append(incidentHeading);
+    for(const i of activeIncidents){const row=n('div',null,'equipment-record-active-incident-row');row.append(n('p',i.problem||'Sin descripción registrada.'),n('small',[incidentNames[i.status]||'Pendiente',i.detected_on].filter(Boolean).join(' · ')));incidentSummary.append(row);}
+    if(!activeIncidents.length)incidentSummary.append(n('p','Sin descripción de incidencia registrada.'));
+    copy.append(incidentSummary);
+  }
+  copy.append(metrics);hero.append(picture,copy);box.append(hero);
   const tabBar=n('div',null,'equipment-record-tabs'),panels=n('div',null,'equipment-record-pages');
   tabBar.setAttribute('role','tablist');tabBar.setAttribute('aria-label','Información del equipo');box.append(tabBar,panels);
   const pages=[];let selectedPage=initialTab;
