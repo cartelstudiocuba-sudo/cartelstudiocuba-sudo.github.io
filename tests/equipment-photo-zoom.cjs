@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{JSDOM}=require('jsdom');
+const repo=path.join(__dirname,'..'),w=new JSDOM(fs.readFileSync(path.join(repo,'equipamiento.html'),'utf8'),{url:'https://example.test/equipamiento.html',runScripts:'outside-only'}).window;
+w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}}})};
+w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
+w.eval(fs.readFileSync(path.join(repo,'assets/equipment.js'),'utf8').replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},detailItem};\n})();'));
+const equipment={id:'cooler',code:'EQ-0121',name:'Nevera',quantity:1,retired:0,on_hand:1,unit_value:120,condition:'good',category:'Medios',shelf:'A3',photo:'data:image/jpeg;base64,AAAA'};
+w.test.setData({caps:{manage:true},items:[equipment],containers:[],kits:[],orders:[],movements:[],incidents:[]});
+const $=s=>w.document.querySelector(s);
+w.test.detailItem(equipment);
+const trigger=$('.equipment-record-photo-open');assert.ok(trigger);trigger.click();
+const viewer=$('.equipment-zoom-viewer'),stage=$('.equipment-zoom-stage'),img=stage.querySelector('img');
+assert.equal(viewer.open,true);assert.equal(img.src,equipment.photo);
+Object.defineProperties(stage,{clientWidth:{value:500},clientHeight:{value:400}});Object.defineProperties(img,{naturalWidth:{value:800},naturalHeight:{value:800}});
+stage.getBoundingClientRect=()=>({left:0,top:0,width:500,height:400});img.dispatchEvent(new w.Event('load'));
+const zoom=()=>$('.equipment-zoom-value').textContent;
+function pointer(type,id,x,y){const e=new w.Event(type,{bubbles:true,cancelable:true});Object.assign(e,{pointerId:id,clientX:x,clientY:y,pointerType:'touch',button:0});stage.dispatchEvent(e)}
+assert.equal(zoom(),'100%');
+pointer('pointerdown',1,400,100);pointer('pointerup',1,400,100);assert.equal(zoom(),'250%');assert.match(img.style.transform,/scale\(2.5\)/);
+const before=img.style.transform;pointer('pointerdown',1,200,200);pointer('pointermove',1,250,240);pointer('pointerup',1,250,240);assert.notEqual(img.style.transform,before);assert.equal(zoom(),'250%');
+$('.equipment-zoom-reset').click();assert.equal(zoom(),'100%');
+pointer('pointerdown',1,150,200);pointer('pointerdown',2,350,200);pointer('pointermove',2,450,200);pointer('pointerup',2,450,200);pointer('pointerup',1,150,200);assert.equal(zoom(),'150%');
+stage.dispatchEvent(new w.WheelEvent('wheel',{deltaY:-120,clientX:250,clientY:200,cancelable:true}));assert.equal(zoom(),'180%');
+viewer.querySelector('[aria-label="Cerrar fotografía"]').click();assert.equal($('.equipment-zoom-viewer'),null);assert.equal(w.document.activeElement,trigger);
+w.test.detailItem({...equipment,photo:''});assert.equal($('.equipment-record-photo-open'),null);w.close();
+console.log('Photo expands, focal zoom, drag, pinch, wheel, reset and focus restore passed.');
