@@ -462,6 +462,14 @@ const equipmentPositions=[
   ['Divisiones',Array.from('ABCD',letter=>'División '+letter+' del clóset')],
   ['Otros',['Colgado en la pared','Suelto en el almacén','']]
 ];
+// Warehouse closet: top compartment, four stacked left compartments, right upper compartment and six drawers.
+const warehouseClosetSlots=[
+ {value:'División F del clóset',col:'1 / 3',row:'1',kind:'division'},
+ ...Array.from('ABCD',(letter,i)=>({value:'División '+letter+' del clóset',col:'1',row:(2+i*6)+' / span 6',kind:'division'})),
+ {value:'División E del clóset',col:'2',row:'2 / span 6',kind:'division'},
+ ...Array.from({length:6},(_,i)=>({value:'Gaveta '+(i+1)+' del clóset',col:'2',row:(8+i*3)+' / span 3',kind:'drawer'}))
+];
+const warehousePositionGroups=[equipmentPositions[0],['Clóset del almacén',warehouseClosetSlots.map(slot=>slot.value)],equipmentPositions[3]];
 function nextEquipmentCode(snapshot=data){
   const used=[...snapshot.items,...snapshot.containers].map(x=>String(x.code).trim());
   const highest=used.reduce((max,code)=>Math.max(max,Number(code.match(/^EQ-(\d{1,12})$/i)?.[1]||0)),0);
@@ -557,21 +565,26 @@ function equipmentShelf(root,initial,onChange,initialLocation){
   }
   function show(index){
     for(const [i,button] of Array.from(tabs.children).entries())button.setAttribute('aria-pressed',String(i===index));
-    const [name,options]=groups[index];panelTitle.textContent=name+' disponibles';
-    grid.replaceChildren();grid.className='equipment-position-grid '+({Estantes:'shelves',Gavetas:'drawers',Divisiones:'divisions',Otros:'other-positions'}[name]);
+    const [name,options]=groups[index];panelTitle.textContent=name==='Clóset del almacén'?name:name+' disponibles';
+    grid.replaceChildren();grid.className='equipment-position-grid '+({Estantes:'shelves',Gavetas:'drawers',Divisiones:'divisions','Clóset del almacén':'warehouse-closet',Otros:'other-positions'}[name]);
     for(const value of options){
       const label=value.replace(' del clóset','')||'Sin posición asignada';
-      const button=b('','equipment-position-button',()=>choose(value));if(name==='Otros')button.append(recordIcon(value==='Colgado en la pared'?'wall-hook':value==='Suelto en el almacén'?'floor-storage':'no-position'));button.append(n('span',label,'equipment-position-label'));button.dataset.value=value;button.setAttribute('aria-pressed',String(input.value===value));grid.append(button);
+      const button=b('','equipment-position-button',()=>choose(value));if(name==='Otros')button.append(recordIcon(value==='Colgado en la pared'?'wall-hook':value==='Suelto en el almacén'?'floor-storage':'no-position'));button.append(n('span',label,'equipment-position-label'));button.dataset.value=value;button.setAttribute('aria-pressed',String(input.value===value));
+      if(name==='Clóset del almacén'){
+        const slot=warehouseClosetSlots.find(entry=>entry.value===value);
+        button.dataset.closetKind=slot.kind;button.style.gridColumn=slot.col;button.style.gridRow=slot.row;button.setAttribute('aria-label',label+' del clóset del almacén');
+      }
+      grid.append(button);
     }
   }
-  const icons={Estantes:'▤',Gavetas:'▣',Divisiones:'▦',Otros:'⋯'};
+  const icons={Estantes:'▤',Gavetas:'▣',Divisiones:'▦','Clóset del almacén':'▦',Otros:'⋯'};
   function setLocation(location,starting=false){
     if(!starting&&activeLocation===location)return;
     activeLocation=location;
-    groups=location==='Almacén tecnológico'?equipmentPositions:location==='Clóset de arte'?[equipmentPositions[2]]:[];
+    groups=location==='Almacén tecnológico'?warehousePositionGroups:location==='Clóset de arte'?[equipmentPositions[2]]:[];
     input.value=starting&&groups.some(([,options])=>options.includes(initial))?initial:'';
     current.textContent='Posición seleccionada: '+(input.value||'Sin posición asignada');
-    section.hidden=!groups.length;tabs.hidden=groups.length<2;tabs.replaceChildren();grid.replaceChildren();
+    section.hidden=!groups.length;tabs.hidden=groups.length<2;tabs.style.gridTemplateColumns='repeat('+Math.max(1,groups.length)+',minmax(0,1fr))';tabs.replaceChildren();grid.replaceChildren();
     heading.textContent=location==='Clóset de arte'?'Divisiones':'Estante y nivel';
     for(const [index,[name]] of groups.entries()){
       const button=b('','equipment-position-tab',()=>show(index));const icon=n('span',icons[name],'equipment-position-tab-icon');icon.setAttribute('aria-hidden','true');button.append(icon,n('span',name));tabs.append(button);

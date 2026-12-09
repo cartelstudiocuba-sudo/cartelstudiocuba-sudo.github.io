@@ -2476,3 +2476,49 @@ dialog.kit-product-preview-mode footer{flex:0 0 auto}
 .equipment-group-editor-a .grouping-editor-name-pencil .equipment-record-svg svg{width:100%;height:100%}
 .equipment-group-editor-a .grouping-editor-name textarea{width:100%;min-width:0;min-height:44px;font-size:16px;font-weight:700;line-height:1.35;padding:8px 10px;resize:none;overflow-y:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
 .equipment-group-editor-a .grouping-editor-name textarea[aria-invalid=true]{border-color:#ff818d;outline:1px solid #ff818d}
+
+
+/* One continuous, white warehouse closet. The 24 body tracks maintain the actual six-drawer/four-cubby layout. */
+.equipment-location-map .equipment-position-grid.warehouse-closet{
+  display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);grid-template-rows:19% repeat(24,minmax(0,1fr));
+  width:min(100%,480px);aspect-ratio:1/1.15;margin:10px auto 4px;
+  gap:0;padding:7px;border:2px solid #e4e4df;border-radius:4px;
+  background:linear-gradient(100deg,#fafafa,#dddcd6 49%,#f6f6f3 51%,#bbbdb9);
+  box-shadow:0 8px 20px #0009,inset 0 0 0 2px #f9f9f3,inset 0 0 10px #999;
+  overflow:hidden;
+}
+.equipment-location-map .warehouse-closet .equipment-position-button{
+  position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:100%;height:100%;
+  margin:0;padding:3px;border:0;border-radius:0;box-shadow:none;isolation:isolate;overflow:hidden;
+  font-size:clamp(10px,2.5vw,14px);color:#ffda03;
+}
+.equipment-location-map .warehouse-closet [data-closet-kind=division]{
+  border-top:clamp(4px,1vw,7px) solid #f1f1ed;border-bottom:clamp(5px,1.2vw,9px) solid #e5e5df;
+  border-left:5px solid #efefed;border-right:5px solid #deded9;
+  background:linear-gradient(135deg,#bcbcb7 0%,#e0dfd9 12%,#565755 12.4%,#61615e 83%,#d6d6d0 83.4%,#f2f2ed 100%);
+  box-shadow:inset 4px 5px 10px #0005,inset -5px -2px 8px #0003;
+}
+.equipment-location-map .warehouse-closet [data-closet-kind=division]::before{
+  content:'';position:absolute;z-index:-1;inset:9% 8% 13%;background:linear-gradient(145deg,#4b4b48,#81817b);box-shadow:0 -2px 5px #0007;
+}
+.equipment-location-map .warehouse-closet [data-closet-kind=drawer]{
+  border:1px solid #b7bab5;border-left:5px solid #ebebe5;border-right:5px solid #deded7;
+  background:linear-gradient(175deg,#fbfbf8,#e8e8e3 70%,#cdcec8);
+  box-shadow:inset 0 1px #fff,inset 0 -2px 3px #a0a39c;align-items:end;padding-bottom:3px;
+}
+.equipment-location-map .warehouse-closet [data-closet-kind=drawer]::before{
+  content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:30%;height:clamp(4px,1vw,8px);background:linear-gradient(#31332e,#676963);
+  border-radius:0 0 5px 5px;box-shadow:0 1px 1px #fff8;
+}
+.equipment-location-map .warehouse-closet .equipment-position-label{
+  max-width:100%;padding:3px 8px;border-radius:4px;line-height:1.15;text-align:center;white-space:normal;
+  color:#ffda03;background:#252622ed;font-weight:600;box-shadow:0 1px 3px #0004;
+}
+.equipment-location-map .warehouse-closet [aria-pressed=true]{z-index:2;outline:3px solid #ffda03;outline-offset:-3px;box-shadow:inset 0 0 0 2px #ffda03,inset 0 0 18px #ffda034d}
+.equipment-location-map .warehouse-closet [aria-pressed=true] .equipment-position-label{background:#ffda03;color:#181818}
+.equipment-location-map .warehouse-closet .equipment-position-button:focus-visible{outline:3px solid #ffda03;outline-offset:-3px;z-index:3}
+@media(max-width:480px){
+ .equipment-location-map .equipment-position-grid.warehouse-closet{aspect-ratio:1/1.32;padding:5px}
+ .equipment-location-map .warehouse-closet .equipment-position-label{padding:2px 4px;font-size:11px}
+}
