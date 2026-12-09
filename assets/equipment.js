@@ -462,12 +462,13 @@ const equipmentPositions=[
   ['Divisiones',Array.from('ABCD',letter=>'División '+letter+' del clóset')],
   ['Otros',['Colgado en la pared','Suelto en el almacén','']]
 ];
-// Warehouse closet: top compartment, four stacked left compartments, right upper compartment and six drawers.
+// Warehouse closet: a single wall-hook zone, top compartment, four stacked left compartments, right compartment and six drawers.
 const warehouseClosetSlots=[
- {value:'División F del clóset',col:'1 / 3',row:'1',kind:'division'},
- ...Array.from('ABCD',(letter,i)=>({value:'División '+letter+' del clóset',col:'1',row:(2+i*6)+' / span 6',kind:'division'})),
- {value:'División E del clóset',col:'2',row:'2 / span 6',kind:'division'},
- ...Array.from({length:6},(_,i)=>({value:'Gaveta '+(i+1)+' del clóset',col:'2',row:(8+i*3)+' / span 3',kind:'drawer'}))
+ {value:'Ganchos del clóset',col:'1',row:'1 / 26',kind:'hooks'},
+ {value:'División F del clóset',col:'2 / 4',row:'1',kind:'division'},
+ ...Array.from('ABCD',(letter,i)=>({value:'División '+letter+' del clóset',col:'2',row:(2+i*6)+' / span 6',kind:'division'})),
+ {value:'División E del clóset',col:'3',row:'2 / span 6',kind:'division'},
+ ...Array.from({length:6},(_,i)=>({value:'Gaveta '+(i+1)+' del clóset',col:'3',row:(8+i*3)+' / span 3',kind:'drawer'}))
 ];
 const warehousePositionGroups=[equipmentPositions[0],['Clóset del almacén',warehouseClosetSlots.map(slot=>slot.value)],['Clóset de arte',equipmentPositions[2][1]],equipmentPositions[3]];
 function nextEquipmentCode(snapshot=data){
@@ -576,6 +577,7 @@ function equipmentShelf(root,initial,onChange,initialLocation,onLocationChange){
       if(name==='Clóset del almacén'){
         const slot=warehouseClosetSlots.find(entry=>entry.value===value);
         button.dataset.closetKind=slot.kind;button.style.gridColumn=slot.col;button.style.gridRow=slot.row;button.setAttribute('aria-label',label+' del clóset del almacén');
+        if(slot.kind==='hooks'){const hooks=n('span',null,'warehouse-wall-hooks');hooks.setAttribute('aria-hidden','true');for(let i=0;i<6;i++){const hook=n('span',null,'warehouse-wall-hook');hook.append(recordIcon('wall-hook'));hooks.append(hook);}button.prepend(hooks);button.setAttribute('aria-label','Ganchos en la pared del clóset del almacén');}
       }else if(name==='Clóset de arte'){button.dataset.closetKind='division';button.setAttribute('aria-label',label+' del clóset de arte');}
       grid.append(button);
     }
@@ -1107,6 +1109,7 @@ function recordIcon(kind){
 }
 function recordPosition(shelf){
   if(!shelf)return {label:'Ubicación',value:'Sin posición asignada'};
+  if(shelf==='Ganchos del clóset')return {label:'Clóset del almacén',value:'Ganchos'};
   if(equipmentPositions[0][1].includes(shelf))return {label:'Estante',value:shelf};
   if(equipmentPositions[1][1].includes(shelf)||/^gaveta\b/i.test(shelf))return {label:'Gaveta',value:shelf.replace(/^gaveta\s*/i,'').replace(/ del clóset$/i,'')};
   if(equipmentPositions[2][1].includes(shelf)||/^divisi[oó]n\b/i.test(shelf))return {label:'División',value:shelf.replace(/^divisi[oó]n\s*/i,'').replace(/ del clóset$/i,'')};

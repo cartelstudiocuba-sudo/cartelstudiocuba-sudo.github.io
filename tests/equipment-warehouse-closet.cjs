@@ -15,13 +15,15 @@ const grid=$('.warehouse-closet');
 assert.equal(grid.querySelectorAll('[data-closet-kind=division]').length,6);
 assert.equal(grid.querySelectorAll('[data-closet-kind=drawer]').length,6);
 const slot=value=>grid.querySelector('[data-value="'+value+' del clóset"]');
-assert.equal(slot('División F').style.gridColumn,'1 / 3');
-for(const [i,letter] of [...'ABCD'].entries()){assert.equal(slot('División '+letter).style.gridColumn,'1');assert.equal(slot('División '+letter).style.gridRow,(2+i*6)+' / span 6');}
-assert.equal(slot('División E').style.gridColumn,'2');
-for(let i=1;i<=6;i++){assert.equal(slot('Gaveta '+i).style.gridColumn,'2');assert.equal(slot('Gaveta '+i).style.gridRow,(8+(i-1)*3)+' / span 3');}
+assert.equal(slot('División F').style.gridColumn,'2 / 4');
+for(const [i,letter] of [...'ABCD'].entries()){assert.equal(slot('División '+letter).style.gridColumn,'2');assert.equal(slot('División '+letter).style.gridRow,(2+i*6)+' / span 6');}
+assert.equal(slot('División E').style.gridColumn,'3');
+for(let i=1;i<=6;i++){assert.equal(slot('Gaveta '+i).style.gridColumn,'3');assert.equal(slot('Gaveta '+i).style.gridRow,(8+(i-1)*3)+' / span 3');}
 assert.equal(slot('Gaveta 3').getAttribute('aria-pressed'),'true');
 slot('División F').click();assert.equal(selector.input.value,'División F del clóset');assert.equal(slot('Gaveta 3').getAttribute('aria-pressed'),'false');
 assert.equal(w.test.recordPosition(selector.input.value).value,'F');
+const hooks=grid.querySelector('[data-closet-kind=hooks]');assert.equal(grid.querySelectorAll('[data-closet-kind=hooks]').length,1);assert.equal(hooks.style.gridColumn,'1');assert.equal(hooks.style.gridRow,'1 / 26');assert.equal(hooks.querySelectorAll('.warehouse-wall-hook').length,6);hooks.click();assert.equal(selector.input.value,'Ganchos del clóset');assert.equal(hooks.getAttribute('aria-pressed'),'true');assert.equal(slot('División F').getAttribute('aria-pressed'),'false');assert.equal(w.test.recordPosition(selector.input.value).value,'Ganchos');
+const restore=w.document.createElement('div');w.test.equipmentShelf(restore,'Ganchos del clóset',()=>{},'Almacén tecnológico');assert.equal(restore.querySelector('[data-closet-kind=hooks]').getAttribute('aria-pressed'),'true');
 tabs[0].click();assert.equal($('.equipment-position-grid button[data-value="A5"]')!==null,true);
 tabs[2].click();assert.equal(location,'Clóset de arte');assert.equal(selector.input.value,'');assert.equal(root.querySelectorAll('.equipment-position-tab').length,4);assert.equal(root.querySelectorAll('.art-closet .equipment-position-button').length,4);
 assert.equal(tabs[2].getAttribute('aria-pressed'),'true');
@@ -30,4 +32,4 @@ tabs[1].click();assert.equal(location,'Almacén tecnológico');assert.equal(sele
 selector.setLocation('Clóset de arte');assert.equal(root.querySelectorAll('.art-closet .equipment-position-button').length,4);
 const artRoot=w.document.createElement('div');w.test.equipmentShelf(artRoot,'División B del clóset',()=>{},'Clóset de arte');
 assert.equal(artRoot.querySelector('.art-closet [data-value="División B del clóset"]').getAttribute('aria-pressed'),'true');
-console.log('Unified closet: 12 accessible positions, proper layout and selection, existing shelves and art closet location selection verified.');w.close();
+console.log('Unified closet: 13 accessible positions including a single hook zone, proper layout and selection, existing shelves and art closet location selection verified.');w.close();

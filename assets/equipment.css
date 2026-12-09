@@ -2619,3 +2619,17 @@ dialog.equipment-zoom-viewer[open]{width:min(1040px,calc(100% - 20px));max-width
 .incident-evidence-card img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:7px;background:#15191e}
 .incident-evidence-card small{font-size:11px;color:var(--eq-muted)}
 .incident-evidence-card .incident-evidence-remove{position:absolute;right:3px;top:3px;min-width:26px;min-height:26px;width:26px;height:26px;padding:0;border-radius:50%;background:#292e36;color:white}
+
+/* The left wall is one selectable location, not six individual hook positions. */
+.equipment-location-map .equipment-position-grid.warehouse-closet:not(.art-closet){grid-template-columns:minmax(0,23fr) minmax(0,34fr) minmax(0,43fr);width:min(100%,620px);aspect-ratio:1.1/1}
+.equipment-location-map .warehouse-closet [data-closet-kind=hooks]{
+  border:5px solid #e9e9e4;border-right:7px solid #f4f4ef;
+  background:linear-gradient(105deg,#c2c2bc,#eeeee9 15%,#e4e4df 70%,#c9cac4);
+  box-shadow:inset -4px 0 9px #0003,inset 2px 0 6px #fff9;
+  display:flex;flex-direction:column;justify-content:space-around;align-items:center;padding:8px 3px
+}
+.warehouse-wall-hooks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,1fr);align-items:center;justify-items:center;width:100%;flex:1;gap:9px 3px;margin:8px 0}
+.warehouse-wall-hook{display:grid;place-items:center;width:100%;height:100%;min-height:0;color:#565a58;filter:drop-shadow(2px 3px 1px #0005)}
+.warehouse-wall-hook svg{width:85%;height:auto;max-width:36px;max-height:100%;stroke-width:2.5;overflow:visible;transform:rotate(-5deg)}
+.equipment-location-map .warehouse-closet [data-closet-kind=hooks] .equipment-position-label{margin:4px 0}
+@media(max-width:480px){.equipment-location-map .equipment-position-grid.warehouse-closet:not(.art-closet){aspect-ratio:1/1.12}.warehouse-wall-hooks{gap:5px 0}.equipment-location-map .warehouse-closet [data-closet-kind=hooks]{border-width:3px;padding:4px 1px}.equipment-location-map .warehouse-closet [data-closet-kind=hooks] .equipment-position-label{font-size:10px;padding:2px}}
