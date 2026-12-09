@@ -31,6 +31,8 @@ w.test.setData({caps:{manage:true},items:[p],containers:[],kits:[],orders:[],mov
  $('.equipment-accessory-switch input').click();
  next.click();
  assert.equal($('.equipment-storage').hidden,false);
+ const shelves=[...w.document.querySelectorAll('.equipment-position-grid.shelves button')].map(b=>b.dataset.value);
+ assert.deepEqual(shelves,Array.from({length:5},(_,i)=>Array.from('ABCDEFGH',letter=>letter+(i+1))).flat());
  for(const letter of 'ABCDEFGH'){
    const value=letter+'5';
    assert.ok(w.test.equipmentPositions[0][1].includes(value));

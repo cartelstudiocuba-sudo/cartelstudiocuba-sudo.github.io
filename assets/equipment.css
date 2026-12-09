@@ -906,14 +906,19 @@ dialog.equipment-editor.equipment-wizard[open] {
 }
 #fields .equipment-accessory-row .equipment-parent-picker summary .equipment-option-copy strong{font-size:inherit;font-weight:400}
 .equipment-location-map .equipment-position-grid.shelves{
-  grid-template-columns:repeat(4,minmax(0,1fr));row-gap:0;
+  grid-template-columns:repeat(8,minmax(0,1fr));row-gap:0;
 }
-.equipment-location-map .shelves .equipment-position-button:nth-child(n+17):nth-child(-n+20){margin-top:12px}
+.equipment-location-map .shelves .equipment-position-button{
+  min-height:34px;aspect-ratio:1.53;min-width:0;padding:2px;
+}
+.equipment-location-map .shelves .equipment-position-label{
+  font-size:clamp(10px,1.45vw,15px);padding:2px 4px;line-height:1.15;
+}
 @media(max-width:520px){
   #fields .equipment-accessory-row .equipment-accessory-switch,
   #fields .equipment-accessory-row .equipment-parent-picker summary{font-size:11px}
 }
-.equipment-location-map .equipment-position-grid.shelves{column-gap:4px}
+.equipment-location-map .equipment-position-grid.shelves{column-gap:2px}
 
 /* Keep the selected storage photograph inside the original card footprint. */
 .equipment-editor .equipment-location-map .equipment-path-card-visual{

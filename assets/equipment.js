@@ -457,7 +457,7 @@ async function prepareEquipmentThumbnail(source){
 const equipmentLocations=['Almacén tecnológico','Clóset de arte','Set de maquillaje','Set fotográfico','Pantry','Cubículo de edición','Baño del cubículo de edición','Baño del set fotográfico','Área de fumadores','Balcón','Entrada','Estudio'];
 const equipmentShelfLevels=5;
 const equipmentPositions=[
-  ['Estantes',['ABCD','EFGH'].flatMap(letters=>Array.from({length:equipmentShelfLevels},(_,level)=>Array.from(letters,letter=>letter+(level+1))).flat())],
+  ['Estantes',Array.from({length:equipmentShelfLevels},(_,level)=>Array.from('ABCDEFGH',letter=>letter+(level+1))).flat()],
   ['Gavetas',Array.from({length:6},(_,i)=>'Gaveta '+(i+1)+' del clóset')],
   ['Divisiones',Array.from('ABCD',letter=>'División '+letter+' del clóset')],
   ['Otros',['Colgado en la pared','Suelto en el almacén','']]
