@@ -2633,3 +2633,7 @@ dialog.equipment-zoom-viewer[open]{width:min(1040px,calc(100% - 20px));max-width
 .warehouse-wall-hook svg{width:85%;height:auto;max-width:36px;max-height:100%;stroke-width:2.5;overflow:visible;transform:rotate(-5deg)}
 .equipment-location-map .warehouse-closet [data-closet-kind=hooks] .equipment-position-label{margin:4px 0}
 @media(max-width:480px){.equipment-location-map .equipment-position-grid.warehouse-closet:not(.art-closet){aspect-ratio:1/1.12}.warehouse-wall-hooks{gap:5px 0}.equipment-location-map .warehouse-closet [data-closet-kind=hooks]{border-width:3px;padding:4px 1px}.equipment-location-map .warehouse-closet [data-closet-kind=hooks] .equipment-position-label{font-size:10px;padding:2px}}
+
+/* Art closet: keep the four unequal shelves and add a continuous left wall. */
+.equipment-location-map .equipment-position-grid.warehouse-closet.art-closet{grid-template-columns:minmax(0,23fr) minmax(0,77fr);width:min(100%,520px);aspect-ratio:1.1/1}
+@media(max-width:480px){.equipment-location-map .equipment-position-grid.warehouse-closet.art-closet{aspect-ratio:1/1.12}}

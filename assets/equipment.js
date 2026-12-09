@@ -470,7 +470,11 @@ const warehouseClosetSlots=[
  {value:'División E del clóset',col:'3',row:'2 / span 6',kind:'division'},
  ...Array.from({length:6},(_,i)=>({value:'Gaveta '+(i+1)+' del clóset',col:'3',row:(8+i*3)+' / span 3',kind:'drawer'}))
 ];
-const warehousePositionGroups=[equipmentPositions[0],['Clóset del almacén',warehouseClosetSlots.map(slot=>slot.value)],['Clóset de arte',equipmentPositions[2][1]],equipmentPositions[3]];
+const artClosetSlots=[
+ {value:'Ganchos del clóset de arte',col:'1',row:'1 / 5',kind:'hooks'},
+ ...equipmentPositions[2][1].map((value,index)=>({value,col:'2',row:String(index+1),kind:'division'}))
+];
+const warehousePositionGroups=[equipmentPositions[0],['Clóset del almacén',warehouseClosetSlots.map(slot=>slot.value)],['Clóset de arte',artClosetSlots.map(slot=>slot.value)],equipmentPositions[3]];
 function nextEquipmentCode(snapshot=data){
   const used=[...snapshot.items,...snapshot.containers].map(x=>String(x.code).trim());
   const highest=used.reduce((max,code)=>Math.max(max,Number(code.match(/^EQ-(\d{1,12})$/i)?.[1]||0)),0);
@@ -572,13 +576,13 @@ function equipmentShelf(root,initial,onChange,initialLocation,onLocationChange){
     panelTitle.textContent=name.startsWith('Clóset')?name:name+' disponibles';
     grid.replaceChildren();grid.className='equipment-position-grid '+({Estantes:'shelves',Gavetas:'drawers',Divisiones:'divisions','Clóset del almacén':'warehouse-closet','Clóset de arte':'warehouse-closet art-closet',Otros:'other-positions'}[name]);
     for(const value of options){
-      const label=value.replace(' del clóset','')||'Sin posición asignada';
+      const label=value==='Ganchos del clóset de arte'?'Ganchos':value.replace(' del clóset','')||'Sin posición asignada';
       const button=b('','equipment-position-button',()=>choose(value));if(name==='Otros')button.append(recordIcon(value==='Colgado en la pared'?'wall-hook':value==='Suelto en el almacén'?'floor-storage':'no-position'));button.append(n('span',label,'equipment-position-label'));button.dataset.value=value;button.setAttribute('aria-pressed',String(input.value===value));
-      if(name==='Clóset del almacén'){
-        const slot=warehouseClosetSlots.find(entry=>entry.value===value);
-        button.dataset.closetKind=slot.kind;button.style.gridColumn=slot.col;button.style.gridRow=slot.row;button.setAttribute('aria-label',label+' del clóset del almacén');
-        if(slot.kind==='hooks'){const hooks=n('span',null,'warehouse-wall-hooks');hooks.setAttribute('aria-hidden','true');for(let i=0;i<6;i++){const hook=n('span',null,'warehouse-wall-hook');hook.append(recordIcon('wall-hook'));hooks.append(hook);}button.prepend(hooks);button.setAttribute('aria-label','Ganchos en la pared del clóset del almacén');}
-      }else if(name==='Clóset de arte'){button.dataset.closetKind='division';button.setAttribute('aria-label',label+' del clóset de arte');}
+      if(name==='Clóset del almacén'||name==='Clóset de arte'){
+        const slot=(name==='Clóset de arte'?artClosetSlots:warehouseClosetSlots).find(entry=>entry.value===value);
+        button.dataset.closetKind=slot.kind;button.style.gridColumn=slot.col;button.style.gridRow=slot.row;button.setAttribute('aria-label',label+' del '+name.toLocaleLowerCase('es'));
+        if(slot.kind==='hooks'){const hooks=n('span',null,'warehouse-wall-hooks');hooks.setAttribute('aria-hidden','true');for(let i=0;i<6;i++){const hook=n('span',null,'warehouse-wall-hook');hook.append(recordIcon('wall-hook'));hooks.append(hook);}button.prepend(hooks);button.setAttribute('aria-label','Ganchos en la pared del '+name.toLocaleLowerCase('es'));}
+      }
       grid.append(button);
     }
   }
@@ -1110,6 +1114,7 @@ function recordIcon(kind){
 function recordPosition(shelf){
   if(!shelf)return {label:'Ubicación',value:'Sin posición asignada'};
   if(shelf==='Ganchos del clóset')return {label:'Clóset del almacén',value:'Ganchos'};
+  if(shelf==='Ganchos del clóset de arte')return {label:'Clóset de arte',value:'Ganchos'};
   if(equipmentPositions[0][1].includes(shelf))return {label:'Estante',value:shelf};
   if(equipmentPositions[1][1].includes(shelf)||/^gaveta\b/i.test(shelf))return {label:'Gaveta',value:shelf.replace(/^gaveta\s*/i,'').replace(/ del clóset$/i,'')};
   if(equipmentPositions[2][1].includes(shelf)||/^divisi[oó]n\b/i.test(shelf))return {label:'División',value:shelf.replace(/^divisi[oó]n\s*/i,'').replace(/ del clóset$/i,'')};
