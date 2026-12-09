@@ -63,5 +63,12 @@ sub.click();assert.match($('#dialog-title').textContent,/Submaleta/);assert.does
 $('#cancel').click();
 const search=$('.container-concept-search input');search.value='Pozuelo';search.dispatchEvent(new w.Event('input'));
 const filtered=$('.kit-inventory-open');filtered.click();$('#cancel').click();assert.equal(search.value,'Pozuelo');assert.equal($('.kit-inventory-open'),filtered);
+api.openContainerDetail(groups[0]);
+const historyTile=$('.equipment-container-filter[data-health="issue"]'),inactiveTile=$('.equipment-container-filter[data-health="repair"]');
+assert.equal(historyTile.getAttribute('aria-label'),'Con antecedentes de incidencia: 2');
+assert.equal(inactiveTile.getAttribute('aria-label'),'Inactivos: 1');
+historyTile.click();assert.match($('.container-concept-list h3').textContent,/antecedentes de incidencia/);
+assert.match($('.container-concept-list').textContent,/Envase para amenities/);assert.match($('.container-concept-list').textContent,/Equipo con daño/);
+inactiveTile.click();assert.match($('.container-concept-list h3').textContent,/inactivos/);assert.match($('.container-concept-list').textContent,/Equipo con daño/);assert.doesNotMatch($('.container-concept-list').textContent,/Envase para amenities/);
 console.log('Grouping quick preview, resolved history, nested containers, expand/back, filter retention and stock semantics passed.');
 dom.window.close();
