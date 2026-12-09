@@ -40,6 +40,11 @@ w.test.setData({caps:{manage:true},items:[p],containers:[],kits:[],orders:[],mov
  $('.equipment-position-grid button[data-value="A5"]').click();
  assert.equal($('[name=shelf]').value,'A5');
  assert.equal(w.test.validateAll(),true);
+ const artTab=[...w.document.querySelectorAll('.equipment-position-tab')].find(b=>b.textContent.includes('Clóset de arte'));artTab.click();
+ assert.equal($('[name=location]').value,'Clóset de arte');
+ $('.art-closet [data-value="División D del clóset"]').click();assert.equal($('[name=shelf]').value,'División D del clóset');
+ const warehouseTab=[...w.document.querySelectorAll('.equipment-position-tab')].find(b=>b.textContent.includes('Clóset del almacén'));warehouseTab.click();
+ assert.equal($('[name=location]').value,'Almacén tecnológico');assert.equal($('[name=shelf]').value,'');
  // Validation at the final step must still find an invalid identity field.
  name.value='';assert.equal(w.test.validateAll(),false);assert.equal($('.equipment-first-step').hidden,false);
  assert.equal(name.getAttribute('aria-invalid'),'true');

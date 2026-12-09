@@ -2522,3 +2522,13 @@ dialog.kit-product-preview-mode footer{flex:0 0 auto}
  .equipment-location-map .equipment-position-grid.warehouse-closet{aspect-ratio:1/1.32;padding:5px}
  .equipment-location-map .warehouse-closet .equipment-position-label{padding:2px 4px;font-size:11px}
 }
+
+
+/* Art closet: four full-width shelves with a tall bottom storage compartment. */
+.equipment-location-map .equipment-position-grid.warehouse-closet.art-closet{
+  grid-template-columns:minmax(0,1fr);grid-template-rows:17fr 21fr 24fr 38fr;
+  width:min(100%,400px);aspect-ratio:1/1.18;
+}
+@media(max-width:480px){
+ .equipment-location-map .equipment-position-grid.warehouse-closet.art-closet{aspect-ratio:1/1.3}
+}
