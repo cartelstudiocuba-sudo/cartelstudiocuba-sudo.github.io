@@ -3008,8 +3008,22 @@ dialog.incident-registration-dialog .incident-registration-body[data-step="1"] .
 .incident-economic-progress{display:flex;align-items:center;gap:8px;font-size:11px}
 .incident-economic-progress progress{flex:1;width:100%;height:8px;accent-color:#ffda03}
 dialog.incident-economic-dialog[open]{width:min(540px,calc(100% - 24px));height:min(780px,calc(100dvh - 24px));border-color:#ffda03;background:linear-gradient(145deg,#252c35d9,#151c24d9)!important}
-.incident-economic-dialog #form{flex:1}
-.incident-economic-dialog #fields{flex:1;scrollbar-width:thin}
+dialog#editor.incident-economic-dialog #form{flex:1 1 0;min-height:0;overflow:hidden}
+dialog#editor.incident-economic-dialog #fields{display:flex;flex:1 1 0;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:0;min-width:0;gap:12px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding:2px 6px 4px 2px}
+dialog#editor.incident-economic-dialog #fields>*{flex:0 0 auto;min-width:0;max-width:100%;align-self:stretch}
+dialog#editor.incident-economic-dialog #fields>.incident-economic-status{align-self:flex-start}
+dialog#editor.incident-economic-dialog #fields>.incident-economic-stage-actions:empty{display:none}
+dialog#editor.incident-economic-dialog #fields>.incident-economic-panel{display:flex;flex-direction:column;gap:10px;overflow:visible;height:auto;min-height:max-content}
+dialog#editor.incident-economic-dialog .incident-economic-panel>*{flex:none;min-width:0}
+dialog#editor.incident-economic-dialog .incident-economic-panel .table-wrap{max-width:100%;overflow-x:auto}
+dialog#editor.incident-economic-dialog .incident-economic-more{display:block;height:auto;min-height:max-content;overflow-wrap:anywhere}
+dialog#editor.incident-economic-dialog .incident-economic-more:not([open])>:not(summary){display:none!important}
+dialog#editor.incident-economic-dialog .incident-economic-more[open]>summary{margin-bottom:10px}
+dialog#editor.incident-economic-dialog .incident-economic-more[open]>:not(summary){margin-top:8px}
+dialog#editor.incident-economic-dialog .incident-economic-more .heading{font-size:16px;margin-block:12px 6px}
+dialog#editor.incident-economic-dialog .incident-economic-more p{white-space:pre-wrap;overflow-wrap:anywhere}
+dialog#editor.incident-economic-dialog footer{flex:0 0 auto}
+dialog#editor.incident-economic-dialog #form-error:empty{display:none}
 .incident-economic-dialog .incident-economic-balance strong{font-size:18px}
 .incident-economic-dialog .incident-economic-balance>span{padding:12px 8px}
 .incident-economic-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:5px 0}
@@ -3030,7 +3044,7 @@ dialog.incident-economic-dialog[open]{width:min(540px,calc(100% - 24px));height:
 .incident-economic-more summary{cursor:pointer;font-weight:600}
 .incident-economic-evidence{display:flex;flex-wrap:wrap;gap:6px}
 .incident-economic-evidence a{display:grid;gap:3px;max-width:90px;text-align:center}
-.incident-economic-dialog .incident-economic-panel{margin:0;padding:10px;overflow-x:auto}
+.incident-economic-dialog .incident-economic-panel{margin:0;padding:10px}
 @media(max-width:450px){.incident-economic-dialog .incident-economic-balance strong{font-size:14px}.incident-economic-destinations button{font-size:11px}.incident-economic-grid{gap:8px}}
 
 .incident-economic-stage[data-phase=skipped]{opacity:.45}
