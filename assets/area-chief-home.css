@@ -39,3 +39,13 @@
 .area-chief-ring span{font-size:13px}
 @media(max-width:1200px){.area-chief-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.area-chief-row-head{display:none}.area-chief-request{grid-column:1/-1}.area-chief-state{grid-column:1}.area-chief-review{grid-column:2/-1;justify-self:end}}
 @media(max-width:720px){.area-chief-columns{grid-template-columns:minmax(0,1fr)}.area-chief-card{min-height:0}.area-chief-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.area-chief-metric{padding:12px;gap:8px}.area-chief-metric svg{width:27px;height:27px}.area-chief-home .operational-welcome{grid-template-columns:auto minmax(0,1fr);gap:10px;padding:15px}.area-chief-home .operational-banner-art{width:58px;height:60px}.area-chief-home .operational-art-card{right:8px}.area-chief-home .operational-welcome .home-brand-motto{grid-column:2;grid-row:2;text-align:left}:is(.area-chief-home,.admin-role-home) #exchange-mobile-trigger.exchange-banner{grid-template-columns:minmax(0,1fr) auto}:is(.area-chief-home,.admin-role-home) .operational-rate-intro{border:0;padding-right:0}}
+
+.chief-economic-queue{min-height:0;margin:12px 0 15px}
+.chief-economic-queue h2{justify-content:space-between}
+.chief-economic-count{background:#ffda03;color:#171717;border-radius:20px;min-width:32px;text-align:center;padding:3px 9px;font-size:15px}
+.chief-economic-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;text-align:left;border:1px solid #ffffff30;border-radius:10px;background:#ffffff09;color:inherit;padding:11px;cursor:pointer}
+.chief-economic-row:hover{border-color:#ffda03}
+.chief-economic-row>span:first-child{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.chief-economic-row small{color:#b9c6cf;font-size:12px}
+.chief-economic-review{color:#ffda03;font-size:12px}
+@media(max-width:420px){.chief-economic-row{grid-template-columns:minmax(0,1fr) auto}.chief-economic-review{grid-column:1/-1;justify-self:end}}
