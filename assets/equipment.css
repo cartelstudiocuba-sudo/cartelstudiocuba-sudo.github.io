@@ -2959,3 +2959,24 @@ html.cartel-cinematic body dialog.incident-registration-dialog[open]::backdrop{b
 .incident-evidence-picker>p{margin:0}
 
 .incident-locked-field input:disabled,.incident-locked-field select:disabled{opacity:.72;cursor:not-allowed;background:rgba(128,128,128,.12);-webkit-text-fill-color:currentColor}
+
+/* Keep image acquisition visible above the fixed wizard footer, independent of field scrolling. */
+dialog.incident-registration-dialog:has(.incident-registration-body[data-step="1"])[open]{height:min(820px,calc(100dvh - 24px))}
+dialog.incident-registration-dialog .incident-registration-evidence-dock{flex:0 0 auto;min-width:0;padding-top:7px;border-top:1px solid #ffffff22}
+dialog.incident-registration-dialog .incident-registration-evidence-dock[hidden]{display:none!important}
+dialog.incident-registration-dialog .incident-registration-evidence-dock .incident-evidence-grid{grid-template-columns:repeat(5,minmax(0,1fr));padding:5px;gap:5px}
+dialog.incident-registration-dialog .incident-registration-evidence-dock .incident-evidence-grid.is-empty{grid-template-columns:1fr}
+dialog.incident-registration-dialog .incident-registration-evidence-dock .incident-evidence-card{width:100%;max-width:64px;justify-self:center}
+dialog.incident-registration-dialog .incident-registration-evidence-dock .incident-evidence-empty{min-height:40px}
+dialog.incident-registration-dialog :is(#fields,.incident-draft-fields)>.incident-registration-body[data-step="1"]{gap:7px;padding-bottom:5px}
+dialog.incident-registration-dialog .incident-registration-body[data-step="1"] textarea{height:62px;min-height:52px}
+dialog.incident-registration-dialog .incident-registration-body[data-step="1"] .incident-registration-heading{margin:0}
+@media(max-height:700px){
+ dialog.incident-registration-dialog:has(.incident-registration-body[data-step="1"]) .incident-registration-steps{padding:7px 0}
+ dialog.incident-registration-dialog:has(.incident-registration-body[data-step="1"]) .incident-workflow-hero{grid-template-columns:64px minmax(0,1fr);padding:6px 9px}
+ dialog.incident-registration-dialog .incident-registration-evidence-dock .incident-evidence-card{max-width:52px}
+}
+@media(max-height:480px){
+ dialog.incident-registration-dialog .incident-registration-evidence-dock{flex:none}
+ dialog.incident-registration-dialog :is(#fields,.incident-draft-fields)>.incident-registration-body[data-step="1"]{flex:none;overflow:visible}
+}

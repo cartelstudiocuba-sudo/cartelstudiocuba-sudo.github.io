@@ -2326,7 +2326,7 @@ function incidentDialog(p,existing=null,embedded=null){
  const heroCopy=hero.querySelector('.equipment-move-copy'),heroMeta=n('div',null,'incident-registration-equipment-meta');
  heroMeta.append(heroCopy.querySelector('small'),heroCopy.querySelector('.equipment-incident-badge'));heroCopy.append(heroMeta);
  if(!embedded)appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);
- root.append(steps,hero,body);
+ const evidenceDock=n('div',null,'wide incident-registration-evidence-dock');evidenceDock.hidden=true;root.append(steps,hero,body,evidenceDock);
  const footer=n('div',null,'wide incident-workflow-actions incident-registration-actions'),back=b('Atrás','incident-registration-back',()=>{step=step===4&&!needsFollow()?2:step-1;draw();}),next=b('Continuar','primary incident-registration-next',()=>{if(!validate())return;if(step===3)collectObligations();step=step===2&&!needsFollow()?4:step+1;draw();});
  back.prepend(recordIcon('arrow-left'));next.append(recordIcon('arrow-right'));hostFooter.prepend(footer);footer.append(back,next);
  const preliminary=b('Registrar como detectada','incident-registration-preliminary',async()=>{if(!validate())return;if(embedded){await finish(true);return;}preliminary.disabled=true;try{await rpc('incident_v2_register',{p_item:p.id,p_data:{...draft,detection_only:true,operation_id:op}});dialog.close();await load(true);}catch(e){errorBox.textContent=e.message||'No se pudo registrar';}finally{preliminary.disabled=false;}});footer.prepend(preliminary);
@@ -2362,7 +2362,7 @@ function incidentDialog(p,existing=null,embedded=null){
  function info(text,highlight=false){const note=n('div',null,'incident-registration-info'+(highlight?' highlight':''));note.append(recordIcon(highlight?'clipboard':'info'),n('span',text));body.append(note);}
  function summaryRow(box,icon,label,value,tone=''){const row=n('div',null,'incident-summary-row');row.append(recordIcon(icon),n('span',label),n('strong',String(value??'—'),tone?'incident-summary-value '+tone:'incident-summary-value'));box.append(row);}
  function draw(){
-  controls.length=0;requiredChoice=null;body.replaceChildren();steps.replaceChildren();errorBox.textContent='';body.dataset.step=String(step+1);
+  controls.length=0;requiredChoice=null;body.replaceChildren();evidenceDock.replaceChildren();evidenceDock.hidden=step!==0;steps.replaceChildren();errorBox.textContent='';body.dataset.step=String(step+1);
   ['Registro','Medida','Estado','Seguimiento','Confirmar'].forEach((label,index)=>{
    const skipped=index===3&&step===4&&!needsFollow(),el=n('div',null,'incident-workflow-step'),dot=n('span',null,'incident-workflow-dot');
    el.dataset.phase=skipped?'skipped':index===step?'current':index<step?'past':'future';
@@ -2372,7 +2372,7 @@ function incidentDialog(p,existing=null,embedded=null){
   cancelButton.hidden=step!==0;preliminary.hidden=step!==0||!!existing;back.hidden=step===0;next.hidden=step===4;saveButton.hidden=step!==4;saveButton.replaceChildren(n('span',embedded?'Guardar incidencia':'Registrar incidencia'),recordIcon('check'));
   if(step===0){
    headingWithHelp('¿Qué ocurrió?','Describe la incidencia de forma clara y breve.');
-   add('Fecha de detección','detected_on','date',{half:true,icon:'calendar'});add('Proyecto','project','text',{required:false,half:true,icon:'folder'});add('Responsable','responsible','text',{icon:'person'});add('Descripción de la incidencia','problem','textarea');controls.push(incidentEvidenceInput(body,draft.evidence));
+   add('Fecha de detección','detected_on','date',{half:true,icon:'calendar'});add('Proyecto','project','text',{required:false,half:true,icon:'folder'});add('Responsable','responsible','text',{icon:'person'});add('Descripción de la incidencia','problem','textarea');controls.push(incidentEvidenceInput(evidenceDock,draft.evidence));
   }
   if(step===1){
    const measure=add('¿Qué medida se adoptó?','solution','textarea',{required:true});measure.closest('label').classList.add('incident-measure-field');
