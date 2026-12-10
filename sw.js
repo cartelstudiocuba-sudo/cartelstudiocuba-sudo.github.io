@@ -1,4 +1,4 @@
-const managementShells = new Set(['/dashboard.html', '/rrhh.html', '/rrhh-20261101.html']);
+const managementShells = new Set(['/dashboard.html', '/rrhh.html', '/rrhh-20261101.html', '/equipamiento.html']);
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
