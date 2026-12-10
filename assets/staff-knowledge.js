@@ -150,6 +150,16 @@ function operationalDocs(documents){
 async function mountLibrary(client,root){
  const state=el('p','Cargando tu biblioteca…','knowledge-status');root.append(state);
  try{
+  const directId=new URLSearchParams(location.search).get('protocol');
+  if(directId){
+   const data=await getLibrary(client),doc=operationalDocs(data.documents||[]).find(d=>String(d.id||'').endsWith(':protocol:'+directId));
+   if(!doc){state.textContent='Este protocolo no está disponible para tu plaza.';return;}
+   root.replaceChildren();
+   openDocument(doc,client);
+   const modal=document.querySelector('dialog.knowledge-dialog[open]');
+   if(modal)modal.addEventListener('close',()=>{if(window.parent!==window)window.parent.postMessage({type:'cartel-direct-protocol-close'},location.origin);else root.append(button('Volver al protocolo','knowledge-filter',()=>{root.replaceChildren();void mountLibrary(client,root);}));},{once:true});
+   return;
+  }
   const [data,directoryResult]=await Promise.all([getLibrary(client),client.rpc('staff_protocol_directory')]);
   const directory=Array.isArray(directoryResult.data)?directoryResult.data:[],params=new URLSearchParams(location.search),requestedRole=params.get('role'),selectedRole=directory.find(r=>r.role_id===requestedRole);
   const docs=operationalDocs(data.documents||[]).filter(d=>!requestedRole||(selectedRole&&String(d.id).startsWith(selectedRole.role_id+':')));root.replaceChildren();

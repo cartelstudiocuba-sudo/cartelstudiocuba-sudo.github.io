@@ -2375,7 +2375,9 @@ function incidentDialog(p,existing=null,embedded=null){
    const protocol=b('','incident-registration-protocol',()=>{
     const panel=n('dialog',null,'incident-protocol-overlay'),header=n('header',null,'dialog-head'),close=b('×','',()=>panel.close()),frame=n('iframe');
     panel.setAttribute('aria-label','Consultar protocolo');close.setAttribute('aria-label','Cerrar protocolos');header.append(n('h2','Consultar protocolo'),close);
-    frame.title='Protocolos de El Cartel Studio';frame.src='/protocolos.html';panel.append(header,frame);document.body.append(panel);panel.addEventListener('close',()=>{panel.remove();protocol.focus({preventScroll:true});},{once:true});panel.showModal();
+    frame.title='Gestión de incidencias en equipamiento audiovisual';frame.src='/protocolos.html?protocol=a893cd71-a69e-443c-a3a9-db345a8be690';panel.append(header,frame);document.body.append(panel);
+    const onProtocolClose=event=>{if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='cartel-direct-protocol-close')panel.close();};
+    window.addEventListener('message',onProtocolClose);panel.addEventListener('close',()=>{window.removeEventListener('message',onProtocolClose);panel.remove();protocol.focus({preventScroll:true});},{once:true});panel.showModal();
    });
    const protocolIcon=n('span',null,'incident-protocol-icon'),protocolCopy=n('span',null,'incident-protocol-copy');protocolIcon.append(recordIcon('clipboard'));protocolCopy.append(n('strong','Consultar protocolo'),n('small','Ver procedimiento de actuación'));protocol.append(protocolIcon,protocolCopy,recordIcon('chevron-right'));body.append(protocol);
    const group=n('section',null,'incident-registration-selection'),choices=n('div',null,'incident-v2-choices incident-operational-choices');groupLabel('¿Cómo queda el equipo?',group);
