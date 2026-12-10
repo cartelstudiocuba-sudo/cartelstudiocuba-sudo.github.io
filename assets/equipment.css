@@ -2944,3 +2944,16 @@ dialog.incident-registration-dialog .incident-result-grid .incident-registration
 .incident-result-caption{margin:0;color:#e5e8eb;font-size:12px}
 
 html.cartel-cinematic body dialog.incident-registration-dialog[open]::backdrop{background:rgba(4,8,12,.14)!important}
+
+/* Evidence preview above the acquisition controls. */
+.incident-evidence-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.incident-evidence-header>strong{font-size:13px;font-weight:500}
+.incident-evidence-count{color:#c7cdd3;font-size:12px;white-space:nowrap}
+.incident-evidence-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:7px;border:1px solid #ffffff36;border-radius:8px;background:#ffffff07}
+.incident-evidence-grid.is-empty{grid-template-columns:1fr}
+.incident-evidence-empty{display:flex;align-items:center;justify-content:center;gap:7px;min-height:54px;color:#bec4ca;font-size:12px}
+.incident-evidence-empty>.equipment-record-svg{width:23px;height:23px;color:#aab4c0}
+.incident-evidence-card{display:block;min-width:0;aspect-ratio:1}
+.incident-evidence-card img{display:block;width:100%!important;height:100%!important;object-fit:cover;border-radius:6px}
+.incident-evidence-card .incident-evidence-remove{width:19px;height:19px;min-width:19px;min-height:19px;display:grid;place-items:center;font-size:14px;line-height:1;padding:0;top:3px;right:3px;border:1px solid #ffffff55;background:#161a20e8;color:#fff}
+.incident-evidence-picker>p{margin:0}
