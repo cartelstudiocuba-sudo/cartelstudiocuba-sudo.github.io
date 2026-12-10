@@ -550,3 +550,12 @@
 .plan-task-reference-view{width:min(90vw,720px);max-height:90dvh;padding:12px;background:#20252b;color:white;border:1px solid #ffffff35;border-radius:12px}
 .plan-task-reference-view[open]{display:grid;gap:8px;justify-items:center}
 .plan-task-reference-view img{max-width:100%;max-height:75dvh;object-fit:contain}
+
+.plan-economic-balance:empty{display:none}
+.plan-economic-balance{padding:14px;border:1px solid #ffffff25;border-radius:14px;display:grid;gap:10px}
+.plan-economic-balance h3,.plan-economic-balance h4,.plan-economic-balance p{margin:0}
+.plan-economic-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.plan-economic-metrics>div{display:grid;gap:4px;padding:8px;background:#ffffff0b;border-radius:9px;overflow-wrap:anywhere}
+.plan-economic-metrics strong{color:#ffda03}
+.plan-economic-payment{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #ffffff18;padding:6px 0}
+.plan-economic-balance a{text-align:center;text-decoration:none;padding:10px}

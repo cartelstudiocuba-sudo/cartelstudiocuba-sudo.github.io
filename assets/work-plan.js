@@ -333,7 +333,18 @@ function renderTaskMenu(dialog,body,t,p){
  if(t.equipment_item_id){const image=$('img');image.alt='Fotografía del equipo';image.className='plan-incident-photo';void rpc('equipment_thumbnails',{p_ids:[t.equipment_item_id]}).then(async rows=>{let photo=rows?.[0]?.photo;if(!photo){const originals=await rpc('equipment_photos',{p_ids:[t.equipment_item_id]});photo=originals?.[0]?.photo;}if(photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo)){image.src=photo;body.prepend(image);}}).catch(()=>{});}
 
  const meta=$('div','','plan-card-tags');meta.append($('span',priorities[t.priority],'plan-priority-tag'),$('span',labels[t.status],'plan-status-tag'));body.append(meta);
- if(t.description){body.append($('p',t.description,'plan-task-description'));const incidentLinks=t.description.match(/\/equipamiento\.html\?view=(?:incidents&incident|items&item)=[0-9a-f-]{36}/g)||[];for(const link of incidentLinks){const a=$('a',link.includes('incident=')?'Abrir incidencia':'Ver ficha del equipo','plan-card-tags');a.href=link;a.target='_blank';a.rel='noopener';body.append(a);}}if(t.progress_note)body.append($('p',t.progress_note,'plan-note'));
+ if(t.description){body.append($('p',t.description,'plan-task-description'));const incidentLinks=t.description.match(/\/equipamiento\.html\?view=(?:incidents&incident|items&item)=[0-9a-f-]{36}/g)||[];for(const link of incidentLinks){const a=$('a',link.includes('incident=')?'Abrir incidencia':'Ver ficha del equipo','plan-card-tags');a.href=link;a.target='_blank';a.rel='noopener';body.append(a);}}if(t.equipment_incident_id){
+ const balance=$('section','','plan-economic-balance');body.append(balance);
+ void rpc('equipment_list').then(result=>{
+  if(!balance.isConnected)return;
+  const incident=(result.incidents||[]).find(i=>i.id===t.equipment_incident_id),o=incident?.obligations?.find(o=>o.task_id===t.id&&o.kind==='economic');if(!o)return;
+  const amount=v=>Number(v||0).toLocaleString('es-CU',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+o.currency;
+  balance.append($('h3','Seguimiento económico'),$('p','Responsable material: '+o.payer));
+  const metrics=$('div','','plan-economic-metrics');for(const [label,value] of [['Importe a recuperar',o.amount],['Pagado',o.recovered],['Saldo pendiente',o.status==='exempt'?0:Math.max(0,Number(o.amount)-Number(o.recovered||0))]]){const cell=$('div');cell.append($('small',label),$('strong',amount(value)));metrics.append(cell);}balance.append(metrics,$('h4','Historial de pagos'));
+  if(!o.payments?.length)balance.append($('p','Todavía no se han registrado pagos.','plan-note'));else for(const pay of o.payments){const row=$('div','','plan-economic-payment');row.append($('span',pay.date),$('strong',amount(pay.amount)));if(pay.note)row.append($('small',pay.note));balance.append(row);}
+  const link=$('a','Abrir seguimiento de pagos','plan-primary');link.href='/equipamiento.html?view=incidents&incident='+t.equipment_incident_id;link.target='_blank';link.rel='noopener';balance.append(link);
+ }).catch(()=>{if(balance.isConnected)balance.append($('p','Consulta el seguimiento actualizado en Abrir incidencia.','plan-note'));});
+}if(t.progress_note)body.append($('p',t.progress_note,'plan-note'));
  const photoSlot=$('div','','plan-task-reference-photo');body.append(photoSlot);
  void rpc('work_plan_task_photo',{p_id:t.id}).then(photo=>{
   if(!photoSlot.isConnected||typeof photo!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo))return;

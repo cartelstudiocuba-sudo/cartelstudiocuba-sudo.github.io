@@ -790,7 +790,7 @@ async function editItem(p){
     delete payload.kit_name_draft;delete payload.kit_icon_draft;
     if(!p&&payload.initial_condition!=='good'&&!payload.initial_problem?.trim())throw Error('Describe el problema del equipo.');
     if(payload.initial_condition==='good')delete payload.initial_problem;
-    try{if(initialIncident){const args={p_item:{...payload,operation_id:itemOperation},p_incident:initialIncident};if(p)await rpc('equipment_edit_with_incident',{...args,p_id:p.id});else await rpc('equipment_item_with_incident',{...args,p_item:{...args.p_item,initial_condition:'good'}});}else await mutate('item',p?.id,payload);}
+    try{if(initialIncident){if(initialIncident.value_mode==='total'&&initialIncident.economic&&!initialIncident.detection_only){const total=Number(payload.unit_value);if(!(total>0))throw Error('El valor del equipo debe ser mayor que cero para la reposición total.');initialIncident.amount=total.toFixed(2);for(const o of initialIncident.obligations||[])if(o.kind==='economic'){o.amount=total;o.currency='USD';}}const args={p_item:{...payload,operation_id:itemOperation},p_incident:initialIncident};if(p)await rpc('equipment_edit_with_incident',{...args,p_id:p.id});else await rpc('equipment_item_with_incident',{...args,p_item:{...args.p_item,initial_condition:'good'}});}else await mutate('item',p?.id,payload);}
     catch(error){
       if(/equipment_items_unique_assigned_letter/i.test(error.message||'')){activeEquipmentWizard?.show(1);throw Error('Esta letra o número ya está asignado a otro equipo. Selecciona otro identificador.');}
       if(!p&&/código ya existe|duplicate key/i.test(error.message||'')){
@@ -2335,10 +2335,10 @@ function incidentDialog(p,existing=null,embedded=null){
  function headingWithHelp(title,help){const section=n('div',null,'incident-registration-heading');section.append(n('h3',title));if(help)section.append(n('p',help));body.append(section);}
  function requiredLabel(label,required){const title=n('span',label,'incident-field-label');title.append(n('span',required?' *':' (opcional)',required?'incident-required':'incident-optional'));return title;}
  function add(label,key,type='text',opts={}){
-  const {icon,half,...inputOpts}=opts,required=inputOpts.required!==false,f=field(body,label,key,draft[key]??'',type,{wide:true,required,...inputOpts}),wrap=f.parentElement;
+  const {icon,half,locked,...inputOpts}=opts,required=inputOpts.required!==false,f=field(body,label,key,draft[key]??'',type,{wide:true,required,...inputOpts}),wrap=f.parentElement;
   wrap.firstChild.replaceWith(requiredLabel(label,required));wrap.classList.add('incident-registration-field');if(half)wrap.classList.add('incident-half');
   if(icon){const inputWrap=n('span',null,'incident-input-icon');f.before(inputWrap);inputWrap.append(recordIcon(icon),f);}
-  f.dataset.fieldLabel=label;const clear=()=>{draft[key]=f.value;clearEquipmentValidation(f);errorBox.textContent='';};f.oninput=f.onchange=clear;controls.push(f);return f;
+  if(locked){f.disabled=true;f.required=false;wrap.classList.add('incident-locked-field');}f.dataset.fieldLabel=label;const clear=()=>{draft[key]=f.value;clearEquipmentValidation(f);errorBox.textContent='';};f.oninput=f.onchange=clear;controls.push(f);return f;
  }
  function groupLabel(label,group){const title=n('div',null,'incident-registration-group-label');title.append(requiredLabel(label,true));group.prepend(title);requiredChoice=group;}
  function validate(){
@@ -2347,13 +2347,6 @@ function incidentDialog(p,existing=null,embedded=null){
   if(first){errorBox.textContent='Revisa los campos señalados.';first.focus({preventScroll:true});first.scrollIntoView?.({block:'nearest'});return false;}
   if(step===1&&!draft.operational_state||step===2&&!draft.resulting_state){errorBox.textContent='Selecciona una opción para continuar.';if(requiredChoice){requiredChoice.setAttribute('aria-invalid','true');if(!requiredChoice.querySelector('.equipment-field-error'))requiredChoice.append(n('small','Selecciona una opción.','equipment-field-error'));}return false;}
   if(step===3&&draft.economic&&!(Number(draft.amount)>0)){errorBox.textContent='El importe a recuperar debe ser mayor que cero.';return false;}
-  if(step===3&&draft.economic&&draft.payment_mode==='installments'){
-   const count=Number(draft.installment_count||2),dates=[],amounts=[];
-   for(let index=1;index<=count;index++){dates.push(draft['installment_date_'+index]);amounts.push(Math.round(Number(draft['installment_amount_'+index])*100));}
-   if(amounts.reduce((sum,amount)=>sum+amount,0)!==Math.round(Number(draft.amount)*100)){errorBox.textContent='La suma de las cuotas debe coincidir con el importe a recuperar.';return false;}
-   if(dates.some((date,index)=>index>0&&date<=dates[index-1])){errorBox.textContent='Las fechas de las cuotas deben estar en orden ascendente y ser distintas.';return false;}
-   draft.payment_due=dates.at(-1);
-  }
   errorBox.textContent='';return true;
  }
  function choice(label,selected,fn,icon,description='',kind='row'){
@@ -2361,10 +2354,9 @@ function incidentDialog(p,existing=null,embedded=null){
   const copy=n('span',null,'incident-choice-copy');copy.append(n('span',label));if(description)copy.append(n('small',description));button.append(copy);if(kind==='row')button.append(n('span',null,'incident-choice-radio'));return button;
  }
  function toggleChoice(label,selected,fn,icon){const button=choice(label,selected,fn,icon,'','toggle');button.append(n('span',null,'incident-choice-switch'));return button;}
- function collectObligations(){draft.obligations=[];if(draft.technical)draft.obligations.push({kind:draft.resulting_state==='economic'||incidentNoFollow.has(draft.resulting_state)?draft.technical_kind:draft.resulting_state,description:draft.technical_description,due_on:draft.technical_due,priority:draft.technical_priority,followup_responsible:draft.technical_responsible,notes:draft.technical_notes||''});if(draft.economic){
-  const schedule=draft.payment_mode==='installments'?Array.from({length:Number(draft.installment_count||2)},(_,index)=>(index+1)+'. '+draft['installment_date_'+(index+1)]+' · '+Number(draft['installment_amount_'+(index+1)]).toFixed(2)+' '+draft.currency).join(' | '):'Pago único · '+draft.payment_due;
-  const description=[draft.value_mode==='total'?'Valor total del equipo':'Valor declarado',schedule,draft.concept].join(' · ');
-  draft.obligations.push({kind:'economic',payer:draft.payer,amount:Number(draft.amount),currency:draft.currency,due_on:draft.payment_due,description,notes:draft.economic_notes||'',priority:'normal'});
+ function collectObligations(){draft.obligations=[];if(draft.technical){const kind=draft.resulting_state==='economic'||incidentNoFollow.has(draft.resulting_state)?draft.technical_kind:draft.resulting_state;draft.obligations.push({kind,description:obligationNames[kind]||'Seguimiento técnico',due_on:draft.technical_due,priority:draft.technical_priority,followup_responsible:'Gestor Técnico',notes:draft.technical_notes||''});}if(draft.economic){
+  const description=[draft.value_mode==='total'?'Valor total del equipo':'Valor declarado',draft.payment_mode==='installments'?'Por cuotas · pagos registrados según se reciban':'Pago único'].join(' · ');
+  draft.obligations.push({kind:'economic',payer:draft.payer,amount:Number(draft.amount),currency:draft.currency,due_on:draft.payment_due,description,notes:draft.economic_notes||'',priority:draft.economic_priority||'normal',followup_responsible:'Gestor Técnico'});
  }}
  const outcomeIcons={reviewed:'check',repaired:'tool',cosmetic:'gallery',limitations:'clock',preventive:'tool',economic:'value',accessory:'container',diagnosis:'search',repair:'tool',repairing:'tool',spare:'container',replacement:'transfer',retirement:'retire',retired:'retire'};
  function info(text,highlight=false){const note=n('div',null,'incident-registration-info'+(highlight?' highlight':''));note.append(recordIcon(highlight?'clipboard':'info'),n('span',text));body.append(note);}
@@ -2425,23 +2417,21 @@ function incidentDialog(p,existing=null,embedded=null){
 
    if(draft.economic){const card=n('section',null,'incident-economic-intro'),title=n('h4');title.append(recordIcon('value'),n('span','Reposición económica'));card.append(title,facts([['Valor del equipo',money(p.unit_value)],['Seguimiento','Gestor Técnico']]));body.append(card);draft.payer??=draft.responsible;draft.currency||='USD';draft.value_mode||='custom';draft.payment_mode||='single';
    add('Responsable material','payer','text',{icon:'person'});
-   const valueMode=add('Valor a reponer','value_mode','text',{options:[['custom','Valor declarado'],['total','Valor total del equipo']]});valueMode.onchange=()=>{draft.value_mode=valueMode.value;if(draft.value_mode==='total'){draft.amount=Number(p.unit_value||0).toFixed(2);draft.currency='USD';}draw();};
+   const valueMode=add('Valor a reponer','value_mode','text',{options:[['custom','Valor declarado'],['total','Valor total del equipo']]});valueMode.onchange=()=>{if(draft.value_mode==='custom'){draft.declared_amount=draft.amount;draft.declared_currency=draft.currency;}draft.value_mode=valueMode.value;if(draft.value_mode==='custom'){draft.amount=draft.declared_amount||'';draft.currency=draft.declared_currency||'USD';}draw();};
    if(draft.value_mode==='total'){draft.amount=Number(p.unit_value||0).toFixed(2);draft.currency='USD';}
-   add('Importe a recuperar','amount','number',{half:true,min:.01,step:.01,readonly:draft.value_mode==='total'});add('Moneda','currency','text',{half:true,options:draft.value_mode==='total'?[['USD','USD']]:[['USD','USD'],['CUP','CUP'],['EUR','EUR']]});
+   add('Importe a recuperar','amount','number',{half:true,min:.01,step:.01,locked:draft.value_mode==='total'});add('Moneda','currency','text',{half:true,locked:draft.value_mode==='total',options:draft.value_mode==='total'?[['USD','USD']]:[['USD','USD'],['CUP','CUP'],['EUR','EUR']]});
    const paymentMode=add('Modalidad de pago','payment_mode','text',{options:[['single','Pago único'],['installments','Por cuotas']]});paymentMode.onchange=()=>{draft.payment_mode=paymentMode.value;draw();};
-   if(draft.payment_mode==='installments'){
-    draft.installment_count||='2';const count=add('Cantidad de cuotas','installment_count','text',{options:Array.from({length:11},(_,index)=>[String(index+2),String(index+2)])});count.onchange=()=>{draft.installment_count=count.value;draw();};
-    for(let index=1;index<=Number(draft.installment_count);index++){add('Cuota '+index+' · importe','installment_amount_'+index,'number',{half:true,min:.01,step:.01});add('Cuota '+index+' · fecha','installment_date_'+index,'date',{half:true});}
-    info('La suma de las cuotas debe ser igual al importe a recuperar. La última fecha será el vencimiento final.');
-   }else add('Fecha límite','payment_due','date',{icon:'calendar'});
-   add('Concepto','concept');add('Observaciones','economic_notes','textarea',{required:false});}
-   if(draft.technical){body.append(n('h4','Seguimiento técnico','incident-registration-subheading'));if(draft.resulting_state==='economic'||incidentNoFollow.has(draft.resulting_state)){draft.technical_kind||='diagnosis';add('Acción pendiente','technical_kind','text',{options:[...incidentOutcomes.inactive,...incidentOutcomes.active].filter(([k])=>!incidentNoFollow.has(k)&&k!=='economic')});}draft.technical_responsible||='Gestor Técnico';add('Responsable del seguimiento','technical_responsible','text',{icon:'person'});add('Descripción','technical_description','textarea');add('Fecha límite','technical_due','date',{half:true,icon:'calendar'});draft.technical_priority||='normal';add('Prioridad','technical_priority','text',{half:true,options:[['normal','Normal'],['high','Alta'],['urgent','Urgente'],['low','Baja']]});add('Observaciones','technical_notes','textarea',{required:false});}
+   if(draft.payment_mode==='installments')info('Los pagos se registrarán a medida que se reciban, con su fecha, importe y saldo pendiente.');
+   draft.economic_responsible='Gestor Técnico';add('Responsable del seguimiento','economic_responsible','text',{icon:'person',locked:true});
+   add('Fecha límite','payment_due','date',{half:true,icon:'calendar'});draft.economic_priority||='normal';add('Prioridad','economic_priority','text',{half:true,options:[['normal','Normal'],['high','Alta'],['urgent','Urgente'],['low','Baja']]});
+   add('Observaciones','economic_notes','textarea',{required:false});}
+   if(draft.technical){body.append(n('h4','Seguimiento técnico','incident-registration-subheading'));if(draft.resulting_state==='economic'||incidentNoFollow.has(draft.resulting_state)){draft.technical_kind||='diagnosis';add('Acción pendiente','technical_kind','text',{options:[...incidentOutcomes.inactive,...incidentOutcomes.active].filter(([k])=>!incidentNoFollow.has(k)&&k!=='economic')});}draft.technical_responsible='Gestor Técnico';add('Responsable del seguimiento','technical_responsible','text',{icon:'person',locked:true});add('Fecha límite','technical_due','date',{half:true,icon:'calendar'});draft.technical_priority||='normal';add('Prioridad','technical_priority','text',{half:true,options:[['normal','Normal'],['high','Alta'],['urgent','Urgente'],['low','Baja']]});add('Observaciones','technical_notes','textarea',{required:false});}
    info('Se creará una tarea automática por obligación en el Plan de Trabajo del Gestor Técnico.',true);
   }
   if(step===4){
    if(!needsFollow())draft.obligations=[];headingWithHelp('Revisa y confirma','Comprueba la información antes de registrar.');
    const box=n('section',null,'incident-registration-summary');summaryRow(box,'person','Responsable',draft.responsible);summaryRow(box,'warning','Problema',draft.problem);summaryRow(box,'ruler','Medida',draft.solution);summaryRow(box,'pulse','Estado operativo',draft.operational_state==='active'?'Activo':'Inactivo',draft.operational_state==='active'?'green':'red');summaryRow(box,'refresh','Resultado',incidentOutcomes[draft.operational_state].find(x=>x[0]===draft.resulting_state)?.[1],'yellow');
-   for(const o of draft.obligations){summaryRow(box,o.kind==='economic'?'value':'tool',o.kind==='economic'?'Importe a recuperar':'Seguimiento técnico',o.kind==='economic'?o.amount+' '+o.currency:o.description);if(o.kind==='economic'){summaryRow(box,'person','Responsable material',o.payer);summaryRow(box,'calendar','Acuerdo de pago',o.description);}summaryRow(box,'person','Seguimiento',o.followup_responsible||'Gestor Técnico');summaryRow(box,'calendar','Fecha límite',o.due_on);}
+   for(const o of draft.obligations){summaryRow(box,o.kind==='economic'?'value':'tool',o.kind==='economic'?'Importe a recuperar':'Seguimiento técnico',o.kind==='economic'?o.amount+' '+o.currency:o.description);if(o.kind==='economic'){summaryRow(box,'person','Responsable material',o.payer);summaryRow(box,'calendar','Acuerdo de pago',o.description);}summaryRow(box,'person','Seguimiento',o.followup_responsible||'Gestor Técnico');summaryRow(box,'calendar','Fecha límite',o.due_on);summaryRow(box,'detail','Prioridad',({normal:'Normal',high:'Alta',urgent:'Urgente',low:'Baja'})[o.priority]||o.priority);if(o.notes)summaryRow(box,'detail','Observaciones',o.notes);}
    body.append(box);if(draft.obligations.length)info('Se generará una tarea por cada obligación pendiente.');
   }
  }
@@ -2558,9 +2548,9 @@ function incidentV2List(){
 }
 function economicPanel(o){
  const wrap=n('section',null,'wide incident-economic-panel'),percent=Number(o.amount)>0?Math.round(Number(o.recovered||0)*100/Number(o.amount)):0,progress=n('progress');progress.max=100;progress.value=percent;progress.setAttribute('aria-label','Recuperación '+percent+'%');
- wrap.append(n('h3','Reposición económica'),facts([['Responsable del pago',o.payer],['Valor a recuperar',currencyAmount(o.amount,o.currency)],['Recuperado',currencyAmount(o.recovered,o.currency)],['Saldo pendiente',currencyAmount(obBalance(o),o.currency)],['Valor del equipo',money(o.equipment_value||0)],['Fecha límite',o.due_on],['Estado',(incidentEconomicNames[o.status]||o.status)+(overdueOb(o)?' · Vencido':'')]]),progress,n('small',percent+' % recuperado'));
+ wrap.append(n('h3','Reposición económica'),facts([['Responsable del pago',o.payer],['Valor a recuperar',currencyAmount(o.amount,o.currency)],['Recuperado',currencyAmount(o.recovered,o.currency)],['Saldo pendiente',currencyAmount(obBalance(o),o.currency)],['Valor del equipo',money(o.equipment_value||0)],['Fecha límite',o.due_on],['Seguimiento','Gestor Técnico'],['Prioridad',({normal:'Normal',high:'Alta',urgent:'Urgente',low:'Baja'})[o.priority]||o.priority||'Normal'],['Estado',(incidentEconomicNames[o.status]||o.status)+(overdueOb(o)?' · Vencido':'')]]),progress,n('small',percent+' % recuperado'));
  if(o.description)wrap.append(n('h4','Acuerdo de reposición'),n('p',o.description,'wide'));
- if(o.payments?.length){wrap.append(n('h4','Historial de pagos'),table(['Fecha','Importe','Registrado por','Observaciones'],o.payments.map(p=>[p.date,currencyAmount(p.amount,p.currency),p.actor_name||'—',p.note||'—'])));}return wrap;
+ if(o.notes)wrap.append(n('h4','Observaciones'),n('p',o.notes,'wide'));wrap.append(n('h4','Historial de pagos'));if(o.payments?.length){wrap.append(table(['Fecha','Importe','Registrado por','Observaciones'],o.payments.map(p=>[p.date,currencyAmount(p.amount,p.currency),p.actor_name||'—',p.note||'—'])));}else wrap.append(n('p','Todavía no se han registrado pagos.','muted'));return wrap;
 }
 async function incidentV2Detail(i){
  const root=showDialog('Seguimiento de incidencia',null);dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');const epoch=dialogEpoch,p=item(i.item_id),hero=incidentHero(i);appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);root.append(hero,facts([['Valor del equipo',money(p?.unit_value||0)],['Detección',i.detected_on],['Proyecto',i.project||'—'],['Responsable',i.responsible],['Estado operativo',i.operational_state==='active'?'Activo':'Inactivo'],['Estado resultante',obligationNames[i.resulting_state]||i.resulting_state]]),heading('Problema detectado'),n('p',i.problem,'wide'),heading('Medida adoptada'),n('p',i.solution,'wide'));
