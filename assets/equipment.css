@@ -3071,3 +3071,9 @@ dialog#editor.incident-economic-dialog footer .economic-detail-footer:has(>butto
 dialog#editor.incident-economic-dialog footer .economic-detail-footer>button{min-height:42px;font-size:13px}
 
 .incident-economic-status[data-state=rejected]{color:#ff9292;background:#ff929220;border-color:#ff929255}.incident-economic-stage[data-phase=rejected]{color:#ff9292}.incident-economic-stage[data-phase=rejected] i{border-color:#ff9292}
+
+/* Registration: follow the natural field height, keeping evidence directly below
+   the description. On short screens the field area can still scroll. */
+dialog.incident-registration-dialog:has(.incident-registration-body[data-step="1"])[open]{height:auto;max-height:calc(100dvh - 24px)}
+dialog.incident-registration-dialog :is(#fields,.incident-draft-fields)>.incident-registration-body[data-step="1"]{flex:0 1 auto;min-height:0;padding-bottom:0}
+@media(max-height:480px){dialog.incident-registration-dialog :is(#fields,.incident-draft-fields)>.incident-registration-body[data-step="1"]{flex:none;overflow:visible}}
