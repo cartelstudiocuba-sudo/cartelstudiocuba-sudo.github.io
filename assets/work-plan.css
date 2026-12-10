@@ -542,3 +542,11 @@
 .plan-quick-task:has(.plan-quick-assignment){flex-wrap:wrap}
 .plan-quick-task:has(.plan-quick-assignment) .plan-quick-actions{flex-wrap:wrap;max-width:100%;margin-left:auto}
 .plan-incident-photo{width:96px;height:96px;object-fit:contain;background:#ffffff12;border-radius:12px;margin-bottom:8px}
+.plan-task-reference-photo:empty{display:none}
+.plan-task-reference-photo{display:grid;gap:6px;margin:8px 0}
+.plan-task-reference-photo>small{color:var(--eq-muted,#c4c9ce);font-size:12px}
+.plan-task-reference-open{display:flex;align-items:center;gap:10px;width:fit-content;max-width:100%;padding:6px 10px;background:#ffffff0b;border:1px solid #ffffff30;border-radius:9px;text-align:left;font-weight:400}
+.plan-task-reference-open img{width:84px;height:84px;object-fit:contain;border-radius:5px;background:#181c20}
+.plan-task-reference-view{width:min(90vw,720px);max-height:90dvh;padding:12px;background:#20252b;color:white;border:1px solid #ffffff35;border-radius:12px}
+.plan-task-reference-view[open]{display:grid;gap:8px;justify-items:center}
+.plan-task-reference-view img{max-width:100%;max-height:75dvh;object-fit:contain}

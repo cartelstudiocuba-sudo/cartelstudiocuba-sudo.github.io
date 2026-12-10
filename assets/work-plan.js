@@ -334,6 +334,13 @@ function renderTaskMenu(dialog,body,t,p){
 
  const meta=$('div','','plan-card-tags');meta.append($('span',priorities[t.priority],'plan-priority-tag'),$('span',labels[t.status],'plan-status-tag'));body.append(meta);
  if(t.description){body.append($('p',t.description,'plan-task-description'));const incidentLinks=t.description.match(/\/equipamiento\.html\?view=(?:incidents&incident|items&item)=[0-9a-f-]{36}/g)||[];for(const link of incidentLinks){const a=$('a',link.includes('incident=')?'Abrir incidencia':'Ver ficha del equipo','plan-card-tags');a.href=link;a.target='_blank';a.rel='noopener';body.append(a);}}if(t.progress_note)body.append($('p',t.progress_note,'plan-note'));
+ const photoSlot=$('div','','plan-task-reference-photo');body.append(photoSlot);
+ void rpc('work_plan_task_photo',{p_id:t.id}).then(photo=>{
+  if(!photoSlot.isConnected||typeof photo!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo))return;
+  const image=$('img');image.alt='Fotografía de referencia de la tarea';image.src=photo;
+  const open=btn('','plan-task-reference-open',()=>{const view=$('dialog','','plan-task-reference-view'),large=$('img'),close=btn('Cerrar','',()=>view.close());large.src=photo;large.alt=image.alt;view.append(large,close);document.body.append(view);view.addEventListener('close',()=>view.remove());view.showModal();});open.setAttribute('aria-label','Ampliar fotografía de referencia');open.append(image,$('span','Ampliar fotografía'));photoSlot.append($('small','Fotografía de referencia'),open);
+ }).catch(()=>{});
+
  const menu=$('div','','plan-task-menu');const action=(icon,title,value,fn)=>{const b=btn('','plan-task-menu-item',()=>{if(!busy)fn();});const copy=$('span');copy.append($('strong',title),$('small',value));b.append($('span',icon,'plan-task-menu-icon'),copy,$('span','›','plan-card-chevron'));menu.append(b);};
  const editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
  if(!t.equipment_incident_id&&assignmentPeople(t).length>1)action('♙','Asignado a',assignmentRole(p),()=>editTaskAssignee(t));
