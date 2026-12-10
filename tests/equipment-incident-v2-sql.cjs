@@ -55,7 +55,7 @@ await db.exec(`
  begin
  select * into existing from studio_access_private.test_item_operations where req=(p_data->>'operation_id')::uuid;
  if found then if existing.payload<>p_data then raise exception 'Operación distinta';end if;return existing.result;end if;
- insert into studio_access_private.equipment_items values(gen_random_uuid(),p_data->>'name',p_data->>'code',1,0,'good',now(),120) returning id into new_id;
+ if p_id is null then insert into studio_access_private.equipment_items values(gen_random_uuid(),p_data->>'name',p_data->>'code',1,0,'good',now(),120) returning id into new_id;else update studio_access_private.equipment_items set name=p_data->>'name' where id=p_id returning id into new_id;end if;
  insert into studio_access_private.test_item_operations values((p_data->>'operation_id')::uuid,p_data,new_id);
  return new_id;
  end $$;
@@ -71,6 +71,14 @@ await assert.rejects(combined(newItem,{...newIncident,problem:'Otro'}));
 await assert.rejects(combined({...newItem,operation_id:uuid(),code:'EQ-FAIL'},{...newIncident,problem:'',operation_id:uuid()}));
 assert.equal((await db.query("select count(*)::int n from studio_access_private.equipment_items where code='EQ-FAIL'")).rows[0].n,0);
 await db.exec("select set_config('test.role','visitor',false)");await assert.rejects(combined({...newItem,operation_id:uuid(),code:'EQ-DENIED'},{...newIncident,operation_id:uuid()}));
+await db.exec("alter table studio_access_private.equipment_items add column notes text default '';select set_config('test.role','owner',false)");
+await db.exec(fs.readFileSync('supabase/migrations/20261210000828_equipment_edit_with_incident.sql','utf8'));
+const editCombined=async(id,p,i)=>(await db.query('select public.equipment_edit_with_incident($1,$2::jsonb,$3::jsonb) id',[id,JSON.stringify(p),JSON.stringify(i)])).rows[0].id;
+const editPayload={name:'Equipo editado',operation_id:uuid()},editIncident={...base,detection_only:true,operation_id:uuid()};
+assert.equal(await editCombined(created,editPayload,editIncident),created);assert.equal(await editCombined(created,editPayload,editIncident),created);
+assert.equal((await db.query('select count(*)::int n from studio_access_private.equipment_incidents where item_id=$1',[created])).rows[0].n,2);
+await assert.rejects(editCombined(created,{name:'No guardar',operation_id:uuid()},{...editIncident,problem:'',operation_id:uuid()}));assert.equal((await db.query('select name from studio_access_private.equipment_items where id=$1',[created])).rows[0].name,'Equipo editado');
+await db.query("update studio_access_private.equipment_items set notes='Conservar' where id=$1",[created]);await assert.rejects(editCombined(created,{name:'No guardar',operation_id:uuid()},{...editIncident,operation_id:uuid()}));assert.equal((await db.query('select notes from studio_access_private.equipment_items where id=$1',[created])).rows[0].notes,'Conservar');
 console.log('Alta combinada: transacción, idempotencia, tareas, estado y rollback verificados.');
 console.log('Registro, idempotencia, doble obligación, permisos de aprobación, estado operativo, pagos, cierre y bloqueo de tarea: OK');await db.close();
 })().catch(e=>{console.error(e);process.exit(1)});

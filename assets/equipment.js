@@ -773,7 +773,7 @@ async function editItem(p){
   let image=p?.photo||'',processing=false,initialIncident=null;const itemOperation=crypto.randomUUID();
   const root=showDialog(p?'Editar equipo':'Nuevo equipo',async()=>{
     if(processing)throw Error('Espera la compresión de la foto');
-    const payload={...values()};if(!p||image!==(p.photo||'')){payload.photo=image;payload.photo_thumbnail=await prepareEquipmentThumbnail(image);}
+    const payload={...values()};if(p&&!Object.hasOwn(payload,'notes'))payload.notes=p.notes||'';if(!p||image!==(p.photo||'')){payload.photo=image;payload.photo_thumbnail=await prepareEquipmentThumbnail(image);}
     if(p){if(Number(payload.quantity)===Number(p.quantity))delete payload.quantity;else payload.expected_quantity=p.quantity;}
     applyStorage(payload);
     payload.accessory_parent_id=isAccessory.checked?accessoryParent.value:'';
@@ -790,7 +790,7 @@ async function editItem(p){
     delete payload.kit_name_draft;delete payload.kit_icon_draft;
     if(!p&&payload.initial_condition!=='good'&&!payload.initial_problem?.trim())throw Error('Describe el problema del equipo.');
     if(payload.initial_condition==='good')delete payload.initial_problem;
-    try{if(!p&&initialIncident){await rpc('equipment_item_with_incident',{p_item:{...payload,initial_condition:'good',operation_id:itemOperation},p_incident:initialIncident});}else await mutate('item',p?.id,payload);}
+    try{if(initialIncident){const args={p_item:{...payload,operation_id:itemOperation},p_incident:initialIncident};if(p)await rpc('equipment_edit_with_incident',{...args,p_id:p.id});else await rpc('equipment_item_with_incident',{...args,p_item:{...args.p_item,initial_condition:'good'}});}else await mutate('item',p?.id,payload);}
     catch(error){
       if(/equipment_items_unique_assigned_letter/i.test(error.message||'')){activeEquipmentWizard?.show(1);throw Error('Esta letra o número ya está asignado a otro equipo. Selecciona otro identificador.');}
       if(!p&&/código ya existe|duplicate key/i.test(error.message||'')){
@@ -1046,13 +1046,18 @@ async function editItem(p){
   const feedback=n('div',null,'equipment-photo-feedback');feedback.append(photoStatus,progress,retryPhoto);
   card.append(thumbnail,feedback,cameraPanel,photoActions);card.classList.add('equipment-integrated-photo');
   photoField.append(n('span','Foto del equipo','equipment-label'),card,input,camera);identificationRow.append(photoField);renderPhoto();
-  if(p)field(identity,'Observaciones','notes',p.notes||'','textarea',{wide:true}).placeholder='Añade detalles relevantes sobre el equipo o su condición…';
+  if(p?.notes?.trim())field(identity,'Observaciones','notes',p.notes,'textarea',{wide:true}).placeholder='Añade detalles relevantes sobre el equipo o su condición…';
   else{
-    const section=n('section',null,'wide equipment-initial-incident'),label=n('label',null,'ops-check'),toggle=n('input'),copy=n('span'),edit=b('Configurar incidencia','',openInitialIncident),summary=n('p','Sin incidencia declarada','muted');
-    toggle.type='checkbox';toggle.setAttribute('aria-label','Tiene incidencia');copy.append(n('strong','Tiene incidencia'),n('small','Declara una incidencia mediante el asistente de registro.'));label.append(toggle,copy);section.append(label,summary,edit);edit.hidden=true;identity.append(section);
-    function refreshIncident(){edit.hidden=!toggle.checked;edit.textContent=initialIncident?'Editar incidencia':'Configurar incidencia';summary.textContent=initialIncident?(initialIncident.detection_only?'Detectada':initialIncident.operational_state==='active'?'Activo':'Inactivo')+' · '+initialIncident.problem:toggle.checked?'Completa el asistente antes de guardar.':'Sin incidencia declarada';initialStatus.textContent=initialIncident?(initialIncident.detection_only?'🟠 Detectada':initialIncident.operational_state==='active'?'🟢 Activo · Con antecedentes':'🔴 Inactivo'):'🟢 Buen estado';}
-    function openInitialIncident(){if(!toggle.checked)return;const equipment={name:nameField.value.trim()||'Nuevo equipo',code:codeField.value,unit_value:Number(root.querySelector('[name="unit_value"]').value||0),photo:image};incidentDialog(equipment,null,{draft:initialIncident,onComplete:value=>{initialIncident=value;refreshIncident();},onCancel:()=>{if(!initialIncident)toggle.checked=false;refreshIncident();}});}
-    toggle.onchange=()=>{if(toggle.checked)openInitialIncident();else initialIncident=null;refreshIncident();};
+    const section=n('section',null,'wide equipment-initial-incident equipment-incident-status-card'),glyph=n('span',null,'equipment-incident-status-icon'),copy=n('div',null,'equipment-incident-status-copy'),title=n('strong'),summary=n('small'),actions=n('div',null,'equipment-incident-status-actions'),edit=b('Declarar incidencia','equipment-incident-status-action',()=>{if(initialIncident)openInitialIncident();else if(active.length)showExisting();else openInitialIncident();}),discard=b('Quitar borrador','equipment-incident-draft-discard',()=>{initialIncident=null;refreshIncident();});
+    const active=equipmentIncidentRecords(p).filter(i=>i.status!=='resolved');
+    copy.append(title,summary);actions.append(edit,discard);section.append(glyph,copy,actions);identity.append(section);
+    function refreshIncident(){const pending=!!initialIncident||active.length>0;section.dataset.incidentState=pending?'pending':'clear';glyph.replaceChildren(recordIcon(pending?'warning':'shield-check'));title.textContent=pending?'Incidencia registrada':'Estado del equipo';summary.textContent=initialIncident?'Borrador · '+initialIncident.problem:active.length?(active.length===1?'Seguimiento pendiente':'Seguimientos pendientes ('+active.length+')'):'Sin incidencias pendientes';edit.replaceChildren(recordIcon(pending?'detail':'warning'),n('span',pending?'Ver incidencia':'Declarar incidencia'));edit.classList.toggle('primary',pending);discard.hidden=!initialIncident;if(initialStatus)initialStatus.textContent=initialIncident?(initialIncident.detection_only?'🟠 Detectada':initialIncident.operational_state==='active'?'🟢 Activo · Con antecedentes':'🔴 Inactivo'):'🟢 Buen estado';}
+    function openInitialIncident(){const equipment={name:nameField.value.trim()||'Nuevo equipo',code:codeField.value,unit_value:Number(root.querySelector('[name="unit_value"]').value||0),photo:image};incidentDialog(equipment,null,{draft:initialIncident,onComplete:value=>{initialIncident=value;refreshIncident();},onCancel:refreshIncident});}
+    function showExisting(){
+      const popup=n('dialog',null,'equipment-incident-dialog incident-workflow-dialog incident-draft-dialog'),head=n('header',null,'dialog-head'),body=n('div',null,'incident-draft-fields'),foot=n('footer');head.append(n('h2','Incidencias del equipo'),b('×','',()=>popup.close()));for(const i of active){const panel=n('section',null,'incident-economic-panel');panel.append(incidentHero(i),facts([['Fecha',i.detected_on],['Responsable',i.responsible||'—'],['Proyecto',i.project||'—'],['Problema',i.problem||'—'],['Medida',i.solution||'—'],['Estado',i.workflow_version===2?(i.operational_state==='active'?'Activo':'Inactivo'):(incidentNames[i.status]||i.status)]]));for(const o of i.obligations||[])panel.append(o.kind==='economic'?economicPanel(o):facts([['Seguimiento',o.description],['Fecha límite',o.due_on],['Estado',isObOpen(o)?'Pendiente':'Resuelto']]));body.append(panel);}
+      foot.append(b('Volver','',()=>popup.close()),b('Declarar otra incidencia','primary',()=>{popup.close();openInitialIncident();}));popup.append(head,body,foot);document.body.append(popup);popup.addEventListener('close',()=>popup.remove());popup.showModal();
+    }
+    refreshIncident();
   }
 
   for(const label of root.querySelectorAll('label')){const input=label.querySelector('input:not([type=checkbox]),textarea,select');if(input&&label.firstChild?.nodeType===Node.TEXT_NODE){const title=n('span',label.firstChild.textContent,'equipment-validation-label');label.firstChild.replaceWith(title);}}
@@ -1097,6 +1102,7 @@ async function qrPngPhysicalSize(blob,pixels,cm){
 function qrImage(code){const img=n('img',null,'qr');try{const q=qrcode(0,'M');q.addData(code);q.make();img.src=q.createDataURL(4,4);img.alt='Código QR '+code;}catch{img.alt='Código no disponible';}return img;}
 function recordIcon(kind){
   const paths={
+    'shield-check':'<path d="M12 3 20 6v6c0 4-3 7-8 10-5-3-8-6-8-10V6zM8 12l3 3 5-6"/>',
     check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
     pencil:'<path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/>',
     tool:'<path d="M14 6a5 5 0 0 0-6 6L3 17a2 2 0 0 0 3 3l5-5a5 5 0 0 0 6-6l-3 3-3-3z"/>',

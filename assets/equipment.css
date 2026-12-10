@@ -2658,3 +2658,20 @@ dialog.equipment-zoom-viewer[open]{width:min(1040px,calc(100% - 20px));max-width
 .equipment-location-map .warehouse-wall-map .equipment-position-button[aria-pressed=true] .equipment-position-label{background:#ffda03;color:#171717}
 @media(max-width:520px){.equipment-location-map .equipment-position-tab{flex-direction:column;gap:3px;font-size:10px;min-height:54px}.equipment-location-map .equipment-position-tab-icon{width:18px;height:18px}.equipment-location-map .warehouse-wall-map .equipment-position-label{font-size:10px}.equipment-location-map .warehouse-wall-map .equipment-position-button{padding:4px 2px}}
 .equipment-location-map .equipment-position-panel[hidden]{display:none!important}
+
+/* Approved compact incident status card used by new and existing equipment. */
+.equipment-initial-incident.equipment-incident-status-card{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 14px;border:1px solid #47c96b;border-radius:10px;background:linear-gradient(135deg,#202a29,#20262b)}
+.equipment-incident-status-card[data-incident-state=pending]{border-color:#ffda03;background:linear-gradient(135deg,#29291f,#20262b)}
+.equipment-incident-status-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:#65dd82;background:#27553a88;border:1px solid #57c47677}
+.equipment-incident-status-icon .equipment-record-svg{width:30px;height:30px}
+.equipment-incident-status-icon svg{width:100%;height:100%}
+.equipment-incident-status-card[data-incident-state=pending] .equipment-incident-status-icon{color:#ffda03;background:#ffda0316;border-color:#ffda0360}
+.equipment-incident-status-copy{display:grid;gap:4px;min-width:0;border-left:1px solid #ffffff26;padding-left:12px}
+.equipment-incident-status-copy strong{font-size:15px;color:#fff}
+.equipment-incident-status-copy small{font-size:12px;color:var(--eq-muted);overflow-wrap:anywhere}
+.equipment-incident-status-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.equipment-incident-status-action{display:flex;gap:7px;align-items:center;justify-content:center;min-height:40px;padding:8px 12px}
+.equipment-incident-status-action .equipment-record-svg{width:18px;height:18px;color:#ffda03}
+.equipment-incident-status-action.primary .equipment-record-svg{color:#171717}
+.equipment-incident-status-card button[hidden]{display:none!important}
+@media(max-width:520px){.equipment-initial-incident.equipment-incident-status-card{grid-template-columns:42px minmax(0,1fr);gap:8px;padding:9px}.equipment-incident-status-icon{width:40px;height:40px}.equipment-incident-status-actions{grid-column:1/-1;justify-content:flex-end}.equipment-incident-status-copy{padding-left:8px}}
