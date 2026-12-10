@@ -116,3 +116,11 @@
 }
 
 .request-center-detail[data-field=economic]{font-weight:750;color:#f5f7fa}
+
+/* Review is rendered in the main module iframe, not inside a second iframe. */
+#unified-review-bar{display:none}
+.workspace.embedded[data-unified-review] #unified-review-bar:not([hidden]){height:48px;display:flex;align-items:center;gap:12px;padding:6px 12px;border-bottom:1px solid #ffffff25;background:#202a35;color:#e8edf2}
+#unified-review-bar button{min-height:34px;border:1px solid #ffffff32;border-radius:8px;background:#ffffff09;color:#ffda03;padding:6px 10px;cursor:pointer;white-space:nowrap}
+#unified-review-bar strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.workspace.embedded[data-unified-review] #frame{height:calc(100dvh - 48px)!important;min-height:0!important}
+@media(max-width:900px){.workspace.embedded[data-unified-review] #frame{height:calc(100dvh - var(--worker-nav-space,94px) - 48px)!important;min-height:0!important}html.worker-mobile-ready .workspace.embedded[data-unified-review][data-tablet-inventory] #frame{top:48px;height:calc(100% - 48px)!important}}
