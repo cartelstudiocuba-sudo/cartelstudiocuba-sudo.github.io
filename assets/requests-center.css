@@ -1,0 +1,42 @@
+:root{--rc-yellow:#ffda03;--rc-text:#f2f4f8;--rc-muted:#bac3cc}
+.request-center-page{color-scheme:dark;margin:0;background:#101820;color:var(--rc-text);font:15px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.request-center-page *,.request-center-home *{box-sizing:border-box}
+.request-center-page [hidden]{display:none!important}
+#request-list{padding:clamp(12px,2vw,24px);max-width:1500px;margin:0 auto}
+.request-center-hero{border:1px solid #ffffff38;border-radius:16px;padding:22px;background:radial-gradient(ellipse at right bottom,#ffda0330,transparent 54%),linear-gradient(145deg,#263949,#15212e)}
+.request-center-hero small{color:#ffda03;font-size:11px;font-weight:750;letter-spacing:.08em}
+.request-center-hero h1{font-size:34px;margin:4px 0}.request-center-hero p{margin:0;color:#c7d0da}
+.request-center-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+#request-filters{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}
+.request-center-toolbar button,.request-center-toolbar input,.request-center-review-head button{font:inherit;min-height:38px;padding:7px 11px;border:1px solid #ffffff35;border-radius:9px;background:#293746;color:#f2f4f8}
+.request-center-toolbar button,.request-center-review-head button{cursor:pointer}
+.request-center-toolbar button[aria-pressed=true]{background:#ffda03;color:#171717;border-color:#ffda03;font-weight:700}
+.request-center-toolbar input{flex:1;min-width:120px}
+#request-status{color:#bac3cc;margin:10px 0}
+.request-center-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.request-center-card{font:inherit;display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;text-align:left;border:1px solid #ffffff30;background:linear-gradient(145deg,#ffffff12,#ffffff06);border-radius:12px;color:inherit;padding:12px;min-width:0;cursor:pointer;transition:transform .18s,border-color .18s}
+.request-center-card:hover,.request-center-card:focus-visible{border-color:#ffda03;transform:translateY(-2px)}
+.request-center-icon{display:grid;place-items:center;height:42px;border-radius:10px;background:#ffda031a;color:#ffda03;font-size:22px}
+.request-center-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.request-center-copy strong{font-size:15px}
+.request-center-copy>span,.request-center-type{font-size:12px;color:#b9c6cf}
+.request-center-type{color:#ffda03}
+.request-center-meta{grid-column:1/-1;border-top:1px solid #ffffff20;padding-top:9px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.request-center-meta strong{font-size:14px;overflow-wrap:anywhere}
+.request-center-stage{background:#ffda031a;color:#ffda03;border-radius:20px;padding:4px 8px;font-size:11px}
+.request-center-review{color:#ffda03;margin-left:auto;font-size:12px;font-weight:700}
+.request-center-home{color:#f2f4f8;border:1px solid #ffffff30;border-radius:15px;padding:13px;background:linear-gradient(145deg,#253342c9,#15202bd9);margin:12px 0}
+.request-center-home header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.request-center-home h2{font-size:clamp(17px,2vw,22px);margin:0}
+.request-center-count{border-radius:20px;background:#ffda03;color:#151515;padding:4px 10px;font-weight:750}
+.request-center-home-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
+.request-center-empty,.request-center-warning{grid-column:1/-1;color:#b9c6cf;font-size:13px;margin:3px}
+.request-center-warning{color:#ffc878}
+.request-center-all{margin-top:10px;border:1px solid #ffda0355;background:#ffda0310;color:#ffda03;border-radius:9px;padding:8px 12px;font:inherit;cursor:pointer;width:100%}
+.request-center-badge{background:#e84f5d!important;color:white!important;border-radius:99px;display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 5px;font-size:11px;font-weight:750}
+#request-review{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.request-center-review-head{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#1b2734;border-bottom:1px solid #ffffff30}
+.request-center-review-head strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.request-center-review-head button{flex:none}
+#request-frame{flex:1 1 0;min-height:0;width:100%;border:0;background:#101820}
+@media(max-width:500px){.request-center-review-head strong{display:none}.request-center-hero{padding:15px}.request-center-hero h1{font-size:28px}}
