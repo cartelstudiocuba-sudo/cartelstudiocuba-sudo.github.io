@@ -2919,7 +2919,6 @@ dialog.incident-registration-dialog::backdrop{background:rgba(0,0,0,.28);backdro
 dialog.incident-registration-dialog .incident-workflow-hero{background:linear-gradient(120deg,#ffffff0d,#ffffff04);border-color:#ffffff40}
 dialog.incident-registration-dialog .incident-registration-body{scrollbar-width:none;scrollbar-gutter:auto;padding-right:0}
 dialog.incident-registration-dialog .incident-registration-body::-webkit-scrollbar{display:none}
-dialog.incident-registration-dialog[open]:has(.incident-registration-body[data-step="3"]){width:min(740px,calc(100vw - 24px));height:min(744px,calc(100dvh - 24px))}
 dialog.incident-registration-dialog :is(#fields,.incident-draft-fields)>.incident-registration-body[data-step="3"]{gap:7px}
 dialog.incident-registration-dialog .incident-result-tiles{gap:8px}
 .incident-result-section{gap:4px}
@@ -2934,3 +2933,12 @@ dialog.incident-registration-dialog .incident-result-grid .incident-registration
 @media(min-width:650px){dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile{min-height:53px}.incident-registration-tile .incident-choice-copy>span{font-size:12px}}
 @media(max-width:500px){.incident-result-grid[data-count="3"]{grid-template-columns:repeat(2,minmax(0,1fr))}.incident-result-grid[data-count="3"]>.incident-registration-tile:last-child{grid-column:1/-1}dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile{min-height:44px;padding:6px;gap:5px}.incident-result-note{font-size:10px}}
 @media(max-height:620px){dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile{min-height:40px;padding-block:5px}dialog.incident-registration-dialog:has(.incident-registration-body[data-step="3"]) .incident-registration-steps{padding:7px 0}dialog.incident-registration-dialog:has(.incident-registration-body[data-step="3"]) .incident-workflow-hero{padding:6px 9px;grid-template-columns:70px minmax(0,1fr)}}
+
+.incident-result-tiles .incident-result-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.incident-result-tiles .incident-result-grid[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.incident-result-tiles .incident-result-grid[data-count="1"]{grid-template-columns:1fr}
+.incident-result-tiles .incident-result-grid>.incident-registration-tile:last-child{grid-column:auto}
+dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile{flex-direction:column;min-height:62px;padding:5px 2px;gap:3px;background:#ffffff08;border:1px solid #ffffff32}
+.incident-registration-tile>.equipment-record-svg{width:25px;height:25px;padding:4px;box-sizing:border-box;border-radius:7px;background:var(--result-fill)}
+dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile[aria-pressed=true]{background:var(--result-fill);border-color:var(--result-tone);box-shadow:inset 0 -3px var(--result-tone)}
+.incident-result-caption{margin:0;color:#e5e8eb;font-size:12px}

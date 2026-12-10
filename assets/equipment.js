@@ -2389,17 +2389,21 @@ function incidentDialog(p,existing=null,embedded=null){
    headingWithHelp('Estado resultante','Selecciona el resultado de la evaluación.');
    const group=n('section',null,'incident-registration-selection incident-result-list incident-result-tiles');group.setAttribute('role','group');group.setAttribute('aria-label','Resultado de la evaluación');requiredChoice=group;
    const outcomes=incidentOutcomes[draft.operational_state]||[];
+   const captions={reviewed:'Revisado',repaired:'Reparado',cosmetic:'Daño estético',limitations:'Limitación temporal',preventive:'Reparación preventiva',economic:'Reponer valor',accessory:'Reponer accesorio',diagnosis:'Diagnóstico',repair:'Por reparar',repairing:'En reparación',spare:'Adquirir repuesto',replacement:'Reponer equipo',retirement:'Aprobar baja',retired:'Baja aprobada'};
    if(draft.resulting_state)draft.technical=!incidentNoFollow.has(draft.resulting_state)&&draft.resulting_state!=='economic';
    for(const [tone,sectionTitle,requiresFollow] of [['green','Sin seguimiento',false],['yellow','Con seguimiento',true]]){
     const options=outcomes.filter(([key])=>!incidentNoFollow.has(key)===requiresFollow);if(!options.length)continue;
     const section=n('section',null,'incident-result-section'),heading=n('h4',sectionTitle+' ('+options.length+')','incident-result-section-heading'),grid=n('div',null,'incident-result-grid');section.dataset.tone=tone;grid.dataset.count=String(options.length);
     for(const [key,label] of options){
      const selected=draft.resulting_state===key,tile=choice(label,selected,()=>{if(draft.resulting_state!==key){draft.resulting_state=key;draft.technical=!incidentNoFollow.has(key)&&key!=='economic';draft.economic=key==='economic';}draw();},outcomeIcons[key]||'detail','','tile');
-     if(selected)tile.append(n('span','Seleccionado','incident-result-selected'));grid.append(tile);
+     tile.querySelector('.incident-choice-copy>span').textContent=captions[key]||label;
+     tile.title=label;grid.append(tile);
     }
     const note=n('p',requiresFollow?'Se generará una tarea en el Plan de Trabajo del Gestor Técnico.':'La incidencia quedará registrada en el equipo, sin generar tareas en el Plan de Trabajo del Gestor Técnico por este resultado.','incident-result-note');
     note.prepend(recordIcon('info'));section.append(heading,note,grid);group.append(section);
    }
+   const selectedOutcome=outcomes.find(([key])=>key===draft.resulting_state);
+   if(selectedOutcome)group.append(n('p',selectedOutcome[1],'incident-result-caption'));
    body.append(group);
    if(draft.resulting_state&&draft.resulting_state!=='economic')body.append(toggleChoice('Responsabilidad económica adicional',draft.economic,()=>{draft.economic=!draft.economic;draw();},'value'));
   }
