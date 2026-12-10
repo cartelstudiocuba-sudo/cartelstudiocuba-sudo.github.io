@@ -2371,9 +2371,14 @@ function incidentDialog(p,existing=null,embedded=null){
    add('Fecha de detección','detected_on','date',{half:true,icon:'calendar'});add('Proyecto','project','text',{required:false,half:true,icon:'folder'});add('Responsable','responsible','text',{icon:'person'});add('Descripción de la incidencia','problem','textarea');controls.push(incidentEvidenceInput(body,draft.evidence));
   }
   if(step===1){
-   headingWithHelp('¿Qué medida se adoptó?');add('Medida adoptada','solution','textarea');
-   const protocol=n('a',null,'incident-registration-protocol');protocol.href='/protocolos.html';protocol.target='_blank';protocol.rel='noopener';protocol.append(recordIcon('detail'),n('span','Consultar protocolo'));body.append(protocol);
-   const group=n('section',null,'incident-registration-selection'),choices=n('div',null,'incident-v2-choices incident-operational-choices');groupLabel('Estado operativo del equipo',group);
+   headingWithHelp('¿Qué medida se adoptó?');const measure=add('Medida adoptada','solution','textarea');measure.closest('label').classList.add('incident-measure-field');measure.setAttribute('aria-label','Medida adoptada');
+   const protocol=b('','incident-registration-protocol',()=>{
+    const panel=n('dialog',null,'incident-protocol-overlay'),header=n('header',null,'dialog-head'),close=b('×','',()=>panel.close()),frame=n('iframe');
+    panel.setAttribute('aria-label','Consultar protocolo');close.setAttribute('aria-label','Cerrar protocolos');header.append(n('h2','Consultar protocolo'),close);
+    frame.title='Protocolos de El Cartel Studio';frame.src='/protocolos.html';panel.append(header,frame);document.body.append(panel);panel.addEventListener('close',()=>{panel.remove();protocol.focus({preventScroll:true});},{once:true});panel.showModal();
+   });
+   const protocolIcon=n('span',null,'incident-protocol-icon'),protocolCopy=n('span',null,'incident-protocol-copy');protocolIcon.append(recordIcon('clipboard'));protocolCopy.append(n('strong','Consultar protocolo'),n('small','Ver procedimiento de actuación'));protocol.append(protocolIcon,protocolCopy,recordIcon('chevron-right'));body.append(protocol);
+   const group=n('section',null,'incident-registration-selection'),choices=n('div',null,'incident-v2-choices incident-operational-choices');groupLabel('¿Cómo queda el equipo?',group);
    for(const [key,label,icon,description] of [['active','Activo','check','Puede continuar utilizándose.'],['inactive','Inactivo','pause','Fuera de servicio.']]){
     const card=choice(label,draft.operational_state===key,()=>{if(draft.operational_state!==key){draft.operational_state=key;draft.resulting_state='';draft.technical=false;draft.economic=false;}draw();},icon,description,'operational');card.dataset.operational=key;choices.append(card);
    }group.append(choices);body.append(group);info('El estado operativo no determina si existe una responsabilidad económica pendiente.');

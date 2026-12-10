@@ -2865,3 +2865,27 @@ dialog.incident-registration-dialog .incident-registration-equipment-meta{displa
 dialog.incident-registration-dialog .incident-registration-equipment-meta small{display:inline-flex;align-items:center;background:#ffffff13;color:#e4e6e8;border:1px solid #ffffff18;border-radius:5px;padding:3px 7px;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
 dialog.incident-registration-dialog .incident-registration-equipment-meta .equipment-incident-badge{font-size:12px;padding:3px 7px;border-radius:5px;line-height:1.3}
 @media(max-width:380px){dialog.incident-registration-dialog .incident-workflow-hero{gap:9px;padding:8px}dialog.incident-registration-dialog .equipment-move-copy{padding-left:9px;gap:5px}dialog.incident-registration-dialog .equipment-move-copy strong{font-size:15px}}
+
+/* Approved Medida view. */
+dialog.incident-registration-dialog .incident-registration-body[data-step="2"] .incident-measure-field>.incident-field-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+dialog.incident-registration-dialog .incident-registration-body[data-step="2"] .incident-registration-heading h3{font-weight:600}
+dialog.incident-registration-dialog .incident-registration-protocol{display:grid;grid-template-columns:40px minmax(0,1fr) 18px;align-items:center;gap:11px;width:100%;min-height:60px;padding:9px 11px;text-align:left;border:1px solid #ffda0380;border-radius:9px;background:linear-gradient(110deg,#ffda0314,#ffda0305);color:#f4f4f4;text-decoration:none;box-shadow:none;transition:background .18s,border-color .18s}
+dialog.incident-registration-dialog .incident-registration-protocol:hover,dialog.incident-registration-dialog .incident-registration-protocol:focus-visible{background:#ffda0320;border-color:#ffda03}
+.incident-protocol-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:#ffda0322;color:#ffda03;border:1px solid #ffda0340}
+.incident-registration-protocol .incident-protocol-icon .equipment-record-svg{width:25px;height:25px;color:#ffda03}
+.incident-protocol-copy{display:grid;gap:3px;min-width:0}
+.incident-protocol-copy strong{font-size:14px;line-height:1.2;font-weight:600}
+.incident-protocol-copy small{font-size:11px;line-height:1.3;color:#bec4ca}
+.incident-registration-protocol>.equipment-record-svg{color:#ffda03;width:18px;height:18px}
+dialog.incident-registration-dialog .incident-registration-body[data-step="2"] .incident-registration-group-label .incident-field-label{font-size:19px;font-weight:600}
+dialog.incident-registration-dialog .incident-registration-operational{align-items:center;gap:9px;min-height:76px;padding:10px;border-radius:9px}
+dialog.incident-registration-dialog .incident-registration-operational>.equipment-record-svg{width:30px;height:30px;padding:3px;border-radius:50%}
+dialog.incident-registration-dialog .incident-registration-operational[data-operational=active]>.equipment-record-svg{background:#61da7018}
+dialog.incident-registration-dialog .incident-registration-operational[data-operational=inactive]>.equipment-record-svg{background:#ff747a18}
+dialog.incident-registration-dialog .incident-registration-operational .incident-choice-copy>span{font-size:15px;font-weight:600}
+dialog.incident-registration-dialog .incident-registration-body[data-step="2"] .incident-registration-info{border:1px solid #ffffff20;border-radius:8px;background:#ffffff06;padding:9px}
+dialog.incident-protocol-overlay[open]{display:flex;flex-direction:column;gap:10px;width:min(900px,calc(100vw - 24px));height:min(820px,calc(100dvh - 24px));padding:14px;border:1px solid #ffda03;border-radius:12px;background:#1c2126;color:#f4f4f4;overflow:hidden}
+dialog.incident-protocol-overlay::backdrop{background:#0009;backdrop-filter:blur(4px)}
+.incident-protocol-overlay .dialog-head{flex:none}
+.incident-protocol-overlay iframe{width:100%;flex:1;min-height:0;border:0;border-radius:8px;background:#1c2126}
+@media(max-width:380px){dialog.incident-registration-dialog .incident-registration-operational{padding:7px;gap:5px}dialog.incident-registration-dialog .incident-registration-operational>.equipment-record-svg{width:25px;height:25px}dialog.incident-registration-dialog .incident-registration-operational .incident-choice-copy>span{font-size:13px}}
