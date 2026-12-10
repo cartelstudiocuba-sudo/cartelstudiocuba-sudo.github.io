@@ -3069,3 +3069,5 @@ dialog.incident-evidence-viewer[open]{width:min(800px,calc(100% - 24px));backgro
 dialog#editor.incident-economic-dialog footer .economic-detail-footer{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
 dialog#editor.incident-economic-dialog footer .economic-detail-footer:has(>button:only-child){grid-template-columns:1fr}
 dialog#editor.incident-economic-dialog footer .economic-detail-footer>button{min-height:42px;font-size:13px}
+
+.incident-economic-status[data-state=rejected]{color:#ff9292;background:#ff929220;border-color:#ff929255}.incident-economic-stage[data-phase=rejected]{color:#ff9292}.incident-economic-stage[data-phase=rejected] i{border-color:#ff9292}
