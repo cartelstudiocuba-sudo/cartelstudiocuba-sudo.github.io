@@ -2889,3 +2889,20 @@ dialog.incident-protocol-overlay::backdrop{background:#0009;backdrop-filter:blur
 .incident-protocol-overlay .dialog-head{flex:none}
 .incident-protocol-overlay iframe{width:100%;flex:1;min-height:0;border:0;border-radius:8px;background:#1c2126}
 @media(max-width:380px){dialog.incident-registration-dialog .incident-registration-operational{padding:7px;gap:5px}dialog.incident-registration-dialog .incident-registration-operational>.equipment-record-svg{width:25px;height:25px}dialog.incident-registration-dialog .incident-registration-operational .incident-choice-copy>span{font-size:13px}}
+
+/* Estado: proposal B, selectable visual tiles grouped by required follow-up. */
+dialog.incident-registration-dialog .incident-result-tiles{gap:10px;padding:0}
+.incident-result-section{display:grid;gap:6px;min-width:0;--result-tone:#61da70;--result-tint:#61da7014;--result-fill:#61da702c}
+.incident-result-section[data-tone=yellow]{--result-tone:#ffda03;--result-tint:#ffda0310;--result-fill:#ffda032b}
+.incident-result-section-heading{margin:0;padding:5px 9px;border-radius:5px;background:var(--result-fill);color:var(--result-tone);font-size:13px;font-weight:650;line-height:1.3}
+.incident-result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.incident-result-grid[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.incident-result-grid[data-count="1"]{grid-template-columns:minmax(0,1fr)}
+dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:91px;padding:9px 7px 23px;border:1px solid color-mix(in srgb,var(--result-tone) 62%,transparent);border-radius:8px;background:var(--result-tint);color:#f4f4f4;text-align:center;transition:background .18s,border-color .18s,box-shadow .18s}
+.incident-registration-tile>.equipment-record-svg{width:26px;height:26px;color:var(--result-tone);flex:none}
+.incident-registration-tile .incident-choice-copy{text-align:center;justify-items:center;line-height:1.2;overflow-wrap:anywhere}
+.incident-registration-tile .incident-choice-copy>span{font-size:12px;font-weight:600}
+dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile:hover,dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile:focus-visible{border-color:var(--result-tone);background:var(--result-fill)}
+dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile[aria-pressed=true]{border-color:var(--result-tone);background:var(--result-fill);box-shadow:inset 0 0 0 1px var(--result-tone),0 0 10px var(--result-tint)}
+.incident-result-selected{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);max-width:calc(100% - 8px);padding:2px 6px;border-radius:4px;background:var(--result-tone);color:#101820;font-size:9px;font-weight:700;line-height:1.2}
+@media(max-width:380px){.incident-result-grid{gap:5px}.incident-registration-tile .incident-choice-copy>span{font-size:11px}dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile{padding-inline:4px;min-height:88px}}

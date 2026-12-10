@@ -2387,10 +2387,20 @@ function incidentDialog(p,existing=null,embedded=null){
   }
   if(step===2){
    headingWithHelp('Estado resultante','Selecciona el resultado de la evaluación.');
-   const group=n('section',null,'incident-registration-selection incident-result-list');groupLabel('Resultado de la evaluación',group);
-   for(const [key,label] of incidentOutcomes[draft.operational_state]||[]){const row=choice(label,draft.resulting_state===key,()=>{if(draft.resulting_state!==key){draft.resulting_state=key;draft.technical=!incidentNoFollow.has(key)&&key!=='economic';draft.economic=key==='economic';}draw();},outcomeIcons[key]||'detail');row.insertBefore(n('small',incidentNoFollow.has(key)?'Sin seguimiento':'Con seguimiento','incident-follow-badge'),row.lastChild);group.append(row);}
+   const group=n('section',null,'incident-registration-selection incident-result-list incident-result-tiles');group.setAttribute('role','group');group.setAttribute('aria-label','Resultado de la evaluación');requiredChoice=group;
+   const outcomes=incidentOutcomes[draft.operational_state]||[];
+   if(draft.resulting_state)draft.technical=!incidentNoFollow.has(draft.resulting_state)&&draft.resulting_state!=='economic';
+   for(const [tone,sectionTitle,requiresFollow] of [['green','Sin seguimiento',false],['yellow','Con seguimiento',true]]){
+    const options=outcomes.filter(([key])=>!incidentNoFollow.has(key)===requiresFollow);if(!options.length)continue;
+    const section=n('section',null,'incident-result-section'),heading=n('h4',sectionTitle+' ('+options.length+')','incident-result-section-heading'),grid=n('div',null,'incident-result-grid');section.dataset.tone=tone;grid.dataset.count=String(options.length);
+    for(const [key,label] of options){
+     const selected=draft.resulting_state===key,tile=choice(label,selected,()=>{if(draft.resulting_state!==key){draft.resulting_state=key;draft.technical=!incidentNoFollow.has(key)&&key!=='economic';draft.economic=key==='economic';}draw();},outcomeIcons[key]||'detail','','tile');
+     if(selected)tile.append(n('span','Seleccionado','incident-result-selected'));grid.append(tile);
+    }
+    section.append(heading,grid);group.append(section);
+   }
    body.append(group);
-   if(draft.resulting_state){if(draft.resulting_state!=='economic')body.append(toggleChoice('Responsabilidad económica adicional',draft.economic,()=>{draft.economic=!draft.economic;draw();},'value'));if(draft.resulting_state==='economic'||incidentNoFollow.has(draft.resulting_state))body.append(toggleChoice('Seguimiento técnico adicional',draft.technical,()=>{draft.technical=!draft.technical;draw();},'tool'));}
+   if(draft.resulting_state&&draft.resulting_state!=='economic')body.append(toggleChoice('Responsabilidad económica adicional',draft.economic,()=>{draft.economic=!draft.economic;draw();},'value'));
   }
   if(step===3){
    headingWithHelp('Seguimiento pendiente','Define las acciones pendientes y los datos de seguimiento.');
