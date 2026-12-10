@@ -3051,3 +3051,21 @@ dialog#editor.incident-economic-dialog #form-error:empty{display:none}
 .incident-economic-metrics>.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .incident-economic-metrics>.facts>div{min-width:0;overflow-wrap:anywhere}
 @media(max-width:560px){.incident-economic-metrics>.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Evidence is a preview button; downloading is explicit inside the separate viewer. */
+.incident-economic-evidence{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));align-items:start}
+.incident-economic-evidence>.heading{grid-column:1/-1;margin:0 0 4px}
+.incident-economic-evidence .incident-evidence-open{display:grid;justify-items:center;gap:4px;min-width:0;padding:6px;background:#ffffff08;border:1px solid #ffffff30;box-shadow:none;border-radius:9px}
+.incident-evidence-open:hover,.incident-evidence-open:focus-visible{border-color:#ffda03}
+.incident-evidence-open .incident-evidence-thumb{width:100%;height:80px;object-fit:contain;margin:0}
+.incident-evidence-open small{font-size:11px;font-weight:500}
+dialog.incident-evidence-viewer[open]{width:min(800px,calc(100% - 24px));background:#20262e;border-color:#ffda03}
+.incident-evidence-viewer-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.incident-evidence-viewer-actions a{text-align:center;display:grid;place-items:center}
+.incident-economic-stage-actions{padding:11px;border:1px solid #ffda0340;border-radius:10px;background:#ffda030b}
+.incident-economic-stage-actions h3{font-size:16px;color:#ffda03}
+.incident-economic-stage-actions p{font-size:13px;line-height:1.45}
+.incident-economic-permission{color:#ffcb7f}
+dialog#editor.incident-economic-dialog footer .economic-detail-footer{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
+dialog#editor.incident-economic-dialog footer .economic-detail-footer:has(>button:only-child){grid-template-columns:1fr}
+dialog#editor.incident-economic-dialog footer .economic-detail-footer>button{min-height:42px;font-size:13px}
