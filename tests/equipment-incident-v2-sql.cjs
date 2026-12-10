@@ -8,12 +8,16 @@ create function studio_access_private.inventory_order_role(text) returns boolean
 create function studio_access_private.fridge_manager() returns boolean language sql as $$select coalesce(current_setting('test.role',true),'owner')='owner'$$;
 create function studio_access_private.inventory_actor_name() returns text language sql as $$select 'Test'::text$$;
 create function studio_access_private.work_plan_directory() returns table(user_id uuid,role_code text) language sql as $$select auth.uid(),'gestor_tecnico'::text$$;
-create table studio_access_private.equipment_items(id uuid primary key,name text,code text,quantity int,retired int,condition text,updated_at timestamptz,unit_value numeric);
+create table studio_access_private.equipment_items(id uuid primary key,name text,code text,quantity int,retired int,condition text,updated_at timestamptz,unit_value numeric,on_hand int default 1);
+create table studio_access_private.equipment_orders(id uuid primary key,status text);
+create table studio_access_private.equipment_order_lines(order_id uuid,item_id uuid,requested int,delivered int);
+create table studio_access_private.equipment_movements(id uuid primary key default gen_random_uuid(),item_id uuid,kind text,quantity int,project text,responsible text,received_by text,notes text,replacement_value boolean,unit_value numeric,occurred_at timestamptz);
 create table studio_access_private.equipment_incidents(id uuid primary key default gen_random_uuid(),item_id uuid,detected_on date,project text,responsible text,problem text,solution text,status text,created_at timestamptz default now(),updated_at timestamptz);
 create table studio_access_private.work_plan_tasks(id uuid primary key default gen_random_uuid(),worker_id uuid,created_by uuid,updated_by uuid,scheduled_on date,week_start date not null,title text,description text,priority text,status text,revision int default 1,progress_note text,updated_at timestamptz,repeat_kind text default 'none');
-insert into studio_access_private.equipment_items values ('00000000-0000-0000-0000-000000000002','Nevera','EQ-001',1,0,'good',now(),120);
+insert into studio_access_private.equipment_items values ('00000000-0000-0000-0000-000000000002','Nevera','EQ-001',1,0,'good',now(),120,1);
 `);await db.exec(fs.readFileSync('supabase/migrations/20261209220744_equipment_incident_obligations.sql','utf8'));
 await db.exec(fs.readFileSync('supabase/migrations/20261210170159_incident_technical_undated.sql','utf8'));
+await db.exec(fs.readFileSync('supabase/migrations/20261210184057_incident_economic_destination.sql','utf8'));
 const item='00000000-0000-0000-0000-000000000002',uuid=()=>require('crypto').randomUUID();
 const call=async(fn,id,p)=> (await db.query('select public.'+fn+'($1,$2::jsonb) as id',[id,JSON.stringify(p)])).rows[0].id;
 const base={problem:'Rueda rota',solution:'Reparación',responsible:'Persona',detected_on:'2026-12-09',operational_state:'active',resulting_state:'reviewed',obligations:[],operation_id:uuid()};
@@ -29,7 +33,7 @@ assert.equal((await info(id)).status,'repair');assert.equal((await db.query('sel
 await assert.rejects(change('payment',econ,{amount:20,currency:'USD',date:'2026-12-09'}));
 await change('approve',econ);await change('payment',econ,{amount:20,currency:'USD',date:'2026-12-09'});
 assert.equal((await info(id)).obligations[1].status,'partial');await assert.rejects(change('payment',econ,{amount:31,currency:'USD',date:'2026-12-09'}));
-await change('payment',econ,{amount:30,currency:'USD',date:'2026-12-09'});assert.equal((await info(id)).status,'resolved');assert.equal((await info(id)).obligations[1].recovered,50);
+await change('payment',econ,{amount:30,currency:'USD',date:'2026-12-09',method:'transfer'});assert.equal((await info(id)).status,'repair');assert.equal((await info(id)).obligations[1].status,'destination_pending');assert.equal((await info(id)).obligations[1].recovered,50);assert.equal((await info(id)).obligations[1].payments[1].method,'transfer');await assert.rejects(db.query("update studio_access_private.work_plan_tasks set status='done' where id=$1",[econ.task_id]));await change('destination',econ,{destination:'keep',date:'2026-12-09'});assert.equal((await info(id)).status,'resolved');assert.equal((await info(id)).obligations[1].destination.kind,'keep');
 // Registered active/economic remains available; permissions tested under technical and visitor profiles.
 id=await register({...base,operation_id:uuid(),resulting_state:'economic',obligations:[request.obligations[1]]});i=await info(id);const activeEcon=i.obligations[0];assert.equal((await db.query('select condition from studio_access_private.equipment_items')).rows[0].condition,'good');
 await db.exec("select set_config('test.role','technical',false)");await assert.rejects(change('approve',activeEcon));await assert.rejects(change('payment',activeEcon,{amount:10,currency:'USD',date:'2026-12-09'}));
@@ -56,7 +60,7 @@ await db.exec(`
  begin
  select * into existing from studio_access_private.test_item_operations where req=(p_data->>'operation_id')::uuid;
  if found then if existing.payload<>p_data then raise exception 'Operación distinta';end if;return existing.result;end if;
- if p_id is null then insert into studio_access_private.equipment_items values(gen_random_uuid(),p_data->>'name',p_data->>'code',1,0,'good',now(),120) returning id into new_id;else update studio_access_private.equipment_items set name=p_data->>'name' where id=p_id returning id into new_id;end if;
+ if p_id is null then insert into studio_access_private.equipment_items values(gen_random_uuid(),p_data->>'name',p_data->>'code',1,0,'good',now(),120,1) returning id into new_id;else update studio_access_private.equipment_items set name=p_data->>'name' where id=p_id returning id into new_id;end if;
  insert into studio_access_private.test_item_operations values((p_data->>'operation_id')::uuid,p_data,new_id);
  return new_id;
  end $$;
@@ -80,6 +84,19 @@ assert.equal(await editCombined(created,editPayload,editIncident),created);asser
 assert.equal((await db.query('select count(*)::int n from studio_access_private.equipment_incidents where item_id=$1',[created])).rows[0].n,2);
 await assert.rejects(editCombined(created,{name:'No guardar',operation_id:uuid()},{...editIncident,problem:'',operation_id:uuid()}));assert.equal((await db.query('select name from studio_access_private.equipment_items where id=$1',[created])).rows[0].name,'Equipo editado');
 await db.query("update studio_access_private.equipment_items set notes='Conservar' where id=$1",[created]);await assert.rejects(editCombined(created,{name:'No guardar',operation_id:uuid()},{...editIncident,operation_id:uuid()}));assert.equal((await db.query('select notes from studio_access_private.equipment_items where id=$1',[created])).rows[0].notes,'Conservar');
+// Paid disposition is explicit, permission guarded and idempotent, with a real inventory movement.
+await db.query("insert into studio_access_private.equipment_items values($1,'Bandeja','EQ-RETIRE',2,0,'good',now(),5,2,'')",['00000000-0000-0000-0000-000000000009']);
+const retiredItem='00000000-0000-0000-0000-000000000009';
+id=await call('incident_v2_register',retiredItem,{...base,operation_id:uuid(),resulting_state:'economic',obligations:[{kind:'economic',description:'Valor total',payer:'Persona',amount:5,currency:'USD',due_on:'2026-12-20'}]});
+i=await info(id);const retirementEcon=i.obligations[0];
+await change('approve',retirementEcon);await assert.rejects(change('destination',retirementEcon,{destination:'retire',date:'2026-12-09',note:'Baja'}));
+await change('payment',retirementEcon,{amount:5,currency:'USD',date:'2026-12-09',method:'cash'});
+await db.exec("select set_config('test.role','technical',false)");await assert.rejects(change('destination',retirementEcon,{destination:'deliver',date:'2026-12-09',recipient:'Persona',note:'Entrega'}));await db.exec("select set_config('test.role','owner',false)");
+await assert.rejects(change('destination',retirementEcon,{destination:'deliver',date:'2026-12-09',recipient:'Otra persona',note:'Entrega'}));
+const orderId=uuid();await db.query("insert into studio_access_private.equipment_orders values($1,'preparing')",[orderId]);await db.query("insert into studio_access_private.equipment_order_lines values($1,$2,2,0)",[orderId,retiredItem]);await assert.rejects(change('destination',retirementEcon,{destination:'retire',date:'2026-12-09',note:'Baja'}));await db.query("update studio_access_private.equipment_orders set status='cancelled' where id=$1",[orderId]);
+const dec={action:'destination',obligation_id:retirementEcon.id,destination:'deliver',date:'2026-12-09',recipient:'Persona',note:'Entrega',operation_id:uuid()};await call('incident_v2_change',id,dec);await call('incident_v2_change',id,dec);
+const movement=(await db.query('select * from studio_access_private.equipment_movements where item_id=$1',[retiredItem])).rows;assert.equal(movement.length,1);assert.equal(movement[0].received_by,'Persona');assert.equal(movement[0].quantity,1);
+const retiredState=(await db.query('select retired,on_hand from studio_access_private.equipment_items where id=$1',[retiredItem])).rows[0];assert.equal(retiredState.retired,1);assert.equal(retiredState.on_hand,1);assert.equal((await info(id)).obligations[0].status,'paid');assert.equal((await info(id)).status,'resolved');
 console.log('Alta combinada: transacción, idempotencia, tareas, estado y rollback verificados.');
 console.log('Registro, idempotencia, doble obligación, permisos de aprobación, estado operativo, pagos, cierre y bloqueo de tarea: OK');await db.close();
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -2980,3 +2980,60 @@ dialog.incident-registration-dialog .incident-registration-body[data-step="1"] .
  dialog.incident-registration-dialog .incident-registration-evidence-dock{flex:none}
  dialog.incident-registration-dialog :is(#fields,.incident-draft-fields)>.incident-registration-body[data-step="1"]{flex:none;overflow:visible}
 }
+
+/* Economic replacement cards and modal: compact grid, clear balance, staged closure. */
+.incident-economic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;margin-top:10px}
+.incident-economic-card-compact{display:grid;gap:10px;min-width:0;text-align:left;padding:13px;border:1px solid #ffffff32;border-radius:13px;background:linear-gradient(145deg,#ffffff0e,#ffffff04);color:inherit;transition:transform .18s,border-color .18s,box-shadow .18s;box-shadow:none;align-content:start}
+.incident-economic-card-compact:hover,.incident-economic-card-compact:focus-visible{transform:translateY(-3px);border-color:#ffda03;box-shadow:0 8px 20px #0005}
+.incident-economic-card-head{display:grid;grid-template-columns:58px minmax(0,1fr) 16px;gap:10px;align-items:center}
+.incident-economic-card-photo{display:grid;place-items:center;aspect-ratio:1;background:#ffffff0d;border-radius:8px;overflow:hidden}
+.incident-economic-card-photo img{width:100%;height:100%;object-fit:contain}
+.incident-economic-card-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.incident-economic-card-copy strong{font-size:14px;line-height:1.25}
+.incident-economic-card-copy small,.incident-economic-card-date{color:#bac3cb;font-size:11px;font-weight:400}
+.incident-economic-payer{font-size:12px;font-weight:400}
+.incident-economic-status{display:inline-flex;align-items:center;width:fit-content;max-width:100%;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:600;background:#ffda0320;color:#ffda03;border:1px solid #ffda0355}
+.incident-economic-status[data-state=approval]{color:#ffb55c;background:#ffb55c20;border-color:#ffb55c55}
+.incident-economic-status[data-state=pending]{color:#ff8585;background:#ff858520;border-color:#ff858555}
+.incident-economic-status[data-state=destination_pending]{color:#7dc8ff;background:#7dc8ff20;border-color:#7dc8ff55}
+.incident-economic-status[data-state=paid]{color:#80e48e;background:#80e48e20;border-color:#80e48e55}
+.incident-economic-status[data-state=exempt]{color:#c4cad0;background:#c4cad020;border-color:#c4cad055}
+.incident-economic-balance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.incident-economic-balance>span{display:grid;gap:5px;padding:8px 6px;background:#ffffff0b;border:1px solid #ffffff18;border-radius:8px;min-width:0}
+.incident-economic-balance small{font-size:11px;color:#b8c1c9;font-weight:400}
+.incident-economic-balance strong{font-size:13px;overflow-wrap:anywhere;color:#f3f3f3}
+.incident-economic-balance .economic-balance-pending{background:#ffda031b;border-color:#ffda0366}
+.incident-economic-balance .economic-balance-pending strong{color:#ffda03}
+.incident-economic-balance .economic-balance-paid strong{color:#8be49a}
+.incident-economic-progress{display:flex;align-items:center;gap:8px;font-size:11px}
+.incident-economic-progress progress{flex:1;width:100%;height:8px;accent-color:#ffda03}
+dialog.incident-economic-dialog[open]{width:min(540px,calc(100% - 24px));height:min(780px,calc(100dvh - 24px));border-color:#ffda03;background:linear-gradient(145deg,#252c35d9,#151c24d9)!important}
+.incident-economic-dialog #form{flex:1}
+.incident-economic-dialog #fields{flex:1;scrollbar-width:thin}
+.incident-economic-dialog .incident-economic-balance strong{font-size:18px}
+.incident-economic-dialog .incident-economic-balance>span{padding:12px 8px}
+.incident-economic-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:5px 0}
+.incident-economic-stage{position:relative;display:grid;justify-items:center;gap:6px;color:#aab3bc;font-size:11px}
+.incident-economic-stage:not(:last-child)::after{position:absolute;content:'';top:13px;left:calc(50% + 15px);width:calc(100% - 30px);height:1px;background:#ffffff40}
+.incident-economic-stage i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid #ffffff55;font-style:normal}
+.incident-economic-stage[data-phase=past]{color:#80e48e}
+.incident-economic-stage[data-phase=past] i{border-color:#80e48e}
+.incident-economic-stage[data-phase=current]{color:#ffda03}
+.incident-economic-stage[data-phase=current] i{color:#151515;background:#ffda03;border-color:#ffda03}
+.incident-economic-stage-actions{display:grid;gap:8px}
+.incident-economic-stage-actions>button.primary{min-height:42px}
+.incident-economic-stage-actions h3,.incident-economic-stage-actions p{margin:0}
+.incident-economic-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.incident-economic-destinations button{display:grid;justify-items:center;align-content:center;gap:8px;min-height:66px;padding:7px;font-size:12px}
+.incident-economic-destinations button .equipment-record-svg{color:#ffda03}
+.incident-economic-more{border:1px solid #ffffff25;background:#ffffff06;border-radius:9px;padding:10px;min-width:0}
+.incident-economic-more summary{cursor:pointer;font-weight:600}
+.incident-economic-evidence{display:flex;flex-wrap:wrap;gap:6px}
+.incident-economic-evidence a{display:grid;gap:3px;max-width:90px;text-align:center}
+.incident-economic-dialog .incident-economic-panel{margin:0;padding:10px;overflow-x:auto}
+@media(max-width:450px){.incident-economic-dialog .incident-economic-balance strong{font-size:14px}.incident-economic-destinations button{font-size:11px}.incident-economic-grid{gap:8px}}
+
+.incident-economic-stage[data-phase=skipped]{opacity:.45}
+.incident-economic-metrics>.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.incident-economic-metrics>.facts>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:560px){.incident-economic-metrics>.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
