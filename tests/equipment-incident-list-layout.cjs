@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('jsdom');
+(async()=>{const w=new JSDOM(fs.readFileSync('equipamiento.html','utf8'),{url:'https://example.test/equipamiento.html',runScripts:'outside-only'}).window;
+w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}},rpc:async(name)=>({data:name==='incident_v2_caps'?{manage:true,finance:true}:[]})})};
+w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};
+w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},incidentV2List};\n})();'));
+const items=[{id:'a',name:'Nevera',code:'EQ-01',condition:'issue',quantity:1,on_hand:1,retired:0},{id:'b',name:'Cámara',code:'EQ-02',condition:'good',quantity:1,on_hand:1,retired:0}];
+const base={item_id:'a',status:'detected',problem:'Daño de rueda',detected_on:'2026-12-03',responsible:'Julio'};
+w.test.setData({caps:{manage:true},items,containers:[],orders:[],movements:[],incidents:[{...base,id:'old'},{...base,id:'new',item_id:'b',status:'repair',workflow_version:2,operational_state:'active',obligations:[{kind:'economic',id:'ob',status:'pending',amount:30,recovered:0,currency:'USD',due_on:'2026-12-20',payer:'Julio'}]}]});
+w.test.incidentV2List();const $=s=>w.document.querySelector(s),nav=[...w.document.querySelectorAll('.equipment-incident-metric')];
+assert.deepEqual(nav.map(x=>x.querySelector('small').textContent),['Detectadas','En evaluación','En seguimiento','Reposiciones económicas','Cerradas']);assert.equal(nav[0].querySelector('strong').textContent,'1');assert.equal($('.incident-v2-list-card'),null);assert.match($('.equipment-incident-panel table').textContent,/Nevera.*Daño de rueda/);assert.equal($('.equipment-incident-clickable tbody tr').tabIndex,0);$('.equipment-incident-clickable tbody tr').click();assert.match($('#dialog-title').textContent,/Gestión de incidencia/);
+nav[2].click();assert.match($('.equipment-incident-panel table').textContent,/Cámara.*En seguimiento/);assert.equal($('.equipment-incident-filters select').hidden,false);
+const all=[...w.document.querySelectorAll('.equipment-incident-metric')];all[3].click();await new Promise(r=>setTimeout(r,0));assert.match($('.incident-economic-card').textContent,/30/);
+const detect=[...w.document.querySelectorAll('.equipment-incident-metric')][0];detect.click();const date=$('[aria-label="Desde"]');date.value='2026-12-04';date.dispatchEvent(new w.Event('change'));assert.match($('.equipment-incident-panel').textContent,/No hay incidencias/);
+console.log('Formato restaurado: métricas, tabla, filtros, detalle y reposiciones económicas OK');w.close();})().catch(e=>{console.error(e);process.exit(1)});
