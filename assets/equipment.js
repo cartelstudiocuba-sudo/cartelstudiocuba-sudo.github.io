@@ -2371,7 +2371,7 @@ function incidentDialog(p,existing=null,embedded=null){
    add('Fecha de detección','detected_on','date',{half:true,icon:'calendar'});add('Proyecto','project','text',{required:false,half:true,icon:'folder'});add('Responsable','responsible','text',{icon:'person'});add('Descripción de la incidencia','problem','textarea');controls.push(incidentEvidenceInput(body,draft.evidence));
   }
   if(step===1){
-   headingWithHelp('¿Qué medida se adoptó?');const measure=add('Medida adoptada','solution','textarea');measure.closest('label').classList.add('incident-measure-field');measure.setAttribute('aria-label','Medida adoptada');
+   const measure=add('¿Qué medida se adoptó?','solution','textarea',{required:true});measure.closest('label').classList.add('incident-measure-field');
    const protocol=b('','incident-registration-protocol',()=>{
     const panel=n('dialog',null,'incident-protocol-overlay'),header=n('header',null,'dialog-head'),close=b('×','',()=>panel.close()),frame=n('iframe');
     panel.setAttribute('aria-label','Consultar protocolo');close.setAttribute('aria-label','Cerrar protocolos');header.append(n('h2','Consultar protocolo'),close);
