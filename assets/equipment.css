@@ -2805,3 +2805,53 @@ dialog.incident-registration-dialog[open]{
 @media(max-width:380px){dialog.incident-registration-dialog[open]{padding:9px}.incident-registration-dialog .incident-workflow-step{font-size:9px}.incident-registration-dialog .incident-workflow-dot{width:25px;height:25px}.incident-registration-dialog .incident-workflow-step:not(:last-child)::after{top:12px}.incident-registration-dialog .incident-registration-row{grid-template-columns:15px minmax(0,1fr) 13px;gap:4px}.incident-registration-row .incident-follow-badge{grid-column:2;grid-row:2;width:fit-content}.incident-registration-row .incident-choice-radio{grid-column:3;grid-row:1/3}}
 @media(max-height:480px){.incident-registration-dialog :is(#fields,.incident-draft-fields){overflow:auto}.incident-registration-body{flex:none;overflow:visible;scrollbar-gutter:auto}}
 .incident-registration-dialog footer .incident-registration-actions .primary{flex:0 0 auto!important}
+
+/* The cinematic shell is loaded after this module. Give the approved wizard its
+   own charcoal surface and explicitly undo the older incident grid constraints. */
+html.cartel-cinematic body dialog.incident-registration-dialog.incident-workflow-dialog[open]:is(#editor,.incident-draft-dialog),
+dialog.incident-registration-dialog[open]{
+  background:#191e23!important;
+  border:1px solid #ffda03!important;
+  box-shadow:0 18px 50px #0009!important;
+  color:#f2f3f4;
+  opacity:1;
+  isolation:isolate;
+  --eq-ink:#f2f3f4;--eq-muted:#b9bec4;--eq-light:#e4e6e8;--eq-panel:#1c2126;--eq-input:#1c2126;
+  --ink:#f2f3f4;--muted:#b9bec4;
+}
+dialog.incident-registration-dialog[open]{padding:16px;width:min(490px,calc(100vw - 24px));height:min(744px,calc(100dvh - 24px))}
+dialog.incident-registration-dialog :is(#form,#fields,.incident-draft-fields){width:100%;max-width:100%;align-items:stretch;min-width:0}
+dialog.incident-registration-dialog :is(#fields,.incident-draft-fields)>*{width:100%;max-width:100%;align-self:stretch}
+dialog.incident-registration-dialog :is(#fields,.incident-draft-fields)>.incident-registration-body{width:100%;align-self:stretch;gap:11px}
+dialog.incident-registration-dialog .dialog-head{padding-bottom:11px}
+dialog.incident-registration-dialog .dialog-head :is(h2,#dialog-title){font-size:20px;font-weight:500}
+dialog.incident-registration-dialog .dialog-head .equipment-record-svg{background:none;padding:0;border-radius:0;color:#ffda03;width:25px;height:25px}
+dialog.incident-registration-dialog .incident-registration-steps{width:100%;padding:13px 0 11px}
+dialog.incident-registration-dialog .incident-workflow-step{font-size:11px;font-weight:400;gap:6px}
+dialog.incident-registration-dialog .incident-workflow-dot{width:30px;height:30px;background:#191e23}
+dialog.incident-registration-dialog .incident-workflow-step:not(:last-child)::after{top:14px}
+dialog.incident-registration-dialog .incident-workflow-dot .equipment-record-svg{color:inherit;width:18px;height:18px}
+dialog.incident-registration-dialog .incident-workflow-step[data-phase=current] .incident-workflow-dot{background:#ffda03;color:#161616}
+dialog.incident-registration-dialog .incident-workflow-step[data-phase=past] .incident-workflow-dot{background:#191e23;color:#62d76e}
+dialog.incident-registration-dialog .incident-workflow-hero{width:100%;grid-template-columns:84px minmax(0,1fr);padding:9px;gap:12px;border-color:#70777d;background:#1c2126}
+dialog.incident-registration-dialog .equipment-move-copy strong{font-size:17px;font-weight:500}
+dialog.incident-registration-dialog .equipment-move-copy small{font-size:13px;font-weight:400}
+dialog.incident-registration-dialog .incident-registration-heading h3{font-size:21px;font-weight:500}
+dialog.incident-registration-dialog .incident-registration-heading p{font-size:13px;font-weight:400}
+dialog.incident-registration-dialog :is(#fields,.incident-draft-fields) label.incident-registration-field,
+dialog.incident-registration-dialog .incident-field-label{font-size:13px;font-weight:400}
+dialog.incident-registration-dialog .incident-registration-body :is(input:not([type=file]),select,textarea){font-size:14px;font-weight:400;min-height:38px;border-color:#858b92;background:#1c2126}
+dialog.incident-registration-dialog .incident-registration-body textarea{min-height:66px}
+dialog.incident-registration-dialog .incident-evidence-picker>strong{font-size:13px;font-weight:400}
+dialog.incident-registration-dialog .incident-evidence-actions button{font-size:13px;font-weight:400;min-height:38px;background:#1c2126;border-color:#858b92}
+dialog.incident-registration-dialog .incident-evidence-picker p{font-weight:400}
+dialog.incident-registration-dialog .incident-registration-body .incident-v2-choice{font-size:13px;font-weight:400}
+dialog.incident-registration-dialog .incident-registration-body [aria-invalid=true]{border-color:#f36b72!important}
+dialog.incident-registration-dialog:is(#editor,.incident-draft-dialog) footer :is(#cancel,.incident-registration-cancel,.incident-registration-back,.incident-registration-preliminary){
+  background:transparent!important;border:0!important;box-shadow:none!important;color:#c2c7cc!important;font-weight:400
+}
+dialog.incident-registration-dialog:is(#editor,.incident-draft-dialog) footer :is(.incident-registration-next,#save,.primary){
+  background:#ffda03!important;border-color:#ffda03!important;color:#171717!important;box-shadow:none!important;font-weight:400;font-size:13px;min-height:36px;padding:7px 13px
+}
+dialog.incident-registration-dialog footer .equipment-record-svg{color:inherit}
+@media(max-width:380px){dialog.incident-registration-dialog[open]{padding:10px}.incident-registration-dialog .incident-workflow-step{font-size:9px!important}.incident-registration-dialog .incident-workflow-hero{grid-template-columns:65px minmax(0,1fr)!important}.incident-registration-dialog .incident-registration-body :is(input,select,textarea){font-size:12px!important}}
