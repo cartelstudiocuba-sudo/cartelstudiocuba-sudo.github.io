@@ -2855,3 +2855,13 @@ dialog.incident-registration-dialog:is(#editor,.incident-draft-dialog) footer :i
 }
 dialog.incident-registration-dialog footer .equipment-record-svg{color:inherit}
 @media(max-width:380px){dialog.incident-registration-dialog[open]{padding:10px}.incident-registration-dialog .incident-workflow-step{font-size:9px!important}.incident-registration-dialog .incident-workflow-hero{grid-template-columns:65px minmax(0,1fr)!important}.incident-registration-dialog .incident-registration-body :is(input,select,textarea){font-size:12px!important}}
+
+/* Registration equipment card — selected proposal B; other incident cards unchanged. */
+dialog.incident-registration-dialog .incident-workflow-hero{grid-template-columns:96px minmax(0,1fr);gap:14px;padding:11px 12px;border:1px solid #ffffff32;border-radius:10px;background:#ffffff08}
+dialog.incident-registration-dialog .incident-workflow-photo{aspect-ratio:4/3;border-radius:7px}
+dialog.incident-registration-dialog .equipment-move-copy{gap:8px;padding-left:14px;align-content:center;min-width:0}
+dialog.incident-registration-dialog .equipment-move-copy strong{font-size:17px;font-weight:600;line-height:1.25}
+dialog.incident-registration-dialog .incident-registration-equipment-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+dialog.incident-registration-dialog .incident-registration-equipment-meta small{display:inline-flex;align-items:center;background:#ffffff13;color:#e4e6e8;border:1px solid #ffffff18;border-radius:5px;padding:3px 7px;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+dialog.incident-registration-dialog .incident-registration-equipment-meta .equipment-incident-badge{font-size:12px;padding:3px 7px;border-radius:5px;line-height:1.3}
+@media(max-width:380px){dialog.incident-registration-dialog .incident-workflow-hero{gap:9px;padding:8px}dialog.incident-registration-dialog .equipment-move-copy{padding-left:9px;gap:5px}dialog.incident-registration-dialog .equipment-move-copy strong{font-size:15px}}

@@ -2322,7 +2322,10 @@ function incidentDialog(p,existing=null,embedded=null){
   root=showDialog('Registrar incidencia',async()=>{if(step!==4)throw Error('Completa todos los pasos.');await finish();});dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog','incident-registration-dialog');$('dialog-title').prepend(recordIcon('warning'));errorBox=$('form-error');saveButton=$('save');cancelButton=$('cancel');hostFooter=form.querySelector('footer');
  }
  const steps=n('div',null,'wide incident-workflow-steps incident-registration-steps'),body=n('div',null,'wide incident-v2-body incident-registration-body');
- const hero=incidentHero({item_id:p.id,status:'detected'},p);if(!embedded)appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);
+ const hero=incidentHero({item_id:p.id,status:'detected'},p);
+ const heroCopy=hero.querySelector('.equipment-move-copy'),heroMeta=n('div',null,'incident-registration-equipment-meta');
+ heroMeta.append(heroCopy.querySelector('small'),heroCopy.querySelector('.equipment-incident-badge'));heroCopy.append(heroMeta);
+ if(!embedded)appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);
  root.append(steps,hero,body);
  const footer=n('div',null,'wide incident-workflow-actions incident-registration-actions'),back=b('Atrás','incident-registration-back',()=>{step=step===4&&!needsFollow()?2:step-1;draw();}),next=b('Continuar','primary incident-registration-next',()=>{if(!validate())return;if(step===3)collectObligations();step=step===2&&!needsFollow()?4:step+1;draw();});
  back.prepend(recordIcon('arrow-left'));next.append(recordIcon('arrow-right'));hostFooter.prepend(footer);footer.append(back,next);
