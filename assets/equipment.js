@@ -2397,7 +2397,8 @@ function incidentDialog(p,existing=null,embedded=null){
      const selected=draft.resulting_state===key,tile=choice(label,selected,()=>{if(draft.resulting_state!==key){draft.resulting_state=key;draft.technical=!incidentNoFollow.has(key)&&key!=='economic';draft.economic=key==='economic';}draw();},outcomeIcons[key]||'detail','','tile');
      if(selected)tile.append(n('span','Seleccionado','incident-result-selected'));grid.append(tile);
     }
-    section.append(heading,grid);group.append(section);
+    const note=n('p',requiresFollow?'Se generará una tarea en el Plan de Trabajo del Gestor Técnico.':'La incidencia quedará registrada en el equipo, sin generar tareas en el Plan de Trabajo del Gestor Técnico por este resultado.','incident-result-note');
+    note.prepend(recordIcon('info'));section.append(heading,note,grid);group.append(section);
    }
    body.append(group);
    if(draft.resulting_state&&draft.resulting_state!=='economic')body.append(toggleChoice('Responsabilidad económica adicional',draft.economic,()=>{draft.economic=!draft.economic;draw();},'value'));
