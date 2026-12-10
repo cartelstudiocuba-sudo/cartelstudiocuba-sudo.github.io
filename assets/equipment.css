@@ -2675,3 +2675,23 @@ dialog.equipment-zoom-viewer[open]{width:min(1040px,calc(100% - 20px));max-width
 .equipment-incident-status-action.primary .equipment-record-svg{color:#171717}
 .equipment-incident-status-card button[hidden]{display:none!important}
 @media(max-width:520px){.equipment-initial-incident.equipment-incident-status-card{grid-template-columns:42px minmax(0,1fr);gap:8px;padding:9px}.equipment-incident-status-icon{width:40px;height:40px}.equipment-incident-status-actions{grid-column:1/-1;justify-content:flex-end}.equipment-incident-status-copy{padding-left:8px}}
+
+/* Flat, compact controls matching the approved incident card reference. */
+.equipment-editor .equipment-incident-status-card .equipment-incident-status-action,
+.equipment-editor .equipment-incident-status-card .equipment-incident-draft-discard{
+  min-height:32px;padding:6px 10px;border:1px solid #707980;border-radius:6px;
+  background:#22292e;color:#f1f3f4;font-size:12px;font-weight:400;line-height:1.2;
+  box-shadow:none;text-shadow:none;gap:7px
+}
+.equipment-editor .equipment-incident-status-card .equipment-incident-status-action>span{font-weight:400}
+.equipment-editor .equipment-incident-status-card .equipment-incident-status-action.primary{
+  background:#ffda03;color:#171717;border-color:#ffda03;box-shadow:none;font-weight:400
+}
+.equipment-editor .equipment-incident-status-card .equipment-incident-status-action .equipment-record-svg{width:15px;height:15px;flex:none}
+.equipment-editor .equipment-incident-status-card .equipment-incident-status-action.primary .equipment-record-svg{color:#171717}
+.equipment-editor .equipment-incident-status-card .equipment-incident-status-action:hover{filter:brightness(1.07);transform:none;box-shadow:none}
+.equipment-editor.equipment-wizard footer :is(.equipment-wizard-next,.equipment-wizard-back,#cancel,#save){
+  min-height:34px;padding:7px 12px;border-radius:6px;font-size:12px;font-weight:400;line-height:1.2;box-shadow:none;text-shadow:none
+}
+.equipment-editor.equipment-wizard footer :is(.equipment-wizard-next,#save).primary{background:#ffda03;color:#171717;border-color:#ffda03;box-shadow:none;font-weight:400}
+.equipment-editor.equipment-wizard footer :is(.equipment-wizard-next,.equipment-wizard-back,#cancel,#save):hover{transform:none;filter:brightness(1.07);box-shadow:none}
