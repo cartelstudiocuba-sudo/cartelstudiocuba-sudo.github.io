@@ -382,27 +382,55 @@ function openBarBudget(t,refresh){
 function openTaskMenu(t,p){
  const {dialog,body}=taskDialog('Detalle de tarea','plan-task-menu-dialog');renderTaskMenu(dialog,body,t,p);dialog.showModal();
 }
+const incidentTaskKinds={diagnosis:'Diagnóstico del equipo',repair:'Reparación',repairing:'Seguimiento de reparación',preventive:'Reparación preventiva',economic:'Reposición económica',accessory:'Reposición de accesorio',spare:'Adquisición de repuesto',replacement:'Reposición del equipo',limitations:'Limitaciones del equipo',retirement:'Tramitación de baja'};
+function cleanIncidentTaskText(value){return String(value||'').replace(/\/equipamiento\.html\?[^\s]+/g,'').trim();}
+function renderIncidentTask(body,t,p,canEditText){
+ const outer=$('section','','plan-incident-task-top'),hero=$('div','','plan-incident-hero'),photo=btn('','plan-incident-picture',()=>{}),copy=$('div','','plan-incident-hero-copy');
+ photo.disabled=true;photo.append($('span','▣','plan-incident-placeholder'));photo.setAttribute('aria-label','Ampliar fotografía del equipo');
+ const category=$('span','','plan-incident-category');category.append(taskOriginIcon(t),$('span',taskOrigin(t)==='finance'?'Finanzas':'Equipamiento'));
+ const titleParts=String(t.title||'').split(' · '),equipmentName=$('h3',titleParts.length>1?titleParts.slice(1).join(' · '):t.title),code=$('small',(String(t.description||'').match(/^EQ-[^\s·]+/)||[])[0]||'Equipo vinculado','plan-incident-code');
+ const tags=$('div','','plan-incident-tags');tags.append($('span','⚑ '+(priorities[t.priority]||t.priority),'plan-incident-tag'),$('span','◷ '+(labels[t.status]||t.status),'plan-incident-tag'));
+ copy.append(category,code,equipmentName,tags);hero.append(photo,copy);
+ const panel=$('section','','plan-incident-summary'),heading=$('div','','plan-incident-summary-heading'),kind=$('h3',titleParts[0]||'Seguimiento de incidencia'),caption=$('small','Seguimiento técnico','plan-incident-kicker');heading.append(kind);
+ if(canEditText){const editText=btn('✎','plan-task-text-edit',()=>editTaskText(t));editText.setAttribute('aria-label','Editar texto de la tarea');heading.append(editText);}
+ const desc=$('p',cleanIncidentTaskText(t.description).replace(/^EQ-[^\s·]+\s*·\s*/,''),'plan-incident-description'),detail=$('div','','plan-incident-facts'),details=$('div','','plan-incident-details');
+ for(const [label,value] of [['Responsable',p.role_title||p.full_name||'Gestor Técnico'],['Distribución',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short',year:'numeric'}):'Por distribuir']]){const fact=$('div');fact.append($('small',label),$('strong',value));detail.append(fact);}
+ panel.append(caption,heading,desc,details,detail);
+ const actions=$('div','','plan-incident-actions'),link=(label,path,cls)=>{const a=$('a',label,cls);a.href=path;a.target='_blank';a.rel='noopener';return a;};
+ actions.append(link('⚠  Abrir incidencia','/equipamiento.html?view=incidents&incident='+encodeURIComponent(t.equipment_incident_id),'plan-primary'));if(t.equipment_item_id)actions.append(link('▣  Ficha del equipo','/equipamiento.html?view=items&item='+encodeURIComponent(t.equipment_item_id),'plan-secondary'));
+ outer.append(hero,panel,actions);body.append(outer);
+ const validPhoto=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
+ if(t.equipment_item_id)void rpc('equipment_thumbnails',{p_ids:[t.equipment_item_id]}).then(async rows=>{
+  let src=rows?.[0]?.photo;if(!validPhoto(src)){const full=await rpc('equipment_photos',{p_ids:[t.equipment_item_id]});src=full?.[0]?.photo;}if(!validPhoto(src)||!outer.isConnected)return;
+  const image=$('img');image.src=src;image.alt='Fotografía del equipo';photo.replaceChildren(image,$('span','⌕','plan-incident-zoom'));photo.disabled=false;
+  photo.onclick=()=>{const viewer=$('dialog','','plan-task-reference-view'),large=$('img'),close=btn('Cerrar','plan-secondary',()=>viewer.close());large.src=src;large.alt=image.alt;viewer.append(large,close);document.body.append(viewer);viewer.addEventListener('close',()=>viewer.remove());viewer.showModal();void rpc('equipment_photos',{p_ids:[t.equipment_item_id]}).then(full=>{if(viewer.open&&validPhoto(full?.[0]?.photo))large.src=full[0].photo;}).catch(()=>{});};
+ }).catch(()=>{});
+ void rpc('equipment_list_light').then(result=>{
+  if(!outer.isConnected)return;const incident=(result.incidents||[]).find(i=>i.id===t.equipment_incident_id),equipment=(result.items||[]).find(i=>i.id===(t.equipment_item_id||incident?.item_id)),o=incident?.obligations?.find(o=>o.task_id===t.id);
+  if(equipment){equipmentName.textContent=equipment.name;code.textContent=equipment.code+(equipment.category?' · '+equipment.category:'');}
+  if(o){kind.textContent=incidentTaskKinds[o.kind]||titleParts[0];caption.textContent=o.kind==='economic'?'Seguimiento económico':'Seguimiento técnico';if(o.description)desc.textContent=cleanIncidentTaskText(o.description);}
+  for(const [label,value] of [['Problema detectado',incident?.problem],['Medida adoptada',incident?.solution]])if(value){const block=$('div');block.append($('small',label),$('p',value));details.append(block);}
+  if(o?.kind==='economic'){
+   const balance=$('section','','plan-economic-balance'),amount=v=>Number(v||0).toLocaleString('es-CU',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+o.currency;
+   balance.append($('h3','Seguimiento económico'),$('p','Responsable material: '+(o.payer||'—')));if(o.status==='approval')balance.append($('p','Pendiente de aprobación','plan-note'));if(o.status==='rejected')balance.append($('p','Reposición rechazada · '+(o.rejection?.note||''),'plan-note'));if(o.status==='destination_pending')balance.append($('p','Pago liquidado · Pendiente de decidir el destino del equipo','plan-note'));if(o.destination)balance.append($('p','Destino: '+({keep:'Mantener en inventario',retire:'Baja',deliver:'Baja y entrega'}[o.destination.kind]||o.destination.kind),'plan-note'));
+   const metrics=$('div','','plan-economic-metrics');for(const [label,value] of [['Importe a recuperar',o.amount],['Pagado',o.recovered],['Saldo pendiente',['exempt','rejected'].includes(o.status)?0:Math.max(0,Number(o.amount)-Number(o.recovered||0))]]){const cell=$('div');cell.append($('small',label),$('strong',amount(value)));metrics.append(cell);}balance.append(metrics,$('h4','Historial de pagos'));
+   if(!o.payments?.length)balance.append($('p','Todavía no se han registrado pagos.','plan-note'));else for(const pay of o.payments){const row=$('div','','plan-economic-payment');row.append($('span',pay.date),$('strong',amount(pay.amount)));if(pay.note)row.append($('small',pay.note));balance.append(row);}outer.insertBefore(balance,actions);
+  }
+ }).catch(()=>{if(outer.isConnected)details.append($('p','Consulta los datos actualizados en Abrir incidencia.','plan-note'));});
+}
 function renderTaskMenu(dialog,body,t,p){
  dialog.dataset.taskId=t.id;dialog.dataset.taskWeek=t.week_start;body.replaceChildren();
- const textHeader=$('div','','plan-task-text-heading');textHeader.append(taskOriginIcon(t),$('h3',t.title,'plan-task-menu-title'));
  const canEditText=!t.bar_restock&&(p.can_manage||(p.is_self&&selfPlanRoles.includes(p.role_code)))&&!['done','cancelled','deleted'].includes(t.status);
- if(canEditText){const editText=btn('✎','plan-task-text-edit',()=>editTaskText(t));editText.setAttribute('aria-label','Editar texto de la tarea');editText.title='Editar título e indicaciones';textHeader.append(editText);}
- body.append(textHeader);
- if(t.equipment_item_id){const image=$('img');image.alt='Fotografía del equipo';image.className='plan-incident-photo';void rpc('equipment_thumbnails',{p_ids:[t.equipment_item_id]}).then(async rows=>{let photo=rows?.[0]?.photo;if(!photo){const originals=await rpc('equipment_photos',{p_ids:[t.equipment_item_id]});photo=originals?.[0]?.photo;}if(photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo)){image.src=photo;body.prepend(image);}}).catch(()=>{});}
-
- const meta=$('div','','plan-card-tags');meta.append($('span',priorities[t.priority],'plan-priority-tag'),$('span',labels[t.status],'plan-status-tag'));body.append(meta);
- if(t.bar_restock){mountBarRestock(dialog,body,t);}else if(t.description){body.append($('p',t.description,'plan-task-description'));const incidentLinks=t.description.match(/\/equipamiento\.html\?view=(?:incidents&incident|items&item)=[0-9a-f-]{36}/g)||[];for(const link of incidentLinks){const a=$('a',link.includes('incident=')?'Abrir incidencia':'Ver ficha del equipo','plan-card-tags');a.href=link;a.target='_blank';a.rel='noopener';body.append(a);}}if(t.equipment_incident_id){
- const balance=$('section','','plan-economic-balance');body.append(balance);
- void rpc('equipment_list').then(result=>{
-  if(!balance.isConnected)return;
-  const incident=(result.incidents||[]).find(i=>i.id===t.equipment_incident_id),o=incident?.obligations?.find(o=>o.task_id===t.id&&o.kind==='economic');if(!o)return;
-  const amount=v=>Number(v||0).toLocaleString('es-CU',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+o.currency;
-  balance.append($('h3','Seguimiento económico'),$('p','Responsable material: '+o.payer));if(o.status==='rejected')balance.append($('p','Reposición rechazada · '+(o.rejection?.note||''),'plan-note'));if(o.status==='destination_pending')balance.append($('p','Pago liquidado · Pendiente de decidir el destino del equipo','plan-note'));if(o.destination)balance.append($('p','Destino: '+({keep:'Mantener en inventario',retire:'Baja',deliver:'Baja y entrega'}[o.destination.kind]||o.destination.kind),'plan-note'));
-  const metrics=$('div','','plan-economic-metrics');for(const [label,value] of [['Importe a recuperar',o.amount],['Pagado',o.recovered],['Saldo pendiente',['exempt','rejected'].includes(o.status)?0:Math.max(0,Number(o.amount)-Number(o.recovered||0))]]){const cell=$('div');cell.append($('small',label),$('strong',amount(value)));metrics.append(cell);}balance.append(metrics,$('h4','Historial de pagos'));
-  if(!o.payments?.length)balance.append($('p','Todavía no se han registrado pagos.','plan-note'));else for(const pay of o.payments){const row=$('div','','plan-economic-payment');row.append($('span',pay.date),$('strong',amount(pay.amount)));if(pay.note)row.append($('small',pay.note));balance.append(row);}
-  const link=$('a','Abrir seguimiento de pagos','plan-primary');link.href='/equipamiento.html?view=incidents&incident='+t.equipment_incident_id;link.target='_blank';link.rel='noopener';balance.append(link);
- }).catch(()=>{if(balance.isConnected)balance.append($('p','Consulta el seguimiento actualizado en Abrir incidencia.','plan-note'));});
-}if(t.progress_note)body.append($('p',t.progress_note,'plan-note'));
+ if(t.equipment_incident_id){renderIncidentTask(body,t,p,canEditText);}
+ else{
+  const textHeader=$('div','','plan-task-text-heading');textHeader.append(taskOriginIcon(t),$('h3',t.title,'plan-task-menu-title'));
+  if(canEditText){const editText=btn('✎','plan-task-text-edit',()=>editTaskText(t));editText.setAttribute('aria-label','Editar texto de la tarea');editText.title='Editar título e indicaciones';textHeader.append(editText);}
+  body.append(textHeader);
+  const meta=$('div','','plan-card-tags');meta.append($('span',priorities[t.priority],'plan-priority-tag'),$('span',labels[t.status],'plan-status-tag'));body.append(meta);
+  if(t.equipment_item_id){const image=$('img');image.alt='Fotografía del equipo';image.className='plan-incident-photo';void rpc('equipment_thumbnails',{p_ids:[t.equipment_item_id]}).then(async rows=>{let photo=rows?.[0]?.photo;if(!photo){const originals=await rpc('equipment_photos',{p_ids:[t.equipment_item_id]});photo=originals?.[0]?.photo;}if(photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo)&&textHeader.isConnected){image.src=photo;body.prepend(image);}}).catch(()=>{});}
+  if(t.bar_restock)mountBarRestock(dialog,body,t);else if(t.description){body.append($('p',t.description,'plan-task-description'));const incidentLinks=t.description.match(/\/equipamiento\.html\?view=(?:incidents&incident|items&item)=[0-9a-f-]{36}/g)||[];for(const link of incidentLinks){const a=$('a',link.includes('incident=')?'Abrir incidencia':'Ver ficha del equipo','plan-card-tags');a.href=link;a.target='_blank';a.rel='noopener';body.append(a);}}
+ }
+ if(t.progress_note)body.append($('p',t.progress_note,'plan-note'));
  const photoSlot=$('div','','plan-task-reference-photo');body.append(photoSlot);
  void rpc('work_plan_task_photo',{p_id:t.id}).then(photo=>{
   if(!photoSlot.isConnected||typeof photo!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo))return;

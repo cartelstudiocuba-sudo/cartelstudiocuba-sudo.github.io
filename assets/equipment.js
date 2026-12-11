@@ -564,7 +564,16 @@ function equipmentCategory(root,initial){
   const choose=value=>{input.value=value;for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.value===value));};
   categories.forEach((label,i)=>{const button=b('','equipment-category-button',()=>choose(label));button.dataset.value=label;const icon=n('span',null,'equipment-category-icon');icon.innerHTML=categoryIcons[categoryAssetIndexes[i]];button.append(icon,n('span',label));grid.append(button);});
   if(initial&&!categories.includes(initial)){const legacy=b(initial,'equipment-category-button',()=>choose(initial));legacy.dataset.value=initial;grid.append(legacy);}
-  choose(initial);root.append(input,grid);return input;
+  const inheritedNote=n('p',null,'equipment-inherited-category-note muted');inheritedNote.hidden=true;
+  let previous=initial,locked=false;
+  input.setInheritedCategory=value=>{
+    if(value){if(!locked)previous=input.value;locked=true;
+      if(![...grid.children].some(button=>button.dataset.value===value)){const legacy=b(value,'equipment-category-button',()=>choose(value));legacy.dataset.value=value;grid.append(legacy);}
+      choose(value);inheritedNote.textContent='Categoría heredada del equipo principal: '+value;inheritedNote.hidden=false;
+    }else if(locked){locked=false;choose(previous);inheritedNote.hidden=true;}
+    for(const button of grid.children)button.disabled=locked;
+  };
+  choose(initial);root.append(input,inheritedNote,grid);return input;
 }
 function equipmentShelf(root,initial,onChange,initialLocation,onLocationChange){
   const input=n('input');input.type='hidden';input.name='shelf';
@@ -921,7 +930,7 @@ async function editItem(p){
   }
   function applyStorage(payload){
     const principal=activeAccessory();
-    if(principal){const inherited=accessoryInheritance(principal);for(const key of Object.keys(payload))if(key.startsWith('path_'))delete payload[key];Object.assign(payload,{container_id:inherited.container_id,location:inherited.location,shelf:inherited.shelf,equipment_letter:''});return;}
+    if(principal){const inherited=accessoryInheritance(principal);for(const key of Object.keys(payload))if(key.startsWith('path_'))delete payload[key];Object.assign(payload,{category:principal.category,container_id:inherited.container_id,location:inherited.location,shelf:inherited.shelf,equipment_letter:''});return;}
     if(!isContainer.checked){containerPath.apply(payload);if(inheritedContainerIdentifier(payload.container_id))payload.equipment_letter=p?.equipment_letter||'';return;}
     for(const key of Object.keys(payload))if(key.startsWith('path_'))delete payload[key];
     delete payload.physical_parent_choice;
@@ -987,6 +996,7 @@ async function editItem(p){
   const pathArea=storage.querySelector('.equipment-container-path');
   function refreshAccessoryInheritance(){
     const parent=activeAccessory();
+    if(!p)categoryInput.setInheritedCategory(parent?.category||'');
     accessorySummary.hidden=!parent;
     pathArea.hidden=!!parent;physical.hidden=!!parent;
     if(!parent){updatePhysical();return;}

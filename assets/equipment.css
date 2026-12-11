@@ -3077,3 +3077,9 @@ dialog#editor.incident-economic-dialog footer .economic-detail-footer>button{min
 dialog.incident-registration-dialog:has(.incident-registration-body[data-step="1"])[open]{height:auto;max-height:calc(100dvh - 24px)}
 dialog.incident-registration-dialog :is(#fields,.incident-draft-fields)>.incident-registration-body[data-step="1"]{flex:0 1 auto;min-height:0;padding-bottom:0}
 @media(max-height:480px){dialog.incident-registration-dialog :is(#fields,.incident-draft-fields)>.incident-registration-body[data-step="1"]{flex:none;overflow:visible}}
+
+/* Category is inherited and locked only while registering a new accessory. */
+.equipment-inherited-category-note{margin:3px 0 8px;padding:8px 10px;border:1px solid #62d6b54d;border-radius:8px;color:#9ce6d3!important;background:#62d6b514;font-size:12px}
+.equipment-inherited-category-note[hidden]{display:none!important}
+.equipment-category-grid .equipment-category-button:disabled{cursor:default;opacity:.48}
+.equipment-category-grid .equipment-category-button:disabled[aria-pressed=true]{opacity:1}
