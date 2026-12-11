@@ -533,29 +533,66 @@ function mountRepeatPicker(form,t,getDate,onDate,{requireRepeat=false}={}){
  let kind=t.repeat_kind||'none',interval=Number(t.repeat_interval)||1,until=t.repeat_until||'',dirty=false,reset=false,custom=interval!==1||!!until;
  const box=$('details','','plan-repeat-picker'),summary=$('summary'),icon=$('span','↻','plan-repeat-symbol'),copy=$('span','','plan-repeat-copy'),value=$('small'),chevron=$('span','⌄','plan-repeat-chevron');
  copy.append($('strong','Repetir'),value);summary.append(icon,copy,chevron);box.append(summary);
- const options=$('div','','plan-repeat-options'),note=$('p','','plan-repeat-note'),customPanel=$('div','','plan-repeat-custom');
- const unit=select([['daily','Días'],['weekly','Semanas'],['monthly','Meses · día del mes'],['monthly_last_weekday','Meses · último día de la semana'],['yearly','Años'],['weekdays','Días laborables (L–V)'],['workweek','Días laborables (L–S)']],kind==='none'?'weekly':kind);
- const every=$('input');every.type='number';every.min=1;every.max=365;every.step=1;every.value=String(interval);const end=$('input');end.type='date';end.value=until;
- field(customPanel,'Cada',every);field(customPanel,'Frecuencia',unit);field(customPanel,'Finalizar el (opcional)',end);
- const buttons=new Map();const choices=[...(requireRepeat?[]:[['none','No se repite']]),['daily','Diariamente'],['weekly','Semanalmente'],['monthly','Mensualmente'],['monthly_last_weekday','Último día de la semana del mes'],['yearly','Anualmente'],['weekdays','Cada día laborable · L–V'],['workweek','Cada día laborable · L–S'],['custom','Personalizada']];
+ const options=$('div','','plan-repeat-options'),note=$('p','','plan-repeat-note'),buttons=new Map();
+ const choices=[...(requireRepeat?[]:[['none','No se repite']]),['daily','Diario'],['weekly','Semanal'],['monthly','Mensual'],['monthly_last_weekday','Último día elegido del mes'],['yearly','Anual'],['weekdays','Días laborables'],['workweek','Días laborables'],['custom','Personalizada']];
  function normalizeDate(){const date=getDate();if(kind==='monthly_last_weekday'&&date&&reset){const normalized=lastMatchingWeekday(date);if(normalized!==date)onDate(normalized);}}
  function pick(k){
-  if(k==='custom'){custom=true;if(kind==='none')kind='weekly';unit.value=kind;dirty=reset=true;}
-  else{kind=k;interval=1;until='';every.value='1';end.value='';custom=false;unit.value=kind==='none'?'weekly':kind;dirty=reset=true;}
-  normalizeDate();draw();
+  if(k==='custom'){openCustom();return;}
+  kind=k;interval=1;until='';custom=false;dirty=reset=true;normalizeDate();draw();box.open=false;
  }
- for(const [key,label] of choices){const b=btn('','plan-repeat-option',()=>pick(key)),title=$('span',label),hint=$('small');b.dataset.repeat=key;b.append(title,hint,$('span','✓','plan-repeat-check'));buttons.set(key,{b,title,hint});options.append(b);}
- unit.onchange=()=>{kind=unit.value;dirty=reset=true;if(['weekdays','workweek'].includes(kind)){interval=1;every.value='1';}normalizeDate();draw();};
- every.oninput=()=>{interval=Number(every.value);dirty=reset=true;draw();};end.onchange=()=>{until=end.value;dirty=true;draw();};
+ function openCustom(){
+  const originalDate=getDate();if(!originalDate)return;
+  const {dialog,body}=taskDialog('Repetición personalizada','plan-repeat-custom-dialog');
+  const preview=$('div','','plan-repeat-custom-preview'),previewIcon=$('span','↻','plan-repeat-symbol'),previewCopy=$('div'),sentence=$('strong'),previewDate=$('small');previewCopy.append($('small','Tu tarea se repetirá'),sentence,previewDate);preview.append(previewIcon,previewCopy);body.append(preview);
+  const frequency=$('section','','plan-repeat-custom-section');frequency.append($('h3','Frecuencia'));
+  const frequencyRow=$('div','','plan-repeat-frequency-row'),every=$('input'),unit=select([['daily','Días'],['weekly','Semanas'],['monthly','Meses'],['yearly','Años'],['weekdays','Lunes a viernes'],['workweek','Lunes a sábado']],kind==='monthly_last_weekday'?'monthly':kind==='none'?'weekly':kind);
+  every.type='number';every.min=1;every.max=365;every.step=1;every.value=String(interval);
+  field(frequencyRow,'Cada',every);field(frequencyRow,'Unidad',unit);frequency.append(frequencyRow);
+  let monthlyMode=kind==='monthly_last_weekday'?'last':'day';const monthly=$('div','','plan-repeat-monthly-modes');const dayButton=btn('','plan-repeat-choice',()=>{monthlyMode='day';refresh()}),lastButton=btn('','plan-repeat-choice',()=>{monthlyMode='last';refresh()});monthly.append($('small','¿Qué día del mes?'),dayButton,lastButton);frequency.append(monthly);body.append(frequency);
+  const dateSection=$('section','','plan-repeat-custom-section'),first=$('input');first.type='date';first.value=originalDate;first.min=t.original_week||t.week_start||today();first.required=true;dateSection.append($('h3','Primera ocurrencia'));field(dateSection,'Fecha de referencia',first);body.append(dateSection);
+  const finish=$('section','','plan-repeat-custom-section');finish.append($('h3','¿Cuándo termina?'));const endChoices=$('div','','plan-repeat-ending-choices'),end=$('input');end.type='date';end.value=until;let limited=!!until;
+  const indefinite=btn('Sin límite','plan-repeat-choice',()=>{limited=false;refresh()}),limitedButton=btn('Hasta una fecha','plan-repeat-choice',()=>{limited=true;refresh()});endChoices.append(indefinite,limitedButton);finish.append(endChoices);field(finish,'Última fecha',end);body.append(finish);
+  const error=$('p','','plan-message');error.setAttribute('role','alert');const actions=$('div','','plan-repeat-custom-actions');
+  function draftKind(){return unit.value==='monthly'&&monthlyMode==='last'?'monthly_last_weekday':unit.value;}
+  function draftInterval(){return ['weekdays','workweek'].includes(unit.value)?1:Number(every.value);}
+  function reanchors(){return reset||draftKind()!==kind||draftInterval()!==interval||first.value!==originalDate;}
+  function effectiveDate(){return draftKind()==='monthly_last_weekday'&&first.value&&reanchors()?lastMatchingWeekday(first.value):first.value;}
+  function refresh(){
+   const d=first.value, effective=effectiveDate(),k=draftKind(),n=draftInterval(),anchor=reanchors()?effective:t.repeat_anchor||effective;
+   every.disabled=['weekdays','workweek'].includes(unit.value);monthly.hidden=unit.value!=='monthly';
+   dayButton.textContent=d?'Día '+Number(d.slice(8,10))+' de cada mes':'Día del mes';lastButton.textContent=d?'Último '+repeatWeekday(d)+' del mes':'Último día elegido del mes';
+   dayButton.setAttribute('aria-pressed',String(monthlyMode==='day'));lastButton.setAttribute('aria-pressed',String(monthlyMode==='last'));
+   indefinite.setAttribute('aria-pressed',String(!limited));limitedButton.setAttribute('aria-pressed',String(limited));end.parentElement.hidden=!limited;end.disabled=!limited;end.min=effective||'';
+   sentence.textContent=repeatRuleLabel(k,n,anchor);previewDate.textContent=effective?'Primera fecha: '+human(effective,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Selecciona una fecha';error.textContent='';
+  }
+  unit.onchange=refresh;every.oninput=refresh;first.onchange=refresh;end.onchange=refresh;
+  const apply=btn('Aplicar repetición','plan-primary',()=>{
+   const k=draftKind(),n=draftInterval(),d=effectiveDate(),u=limited?end.value:'',changed=reanchors();
+   if(!first.value||!first.validity.valid||!d){error.textContent='Selecciona una primera fecha válida.';return;}
+   if(!Number.isInteger(n)||n<1||n>365){error.textContent='El intervalo debe estar entre 1 y 365.';return;}
+   if(limited&&(!u||u<d)){error.textContent='La fecha final debe ser igual o posterior a la primera ocurrencia.';return;}
+   dirty=dirty||k!==kind||n!==interval||u!==until||d!==originalDate;reset=changed;kind=k;interval=n;until=u;custom=true;
+   if(d!==originalDate)onDate(d);dialog.close();draw();box.open=false;
+  });
+  actions.append(btn('Cancelar','plan-secondary',()=>dialog.close()),apply);body.append(error,actions);refresh();dialog.showModal();
+ }
+ for(const [key,label] of choices){
+  const b=btn('','plan-repeat-option',()=>pick(key)),text=$('span','','plan-repeat-option-copy'),title=$('strong',label),hint=$('small'),mark=$('span',key==='custom'?'›':'✓','plan-repeat-check');
+  text.append(title,hint);b.dataset.repeat=key;b.append(text,mark);if(key==='custom')b.setAttribute('aria-haspopup','dialog');buttons.set(key,{b,title,hint,mark});options.append(b);
+ }
  function draw(){
-  const date=getDate(),anchor=reset?date:t.repeat_anchor||date;
-  value.textContent=repeatRuleLabel(kind,interval,anchor);summary.dataset.active=String(kind!=='none');
-  note.textContent=!date?'Selecciona primero una fecha para establecer la repetición.':kind==='monthly_last_weekday'?'La tarea se programará el último '+repeatWeekday(anchor)+' del mes correspondiente.':'Cada ocurrencia será una tarea independiente en el plan de trabajo.';
-  for(const [key,{b,title,hint}] of buttons){b.disabled=!date&&key!=='none';b.setAttribute('aria-pressed',String(custom?key==='custom':key===kind));hint.textContent=key==='weekly'&&date?repeatWeekday(date):key==='monthly'&&date?'Día '+Number(date.slice(8,10)):key==='monthly_last_weekday'&&date?'Último '+repeatWeekday(date):key==='yearly'&&date?human(date,{day:'numeric',month:'short'}):'';}
-  customPanel.hidden=!custom;every.disabled=['weekdays','workweek'].includes(kind);end.min=date||'';
+  const date=getDate(),anchor=reset?date:t.repeat_anchor||date,day=repeatWeekday(date);
+  value.textContent=repeatRuleLabel(kind,interval,anchor)+(until?' · Hasta '+human(until,{day:'numeric',month:'short',year:'numeric'}):'');summary.dataset.active=String(kind!=='none');
+  note.textContent=!date?'Selecciona primero una fecha.':kind==='none'?'La tarea se realizará una sola vez.':'La repetición crea cada tarea por separado y conserva su historial.';
+  for(const [key,{b,title,hint,mark}] of buttons){
+   const active=custom?key==='custom':key===kind;b.disabled=!date&&key!=='none';b.setAttribute('aria-pressed',String(active));
+   if(key==='monthly_last_weekday')title.textContent=day?'Último '+day+' de cada mes':'Último día elegido del mes';
+   hint.textContent=key==='weekly'&&day?'Cada '+day:key==='monthly'&&date?'Día '+Number(date.slice(8,10)):key==='yearly'&&date?human(date,{day:'numeric',month:'short'}):key==='weekdays'?'Lunes a viernes':key==='workweek'?'Lunes a sábado':key==='custom'&&custom?repeatRuleLabel(kind,interval,anchor):'';
+   hint.hidden=!hint.textContent;mark.textContent=key==='custom'?(active?'✓  ›':'›'):'✓';
+  }
  }
- box.append(options,customPanel,note);form.append(box);if(requireRepeat)box.open=true;draw();
- return {refresh:draw,read(){const date=getDate();if(kind!=='none'&&!date)throw Error('Selecciona una fecha para repetir la tarea o elige No se repite.');if(requireRepeat&&kind==='none')throw Error('Selecciona una repetición.');if(!Number.isInteger(interval)||interval<1||interval>365)throw Error('El intervalo debe estar entre 1 y 365.');if(until&&date&&until<date)throw Error('La fecha final debe ser igual o posterior a la primera ocurrencia.');return {kind,interval:kind==='none'?1:interval,until:kind==='none'?null:until||null,dirty,reset,date:kind==='monthly_last_weekday'&&reset&&date?lastMatchingWeekday(date):date};}};
+ box.append(options,note);form.append(box);if(requireRepeat)box.open=true;draw();
+ return {refresh:draw,read(){const date=getDate();if(kind!=='none'&&!date)throw Error('Selecciona una fecha para repetir la tarea o elige No se repite.');if(requireRepeat&&kind==='none')throw Error('Selecciona una repetición.');if(!Number.isInteger(interval)||interval<1||interval>365)throw Error('El intervalo debe estar entre 1 y 365.');const effective=kind==='monthly_last_weekday'&&reset&&date?lastMatchingWeekday(date):date;if(until&&effective&&until<effective)throw Error('La fecha final debe ser igual o posterior a la primera ocurrencia.');return {kind,interval:kind==='none'?1:interval,until:kind==='none'?null:until||null,dirty,reset,date:effective};}};
 }
 function recurringTasks(){return (data.recurring||[]).filter(selectedWorker);}
 function openRecurringDetail(t,p){

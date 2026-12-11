@@ -8,6 +8,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  w.human=(x)=>x;w.today=()=> '2026-12-11';w.week='2026-12-07';w.shift=(s,n)=>{const x=new Date(s+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};w.monday=s=>w.shift(s,-((new Date(s+'T12:00:00Z').getUTCDay()+6)%7));w.labels={pending:'Pendiente'};
  let calls=[],save,form;w.modal=(title,setup)=>{form=w.$('form');const dialog=w.$('dialog');dialog.append(form);d.body.append(dialog);save=setup(form,dialog)};
  w.rpc=async(name,args)=>{calls.push({name,args});return {tasks:[]}};
+ w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.remove()};
+ w.taskDialog=(title,cls)=>{const dialog=w.$('dialog','',cls),body=w.$('div');dialog.append(w.$('h2',title),body);d.body.append(dialog);return {dialog,body};};
  w.data={people:[{user_id:'worker',is_self:true,role_code:'gestor_tecnico'}],recurring:[]};
  w.canConfigureTask=()=>true;w.canCreateTask=()=>true;w.selectedWorker=()=>true;
  const src=fs.readFileSync('assets/work-plan.js','utf8');
@@ -19,7 +21,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  const picker=form.querySelector('.plan-repeat-picker');assert.ok(picker);
  picker.querySelector('[data-repeat=monthly_last_weekday]').click();await new Promise(r=>setTimeout(r,0));assert.match(form.querySelector('.plan-date-selection').textContent,/2026-12-25/);await save();
  assert.equal(calls.at(-1).name,'work_plan_set_date_repeat');assert.equal(calls.at(-1).args.p_date,'2026-12-25');assert.equal(calls.at(-1).args.p_repeat,'monthly_last_weekday');assert.equal(calls.at(-1).args.p_reset,true);
- picker.querySelector('[data-repeat=custom]').click();const every=picker.querySelector('input[type=number]');every.value='2';every.dispatchEvent(new w.Event('input'));await save();assert.equal(calls.at(-1).args.p_interval,2);
+ picker.querySelector('[data-repeat=custom]').click();let custom=d.querySelector('.plan-repeat-custom-dialog[open]');assert.ok(custom);assert.match(custom.textContent,/Último viernes de cada mes/);assert.equal(custom.querySelectorAll('input[type=date]')[1].disabled,true);
+ let every=custom.querySelector('input[type=number]');every.value='2';every.dispatchEvent(new w.Event('input'));assert.match(custom.textContent,/Último viernes cada 2 meses/);
+ [...custom.querySelectorAll('button')].find(b=>b.textContent==='Cancelar').click();await save();assert.equal(calls.at(-1).args.p_interval,1);
+ picker.querySelector('[data-repeat=custom]').click();custom=d.querySelector('.plan-repeat-custom-dialog[open]');every=custom.querySelector('input[type=number]');every.value='2';every.dispatchEvent(new w.Event('input'));
+ [...custom.querySelectorAll('button')].find(b=>b.textContent==='Hasta una fecha').click();const end=custom.querySelectorAll('input[type=date]')[1];assert.equal(end.disabled,false);end.value='2026-12-24';
+ const apply=[...custom.querySelectorAll('button')].find(b=>b.textContent==='Aplicar repetición');apply.click();assert.match(custom.querySelector('[role=alert]').textContent,/fecha final/);assert.equal(custom.open,true);
+ [...custom.querySelectorAll('button')].find(b=>b.textContent==='Sin límite').click();apply.click();assert.equal(d.querySelector('.plan-repeat-custom-dialog[open]'),null);await save();assert.equal(calls.at(-1).args.p_interval,2);assert.equal(calls.at(-1).args.p_until,null);
  picker.querySelector('[data-repeat=none]').click();await save();assert.equal(calls.at(-1).args.p_repeat,'none');
  w.editTaskDate({...task,equipment_incident_id:'incident'});assert.equal(form.querySelector('.plan-repeat-picker'),null);
  w.editTaskDate({...task,repeat_kind:'monthly_last_weekday',repeat_anchor:'2026-12-25'});assert.equal(form.querySelector('.plan-repeat-picker'),null); // old occurrence, not series leaf
