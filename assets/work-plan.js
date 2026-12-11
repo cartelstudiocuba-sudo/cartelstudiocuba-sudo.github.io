@@ -543,15 +543,31 @@ function mountRepeatPicker(form,t,getDate,onDate,{requireRepeat=false}={}){
  return {refresh:draw,read(){const date=getDate();if(kind!=='none'&&!date)throw Error('Selecciona una fecha para repetir la tarea o elige No se repite.');if(requireRepeat&&kind==='none')throw Error('Selecciona una repetición.');if(!Number.isInteger(interval)||interval<1||interval>365)throw Error('El intervalo debe estar entre 1 y 365.');if(until&&date&&until<date)throw Error('La fecha final debe ser igual o posterior a la primera ocurrencia.');return {kind,interval:kind==='none'?1:interval,until:kind==='none'?null:until||null,dirty,reset,date:kind==='monthly_last_weekday'&&reset&&date?lastMatchingWeekday(date):date};}};
 }
 function recurringTasks(){return (data.recurring||[]).filter(selectedWorker);}
+function openRecurringDetail(t,p){
+ if(busy)return;
+ const {dialog,body}=taskDialog('Tarea recurrente','plan-recurring-detail-dialog'),hero=$('section','','plan-recurring-detail-hero'),icon=$('span','↻','plan-recurring-icon'),copy=$('div','','plan-recurring-copy');
+ copy.append($('strong',t.title),$('span',repeatRuleLabel(t.repeat_kind,t.repeat_interval,t.repeat_anchor||t.scheduled_on),'plan-recurring-rule'));hero.append(icon,copy);body.append(hero);
+ const facts=$('section','','plan-recurring-detail-facts');
+ for(const [label,value] of [['Responsable',p.role_title||p.full_name],['Próxima ocurrencia',t.scheduled_on?human(t.scheduled_on,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Sin fecha'],['Prioridad',priorities[t.priority]||'Normal'],['Fin de repetición',t.repeat_until?human(t.repeat_until,{day:'numeric',month:'long',year:'numeric'}):'Sin fecha límite']]){
+  const item=$('div');item.append($('small',label),$('strong',value));facts.append(item);
+ }
+ body.append(facts);
+ if(t.description){const notes=$('section','','plan-recurring-detail-notes');notes.append($('h3','Indicaciones'),$('p',t.description));body.append(notes);}
+ const actions=$('div','','plan-recurring-detail-actions');
+ if(repeatAllowed(t)&&!['done','cancelled','deleted'].includes(t.status))actions.append(btn('Editar repetición','plan-primary',()=>{if(busy)return;dialog.close();editTaskDate(t,true);}));
+ actions.append(btn('Ver tarea','plan-secondary',()=>{if(busy)return;dialog.close();openTaskMenu(t,p);}));body.append(actions);dialog.showModal();
+}
 function renderRecurringList(){
  const rows=recurringTasks(),heading=$('div','','plan-board-heading plan-recurring-heading');heading.append($('h2','Recurrentes'),$('span',rows.length+' '+(rows.length===1?'serie activa':'series activas'),'plan-muted'));
  if(data.people.some(p=>canCreateTask(p)&&(!person||p.user_id===person)))heading.append(btn('＋ Nueva recurrente','plan-primary',()=>editRecurring()));list.append(heading);
  list.append($('p','Las series se muestran una sola vez. Cada ocurrencia se incorpora al plan con su fecha y conserva su propio historial.','plan-recurring-intro'));
  const group=$('div','','plan-recurring-list');
- for(const t of rows){const p=data.people.find(x=>x.user_id===t.worker_id);if(!p)continue;const row=$('article','','plan-recurring-card'),icon=$('span','↻','plan-recurring-icon'),copy=$('div','','plan-recurring-copy'),labels=$('div','','plan-recurring-tags'),actions=$('div','','plan-recurring-actions');
+ for(const t of rows){const p=data.people.find(x=>x.user_id===t.worker_id);if(!p)continue;
+  const row=btn('','plan-recurring-card',()=>openRecurringDetail(t,p)),icon=$('span','↻','plan-recurring-icon'),copy=$('span','','plan-recurring-copy'),labels=$('span','','plan-recurring-tags');
+  row.setAttribute('aria-haspopup','dialog');row.setAttribute('aria-label','Abrir tarea recurrente: '+t.title);
   labels.append($('span',repeatRuleLabel(t.repeat_kind,t.repeat_interval,t.repeat_anchor||t.scheduled_on),'plan-recurring-rule'),$('span',p.role_title||p.full_name,'plan-recurring-owner'));copy.append($('strong',t.title),labels);
-  const date=$('div','','plan-recurring-next');date.append($('small',t.scheduled_on<today()?'Última ocurrencia':'Próxima ocurrencia'),$('strong',t.scheduled_on?human(t.scheduled_on,{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'Sin fecha'));if(t.repeat_until)date.append($('small','Hasta '+human(t.repeat_until,{day:'numeric',month:'short',year:'numeric'})));
-  if(repeatAllowed(t)&&!['done','cancelled','deleted'].includes(t.status))actions.append(btn('Editar repetición','plan-secondary',()=>editTaskDate(t,true)));actions.append(btn('Ver tarea','plan-secondary',()=>openTaskMenu(t,p)));row.append(icon,copy,date,actions);group.append(row);
+  const date=$('span','','plan-recurring-next');date.append($('small',t.scheduled_on<today()?'Última ocurrencia':'Próxima ocurrencia'),$('strong',t.scheduled_on?human(t.scheduled_on,{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'Sin fecha'));if(t.repeat_until)date.append($('small','Hasta '+human(t.repeat_until,{day:'numeric',month:'short',year:'numeric'})));
+  const chevron=$('span','›','plan-recurring-chevron');chevron.setAttribute('aria-hidden','true');row.append(icon,copy,date,chevron);group.append(row);
  }
  if(!rows.length)group.append($('p','Todavía no hay tareas recurrentes en este plan.','plan-drop-empty'));list.append(group);
 }

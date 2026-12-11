@@ -23,6 +23,17 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  picker.querySelector('[data-repeat=none]').click();await save();assert.equal(calls.at(-1).args.p_repeat,'none');
  w.editTaskDate({...task,equipment_incident_id:'incident'});assert.equal(form.querySelector('.plan-repeat-picker'),null);
  w.editTaskDate({...task,repeat_kind:'monthly_last_weekday',repeat_anchor:'2026-12-25'});assert.equal(form.querySelector('.plan-repeat-picker'),null); // old occurrence, not series leaf
+ // Every list row is itself a single accessible button; actions exist only in its popup.
+ const recurring={...task,title:'Día mensual de la técnica',description:'Mantenimiento general',repeat_kind:'monthly_last_weekday',repeat_anchor:'2026-12-25',scheduled_on:'2026-12-25',status:'pending'};
+ w.data.recurring=[recurring];w.person='worker';w.list=d.querySelector('main');w.busy=false;w.priorities={normal:'Normal'};
+ w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.remove()};
+ w.taskDialog=(title,cls)=>{const dialog=w.$('dialog','',cls),body=w.$('div');dialog.append(w.$('h2',title),body);d.body.append(dialog);return {dialog,body};};
+ let edited=null,viewed=null;w.editTaskDate=(t,openRepeat)=>{edited={id:t.id,openRepeat}};w.openTaskMenu=(t,p)=>{viewed=t.id};
+ w.renderRecurringList();const row=w.list.querySelector('.plan-recurring-card');assert.equal(row.tagName,'BUTTON');assert.equal(row.querySelectorAll('button').length,0);assert.equal(row.getAttribute('aria-haspopup'),'dialog');
+ row.click();let popup=d.querySelector('.plan-recurring-detail-dialog[open]');assert.ok(popup);assert.match(popup.textContent,/Día mensual de la técnica.*Último viernes de cada mes/);
+ const actions=()=>[...popup.querySelectorAll('.plan-recurring-detail-actions button')];
+ assert.deepEqual(actions().map(b=>b.textContent),['Editar repetición','Ver tarea']);actions()[0].click();assert.deepEqual(edited,{id:'task',openRepeat:true});assert.equal(d.querySelector('.plan-recurring-detail-dialog[open]'),null);
+ row.click();popup=d.querySelector('.plan-recurring-detail-dialog[open]');actions()[1].click();assert.equal(viewed,'task');assert.equal(d.querySelector('.plan-recurring-detail-dialog[open]'),null);
  const team=fs.readFileSync('assets/work-plan-team.js','utf8');w.eval(team);
  const count=w.CartelPlanTeam.counts({global:[],tasks:[],recurring:[{worker_id:'worker'},{worker_id:'other'}]},'worker','2026-12-11');assert.equal(count.recurring,1);assert.equal(count.this_week,0);
  w.close();console.log('Recurring selector, last weekday, custom interval, stop, non-recurring automated tasks and series count OK');
