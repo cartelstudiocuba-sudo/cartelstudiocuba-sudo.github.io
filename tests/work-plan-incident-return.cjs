@@ -38,7 +38,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].args)),{p_incident:'incident',p_task:'task'});
  assert.ok(!calls.some(c=>c.name==='equipment_list_light'||c.name==='equipment_list'||c.name==='work_plan_global'));
  const btn=label=>[...shadow.querySelectorAll('button')].find(x=>x.textContent===label);
- btn('Registrar avance').click();assert.equal(shadow.querySelector('#dialog-title').textContent,'Registrar avance');assert.match(shadow.querySelector('.incident-evidence-picker').textContent,/Galería.*Tomar foto/);
+ btn('Registrar avance').click();assert.equal(shadow.querySelector('#dialog-title').textContent,'Registrar avance');assert.match(shadow.querySelector('.incident-evidence-picker').textContent,/Galería.*Tomar foto/);assert.equal(shadow.querySelector('[name=note]').parentElement.textContent,'Actualización de seguimiento');assert.equal(shadow.querySelector('[name=note]').parentElement.nextElementSibling.classList.contains('incident-evidence-picker'),true);
  shadow.querySelector('[name=note]').value='Avance';
  failSave=true;await shadow.querySelector('form').onsubmit({preventDefault(){}});assert.match(shadow.querySelector('#form-error').textContent,/No se pudo guardar/);
  failSave=false;await shadow.querySelector('form').onsubmit({preventDefault(){}});assert.equal(committed,true);assert.equal(calls.filter(c=>c.name==='incident_v2_change').at(-1).args.p_data.obligation_id,'ob1');assert.equal(dialog.dataset.incidentMode,'1');

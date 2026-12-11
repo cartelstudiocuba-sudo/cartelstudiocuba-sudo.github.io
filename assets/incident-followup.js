@@ -343,8 +343,11 @@ function incidentV2Action(i,o,action,destination=null){
 
  if(action==='destination'){root.append(n('h3',economicDestinations[destination]),n('p',destination==='keep'?'El equipo permanecerá en el inventario, conservando su estado operativo actual.':'Se dará de baja una unidad física y se registrará el movimiento en el historial de bajas. Comprueba que la unidad está disponible y que no quedan seguimientos pendientes.','wide'));field(root,'Fecha de la decisión','date',today(),'date',{required:true});if(destination==='deliver')field(root,'Persona que recibe','recipient',o.payer,'text',{readonly:true});}
  if(action==='approve'){root.append(n('p','Confirma el responsable material y el importe. Después podrás registrar los pagos recibidos según tus permisos.','wide'),economicPanel(o));}
+ const isAdvance=action==='update'||action==='note';
+ if(isAdvance)field(root,'Actualización de seguimiento','note','','textarea',{wide:true,required:true});
  if(['payment','resolve','note','update','destination'].includes(action))incidentEvidenceInput(root,evidence);
- field(root,action==='resolve'?'Trabajo realizado':action==='add'?'Descripción de la obligación':action==='destination'&&destination!=='keep'?'Motivo de baja':'Observaciones','note','','textarea',{wide:true,required:['resolve','update','note','exempt','add'].includes(action)||action==='destination'&&destination!=='keep'});$('save').textContent=labels[action];if(o?.kind==='economic')$('cancel').textContent='Volver';
+ if(!isAdvance)field(root,action==='resolve'?'Trabajo realizado':action==='add'?'Descripción de la obligación':action==='destination'&&destination!=='keep'?'Motivo de baja':'Observaciones','note','','textarea',{wide:true,required:['resolve','exempt','add'].includes(action)||action==='destination'&&destination!=='keep'});
+ $('save').textContent=labels[action];if(o?.kind==='economic')$('cancel').textContent='Volver';
 }
 
  return {incidentV2Detail,economicDetail,incidentV2Action,economicBadge,economicBalances,economicProgress,economicPanel,incidentEvidenceThumbnail};

@@ -40,11 +40,12 @@ w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipm
  prev.click();assert.equal(download.download,'evidencia-2.jpg');viewer.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));assert.equal(download.download,'evidencia-1.jpg');assert.equal(prev.disabled,true);viewer.querySelector('button').click();assert.equal(d.querySelector('.incident-evidence-viewer'),null);
  files=Array.from({length:7},(_,j)=>({filename:'foto-'+j+'.jpg',content:'data:image/jpeg;base64,/9j/2Q==',purpose:'registration'}));await open(i);assert.deepEqual([...d.querySelectorAll('.incident-evidence-row')].map(row=>row.style.getPropertyValue('--evidence-columns')),['4','3']);
  d.querySelector('.incident-control-footer>button:nth-child(2)').click();
- assert.equal(d.querySelector('#dialog-title').textContent,'Registrar avance');
+ assert.equal(d.querySelector('#dialog-title').textContent,'Registrar avance');assert.equal(d.querySelector('[name=note]').parentElement.textContent,'Actualización de seguimiento');assert.equal(d.querySelector('[name=note]').parentElement.nextElementSibling.classList.contains('incident-evidence-picker'),true);assert.equal(d.querySelector('[name=note]').required,true);
  d.querySelector('[name=note]').value='Avance de prueba';await w.test.invoke();assert.equal(calls.filter(c=>c.name==='incident_v2_change').at(-1).args.p_data.obligation_id,'ob1');assert.equal(calls.filter(c=>c.name==='incident_v2_change').at(-1).args.p_data.action,'update');
  await open({...i,obligations:[o,{...o,id:'ob2',task_id:'task-2',kind:'replacement'}]});
  const select=d.querySelector('.incident-control-selector select');select.value='ob2';select.dispatchEvent(new w.Event('change'));assert.match(d.querySelector('.incident-control-planning').textContent,/2026-12-15/);
  d.querySelector('.incident-control-footer>button:nth-child(3)').click();assert.equal(d.querySelector('#dialog-title').textContent,'Registrar resolución');d.querySelector('[name=note]').value='Resuelta';await w.test.invoke();assert.equal(calls.filter(c=>c.name==='incident_v2_change').at(-1).args.p_data.obligation_id,'ob2');
+ await open({...i,obligations:[]});d.querySelector('.incident-control-footer>button:nth-child(2)').click();assert.equal(d.querySelector('[name=note]').parentElement.textContent,'Actualización de seguimiento');assert.equal(d.querySelector('[name=note]').parentElement.nextElementSibling.classList.contains('incident-evidence-picker'),true);
  caps={manage:false,approve:false,finance:false};await open(i);assert.deepEqual(labels(),['Volver']);
  const css=fs.readFileSync('assets/equipment.css','utf8');
  assert.match(css,/incident-control-dialog #fields\{display:flex;flex:1 1 auto;flex-direction:column[^}]+overflow-y:auto/);
