@@ -44,7 +44,9 @@ function badge(target,count){if(!target)return;let b=target.querySelector(':scop
 let dashboardCount=0;
 function decorate(){const link=document.querySelector('.nav a[href="/solicitudes.html"]');if(link){link.dataset.navigationLabel='Solicitudes';badge(link,dashboardCount);const group=link.closest('.personal-nav-group')?.querySelector('.nav-parent');if(group){group.dataset.navigationLabel='Organización';badge(group,dashboardCount);}}document.querySelectorAll('[data-unified-request-notice]').forEach(t=>badge(t,dashboardCount));}
 const changed=new Set(['purchase-budget-changed','inventory-orders-changed','equipment-incidents-changed','fridge-reconciliation-changed','investment-proposals-changed','unified-requests-changed']);
+function canAccess(navigation){return navigation?.is_owner===true||['jefe_audiovisuales','jefe_grafica','manager_general'].includes(navigation?.home_role);}
 function mountDashboard({home,client,userId,navigation,open}){
+ if(!canAccess(navigation))return;
  if(!home||home.querySelector('.request-center-home'))return;
  const panel=make('section',null,'request-center-home'),header=make('header'),title=make('h2','Solicitudes pendientes de revisión'),count=make('span','—','request-center-count'),list=make('div',null,'request-center-home-list'),all=make('button','Ver todas las solicitudes ›','request-center-all');all.type='button';all.onclick=()=>open('/solicitudes.html');header.append(title,count);panel.append(header,list,all);const target=home.querySelector('.tech-home')||home,anchor=target.querySelector('.operational-shortcuts,.modules,.module-grid');if(anchor)anchor.before(panel);else target.append(panel);
  let running=false,queued=false;
@@ -53,5 +55,5 @@ function mountDashboard({home,client,userId,navigation,open}){
  window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===document.getElementById('frame')?.contentWindow&&changed.has(e.data?.type))void refresh();});
  window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});window.addEventListener('cartel-navigation-ready',decorate);document.querySelectorAll('[data-home]').forEach(t=>t.addEventListener('click',refresh));setInterval(()=>{if(!document.hidden)void refresh();},30000);
 }
-window.CartelRequestsCenter={collect,card,icon,loadThumbnails,types,decorate,mountDashboard,changed};
+window.CartelRequestsCenter={collect,card,icon,loadThumbnails,types,decorate,mountDashboard,changed,canAccess};
 })();
