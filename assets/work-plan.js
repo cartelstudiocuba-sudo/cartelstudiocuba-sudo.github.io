@@ -446,16 +446,42 @@ function renderRecurringTaskHeader(body,t,p,canEditText){
  const rule=repeatRuleLabel(t.repeat_kind||'none',t.repeat_interval,t.repeat_anchor||t.scheduled_on);
  const hero=$('section','','plan-recurring-unified-hero'),icon=$('span','↻','plan-recurring-icon'),copy=$('div','','plan-recurring-copy'),tags=$('div','','plan-recurring-unified-tags');
  tags.append($('span',p.role_title||p.full_name||'Sin responsable','plan-recurring-owner'),$('span',priorities[t.priority]||'Sin prioridad','plan-priority-tag'),$('span',labels[t.status]||t.status,'plan-status-tag'));
- copy.append($('small','TAREA RECURRENTE','plan-recurring-unified-kicker'),$('h3',t.title),tags);hero.append(icon,copy);
- if(canEditText&&!canEditTask(p,t)){const editText=btn('✎','plan-task-text-edit',()=>editTaskText(t));editText.setAttribute('aria-label','Editar texto de la tarea');hero.append(editText);}
+ const textBlock=$('div','','plan-recurring-header-text'),notes=$('div','','plan-recurring-header-notes');
+ notes.append($('small','Indicaciones'),$('p',t.description||'Sin indicaciones'));
+ textBlock.append($('h3',t.title),notes);copy.append($('small','TAREA RECURRENTE','plan-recurring-unified-kicker'),textBlock,tags);hero.append(icon,copy);
+ if(canEditText){
+  const editText=btn('✎','plan-task-text-edit plan-recurring-inline-pencil',()=>{
+   if(busy)return;
+   const dialog=body.closest('dialog');if(!dialog||dialog.dataset.recurringEditing==='1')return;
+   dialog.dataset.recurringEditing='1';editText.hidden=true;textBlock.hidden=true;
+   const form=$('form','','plan-form plan-recurring-inline-editor'),title=field(form,'Nombre de la tarea',$('input')),description=field(form,'Indicaciones',$('textarea'));
+   title.required=true;title.maxLength=180;title.value=t.title;description.maxLength=3000;description.rows=3;description.value=t.description||'';
+   const error=$('p','','plan-message'),actions=$('div','','plan-recurring-inline-actions'),save=$('button','✓ Guardar','plan-primary');save.type='submit';error.setAttribute('role','status');
+   const otherBlocks=[...body.children].filter(node=>node!==hero);for(const node of otherBlocks)node.inert=true;
+   const finish=()=>{if(form.activeDictation)form.activeDictation();delete dialog.dataset.recurringEditing;for(const node of otherBlocks)node.inert=false;form.remove();textBlock.hidden=false;editText.hidden=false;};
+   const cancel=btn('Cancelar','plan-secondary',()=>{if(busy)return;finish();editText.focus();});
+   actions.append(cancel,save);form.append(error,actions);copy.insertBefore(form,tags);
+   enableTaskDictation(form,dialog,title,'tarea');enableTaskDictation(form,dialog,description,'indicaciones');
+   form.onsubmit=async e=>{
+    e.preventDefault();if(busy||form.activeDictation)return;
+    const name=title.value.trim(),detail=description.value;
+    if(!name||name.length>180||detail.length>3000){error.textContent='Introduce un título válido y unas indicaciones de hasta 3000 caracteres.';return;}
+    busy=true;for(const control of form.querySelectorAll('button,input,textarea'))control.disabled=true;error.textContent='Guardando…';
+    try{
+     await rpc('work_plan_edit_text',{p_id:t.id,p_title:name,p_description:detail,p_expected:t.revision});
+     finish();renderTaskMenu(dialog,body,{...t,title:name,description:detail,revision:t.revision+1},p);await load();
+    }catch(e){error.textContent=e.message||'No se pudo guardar. Inténtalo de nuevo.';}
+    finally{busy=false;for(const control of form.querySelectorAll('button,input,textarea'))control.disabled=false;}
+   };title.focus();
+  });editText.setAttribute('aria-label','Editar nombre e indicaciones');editText.title='Editar nombre e indicaciones';hero.append(editText);
+ }
  const panels=$('section','','plan-recurring-unified-panels'),recurrence=$('section','','plan-recurring-unified-repeat'),current=$('section','','plan-recurring-unified-current');
  const heading=(symbol,title)=>{const h=$('h4');h.append($('span',symbol,'plan-recurring-unified-panel-icon'),$('span',title));return h;};
  recurrence.append(heading('↻','Repetición'),$('strong',rule,'plan-recurring-unified-rule'),repeatGraphic(t.repeat_kind||'none',t.scheduled_on||t.repeat_anchor),$('small',t.repeat_until?'Hasta '+human(t.repeat_until,{day:'numeric',month:'long',year:'numeric'}):'Sin fecha límite'));
  const date=$('div','','plan-recurring-unified-date');if(t.scheduled_on){date.append($('strong',String(Number(t.scheduled_on.slice(8,10)))), $('span',human(t.scheduled_on,{weekday:'long',month:'long',year:'numeric'})));}else date.append($('span','Por distribuir'));
  current.append(heading('▦','Tarea actual'),$('small',t.scheduled_on&&t.scheduled_on>=today()&&t.repeat_kind!=='none'?'Próxima ocurrencia':'Fecha de la tarea'),date,$('small','Estado · '+(labels[t.status]||t.status)), $('small','Prioridad · '+(priorities[t.priority]||'Sin prioridad')));
  panels.append(recurrence,current);
- const notes=$('section','','plan-recurring-detail-notes plan-recurring-unified-notes');notes.append($('h3','Indicaciones'),$('p',t.description||'Sin indicaciones'));
- body.append(hero,panels,notes);
+ body.append(hero,panels);
 }
 function renderTaskMenu(dialog,body,t,p){
  dialog.dataset.taskId=t.id;dialog.dataset.taskWeek=t.week_start;body.replaceChildren();
@@ -491,12 +517,12 @@ function renderTaskMenu(dialog,body,t,p){
   action('◷',unified?'Horario y avisos':'Horario, alarma y repetición',schedule.join(' · '),()=>configure(t,unified));
  }
  if(unified&&editable&&repeatAllowed(t)){action('↻','Repetición','Editar frecuencia',()=>editTaskDate(t,true));menu.lastElementChild.classList.add('plan-recurring-repeat-action');}
- if(!t.bar_restock&&canEditTask(p,t)&&!['cancelled','deleted'].includes(t.status))action('✎','Editar tarea','Título, prioridad e indicaciones',()=>edit(t));
+ if(!unified&&!t.bar_restock&&canEditTask(p,t)&&!['cancelled','deleted'].includes(t.status))action('✎','Editar tarea','Título, prioridad e indicaciones',()=>edit(t));
  if((t.equipment_incident_id||unified)&&menu.childElementCount)body.append($('h3','Gestión de tarea','plan-task-management-heading'));body.append(menu);if(editable&&t.equipment_incident_id){body.append($('p','Completa esta tarea resolviendo su obligación en Incidencias.','plan-note'));}else if(editable){const result=$('p','','plan-message');result.setAttribute('role','status');const done=btn('✓ Completar tarea','plan-primary plan-complete-task',async()=>{if(busy)return;busy=true;done.disabled=true;result.textContent='Guardando…';try{await rpc('work_plan_status',{p_id:t.id,p_status:'done',p_note:t.progress_note||'',p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;done.disabled=false;}});body.append(done,result);}
 }
 async function refreshOpenTaskMenus(){
  for(const dialog of document.querySelectorAll('.plan-task-menu-dialog[open]')){
-  if(dialog.dataset.incidentMode==='1')continue;
+  if(dialog.dataset.incidentMode==='1'||dialog.dataset.recurringEditing==='1')continue;
   const id=dialog.dataset.taskId;let task=[...calendarTasks,...data.tasks,...(data.global||[]),...(data.recurring||[])].find(t=>t.id===id);
   if(!task&&dialog.dataset.taskWeek){try{const result=await rpc('work_plan_week',{p_from:dialog.dataset.taskWeek,p_to:dialog.dataset.taskWeek});task=(result.tasks||[]).find(t=>t.id===id);}catch{}}
   if(!dialog.open)continue;const p=data.people.find(x=>x.user_id===task?.worker_id);
