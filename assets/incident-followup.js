@@ -352,7 +352,55 @@ function incidentV2Action(i,o,action,destination=null){
   if(o.kind!=='retirement'){
    const status=control('check','Estado resultante','resulting_state','repaired','text',{options:incidentOutcomes.active.filter(([k])=>incidentNoFollow.has(k))},'status');
    status.input.required=true;
-   function drawStatus(){const state=status.input.value,icon=recordIcon(statusIcons[state]||'info');icon.classList.add('incident-resolution-icon');status.cell.firstChild.replaceWith(icon);status.cell.dataset.state=state;status.input.title=status.input.selectedOptions[0]?.textContent||'';}
+   // Keep the real select as the submitted field, but use an accessible styled listbox.
+   const cell=n('div',null,status.cell.className);cell.dataset.kind='status';cell.append(...status.cell.childNodes);status.cell.replaceWith(cell);status.cell=cell;
+   const copy=cell.querySelector('.incident-resolution-copy');status.input.hidden=true;status.input.tabIndex=-1;status.input.setAttribute('aria-hidden','true');
+   const trigger=b('','incident-resolution-status-trigger',()=>{if(menuOpen)closeMenu(true);else openMenu();}),selectedLabel=n('span',null,'incident-resolution-selected-label'),chevron=recordIcon('chevron-right');
+   trigger.append(selectedLabel,chevron);trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
+   const menu=n('div',null,'incident-resolution-status-menu'),menuId='resolution-status-'+op;menu.id=menuId;menu.hidden=true;menu.setAttribute('role','listbox');menu.setAttribute('aria-label','Estado resultante');trigger.setAttribute('aria-controls',menuId);
+   const canPopover=typeof menu.showPopover==='function'&&typeof menu.hidePopover==='function';if(canPopover)menu.setAttribute('popover','manual');
+   copy.append(trigger);cell.append(menu);
+   const options=[...status.input.options].map(option=>{
+    const choice=b('','incident-resolution-option',()=>choose(option.value));choice.dataset.state=option.value;choice.setAttribute('role','option');choice.tabIndex=-1;
+    const icon=recordIcon(statusIcons[option.value]||'info'),mark=recordIcon('check');icon.classList.add('incident-resolution-option-icon');mark.classList.add('incident-resolution-option-check');
+    choice.append(icon,n('span',option.textContent),mark);menu.append(choice);return choice;
+   });
+   let menuOpen=false,usingTopLayer=false,listenerController=null;
+   function drawStatus(){
+    const state=status.input.value,icon=recordIcon(statusIcons[state]||'info');icon.classList.add('incident-resolution-icon');cell.firstChild.replaceWith(icon);cell.dataset.state=state;
+    selectedLabel.textContent=status.input.selectedOptions[0]?.textContent||'';trigger.setAttribute('aria-label','Estado resultante: '+selectedLabel.textContent);trigger.title=selectedLabel.textContent;
+    options.forEach(choice=>choice.setAttribute('aria-selected',String(choice.dataset.state===state)));
+   }
+   function place(){
+    if(!usingTopLayer||!menuOpen)return;
+    const rect=trigger.getBoundingClientRect(),bounds=dialog.getBoundingClientRect(),viewportWidth=document.documentElement.clientWidth||window.innerWidth,viewportHeight=document.documentElement.clientHeight||window.innerHeight;
+    const leftEdge=Math.max(8,bounds.left+8),rightEdge=Math.min(viewportWidth-8,bounds.right-8),width=Math.min(Math.max(rect.width,320),Math.max(120,rightEdge-leftEdge));menu.style.width=width+'px';
+    const spaceBelow=viewportHeight-rect.bottom-12,spaceAbove=rect.top-12,above=spaceBelow<menu.scrollHeight&&spaceAbove>spaceBelow,available=Math.max(100,above?spaceAbove:spaceBelow);
+    menu.style.maxHeight=Math.min(260,available)+'px';menu.style.left=Math.max(leftEdge,Math.min(rect.right-width,rightEdge-width))+'px';
+    menu.style.top=(above?Math.max(8,rect.top-menu.offsetHeight-6):rect.bottom+6)+'px';
+   }
+   function closeMenu(focus=false){
+    if(!menuOpen)return;menuOpen=false;listenerController?.abort();listenerController=null;
+    if(usingTopLayer){try{menu.hidePopover();}catch{}}
+    usingTopLayer=false;menu.hidden=true;menu.classList.remove('is-open','is-floating');trigger.setAttribute('aria-expanded','false');if(focus&&trigger.isConnected)trigger.focus();
+   }
+   function openMenu(){
+    if(menuOpen)return;menuOpen=true;menu.hidden=false;menu.classList.add('is-open');trigger.setAttribute('aria-expanded','true');
+    if(canPopover){try{menu.showPopover();usingTopLayer=true;menu.classList.add('is-floating');}catch{menu.removeAttribute('popover');}}
+    place();listenerController=new AbortController();const opts={signal:listenerController.signal};
+    document.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(cell)&&!e.composedPath().includes(menu))closeMenu();},{...opts,capture:true});
+    window.addEventListener('resize',place,opts);root.addEventListener('scroll',place,opts);dialog.addEventListener('close',()=>closeMenu(),opts);
+    (options.find(x=>x.dataset.state===status.input.value)||options[0])?.focus({preventScroll:true});
+   }
+   function choose(value){status.input.value=value;status.input.dispatchEvent(new Event('change',{bubbles:true}));closeMenu(true);}
+   function keys(e){
+    if(e.key==='Escape'&&menuOpen){e.preventDefault();e.stopPropagation();closeMenu(true);return;}
+    if(e.key==='Tab'&&menuOpen){closeMenu(true);return;}
+    if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+    e.preventDefault();if(!menuOpen){openMenu();return;}
+    const active=options.findIndex(x=>x===e.target),next=e.key==='Home'?0:e.key==='End'?options.length-1:(Math.max(0,active)+(e.key==='ArrowDown'?1:-1)+options.length)%options.length;options[next]?.focus({preventScroll:true});
+   }
+   trigger.addEventListener('keydown',keys);menu.addEventListener('keydown',keys);
    status.input.addEventListener('change',drawStatus);drawStatus();
   }else{
    const cell=n('div',null,'incident-resolution-control'),copy=n('span',null,'incident-resolution-copy'),icon=recordIcon('retire');cell.dataset.kind='status';cell.dataset.state='retired';icon.classList.add('incident-resolution-icon');copy.append(n('span','Estado resultante','incident-resolution-caption'),n('strong','Baja definitiva aprobada','incident-resolution-fixed'));cell.append(icon,copy);strip.append(cell);
@@ -376,7 +424,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=243-resolution-b';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=244-status-menu-glass';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
