@@ -31,7 +31,19 @@ const photoLoader=window.CartelEquipmentPhotos?.create(client);
 const hasPhoto=p=>safePhoto(p?.photo)||p?.has_photo===true;
 async function rpc(name,args={}){const {data,error}=await client.rpc(name,args);if(error)throw error;return data;}
 const pendingOperations=new Map();
-async function mutate(action,id,values){const key=JSON.stringify([action,id||null,values]);let req=pendingOperations.get(key);if(!req){req=crypto.randomUUID();pendingOperations.set(key,req);}const result=await rpc('equipment_action',{p_action:action,p_id:id||null,p_data:{...values,operation_id:req}});pendingOperations.delete(key);return result;}
+const isEquipmentTimeout=error=>error?.code==='57014'||/statement timeout/i.test(error?.message||'');
+async function retryEquipmentSave(save){
+ try{return await save();}catch(error){
+  if(!isEquipmentTimeout(error))throw error;
+  $('form-error').textContent='El servidor está tardando. Reintentando el guardado…';
+  await new Promise(resolve=>setTimeout(resolve,450));
+  try{return await save();}catch(next){
+   if(!isEquipmentTimeout(next))throw next;
+   throw Error('El servidor tardó demasiado. Los datos del formulario se conservan; vuelve a intentar Guardar.');
+  }
+ }
+}
+async function mutate(action,id,values){const key=JSON.stringify([action,id||null,values]);let req=pendingOperations.get(key);if(!req){req=crypto.randomUUID();pendingOperations.set(key,req);}const args={p_action:action,p_id:id||null,p_data:{...values,operation_id:req}},save=()=>rpc('equipment_action',args);const result=await (action==='item'?retryEquipmentSave(save):save());pendingOperations.delete(key);return result;}
 function heading(title){return n('h2',title,'heading')}
 function toolbar(...nodes){const el=n('div',null,'toolbar');el.append(...nodes);return el;}
 function sectionEmpty(text){return n('p',text,'empty');}
@@ -77,7 +89,7 @@ let equipmentLoadEpoch=0;
 // Refresh unchanged item photos by reference rather than downloading them again.
 async function equipmentDeltaRead(client,previous){
  if(window.CartelEquipmentPhotos)return window.CartelEquipmentPhotos.snapshot(client,previous);
- const result=await client.rpc('equipment_list');if(result.error)throw result.error;return result.data;
+ const result=await client.rpc('equipment_list_light');if(result.error)throw result.error;return result.data;
 }
 async function readEquipment(force=false){
  let shared=null;
@@ -802,11 +814,11 @@ async function editItem(p){
     delete payload.kit_name_draft;delete payload.kit_icon_draft;
     if(!p&&payload.initial_condition!=='good'&&!payload.initial_problem?.trim())throw Error('Describe el problema del equipo.');
     if(payload.initial_condition==='good')delete payload.initial_problem;
-    try{if(initialIncident){if(initialIncident.value_mode==='total'&&initialIncident.economic&&!initialIncident.detection_only){const total=Number(payload.unit_value);if(!(total>0))throw Error('El valor del equipo debe ser mayor que cero para la reposición total.');initialIncident.amount=total.toFixed(2);for(const o of initialIncident.obligations||[])if(o.kind==='economic'){o.amount=total;o.currency='USD';}}const args={p_item:{...payload,operation_id:itemOperation},p_incident:initialIncident};if(p)await rpc('equipment_edit_with_incident',{...args,p_id:p.id});else await rpc('equipment_item_with_incident',{...args,p_item:{...args.p_item,initial_condition:'good'}});}else await mutate('item',p?.id,payload);}
+    try{if(initialIncident){if(initialIncident.value_mode==='total'&&initialIncident.economic&&!initialIncident.detection_only){const total=Number(payload.unit_value);if(!(total>0))throw Error('El valor del equipo debe ser mayor que cero para la reposición total.');initialIncident.amount=total.toFixed(2);for(const o of initialIncident.obligations||[])if(o.kind==='economic'){o.amount=total;o.currency='USD';}}const args={p_item:{...payload,operation_id:itemOperation},p_incident:initialIncident};if(p)await retryEquipmentSave(()=>rpc('equipment_edit_with_incident',{...args,p_id:p.id}));else await retryEquipmentSave(()=>rpc('equipment_item_with_incident',{...args,p_item:{...args.p_item,initial_condition:'good'}}));}else await mutate('item',p?.id,payload);}
     catch(error){
       if(/equipment_items_unique_assigned_letter/i.test(error.message||'')){activeEquipmentWizard?.show(1);throw Error('Esta letra o número ya está asignado a otro equipo. Selecciona otro identificador.');}
       if(!p&&/código ya existe|duplicate key/i.test(error.message||'')){
-        const latest=await rpc('equipment_list');const code=root.querySelector('[name="code"]');if(![...latest.items,...latest.containers].some(x=>String(x.code).toLowerCase()===code.value.trim().toLowerCase()))throw error;code.value=nextEquipmentCode(latest);activeEquipmentWizard?.show(0);throw Error('El código ya fue utilizado. Se ha sugerido el siguiente consecutivo; revisa y guarda nuevamente.');
+        const latest=await rpc('equipment_list_light');const code=root.querySelector('[name="code"]');if(![...latest.items,...latest.containers].some(x=>String(x.code).toLowerCase()===code.value.trim().toLowerCase()))throw error;code.value=nextEquipmentCode(latest);activeEquipmentWizard?.show(0);throw Error('El código ya fue utilizado. Se ha sugerido el siguiente consecutivo; revisa y guarda nuevamente.');
       }
       throw error;
     }

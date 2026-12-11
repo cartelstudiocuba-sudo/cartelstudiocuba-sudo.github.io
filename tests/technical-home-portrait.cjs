@@ -6,7 +6,7 @@ async function test(mode){
  const api={auth:{onAuthStateChange(fn){callbacks.push(fn)}},rpc:async(name)=>{
   if(name==='technical_home_portrait')return {data:mode==='missing'?null:{bucket:'hr-hiring-private',path:'test/portrait'}};
   if(name==='work_plan_global')return {data:{people:[{user_id:'self',full_name:'Test Worker'}],tasks:[],global:[]}};
-  if(name==='equipment_list')return {data:{items:[],incidents:[],orders:[]}};
+  if(name==='equipment_list_light')return {data:{items:[],incidents:[],orders:[]}};
   return {data:{products:[]}};
  },storage:{from(bucket){assert.equal(bucket,'hr-hiring-private');return {download:async path=>{assert.equal(path,'test/portrait');return {data:new w.Blob(['synthetic'],{type:'image/jpeg'})}}}}},from(){return {select(){return this},eq(){return this},in(){return this},order(){return this},then(resolve){resolve({data:[]})}}}};
  w.eval(source);w.CartelTechnicalHome.mount(w.document.querySelector('main'),api,{id:'self'},w.document.querySelector('nav'),()=>{});

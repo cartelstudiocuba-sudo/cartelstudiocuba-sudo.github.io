@@ -464,7 +464,7 @@
   }
  }
  async function equipmentAsset(){
-  const snapshot=await rpc('equipment_list');
+  const snapshot=await rpc('equipment_list_light');
   if(!Array.isArray(snapshot.items))throw Error('Inventario no disponible');
   return {USD:snapshot.items.reduce((total,p)=>{const quantity=Math.max(0,assetNumber(p.quantity)-assetNumber(p.retired));return total+(quantity?quantity*assetNumber(p.unit_value):0);},0),CUP:0};
  }

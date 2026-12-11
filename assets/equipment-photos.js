@@ -2,11 +2,11 @@
 const valid=s=>typeof s==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
 const has=p=>!!p&&(valid(p.photo)||p.has_photo===true);
 async function snapshot(client,previous){
- const r=await client.rpc('equipment_list_light');
- if(r.error){
-  if(!['PGRST202','42883'].includes(r.error.code))throw r.error;
-  const full=await client.rpc('equipment_list');if(full.error)throw full.error;return full.data;
+ let r=await client.rpc('equipment_list_light');
+ if(r.error&&(r.error.code==='57014'||/statement timeout/i.test(r.error.message||''))){
+  await new Promise(resolve=>setTimeout(resolve,400));r=await client.rpc('equipment_list_light');
  }
+ if(r.error)throw r.error;
  if(!Array.isArray(r.data?.items))throw Error('Inventario no disponible.');
  const old=new Map((previous?.items||[]).map(p=>[p.id,p]));
  for(const p of r.data.items){const cached=old.get(p.id);if(p.has_photo&&p.updated_at&&cached?.updated_at===p.updated_at){if(valid(cached.photo))p.photo=cached.photo;if(valid(cached.photo_thumbnail))p.photo_thumbnail=cached.photo_thumbnail;}}

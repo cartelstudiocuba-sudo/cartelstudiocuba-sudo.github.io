@@ -13,7 +13,7 @@ const unique=rows=>[...new Map(rows.map(t=>[t.id,t])).values()];
 // Refresh unchanged item photos by reference rather than downloading them again.
 async function equipmentDeltaRead(client,previous){
  if(window.CartelEquipmentPhotos)return window.CartelEquipmentPhotos.snapshot(client,previous);
- const result=await client.rpc('equipment_list');if(result.error)throw result.error;return result.data;
+ const result=await client.rpc('equipment_list_light');if(result.error)throw result.error;return result.data;
 }
 function equipmentBroker(client,userId){
  let value=null,received=0,pending=null,epoch=0,active=true;
