@@ -339,14 +339,33 @@ function incidentV2Action(i,o,action,destination=null){
  const extra=n('div',null,'wide');root.append(extra);function draw(){extra.replaceChildren();if(kind.value==='economic'){field(extra,'Responsable del pago','payer',i.responsible,'text',{required:true});field(extra,'Importe a recuperar','amount','','number',{min:.01,step:.01,required:true});field(extra,'Moneda','currency','USD','text',{options:[['USD','USD'],['CUP','CUP'],['EUR','EUR']]});field(extra,'Fecha límite','due_on',today(),'date',{required:true});field(extra,'Prioridad','priority','normal','text',{options:[['normal','Normal'],['high','Alta'],['urgent','Urgente'],['low','Baja']]});}else{field(extra,'Responsable del seguimiento','followup_responsible','Gestor Técnico');field(extra,'Estado operativo','operational_state',i.operational_state,'text',{options:[['active','Activo'],['inactive','Inactivo']]});}}kind.onchange=draw;draw();
  }
  if(action==='payment'){root.append(facts([['Saldo pendiente',currencyAmount(obBalance(o),o.currency)]]));field(root,'Importe recibido','amount','','number',{required:true,min:.01,max:obBalance(o),step:.01});field(root,'Moneda','currency',o.currency,'text',{options:[[o.currency,o.currency]]});field(root,'Fecha del pago','date',today(),'date',{required:true});field(root,'Método de pago','method','cash','text',{required:true,options:Object.entries(economicMethods).filter(([k])=>k!=='unspecified')});}
- if(action==='resolve'){field(root,'Fecha de resolución','date',today(),'date',{required:true});field(root,'Costo en USD','cost','0','number',{min:0,step:.01});if(o.kind!=='retirement')field(root,'Estado resultante','resulting_state','repaired','text',{options:incidentOutcomes.active.filter(([k])=>incidentNoFollow.has(k))});}
+ if(action==='resolve'){
+  const work=field(root,'Trabajo realizado','note','','textarea',{wide:true,required:true});work.placeholder='Describe el trabajo realizado…';work.rows=3;work.parentElement.classList.add('incident-resolution-work');
+  const strip=n('section',null,'wide incident-resolution-technical');strip.setAttribute('aria-label','Datos de la resolución');
+  function control(icon,label,name,value,type,opts,kind){
+   const input=field(strip,label,name,value,type,opts),cell=input.parentElement,caption=n('span',label,'incident-resolution-caption'),copy=n('span',null,'incident-resolution-copy'),mark=recordIcon(icon);
+   cell.className='incident-resolution-control';cell.dataset.kind=kind;mark.classList.add('incident-resolution-icon');copy.append(caption,input);cell.replaceChildren(mark,copy);return {input,cell,mark};
+  }
+  control('calendar','Fecha de resolución','date',today(),'date',{required:true},'date');
+  control('value','Costo en USD','cost','0','number',{min:0,step:.01},'cost');
+  const statusIcons={reviewed:'shield-check',repaired:'check',cosmetic:'warning',retired:'retire'};
+  if(o.kind!=='retirement'){
+   const status=control('check','Estado resultante','resulting_state','repaired','text',{options:incidentOutcomes.active.filter(([k])=>incidentNoFollow.has(k))},'status');
+   status.input.required=true;
+   function drawStatus(){const state=status.input.value,icon=recordIcon(statusIcons[state]||'info');icon.classList.add('incident-resolution-icon');status.cell.firstChild.replaceWith(icon);status.cell.dataset.state=state;status.input.title=status.input.selectedOptions[0]?.textContent||'';}
+   status.input.addEventListener('change',drawStatus);drawStatus();
+  }else{
+   const cell=n('div',null,'incident-resolution-control'),copy=n('span',null,'incident-resolution-copy'),icon=recordIcon('retire');cell.dataset.kind='status';cell.dataset.state='retired';icon.classList.add('incident-resolution-icon');copy.append(n('span','Estado resultante','incident-resolution-caption'),n('strong','Baja definitiva aprobada','incident-resolution-fixed'));cell.append(icon,copy);strip.append(cell);
+  }
+  root.append(strip);
+ }
 
  if(action==='destination'){root.append(n('h3',economicDestinations[destination]),n('p',destination==='keep'?'El equipo permanecerá en el inventario, conservando su estado operativo actual.':'Se dará de baja una unidad física y se registrará el movimiento en el historial de bajas. Comprueba que la unidad está disponible y que no quedan seguimientos pendientes.','wide'));field(root,'Fecha de la decisión','date',today(),'date',{required:true});if(destination==='deliver')field(root,'Persona que recibe','recipient',o.payer,'text',{readonly:true});}
  if(action==='approve'){root.append(n('p','Confirma el responsable material y el importe. Después podrás registrar los pagos recibidos según tus permisos.','wide'),economicPanel(o));}
  const isAdvance=action==='update'||action==='note';
  if(isAdvance)field(root,'Actualización de seguimiento','note','','textarea',{wide:true,required:true});
  if(['payment','resolve','note','update','destination'].includes(action))incidentEvidenceInput(root,evidence);
- if(!isAdvance)field(root,action==='resolve'?'Trabajo realizado':action==='add'?'Descripción de la obligación':action==='destination'&&destination!=='keep'?'Motivo de baja':'Observaciones','note','','textarea',{wide:true,required:['resolve','exempt','add'].includes(action)||action==='destination'&&destination!=='keep'});
+ if(!isAdvance&&action!=='resolve')field(root,action==='add'?'Descripción de la obligación':action==='destination'&&destination!=='keep'?'Motivo de baja':'Observaciones','note','','textarea',{wide:true,required:['exempt','add'].includes(action)||action==='destination'&&destination!=='keep'});
  $('save').textContent=labels[action];if(o?.kind==='economic')$('cancel').textContent='Volver';
 }
 
@@ -357,7 +376,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=242-incident-route';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=243-resolution-b';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
