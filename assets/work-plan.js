@@ -321,19 +321,50 @@ function refreshTaskList(){
  for(const t of rows){const row=inlineTask(t);if(row)popup.rows.append(row);}
  if(!rows.length)popup.rows.append($('p',q?'No se encontraron tareas.':'No hay tareas en esta categoría.','plan-drop-empty'));
 }
+function mountBarRestock(dialog,body,t){
+ const section=$('section','','plan-bar-restock');body.append(section);let stopped=false,loading=false,signature='',urls=[];
+ const clear=()=>{for(const url of urls)URL.revokeObjectURL(url);urls=[];};
+ const stop=()=>{stopped=true;clearInterval(timer);clear();};
+ dialog.addEventListener('close',stop,{once:true});
+ async function refresh(){
+  if(stopped||!section.isConnected){stop();return;}
+  if(loading)return;loading=true;
+  try{
+   const info=await rpc('bar_restock_detail',{p_task:t.id});if(stopped||!section.isConnected)return;
+   const next=JSON.stringify(info);if(next===signature)return;const changed=Boolean(signature);signature=next;clear();section.replaceChildren();
+   section.append($('h3','Abastecimiento del bar'),$('p','Productos agotados o por debajo del nivel mínimo. Compra sugerida hasta dos veces el mínimo.','plan-note'));
+   const list=$('div','','plan-bar-products');section.append(list);
+   if(!info.items.length)list.append($('p','No hay productos por reponer. Puedes completar la tarea.','plan-note'));
+   for(const product of info.items){
+    const row=$('div','','plan-bar-product'),photo=$('span','▣','plan-bar-photo'),copy=$('span');copy.append($('strong',product.name),$('small','Existencias: '+product.stock+' · Mínimo: '+product.minimum));const qty=$('span','','plan-bar-qty');qty.append($('small','Comprar'),$('strong',String(product.suggested)));row.append(photo,copy,qty);list.append(row);
+    if(product.photo_path)void client.storage.from('fridge-images').download(product.photo_path).then(r=>{if(r.error||!r.data||!photo.isConnected||stopped)return;const url=URL.createObjectURL(r.data);urls.push(url);const img=$('img');img.src=url;img.alt='';photo.replaceChildren(img);}).catch(()=>{});
+   }
+   section.append($('h4','Presupuestos vinculados'));const status={chief_pending:'Pendiente del jefe de área',manager_pending:'Pendiente del Manager General',approved:'Aprobado · compra pendiente de registrar',rejected:'Rechazado'};
+   if(!info.budgets.length)section.append($('p','Sin presupuesto solicitado.','plan-note'));
+   for(const budget of info.budgets){const line=$('div','','plan-bar-budget');line.append($('strong',budget.status==='approved'&&!info.items.length?'Aprobado · abastecimiento registrado':status[budget.status]||budget.status),$('small',(budget.items||[]).map(i=>i.name+' × '+i.quantity).join(' · ')));section.append(line);}
+   if(info.can_request&&info.items.length){if(info.budgets.some(b=>['chief_pending','manager_pending','approved'].includes(b.status)))section.append($('p','Revisa los presupuestos vinculados antes de solicitar otra compra.','plan-note'));section.append(btn('Solicitar presupuesto','plan-primary plan-bar-request',()=>openBarBudget(t,refresh)));}if(changed&&!busy&&!document.querySelector('.plan-bar-budget-dialog[open]'))void load();
+  }catch(e){if(section.isConnected){section.replaceChildren($('p','No se pudo consultar el abastecimiento.','plan-message'),btn('Reintentar','plan-secondary',refresh));signature='';}}finally{loading=false;}
+ }
+ const timer=setInterval(refresh,15000);void refresh();
+}
+function openBarBudget(t,refresh){
+ const popup=taskDialog('Solicitud de presupuesto','plan-bar-budget-dialog');const frame=$('iframe');frame.title='Solicitud de presupuesto';frame.src='/inventario-presupuesto.html?bar_task='+encodeURIComponent(t.id);popup.body.append(frame);
+ const receive=e=>{if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.type!=='bar-budget-return'||e.data.task!==t.id)return;if(e.data.submitted&&window.parent!==window)window.parent.postMessage({type:'purchase-budget-changed'},location.origin);popup.dialog.close();};
+ window.addEventListener('message',receive);popup.dialog.addEventListener('close',()=>{window.removeEventListener('message',receive);void refresh();void load();},{once:true});popup.dialog.showModal();
+}
 function openTaskMenu(t,p){
  const {dialog,body}=taskDialog('Detalle de tarea','plan-task-menu-dialog');renderTaskMenu(dialog,body,t,p);dialog.showModal();
 }
 function renderTaskMenu(dialog,body,t,p){
  dialog.dataset.taskId=t.id;dialog.dataset.taskWeek=t.week_start;body.replaceChildren();
  const textHeader=$('div','','plan-task-text-heading');textHeader.append($('h3',t.title,'plan-task-menu-title'));
- const canEditText=(p.can_manage||(p.is_self&&selfPlanRoles.includes(p.role_code)))&&!['done','cancelled','deleted'].includes(t.status);
+ const canEditText=!t.bar_restock&&(p.can_manage||(p.is_self&&selfPlanRoles.includes(p.role_code)))&&!['done','cancelled','deleted'].includes(t.status);
  if(canEditText){const editText=btn('✎','plan-task-text-edit',()=>editTaskText(t));editText.setAttribute('aria-label','Editar texto de la tarea');editText.title='Editar título e indicaciones';textHeader.append(editText);}
  body.append(textHeader);
  if(t.equipment_item_id){const image=$('img');image.alt='Fotografía del equipo';image.className='plan-incident-photo';void rpc('equipment_thumbnails',{p_ids:[t.equipment_item_id]}).then(async rows=>{let photo=rows?.[0]?.photo;if(!photo){const originals=await rpc('equipment_photos',{p_ids:[t.equipment_item_id]});photo=originals?.[0]?.photo;}if(photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo)){image.src=photo;body.prepend(image);}}).catch(()=>{});}
 
  const meta=$('div','','plan-card-tags');meta.append($('span',priorities[t.priority],'plan-priority-tag'),$('span',labels[t.status],'plan-status-tag'));body.append(meta);
- if(t.description){body.append($('p',t.description,'plan-task-description'));const incidentLinks=t.description.match(/\/equipamiento\.html\?view=(?:incidents&incident|items&item)=[0-9a-f-]{36}/g)||[];for(const link of incidentLinks){const a=$('a',link.includes('incident=')?'Abrir incidencia':'Ver ficha del equipo','plan-card-tags');a.href=link;a.target='_blank';a.rel='noopener';body.append(a);}}if(t.equipment_incident_id){
+ if(t.bar_restock){mountBarRestock(dialog,body,t);}else if(t.description){body.append($('p',t.description,'plan-task-description'));const incidentLinks=t.description.match(/\/equipamiento\.html\?view=(?:incidents&incident|items&item)=[0-9a-f-]{36}/g)||[];for(const link of incidentLinks){const a=$('a',link.includes('incident=')?'Abrir incidencia':'Ver ficha del equipo','plan-card-tags');a.href=link;a.target='_blank';a.rel='noopener';body.append(a);}}if(t.equipment_incident_id){
  const balance=$('section','','plan-economic-balance');body.append(balance);
  void rpc('equipment_list').then(result=>{
   if(!balance.isConnected)return;
@@ -354,12 +385,12 @@ function renderTaskMenu(dialog,body,t,p){
 
  const menu=$('div','','plan-task-menu');const action=(icon,title,value,fn)=>{const b=btn('','plan-task-menu-item',()=>{if(!busy)fn();});const copy=$('span');copy.append($('strong',title),$('small',value));b.append($('span',icon,'plan-task-menu-icon'),copy,$('span','›','plan-card-chevron'));menu.append(b);};
  const editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
- if(!t.equipment_incident_id&&assignmentPeople(t).length>1)action('♙','Asignado a',assignmentRole(p),()=>editTaskAssignee(t));
+ if(!t.bar_restock&&!t.equipment_incident_id&&assignmentPeople(t).length>1)action('♙','Asignado a',assignmentRole(p),()=>editTaskAssignee(t));
  if(editable&&(p.can_manage||selfPlanRoles.includes(p.role_code)))action('⚑','Prioridad',priorities[t.priority],()=>editTaskPriority(t));
  if(editable)action('▦','Fecha',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'long',year:'numeric'}):'Por distribuir',()=>editTaskDate(t));
  if(!['cancelled','deleted'].includes(t.status)&&(p.is_self||p.can_manage))action('✓','Estado y observación',labels[t.status],()=>progress(t,p));
- if(!t.equipment_incident_id&&editable&&canConfigureTask(p))action('◷','Horario, alarma y repetición',[t.start_time?t.start_time.slice(0,5)+(t.end_time?' – '+t.end_time.slice(0,5):''):'Sin horario',t.reminder_minutes==null?'Sin aviso':t.reminder_minutes===0?'A la hora de inicio':t.reminder_minutes+' min antes',repeats[t.repeat_kind||'none']].join(' · '),()=>configure(t));
- if(canEditTask(p,t)&&!['cancelled','deleted'].includes(t.status))action('✎','Editar tarea','Título, prioridad e indicaciones',()=>edit(t));
+ if(!t.bar_restock&&!t.equipment_incident_id&&editable&&canConfigureTask(p))action('◷','Horario, alarma y repetición',[t.start_time?t.start_time.slice(0,5)+(t.end_time?' – '+t.end_time.slice(0,5):''):'Sin horario',t.reminder_minutes==null?'Sin aviso':t.reminder_minutes===0?'A la hora de inicio':t.reminder_minutes+' min antes',repeats[t.repeat_kind||'none']].join(' · '),()=>configure(t));
+ if(!t.bar_restock&&canEditTask(p,t)&&!['cancelled','deleted'].includes(t.status))action('✎','Editar tarea','Título, prioridad e indicaciones',()=>edit(t));
  body.append(menu);if(editable&&t.equipment_incident_id){body.append($('p','Completa esta tarea resolviendo su obligación en Incidencias.','plan-note'));}else if(editable){const result=$('p','','plan-message');result.setAttribute('role','status');const done=btn('✓ Completar tarea','plan-primary plan-complete-task',async()=>{if(busy)return;busy=true;done.disabled=true;result.textContent='Guardando…';try{await rpc('work_plan_status',{p_id:t.id,p_status:'done',p_note:t.progress_note||'',p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;done.disabled=false;}});body.append(done,result);}
 }
 async function refreshOpenTaskMenus(){
@@ -552,6 +583,6 @@ function configure(task){
   return ()=>rpc('work_plan_configure',{p_id:task.id,p_expected:task.revision,p_start:start.value||null,p_end:end.value||null,p_reminder:reminder.value===''?null:Number(reminder.value),p_repeat:repeat.value,p_interval:interval.parentElement.hidden?1:Number(interval.value),p_until:until.value||null});
  });
 }
-function progress(task,p){modal('Actualizar tarea',form=>{const options=Object.entries(labels).filter(([key])=>key!=='cancelled'||p.can_manage);const state=field(form,'Estado',select(options,task.status));const note=field(form,'Observación',$('textarea'));note.maxLength=2000;note.value=task.progress_note||'';return ()=>rpc('work_plan_status',{p_id:task.id,p_status:state.value,p_note:note.value,p_expected:task.revision});});}
+function progress(task,p){modal('Actualizar tarea',form=>{const options=Object.entries(labels).filter(([key])=>task.bar_restock?['pending','in_progress','done'].includes(key):key!=='cancelled'||p.can_manage);const state=field(form,'Estado',select(options,task.status));const note=field(form,'Observación',$('textarea'));note.maxLength=2000;note.value=task.progress_note||'';return ()=>rpc('work_plan_status',{p_id:task.id,p_status:state.value,p_note:note.value,p_expected:task.revision});});}
 window.addEventListener('focus',()=>{if(!busy&&!document.querySelector('dialog[open]'))void load()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]'))void load()});void load();
 })();

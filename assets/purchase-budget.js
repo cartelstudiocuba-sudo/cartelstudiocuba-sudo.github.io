@@ -9,7 +9,10 @@
   approved:{label:'Aprobadas',color:'#52df85',icon:'✓',detail:'Aprobada'},
   rejected:{label:'No aprobadas',color:'#ff7474',icon:'×',detail:'No aprobada'}
  };
- let rateGeneration=0,rateSource='manual',rateDate=null,proposalContext=null;
+ let rateGeneration=0,rateSource='manual',rateDate=null,proposalContext=null,restockContext=null;
+ const restockTask=new URLSearchParams(location.search).get('bar_task');
+ const restockEmbedded=!!restockTask&&window.parent!==window;
+ const returnRestock=(submitted=false)=>{if(restockEmbedded)window.parent.postMessage({type:'bar-budget-return',task:restockTask,submitted},location.origin);};
  let caps, user, requests=[], filter='all', limit=25, step=0, unlocked=0, busy=false, attempt=null, catalog=null;
  const direct = () => ['Administrador','Jefe de Área'].includes(caps.request_role_title);
  const canSubmit = () => caps.request || direct();
@@ -271,7 +274,7 @@
   const name=itemInput('Nombre','item_name','text',product?.name||'',{required:'',maxlength:'160'});
   const fields=node('div','','item-fields');
   const currencyLabel=node('label','Moneda'),currency=node('select');currency.name='item_currency';for(const code of ['USD','CUP'])currency.append(node('option',code));currencyLabel.append(currency);
-  fields.append(itemInput('Cantidad','item_quantity','number','1',{required:'',min:'0.001',max:'999999',step:'0.001'}),itemInput('Precio unitario','item_price','number',product?.cost??'',{required:'',min:'0.01',step:'0.01',max:'99999999999'}),currencyLabel);
+  fields.append(itemInput('Cantidad','item_quantity','number',product?.suggested??'1',{required:'',min:'0.001',max:'999999',step:'0.001'}),itemInput('Precio unitario','item_price','number',product?.cost??'',{required:'',min:'0.01',step:'0.01',max:'99999999999'}),currencyLabel);
   header.append(name,remove);item.append(header,fields,node('p','','item-subtotal'));container.append(item);updateTotals();
  }
  function collectItems() {
@@ -420,7 +423,7 @@
  const discard=$('budget-discard');
  function cancel(){if(busy||discard.open)return;discard.showModal();}
  $('discard-keep').onclick=()=>discard.close();
- $('discard-confirm').onclick=()=>{discard.close();dialog.close();};
+ $('discard-confirm').onclick=()=>{discard.close();dialog.close();returnRestock();};
  discard.addEventListener('cancel',event=>{event.preventDefault();discard.close();});
  $('budget-new').onclick=openForm;$('budget-close').onclick=cancel;dialog.addEventListener('cancel',event=>{event.preventDefault();cancel();});
  $('budget-back').onclick=()=>step?move(step-1):cancel();
@@ -435,7 +438,7 @@
   const values=payload(),fingerprint=JSON.stringify(values);
   if(attempt?.fingerprint!==fingerprint)attempt={fingerprint,id:crypto.randomUUID()};
   $('budget-send').disabled=true;
-  try{if(proposalContext){await rpc('investment_proposal_action',{p_action:'budget',p_id:proposalContext.id,p_data:{request_id:attempt.id,form:values}});}else await rpc('purchase_budget_submit_form',{p_id:attempt.id,p_form:values});attempt=null;proposalContext=null;dialog.close();await load();report('Solicitud enviada al '+recipient()+'.');}
+  try{if(proposalContext){await rpc('investment_proposal_action',{p_action:'budget',p_id:proposalContext.id,p_data:{request_id:attempt.id,form:values}});}else if(restockContext){await rpc('bar_restock_submit',{p_task:restockContext,p_id:attempt.id,p_form:values});}else await rpc('purchase_budget_submit_form',{p_id:attempt.id,p_form:values});attempt=null;proposalContext=null;dialog.close();if(restockContext&&restockEmbedded){returnRestock(true);return;}await load();report('Solicitud enviada al '+recipient()+'.');}
   finally{$('budget-send').disabled=false;}
  });};
  $('budget-detail-close').onclick=()=>{if(!busy)detailDialog.close();};detailDialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
@@ -452,6 +455,16 @@
   window.addEventListener('focus',refreshPending);
   document.addEventListener('visibilitychange',refreshPending);
   setInterval(refreshPending,30000);
+  if(restockTask){
+   if(!canSubmit()||caps.request_area!=='Audiovisual'){report('Tu perfil no puede solicitar presupuestos audiovisuales.');return;}
+   const restock=await rpc('bar_restock_detail',{p_task:restockTask});
+   if(!restock.can_request||!restock.items?.length){report('No hay abastecimiento pendiente en esta tarea.');return;}
+   openForm();restockContext=restockTask;field('kind').value='Abastecimiento de nevera';field('kind').disabled=true;typeChanged();
+   field('reason').value='Abastecimiento de productos del bar según alerta de existencias del plan de trabajo.';
+   $('budget-items').replaceChildren();for(const product of restock.items)addItem({name:product.name,suggested:product.suggested});
+   updateTotals();report('Productos y cantidades sugeridas precargados. Revisa los datos e introduce los precios de compra.');
+   return;
+  }
   const proposalId=new URLSearchParams(location.search).get('proposal');
   if(proposalId){
    const back=node('a','← Propuestas de inversión','secondary');back.href='/propuestas-inversion.html';$('budget-message').before(back);
