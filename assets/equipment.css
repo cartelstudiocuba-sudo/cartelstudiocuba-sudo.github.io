@@ -1600,7 +1600,7 @@ dialog.equipment-container-dialog{width:min(920px,calc(100% - 20px));max-height:
 .equipment-incident-filters{align-items:center}
 .equipment-incident-date{display:flex;align-items:center;gap:6px;color:var(--eq-muted);font-size:12px;min-width:0}
 .equipment-incident-date input{width:142px;min-width:0;font-size:12px}
-.equipment-incident-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.equipment-incident-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .equipment-incident-metric{display:flex;align-items:center;gap:12px;min-height:62px;padding:10px 14px;border:1px solid var(--eq-line);background:linear-gradient(145deg,#26313b,#171e26);border-radius:10px;text-align:left;box-shadow:inset 0 1px #ffffff0c}
 .equipment-incident-metric[aria-pressed=true],.equipment-incident-metric:hover{border-color:var(--y)}
 .equipment-incident-metric .equipment-record-svg{width:30px;height:30px;flex:none;color:var(--y)}
