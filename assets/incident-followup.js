@@ -257,12 +257,35 @@ async function incidentV2Detail(i){
  metric('calendar','Detección',i.detected_on||'—');metric('person','Responsable',i.responsible||'Sin asignar');metric('folder','Proyecto',i.project||'Sin asignar');metric('clipboard','Asignado',assigned).append(planning);root.append(metrics);
  const actionCard=n('section',null,'incident-control-action'),actionHeader=n('header',null,'incident-control-action-heading');actionHeader.append(recordIcon('tool'),n('h3','Acción actual'));actionCard.append(actionHeader);
  function infoRow(icon,label,value){const row=n('div',null,'incident-control-info-row'),copy=n('div');copy.append(n('small',label),n('p',value||'—'));row.append(recordIcon(icon),copy);return row;}
- actionCard.append(infoRow('warning','Problema',i.problem),infoRow('tool','Medida',i.solution));
- const obligations=n('div',null,'incident-control-obligations');actionCard.append(obligations);root.append(actionCard);
+ const route=n('div',null,'incident-control-route');route.setAttribute('aria-label','Ruta de seguimiento');
+ const events=Array.isArray(i.history)?i.history:[];
+ const postRegistration=events.filter(h=>h&&h.action&&!['registered','legacy'].includes(h.action));
+ const eventNames={registered:'Registro de incidencia',note:'Avance registrado',resolve:'Resolución registrada',update:'Avance registrado',approve:'Aprobación',payment:'Pago registrado',destination:'Destino confirmado',exempt:'Exoneración',reject:'Rechazo',archive:'Archivo',add:'Acción añadida'};
+ const eventIcons={note:'detail',update:'pulse',resolve:'check',approve:'shield-check',payment:'value',destination:'transfer',exempt:'shield-check',reject:'warning',archive:'folder',add:'clipboard'};
+ const obligationIcons={diagnosis:'search',repair:'tool',repairing:'tool',preventive:'tool',accessory:'stock',spare:'stock',replacement:'stock',economic:'value',retirement:'retire',limitations:'warning'};
+ function routeNode(icon,content,kind='context'){
+  const node=n('div',null,'incident-route-node'),marker=n('span',null,'incident-route-marker'),branch=n('div',null,'incident-route-node-content');
+  node.dataset.kind=kind;marker.append(recordIcon(icon));branch.append(content);node.append(marker,branch);return node;
+ }
+ function contextNode(icon,label,value){const card=n('div',null,'incident-route-card');card.append(n('small',label),n('p',value||'—'));return routeNode(icon,card);}
+ const obligations=n('div',null,'incident-control-obligations'),updates=n('div',null,'incident-route-updates');
+ route.append(contextNode('warning','Problema',i.problem),contextNode('tool','Medida',i.solution),obligations,updates);actionCard.append(route);root.append(actionCard);
+ for(const [index,h] of postRegistration.entries()){
+  const card=n('article',null,'incident-route-card incident-route-event'),head=n('div',null,'incident-route-event-heading'),latest=index===postRegistration.length-1;
+  head.append(n('strong',eventNames[h.action]||'Actualización'));
+  if(latest)head.append(n('span','Última actualización','incident-route-latest-label'));
+  card.append(head);
+  const date=new Date(h.at),when=Number.isFinite(date.getTime())?localDay(h.at)+' · '+new Intl.DateTimeFormat('es-CU',{timeZone:'America/Havana',hour:'2-digit',minute:'2-digit'}).format(date):'';
+  const linked=list.find(o=>o.id===h.obligation_id),meta=[when,h.actor_name||'Usuario',list.length>1&&linked?(obligationNames[linked.kind]||linked.kind):''].filter(Boolean).join(' · ');
+  if(meta)card.append(n('small',meta,'incident-route-event-meta'));
+  if(h.note)card.append(n('p',h.note));
+  const node=routeNode(eventIcons[h.action]||'clock',card,['resolve','approve','exempt','destination'].includes(h.action)?'resolved':'event');node.dataset.eventAction=h.action;node.dataset.latest=String(latest);updates.append(node);
+ }
+ function updateRouteTail(){const nodes=[...route.querySelectorAll('.incident-route-node')];nodes.forEach(node=>delete node.dataset.last);if(nodes.length)nodes.at(-1).dataset.last='true';}
  const evidenceCount=n('small','Consultando…'),evidenceBox=n('div',null,'incident-control-evidence-grid');
  function accordion(icon,label,content,aside=null){const el=n('details',null,'incident-control-accordion'),summary=n('summary');summary.append(recordIcon(icon),n('strong',label));if(aside)summary.append(aside);summary.append(recordIcon('chevron-right'));el.append(summary,content);return el;}
  root.append(accordion('gallery','Evidencias fotográficas',evidenceBox,evidenceCount));
- const timeline=n('div',null,'incident-workflow-timeline'),events=i.history||[];
+ const timeline=n('div',null,'incident-workflow-timeline');
  for(const h of [...events].reverse()){const row=n('article',null,'incident-workflow-event'),eventLabel=({registered:'Registro de incidencia',note:'Seguimiento',resolve:'Resolución',update:'Avance registrado',approve:'Aprobación',payment:'Pago',destination:'Destino confirmado',exempt:'Exoneración',reject:'Rechazo',archive:'Archivo'}[h.action]||h.action||'Actualización');row.append(n('strong',localDay(h.at)+' · '+eventLabel),n('p',h.actor_name||'Usuario'));if(h.note)row.append(n('p',h.note));timeline.append(row);}
  if(!events.length)timeline.append(n('p','Sin actualizaciones registradas.','muted'));root.append(accordion('clock','Historial de actividad',timeline,n('small',events.length+' registros')));
  const footer=n('div',null,'wide incident-workflow-actions incident-control-footer');form.querySelector('footer').append(footer);$('cancel').hidden=true;
@@ -287,14 +310,20 @@ async function incidentV2Detail(i){
  function drawPlanning(){assigned.textContent=selected?.followup_responsible||'Gestor Técnico';const task=planTasks.find(t=>t.id===selected?.task_id);planning.textContent=task?(task.scheduled_on||'Por distribuir'):'Consultar Plan de Trabajo';}
  function drawObligations(){
   obligations.replaceChildren();
-  if(!list.length){obligations.append(infoRow('check','Estado resultante',obligationNames[i.resulting_state]||i.resulting_state),n('p','Sin acciones de seguimiento registradas.','muted'));return;}
+  if(!list.length){obligations.append(contextNode('check','Estado resultante',obligationNames[i.resulting_state]||i.resulting_state),n('p','Sin acciones de seguimiento registradas.','muted'));updateRouteTail();return;}
   if(open.length>1&&!taskIncidentMode){const picker=n('label','Seleccionar acción de seguimiento','incident-control-selector');picker.append(select(open.map(o=>[o.id,obligationNames[o.kind]||o.kind]),selected?.id||'',v=>{selected=open.find(o=>o.id===v);drawObligations();drawPlanning();drawActions();}));obligations.append(picker);}
   for(const o of (taskIncidentMode&&requestedTask&&selected?[selected]:list)){const panel=o.kind==='economic'?economicPanel(o):n('section',null,'incident-control-obligation');panel.dataset.selected=String(o===selected);if(o.kind!=='economic'){
    const title=n('div',null,'incident-control-obligation-title');title.append(n('strong',obligationNames[o.kind]||o.kind),badge(isObOpen(o)?'Pendiente':'Resuelta','incident-control-obligation-state'));panel.append(title);
    if(o.description&&o.description!==(obligationNames[o.kind]||o.kind))panel.append(infoRow('check','Tarea',o.description));
-   if(o.notes)panel.append(infoRow('detail','Observaciones',o.notes));
   }
-  obligations.append(panel);}
+  const node=routeNode(obligationIcons[o.kind]||'clipboard',panel,isObOpen(o)?'pending':'resolved');
+  if(o.kind!=='economic'){
+   // Latest advance is already represented by its immutable history event.
+   const notes=Object.hasOwn(o,'initial_notes')?o.initial_notes:(postRegistration.some(h=>h.action==='update'&&h.obligation_id===o.id&&h.note===o.notes)?'':o.notes);
+   if(notes){const observation=n('div',null,'incident-route-observation'),copy=n('div',null,'incident-route-card');copy.append(n('small','Observaciones'),n('p',notes));observation.append(recordIcon('detail'),copy);node.querySelector('.incident-route-node-content').append(observation);}
+  }
+  obligations.append(node);}
+  updateRouteTail();
  }
  drawPlanning();drawObligations();drawActions();
  try{caps=await rpc('incident_v2_caps')||{};}catch(e){if(epoch===getEpoch())actionCard.append(n('p','No se pudieron consultar los permisos de seguimiento.','muted'));}if(epoch!==getEpoch())return;drawActions();
@@ -325,7 +354,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=241-evidence-gallery';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=242-incident-route';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`

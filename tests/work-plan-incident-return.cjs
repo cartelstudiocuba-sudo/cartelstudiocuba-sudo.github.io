@@ -12,7 +12,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
   if(name==='incident_task_followup'){if(rejectRead)throw Error('Incidencia no disponible');return {incident,equipment};}
   if(name==='incident_v2_caps')return permission;
   if(name==='incident_v2_evidence')return [1,2,3].map(n=>({filename:'foto-'+n+'.jpg',content:'data:image/jpeg;base64,/9j/2Q==',purpose:'registration'}));
-  if(name==='incident_v2_change'){if(failSave)throw Error('No se pudo guardar');if(holdSave)await holdSave;committed=true;if(args.p_data.action==='resolve')incident={...incident,obligations:incident.obligations.map(o=>o.id==='ob1'?{...o,status:'resolved'}:o)};return 'saved';}
+  if(name==='incident_v2_change'){if(failSave)throw Error('No se pudo guardar');if(holdSave)await holdSave;committed=true;if(args.p_data.action==='update')incident={...incident,history:[...incident.history,{at:'2026-12-11T18:30:00Z',action:'update',note:args.p_data.note,actor_name:'Gestor Técnico',obligation_id:'ob1'}],obligations:incident.obligations.map(o=>o.id==='ob1'?{...o,initial_notes:o.initial_notes??o.notes,notes:args.p_data.note}:o)};if(args.p_data.action==='resolve')incident={...incident,obligations:incident.obligations.map(o=>o.id==='ob1'?{...o,status:'resolved'}:o)};return 'saved';}
   throw Error('Unexpected RPC '+name);
  };
  w.renderTaskMenu=(dialog,body,t,p)=>{rendered++;body.textContent=t.title};w.load=async()=>{loaded++};
@@ -29,7 +29,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  const accordions=[...shadow.querySelectorAll('.incident-control-accordion')];accordions.forEach(a=>a.open=true);
  assert.equal(accordions.length,2);assert.equal(accordions[0].nextElementSibling,accordions[1]);assert.ok(accordions.every(a=>a.open));
  assert.equal(shadow.querySelector('.incident-control-footer').closest('#fields'),null);
- assert.match(shadow.querySelector('link').href,/241-evidence-gallery/);
+ assert.match(shadow.querySelector('link').href,/242-incident-route/);
  const photos=[...shadow.querySelectorAll('.incident-evidence-open')];assert.equal(photos.length,3);assert.equal(photos[0].parentElement.style.getPropertyValue('--evidence-columns'),'3');photos[0].click();
  const gallery=shadow.querySelector('.incident-evidence-viewer[open]');assert.ok(gallery);gallery.querySelector('.incident-evidence-arrow.next').click();assert.equal(gallery.querySelector('a[download]').download,'foto-2.jpg');
  gallery.querySelector('[aria-label="Acercar fotografía"]').click();assert.equal(gallery.querySelector('[aria-label="Restablecer zoom"]').textContent,'150%');gallery.querySelector('[aria-label="Cerrar fotografía"]').click();assert.equal(shadow.querySelector('.incident-evidence-viewer'),null);
@@ -42,7 +42,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  shadow.querySelector('[name=note]').value='Avance';
  failSave=true;await shadow.querySelector('form').onsubmit({preventDefault(){}});assert.match(shadow.querySelector('#form-error').textContent,/No se pudo guardar/);
  failSave=false;await shadow.querySelector('form').onsubmit({preventDefault(){}});assert.equal(committed,true);assert.equal(calls.filter(c=>c.name==='incident_v2_change').at(-1).args.p_data.obligation_id,'ob1');assert.equal(dialog.dataset.incidentMode,'1');
- assert.equal(shadow.querySelector('#dialog-title').textContent,'Seguimiento de incidencia');
+ assert.equal(shadow.querySelector('#dialog-title').textContent,'Seguimiento de incidencia');assert.match(shadow.querySelector('.incident-route-node[data-latest=true]').textContent,/Avance registrado.*Última actualización.*Avance/);assert.equal(shadow.querySelector('.incident-route-observation p').textContent,'Coserla');
  // Back from an action returns to the incident, never to another page.
  btn('Registrar resolución').click();btn('Volver').click();await tick();assert.equal(shadow.querySelector('#dialog-title').textContent,'Seguimiento de incidencia');
  btn('Registrar resolución').click();shadow.querySelector('[name=note]').value='Resuelta';let release;holdSave=new Promise(r=>{release=r});const saving=shadow.querySelector('form').onsubmit({preventDefault(){}});

@@ -23,6 +23,13 @@ w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipm
  assert.match(d.querySelector('.incident-control-planning').textContent,/Por distribuir/);
  assert.match(d.querySelector('.incident-control-action').textContent,/Corte en la pared.*Evaluar reparación.*Revisar pared.*Comprobar el corte/);
  assert.equal(d.querySelector('#editor').textContent.includes('Nueva obligación'),false);
+ assert.equal(d.querySelectorAll('.incident-route-node').length,3);assert.equal(d.querySelector('.incident-route-observation p').textContent,'Comprobar el corte');assert.equal(d.querySelectorAll('.incident-route-latest-label').length,0);
+ const advance1={at:'2026-12-11T19:00:00Z',action:'update',actor_name:'Gestor Técnico',obligation_id:'ob1',note:'Primer avance'},advance2={...advance1,at:'2026-12-11T20:00:00Z',note:'Segundo avance'};
+ await open({...i,obligations:[{...o,initial_notes:o.notes,notes:advance2.note}],history:[...i.history,advance1,advance2]});
+ let routeEvents=[...d.querySelectorAll('.incident-route-event')];assert.deepEqual(routeEvents.map(x=>x.querySelector('p').textContent),['Primer avance','Segundo avance']);assert.equal(d.querySelector('.incident-route-node[data-last=true]').querySelector('p').textContent,'Segundo avance');assert.match(d.querySelector('.incident-route-node[data-latest=true]').textContent,/Última actualización.*Segundo avance/);assert.equal(d.querySelector('.incident-route-observation p').textContent,'Comprobar el corte');
+ await open({...i,obligations:[{...o,notes:advance2.note}],history:[...i.history,advance1,advance2]});assert.equal(d.querySelector('.incident-route-observation'),null);assert.equal(d.querySelectorAll('.incident-route-event').length,2);
+ await open(i);
+
  const thumb=d.querySelector('.incident-control-evidence-grid .incident-evidence-open');assert.ok(thumb);assert.equal(thumb.parentElement.style.getPropertyValue('--evidence-columns'),'1');thumb.click();assert.ok(d.querySelector('.incident-evidence-viewer[open] a[download]'));assert.ok(d.querySelector('.incident-evidence-arrow.previous').hidden);d.querySelector('.incident-evidence-viewer button').click();
  files=Array.from({length:3},(_,j)=>({filename:'evidencia-'+(j+1)+'.jpg',content:'data:image/jpeg;base64,/9j/2Q==',purpose:'registration'}));await open(i);
  const gallery=d.querySelector('.incident-control-evidence-grid'),cards=[...gallery.querySelectorAll('.incident-evidence-open')];assert.equal(cards.length,3);assert.equal(cards[0].parentElement.style.getPropertyValue('--evidence-columns'),'3');
