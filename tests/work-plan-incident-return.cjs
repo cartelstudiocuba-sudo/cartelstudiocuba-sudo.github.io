@@ -11,7 +11,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
   calls.push({name,args});
   if(name==='incident_task_followup'){if(rejectRead)throw Error('Incidencia no disponible');return {incident,equipment};}
   if(name==='incident_v2_caps')return permission;
-  if(name==='incident_v2_evidence')return [];
+  if(name==='incident_v2_evidence')return [1,2,3].map(n=>({filename:'foto-'+n+'.jpg',content:'data:image/jpeg;base64,/9j/2Q==',purpose:'registration'}));
   if(name==='incident_v2_change'){if(failSave)throw Error('No se pudo guardar');if(holdSave)await holdSave;committed=true;if(args.p_data.action==='resolve')incident={...incident,obligations:incident.obligations.map(o=>o.id==='ob1'?{...o,status:'resolved'}:o)};return 'saved';}
   throw Error('Unexpected RPC '+name);
  };
@@ -29,7 +29,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  const accordions=[...shadow.querySelectorAll('.incident-control-accordion')];accordions.forEach(a=>a.open=true);
  assert.equal(accordions.length,2);assert.equal(accordions[0].nextElementSibling,accordions[1]);assert.ok(accordions.every(a=>a.open));
  assert.equal(shadow.querySelector('.incident-control-footer').closest('#fields'),null);
- assert.match(shadow.querySelector('link').href,/240-incident-accordion/);
+ assert.match(shadow.querySelector('link').href,/241-evidence-gallery/);
+ const photos=[...shadow.querySelectorAll('.incident-evidence-open')];assert.equal(photos.length,3);assert.equal(photos[0].parentElement.style.getPropertyValue('--evidence-columns'),'3');photos[0].click();
+ const gallery=shadow.querySelector('.incident-evidence-viewer[open]');assert.ok(gallery);gallery.querySelector('.incident-evidence-arrow.next').click();assert.equal(gallery.querySelector('a[download]').download,'foto-2.jpg');
+ gallery.querySelector('[aria-label="Acercar fotografía"]').click();assert.equal(gallery.querySelector('[aria-label="Restablecer zoom"]').textContent,'150%');gallery.querySelector('[aria-label="Cerrar fotografía"]').click();assert.equal(shadow.querySelector('.incident-evidence-viewer'),null);
+
  accordions.forEach(a=>a.open=false);
  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].args)),{p_incident:'incident',p_task:'task'});
  assert.ok(!calls.some(c=>c.name==='equipment_list_light'||c.name==='equipment_list'||c.name==='work_plan_global'));

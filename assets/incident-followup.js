@@ -173,15 +173,52 @@ function incidentHero(i,equipment=null){
 function economicBadge(o){const el=n('span',incidentEconomicNames[o.status]||o.status,'incident-economic-status');el.dataset.state=o.status;return el;}
 function economicBalances(o){const metrics=n('div',null,'incident-economic-balance');for(const [label,value,cls] of [['Total',o.amount,'total'],['Pagado',o.recovered,'paid'],['Pendiente',obBalance(o),'pending']]){const cell=n('span',null,'economic-balance-'+cls);cell.append(n('small',label),n('strong',currencyAmount(value,o.currency)));metrics.append(cell);}return metrics;}
 function economicProgress(o){const wrap=n('span',null,'incident-economic-progress'),percent=Math.min(100,Number(o.amount)>0?Math.round(Number(o.recovered||0)*100/Number(o.amount)):0),progress=n('progress');progress.max=100;progress.value=percent;progress.setAttribute('aria-label','Recuperación '+percent+'%');wrap.append(progress,n('small',percent+'%'));return wrap;}
-function incidentEvidenceThumbnail(f){
- const label=({registration:'Incidencia',payment:'Pago',destination:'Destino'}[f.purpose]||f.purpose||'Evidencia'),trigger=b('','incident-evidence-open',()=>openIncidentEvidence(f,trigger));trigger.setAttribute('aria-label','Ampliar fotografía de '+label);
+const validEvidence=f=>!!f&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f.content||'');
+function incidentEvidenceThumbnail(f,files=[f],index=0){
+ const label=({registration:'Incidencia',payment:'Pago',destination:'Destino'}[f.purpose]||f.purpose||'Evidencia'),trigger=b('','incident-evidence-open',()=>openIncidentEvidence(files,index,trigger));trigger.setAttribute('aria-label','Ampliar fotografía '+(index+1)+' de '+files.length+' · '+label);
  const image=n('img');image.src=f.content;image.alt=f.filename||label;image.className='incident-evidence-thumb';trigger.append(image,n('small',label));return trigger;
 }
-function openIncidentEvidence(f,trigger){
- if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f.content||''))return;
- const viewer=n('dialog',null,'equipment-photo-preview incident-evidence-viewer'),head=n('div',null,'equipment-photo-preview-head'),close=b('×','',()=>viewer.close()),image=n('img'),foot=n('div',null,'incident-evidence-viewer-actions'),download=n('a','Descargar fotografía','primary action');
- viewer.setAttribute('aria-label','Evidencia fotográfica ampliada');close.setAttribute('aria-label','Cerrar fotografía');head.append(n('strong',f.filename||'Evidencia fotográfica'),close);image.src=f.content;image.alt=f.filename||'Evidencia fotográfica';download.href=f.content;download.download=f.filename||'evidencia.jpg';foot.append(b('Cerrar','',()=>viewer.close()),download);viewer.append(head,image,foot);viewerHost.append(viewer);
- viewer.addEventListener('close',()=>{viewer.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();});viewer.showModal();
+function renderEvidenceGallery(root,files){
+ const valid=(Array.isArray(files)?files:[]).filter(validEvidence),count=valid.length;
+ if(!count)return 0;
+ // Balanced rows: up to five photos per row, always filling the available width.
+ const columns=Math.ceil(count/Math.ceil(count/5));
+ for(let start=0;start<count;start+=columns){
+  const row=n('div',null,'incident-evidence-row'),items=valid.slice(start,start+columns);
+  row.style.setProperty('--evidence-columns',String(items.length));
+  items.forEach((f,index)=>row.append(incidentEvidenceThumbnail(f,valid,start+index)));root.append(row);
+ }
+ return count;
+}
+function openIncidentEvidence(files,index,trigger){
+ const gallery=files.filter(validEvidence);if(!gallery.length)return;
+ let current=Math.min(Math.max(index,0),gallery.length-1);
+ const viewer=n('dialog',null,'equipment-photo-preview incident-evidence-viewer'),head=n('div',null,'equipment-photo-preview-head'),close=b('×','',()=>viewer.close()),title=n('strong'),counter=n('small',null,'incident-evidence-counter'),image=n('img');
+ const stage=n('div',null,'equipment-zoom-stage incident-evidence-stage'),prev=b('‹','incident-evidence-arrow previous',()=>navigate(-1)),next=b('›','incident-evidence-arrow next',()=>navigate(1));
+ prev.setAttribute('aria-label','Fotografía anterior');next.setAttribute('aria-label','Fotografía siguiente');prev.hidden=next.hidden=gallery.length===1;
+ const foot=n('div',null,'incident-evidence-viewer-actions'),zoom=n('div',null,'incident-evidence-zoom-controls'),minus=b('−','',()=>zoomTo(scale-.5)),plus=b('+','',()=>zoomTo(scale+.5)),reset=b('100%','',()=>zoomTo(1)),download=n('a','Descargar fotografía','primary action');
+ minus.setAttribute('aria-label','Alejar fotografía');plus.setAttribute('aria-label','Acercar fotografía');reset.setAttribute('aria-label','Restablecer zoom');reset.setAttribute('aria-live','polite');
+ viewer.setAttribute('aria-label','Galería de evidencias fotográficas');close.setAttribute('aria-label','Cerrar fotografía');counter.setAttribute('aria-live','polite');
+ head.append(title,counter,close);stage.tabIndex=0;stage.setAttribute('aria-label','Fotografía ampliable. Flechas izquierda y derecha para cambiar de foto; más y menos para ampliar.');image.draggable=false;stage.append(image,prev,next);zoom.append(minus,reset,plus);foot.append(zoom,b('Cerrar','',()=>viewer.close()),download);viewer.append(head,stage,foot);viewerHost.append(viewer);
+ let scale=1,x=0,y=0,fitWidth=0,fitHeight=0,moved=false,pinch=null,dragOrigin=null;const pointers=new Map();
+ function paint(){
+  const maxX=Math.max(0,(fitWidth*scale-stage.clientWidth)/2),maxY=Math.max(0,(fitHeight*scale-stage.clientHeight)/2);
+  x=Math.min(maxX,Math.max(-maxX,x));y=Math.min(maxY,Math.max(-maxY,y));image.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) scale('+scale+')';stage.classList.toggle('zoomed',scale>1);
+  reset.textContent=Math.round(scale*100)+'%';minus.disabled=scale<=1;plus.disabled=scale>=5;
+ }
+ function fit(){const width=stage.clientWidth,height=stage.clientHeight,ratio=(image.naturalWidth||1)/(image.naturalHeight||1);fitWidth=Math.min(width,height*ratio);fitHeight=fitWidth/ratio;image.style.width=fitWidth+'px';image.style.height=fitHeight+'px';paint();}
+ function zoomTo(target,clientX,clientY){const value=Math.min(5,Math.max(1,target)),rect=stage.getBoundingClientRect(),px=Number.isFinite(clientX)?clientX-rect.left-rect.width/2:0,py=Number.isFinite(clientY)?clientY-rect.top-rect.height/2:0,factor=value/scale;x=px-(px-x)*factor;y=py-(py-y)*factor;scale=value;if(scale===1)x=y=0;paint();}
+ function show(){const file=gallery[current];scale=1;x=y=0;pointers.clear();pinch=null;dragOrigin=null;moved=false;title.textContent=file.filename||'Evidencia fotográfica';counter.textContent=(current+1)+' / '+gallery.length;image.alt=file.filename||'Evidencia fotográfica';image.src=file.content;download.href=file.content;download.download=file.filename||'evidencia.jpg';prev.disabled=current===0;next.disabled=current===gallery.length-1;fit();}
+ function navigate(direction){const target=current+direction;if(target<0||target>=gallery.length)return;current=target;show();}
+ function twoPointers(){const [a,b]=[...pointers.values()];return {distance:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
+ stage.addEventListener('pointerdown',e=>{if(e.target.closest?.('button')||e.pointerType==='mouse'&&e.button!==0)return;stage.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){moved=false;dragOrigin={x:e.clientX,y:e.clientY};}else if(pointers.size===2){pinch=twoPointers();moved=true;}});
+ stage.addEventListener('pointermove',e=>{const old=pointers.get(e.pointerId);if(!old)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const value=twoPointers();if(pinch?.distance>0&&value.distance>0){x+=value.x-pinch.x;y+=value.y-pinch.y;zoomTo(scale*value.distance/pinch.distance,value.x,value.y);}pinch=value;moved=true;return;}if(pointers.size!==1||!dragOrigin)return;if(Math.hypot(e.clientX-dragOrigin.x,e.clientY-dragOrigin.y)>5)moved=true;if(moved&&scale>1){x+=e.clientX-old.x;y+=e.clientY-old.y;paint();}});
+ function release(e,cancelled=false){if(!pointers.has(e.pointerId))return;const single=pointers.size===1;pointers.delete(e.pointerId);pinch=null;if(single&&!moved&&!cancelled)zoomTo(scale===1?2.5:1,e.clientX,e.clientY);if(!pointers.size){moved=false;dragOrigin=null;}else{moved=true;dragOrigin=[...pointers.values()][0];}}
+ stage.addEventListener('pointerup',e=>release(e));stage.addEventListener('pointercancel',e=>release(e,true));
+ stage.addEventListener('wheel',e=>{e.preventDefault();zoomTo(scale*(e.deltaY<0?1.2:1/1.2),e.clientX,e.clientY);},{passive:false});
+ viewer.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();navigate(e.key==='ArrowLeft'?-1:1);}else if(['+','=','-','0'].includes(e.key)){e.preventDefault();zoomTo(e.key==='0'?1:e.key==='-'?scale-.5:scale+.5);}else if(e.target===stage&&['Enter',' '].includes(e.key)){e.preventDefault();zoomTo(scale===1?2.5:1);}else if(e.target===stage&&scale>1&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();y+=e.key==='ArrowUp'?40:-40;paint();}});
+ const resize=typeof ResizeObserver==='function'?new ResizeObserver(fit):null;resize?.observe(stage);image.addEventListener('load',fit);
+ viewer.addEventListener('close',()=>{resize?.disconnect();viewer.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();});viewer.showModal();show();stage.focus({preventScroll:true});
 }
 async function economicDetail(i,o){
  const root=showDialog('Seguimiento de reposición económica',null);dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog','incident-economic-dialog');const epoch=getEpoch(),p=item(i.item_id),hero=incidentHero(i);appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);root.append(hero,economicBadge(o));
@@ -191,7 +228,7 @@ async function economicDetail(i,o){
  if(o.status==='approval'){actions.append(n('h3','1 · Aprobar la reposición'),n('p','El Jefe de Área Audiovisual debe confirmar el responsable material y el importe a recuperar. Una vez aprobada, se habilita el registro de pagos.'));}else if(['pending','partial'].includes(o.status)){actions.append(n('h3','2 · Registrar pagos'),n('p','Registra los importes efectivamente recibidos. Al liquidar el saldo, se habilitará la decisión sobre el destino del equipo.'));}else if(o.status==='destination_pending'){actions.append(n('h3','3 · Pago completado'),n('p','El saldo está liquidado. Decide qué se hará con el equipo antes de cerrar la reposición.'));}else if(o.status==='paid'){actions.append(n('h3','4 · Reposición finalizada'),n('p','El importe fue recuperado y el seguimiento económico ha finalizado.'));}else if(o.status==='exempt'){actions.append(n('h3','Responsabilidad exonerada'));}else if(o.status==='rejected'){actions.append(n('h3','Reposición rechazada'),n('p',o.rejection?.note||'—'));}
  const more=n('details',null,'incident-economic-more'),summary=n('summary','Información de la incidencia');more.append(summary,facts([['Fecha de detección',i.detected_on],['Proyecto',i.project||'—'],['Responsable de la incidencia',i.responsible],['Estado operativo',i.operational_state==='active'?'Activo':'Inactivo']]),heading('Problema detectado'),n('p',i.problem||'—'),heading('Medida adoptada'),n('p',i.solution||'—'));root.append(economicPanel(o,true),more);
  const history=n('details',null,'incident-economic-more');history.append(n('summary','Historial de seguimiento'));for(const h of i.history||[])history.append(n('p',localDay(h.at)+' · '+(h.actor_name||'Usuario')+' · '+({registered:'Registro',approve:'Aprobación',payment:'Pago',destination:'Destino confirmado',reject:'Rechazo',exempt:'Exoneración',note:'Seguimiento',resolve:'Resolución',update:'Actualización'}[h.action]||h.action)+(h.note?' · '+h.note:'')));root.append(history);
- const evidence=n('section',null,'incident-economic-evidence');more.append(evidence);void rpc('incident_v2_evidence',{p_incident:i.id}).then(files=>{if(epoch!==getEpoch()||!files.length)return;evidence.append(heading('Evidencias'));for(const f of files)evidence.append(incidentEvidenceThumbnail(f));}).catch(()=>{if(epoch===getEpoch())evidence.append(n('small','No se pudieron cargar las evidencias.'));});
+ const evidence=n('section',null,'incident-economic-evidence');more.append(evidence);void rpc('incident_v2_evidence',{p_incident:i.id}).then(files=>{if(epoch!==getEpoch()||!files.some(validEvidence))return;evidence.append(heading('Evidencias'));renderEvidenceGallery(evidence,files);}).catch(()=>{if(epoch===getEpoch())evidence.append(n('small','No se pudieron cargar las evidencias.'));});
  const footer=n('div',null,'wide incident-workflow-actions economic-detail-footer');footer.append(b(taskIncidentMode?'Volver a la tarea':'Cerrar','',closeEditor));form.querySelector('footer').append(footer);$('cancel').hidden=true;
  const primaryLabels={approval:'Aprobar reposición',pending:'Registrar pago',partial:'Registrar pago',destination_pending:'Definir destino'};
  let primary=null;if(primaryLabels[o.status]){primary=b(primaryLabels[o.status],'primary',()=>{});primary.disabled=true;primary.title='Comprobando permisos…';footer.append(primary);}
@@ -261,7 +298,7 @@ async function incidentV2Detail(i){
  }
  drawPlanning();drawObligations();drawActions();
  try{caps=await rpc('incident_v2_caps')||{};}catch(e){if(epoch===getEpoch())actionCard.append(n('p','No se pudieron consultar los permisos de seguimiento.','muted'));}if(epoch!==getEpoch())return;drawActions();
- void rpc('incident_v2_evidence',{p_incident:i.id}).then(files=>{if(epoch!==getEpoch())return;evidenceCount.textContent=files.length+' '+(files.length===1?'foto':'fotos');if(!files.length)evidenceBox.append(n('p','No hay evidencias registradas.','muted'));else for(const f of files)evidenceBox.append(incidentEvidenceThumbnail(f));}).catch(()=>{if(epoch===getEpoch()){evidenceCount.textContent='No disponibles';evidenceBox.append(n('small','No se pudieron cargar las evidencias.'));}});
+ void rpc('incident_v2_evidence',{p_incident:i.id}).then(files=>{if(epoch!==getEpoch())return;const count=renderEvidenceGallery(evidenceBox,files);evidenceCount.textContent=count+' '+(count===1?'foto':'fotos');if(!count)evidenceBox.append(n('p','No hay evidencias registradas.','muted'));}).catch(()=>{if(epoch===getEpoch()){evidenceCount.textContent='No disponibles';evidenceBox.append(n('small','No se pudieron cargar las evidencias.'));}});
  if(env.planTasks){planTasks=env.planTasks();drawPlanning();}else if(list.some(o=>o.task_id)){const monday=new Date(today()+'T12:00:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);void rpc('work_plan_global',{p_week:monday.toISOString().slice(0,10)}).then(plan=>{if(epoch!==getEpoch())return;planTasks=[...(plan?.global||[]),...(plan?.tasks||[])];drawPlanning();}).catch(()=>{});}
 }
 function incidentV2Action(i,o,action,destination=null){
@@ -288,7 +325,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=240-incident-accordion';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=241-evidence-gallery';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`

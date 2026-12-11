@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
 (async()=>{
  const w=new JSDOM(fs.readFileSync('equipamiento.html','utf8'),{url:'https://example.test/equipamiento.html',runScripts:'outside-only'}).window;
  let caps={manage:true,approve:false,finance:false},calls=[];
- const files=[{filename:'evidencia.jpg',content:'data:image/jpeg;base64,/9j/2Q==',purpose:'registration'}];
+ let files=[{filename:'evidencia.jpg',content:'data:image/jpeg;base64,/9j/2Q==',purpose:'registration'}];
  w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}},rpc:async(name,args)=>{calls.push({name,args});return {data:name==='incident_v2_caps'?caps:name==='incident_v2_evidence'?files:name==='work_plan_global'?{global:[{id:'task-1',scheduled_on:null},{id:'task-2',scheduled_on:'2026-12-15'}]}:'id',error:null}}})};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
  w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
@@ -23,7 +23,15 @@ w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipm
  assert.match(d.querySelector('.incident-control-planning').textContent,/Por distribuir/);
  assert.match(d.querySelector('.incident-control-action').textContent,/Corte en la pared.*Evaluar reparación.*Revisar pared.*Comprobar el corte/);
  assert.equal(d.querySelector('#editor').textContent.includes('Nueva obligación'),false);
- const thumb=d.querySelector('.incident-control-evidence-grid .incident-evidence-open');assert.ok(thumb);thumb.click();assert.ok(d.querySelector('.incident-evidence-viewer[open] a[download]'));d.querySelector('.incident-evidence-viewer button').click();
+ const thumb=d.querySelector('.incident-control-evidence-grid .incident-evidence-open');assert.ok(thumb);assert.equal(thumb.parentElement.style.getPropertyValue('--evidence-columns'),'1');thumb.click();assert.ok(d.querySelector('.incident-evidence-viewer[open] a[download]'));assert.ok(d.querySelector('.incident-evidence-arrow.previous').hidden);d.querySelector('.incident-evidence-viewer button').click();
+ files=Array.from({length:3},(_,j)=>({filename:'evidencia-'+(j+1)+'.jpg',content:'data:image/jpeg;base64,/9j/2Q==',purpose:'registration'}));await open(i);
+ const gallery=d.querySelector('.incident-control-evidence-grid'),cards=[...gallery.querySelectorAll('.incident-evidence-open')];assert.equal(cards.length,3);assert.equal(cards[0].parentElement.style.getPropertyValue('--evidence-columns'),'3');
+ cards[1].click();const viewer=d.querySelector('.incident-evidence-viewer[open]'),next=viewer.querySelector('.incident-evidence-arrow.next'),prev=viewer.querySelector('.incident-evidence-arrow.previous'),download=viewer.querySelector('a[download]'),zoom=viewer.querySelector('[aria-label="Acercar fotografía"]'),reset=viewer.querySelector('[aria-label="Restablecer zoom"]');
+ assert.equal(download.download,'evidencia-2.jpg');assert.equal(viewer.querySelector('.incident-evidence-counter').textContent,'2 / 3');
+ zoom.click();assert.equal(reset.textContent,'150%');assert.ok(viewer.querySelector('.incident-evidence-stage').classList.contains('zoomed'));
+ next.click();assert.equal(download.download,'evidencia-3.jpg');assert.equal(reset.textContent,'100%');assert.equal(next.disabled,true);
+ prev.click();assert.equal(download.download,'evidencia-2.jpg');viewer.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));assert.equal(download.download,'evidencia-1.jpg');assert.equal(prev.disabled,true);viewer.querySelector('button').click();assert.equal(d.querySelector('.incident-evidence-viewer'),null);
+ files=Array.from({length:7},(_,j)=>({filename:'foto-'+j+'.jpg',content:'data:image/jpeg;base64,/9j/2Q==',purpose:'registration'}));await open(i);assert.deepEqual([...d.querySelectorAll('.incident-evidence-row')].map(row=>row.style.getPropertyValue('--evidence-columns')),['4','3']);
  d.querySelector('.incident-control-footer>button:nth-child(2)').click();
  assert.equal(d.querySelector('#dialog-title').textContent,'Registrar avance');
  d.querySelector('[name=note]').value='Avance de prueba';await w.test.invoke();assert.equal(calls.filter(c=>c.name==='incident_v2_change').at(-1).args.p_data.obligation_id,'ob1');assert.equal(calls.filter(c=>c.name==='incident_v2_change').at(-1).args.p_data.action,'update');
