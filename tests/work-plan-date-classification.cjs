@@ -12,6 +12,6 @@ assert.equal(api.isOverdue(inProgress,date),true);
 const counts=api.counts({global,tasks:[done]},worker,date);
 assert.equal(counts.late,2);assert.equal(counts.undated,1);assert.equal(counts.this_week,2);assert.equal(counts.done,1);
 const plan=fs.readFileSync(path.join(__dirname,'../assets/work-plan.js'),'utf8');
-assert.ok(plan.includes('globalRows.filter(undatedTask)'));assert.ok(plan.includes('overdueTask(t)||undatedTask(t)||t.week_start===week'));
+assert.ok(plan.includes('globalRows.filter(undatedTask)'));assert.ok(plan.includes('globalRows=globalTasks().sort'));assert.ok(plan.includes('Próximas semanas'));
 assert.ok(!plan.includes('t.scheduled_on||shift(t.week_start,6)'));
 console.log('Date classification: old backlog, overdue, today, future, completed and in-progress tasks passed.');

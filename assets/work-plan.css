@@ -581,3 +581,9 @@ dialog.plan-bar-budget-dialog[open]{width:min(850px,calc(100vw - 20px));height:m
 .plan-agenda-task-open .plan-task-origin{width:19px;height:19px;border-radius:4px;background:#182331e8;border:0}
 .plan-agenda-task-open .plan-task-origin svg{width:13px;height:13px}
 @media(max-width:500px){.plan-quick-task-open .plan-task-origin{width:26px;height:26px;margin-right:0}.plan-task-origin svg{width:15px;height:15px}}
+
+/* Open equipment follow-ups remain visible across weekly filters. */
+.plan-active-followups{display:grid;gap:8px;border:1px solid #7dbaff44;border-radius:13px;padding:12px;background:linear-gradient(120deg,#223d5266,#17263344);margin:0 0 14px}
+.plan-active-followups .plan-board-heading h2{font-size:17px;color:#e0efff}
+.plan-active-followups .plan-muted{margin:0;font-size:12px}
+.plan-followup-count{font-size:12px;border-radius:16px;padding:4px 9px;color:#a8d5ff;background:#7dbaff20;white-space:nowrap;font-weight:700}
