@@ -672,3 +672,18 @@ dialog.plan-task-incident-mode[open]{width:min(640px,calc(100vw - 16px));height:
 .plan-recurring-detail-notes{padding:10px 12px;border:1px solid #798fb435;border-radius:9px;background:#ffffff05;min-width:0}.plan-recurring-detail-notes h3{font-size:12px;color:#b8c8dc;margin:0 0 5px}.plan-recurring-detail-notes p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:0;line-height:1.45}
 .plan-recurring-detail-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.plan-recurring-detail-actions>button{min-height:40px;padding:7px;font-size:13px;white-space:normal}
 @media(prefers-reduced-motion:reduce){.plan-recurring-card{transition:none}.plan-recurring-card:hover,.plan-recurring-card:active{transform:none}}
+
+/* Undated tasks: distinct origin headings, compact rows and existing priority controls. */
+.plan-origin-group{--group-color:#bfc9d6;display:grid;gap:6px;min-width:0;padding:4px 0 7px}
+.plan-origin-group[data-origin=bar]{--group-color:#75e1c9}
+.plan-origin-group[data-origin=equipment]{--group-color:#7dbaff}
+.plan-origin-group[data-origin=finance]{--group-color:#d7adff}
+.plan-origin-group-heading{display:flex;align-items:center;gap:8px;min-width:0;margin:0;padding:7px 9px;border:1px solid color-mix(in srgb,var(--group-color) 30%,transparent);border-radius:9px;background:linear-gradient(110deg,color-mix(in srgb,var(--group-color) 13%,#151e28),#15212a66);color:var(--group-color);font-size:13px;font-weight:700}
+.plan-origin-group-heading>.plan-task-origin{width:25px;height:25px}
+.plan-origin-group-heading>span:nth-child(2){min-width:0;overflow-wrap:anywhere;flex:1}
+.plan-origin-group-count{font-size:11px;font-variant-numeric:tabular-nums;min-width:24px;padding:3px 7px;border-radius:6px;text-align:center;background:color-mix(in srgb,var(--group-color) 17%,transparent);color:var(--group-color)}
+.plan-origin-group-rows{display:grid;gap:5px;min-width:0}
+.plan-month-drawer-list .plan-origin-group-heading,.plan-global-group .plan-origin-group-heading{font-size:11px;padding:5px 6px;gap:5px}
+.plan-month-drawer-list .plan-origin-group-heading>.plan-task-origin,.plan-global-group .plan-origin-group-heading>.plan-task-origin{width:20px;height:20px}
+.plan-month-drawer-list .plan-origin-group-heading>.plan-task-origin svg,.plan-global-group .plan-origin-group-heading>.plan-task-origin svg{width:13px;height:13px}
+@media(max-width:500px){.plan-origin-group-heading{padding:6px 8px;font-size:12px}.plan-origin-group{gap:5px}}
