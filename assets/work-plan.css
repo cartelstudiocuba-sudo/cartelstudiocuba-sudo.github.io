@@ -808,3 +808,14 @@ dialog.plan-repeat-custom-dialog[open]{display:flex;flex-direction:column;width:
 .plan-recurring-unified-dialog .plan-recurring-repeat-action{border-color:#ffda0366;background:linear-gradient(145deg,#49452a,#303a3e)}
 .plan-recurring-unified-dialog .plan-complete-task{background:linear-gradient(135deg,#ffe96a,#ffda03);border-color:#ffe26a;color:#171b15}
 @media(max-width:420px){.plan-recurring-unified-hero{padding:10px;gap:9px}.plan-recurring-unified-hero .plan-recurring-icon{width:38px;height:38px;font-size:23px}.plan-recurring-unified-hero h3{font-size:16px}.plan-recurring-unified-panels>section{padding:8px;gap:6px}.plan-recurring-unified-rule{font-size:13px}.plan-recurring-unified-date strong{font-size:24px}.plan-recurring-unified-date span{font-size:11px}.plan-recurring-unified-dialog .plan-popup-body{padding:10px}}
+
+/* Optional photo attached at task creation. */
+.plan-task-photo-picker{display:grid;gap:8px;padding:12px;border:1px solid #829ab544;border-radius:12px;background:linear-gradient(145deg,#26394a99,#15233080);min-width:0}
+.plan-task-photo-picker h3{font-size:13px;color:#d0dfeb;margin:0}
+.plan-task-photo-preview{display:grid;place-items:center;min-height:76px;border:1px dashed #89a4bc55;border-radius:9px;background:#101c266b;color:#9bb0c3;font-size:13px;overflow:hidden}
+.plan-task-photo-preview img{width:100%;height:150px;object-fit:contain;background:#101c26;border-radius:8px}
+.plan-task-photo-controls{display:flex;gap:7px;min-width:0;flex-wrap:wrap}
+.plan-task-photo-controls button{flex:1 1 95px;padding:8px 5px;font-size:12px;min-height:35px;transition:transform .18s ease,border-color .18s ease}
+.plan-task-photo-controls button:hover{transform:translateY(-1px);border-color:#ffda03}
+.plan-task-photo-status{font-size:11px;color:#b9cadd;line-height:1.4}
+@media(prefers-reduced-motion:reduce){.plan-task-photo-controls button{transition:none}.plan-task-photo-controls button:hover{transform:none}}

@@ -790,7 +790,40 @@ function editTaskText(task){
   return ()=>rpc('work_plan_edit_text',{p_id:task.id,p_title:title.value,p_description:description.value,p_expected:task.revision});
  });
 }
-function edit(task){const managers=data.people.filter(p=>task?canEditTask(p,task)&&p.user_id===task.worker_id:canCreateTask(p));if(!managers.length)return;modal(task?'Editar tarea':'Nueva tarea',(form,dialog)=>{const worker=field(form,'Trabajador',select(managers.map(p=>[p.user_id,p.full_name+' · '+p.role_title]),task?.worker_id||(managers.some(p=>p.user_id===person)?person:managers[0].user_id)));worker.disabled=!!task||managers.length===1;if(managers.length===1&&managers[0].is_self)worker.parentElement.hidden=true;const taskWeek=task?.week_start||week;const priority=priorityField(form,task?.priority||'normal');const day=field(form,'Distribución inicial',select([['','Por distribuir en la semana'],...Array.from({length:7},(_,i)=>{const d=shift(taskWeek,i);return [d,human(d,{weekday:'long',day:'numeric'})];})],task?.scheduled_on||''));const title=field(form,'Tarea',$('input'));title.required=true;title.maxLength=180;title.value=task?.title||'';const description=field(form,'Indicaciones',$('textarea'));description.maxLength=3000;description.value=task?.description||'';enableTaskDictation(form,dialog,title,'tarea');enableTaskDictation(form,dialog,description,'indicaciones');return ()=>rpc('work_plan_assign',{p_id:task?.id||null,p_worker:worker.value,p_week:taskWeek,p_date:day.value||null,p_title:title.value,p_description:description.value,p_priority:priority.value,p_expected:task?.revision||null});});}
+// Optional reference photo: a single JPEG, compressed locally before the atomic create RPC.
+async function prepareTaskReferencePhoto(file){
+ if(!file||file.size>30*1024*1024||(file.type&&!file.type.startsWith('image/')))throw Error('Selecciona una imagen de hasta 30 MB.');
+ const url=URL.createObjectURL(file);
+ try{
+  const image=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('No se pudo abrir la imagen. Prueba con una fotografía JPG o PNG.'));im.src=url;});
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  if(!ctx||!image.naturalWidth||!image.naturalHeight)throw Error('No se pudo preparar la imagen.');
+  for(const max of [1400,1150,900,650]){
+   const scale=Math.min(1,max/Math.max(image.naturalWidth,image.naturalHeight));canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+   for(const quality of [.86,.76,.66,.56]){const photo=canvas.toDataURL('image/jpeg',quality);if(photo.length<=280000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(photo))return photo;}
+  }
+  throw Error('La imagen es demasiado grande. Selecciona otra fotografía.');
+ }finally{URL.revokeObjectURL(url);}
+}
+function mountTaskReferencePicker(form){
+ const block=$('section','','plan-task-photo-picker'),heading=$('h3','Fotografía de referencia (opcional)'),frame=$('div','','plan-task-photo-preview'),empty=$('span','▧  Sin fotografía'),image=$('img'),status=$('small','Una imagen de referencia para esta tarea.','plan-task-photo-status'),controls=$('div','','plan-task-photo-controls');
+ image.alt='Vista previa de la fotografía de referencia';image.hidden=true;frame.append(empty,image);
+ const gallery=$('input'),camera=$('input');for(const picker of [gallery,camera]){picker.type='file';picker.accept='image/*';picker.hidden=true;}camera.setAttribute('capture','environment');
+ let generation=0,pending=Promise.resolve(null),photo=null,problem=null;
+ const remove=btn('× Quitar','plan-secondary',()=>{if(busy)return;generation++;pending=Promise.resolve(null);photo=null;problem=null;image.removeAttribute('src');image.hidden=true;empty.hidden=false;remove.hidden=true;status.textContent='Una imagen de referencia para esta tarea.';gallery.value=camera.value='';});
+ remove.hidden=true;status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+ const pick=async file=>{
+  if(!file)return;const token=++generation;photo=null;problem=null;image.hidden=true;empty.hidden=false;remove.hidden=false;status.textContent='Preparando fotografía…';
+  pending=(async()=>{try{const value=await prepareTaskReferencePhoto(file);if(token!==generation)return null;photo=value;image.src=value;image.hidden=false;empty.hidden=true;status.textContent='Fotografía lista para guardar.';return value;}catch(e){if(token===generation){problem=e;status.textContent=e.message;}return null;}})();
+  await pending;
+ };
+ for(const input of [gallery,camera])input.onchange=()=>{const file=input.files?.[0];input.value='';if(!busy)void pick(file);};
+ controls.append(btn('▧ Galería','plan-secondary',()=>{if(!busy)gallery.click();}),btn('▣ Tomar foto','plan-secondary',()=>{if(!busy)camera.click();}),remove);
+ block.append(heading,frame,controls,status,gallery,camera);form.append(block);
+ return {async read(){await pending;if(problem)throw problem;return photo;}};
+}
+function edit(task){const managers=data.people.filter(p=>task?canEditTask(p,task)&&p.user_id===task.worker_id:canCreateTask(p));if(!managers.length)return;modal(task?'Editar tarea':'Nueva tarea',(form,dialog)=>{const worker=field(form,'Trabajador',select(managers.map(p=>[p.user_id,p.full_name+' · '+p.role_title]),task?.worker_id||(managers.some(p=>p.user_id===person)?person:managers[0].user_id)));worker.disabled=!!task||managers.length===1;if(managers.length===1&&managers[0].is_self)worker.parentElement.hidden=true;const taskWeek=task?.week_start||week;const priority=priorityField(form,task?.priority||'normal');const day=field(form,'Distribución inicial',select([['','Por distribuir en la semana'],...Array.from({length:7},(_,i)=>{const d=shift(taskWeek,i);return [d,human(d,{weekday:'long',day:'numeric'})];})],task?.scheduled_on||''));const title=field(form,'Tarea',$('input'));title.required=true;title.maxLength=180;title.value=task?.title||'';const description=field(form,'Indicaciones',$('textarea'));description.maxLength=3000;description.value=task?.description||'';enableTaskDictation(form,dialog,title,'tarea');enableTaskDictation(form,dialog,description,'indicaciones');const reference=task?null:mountTaskReferencePicker(form);return async()=>{const args={p_worker:worker.value,p_week:taskWeek,p_date:day.value||null,p_title:title.value,p_description:description.value,p_priority:priority.value};const photo=reference?await reference.read():null;if(photo)return rpc('work_plan_create_with_photo',{...args,p_photo:photo});return rpc('work_plan_assign',{p_id:task?.id||null,...args,p_expected:task?.revision||null});};});}
 function configure(task,onlySchedule=false){
  modal('Horario y recordatorios',form=>{
   form.append($('p',task.title,'plan-muted'));
