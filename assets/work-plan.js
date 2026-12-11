@@ -65,7 +65,7 @@ function calendarRange(){
 function agendaTask(t,p){
  const card=$('div','','plan-agenda-task');card.dataset.priority=t.priority;card.dataset.status=t.status;
  const movable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
- const open=btn('','plan-agenda-task-open',()=>openTaskMenu(t,p));open.append($('strong',t.title));if(!person)open.append($('small',p.full_name));open.title=t.title;open.setAttribute('aria-label','Ver tarea: '+t.title);
+ const open=btn('','plan-agenda-task-open',()=>openTaskMenu(t,p));const copy=$('span','','plan-agenda-task-copy');copy.append($('strong',t.title));if(!person)copy.append($('small',p.full_name));open.append(taskOriginIcon(t),copy);open.title=t.title;open.setAttribute('aria-label','Ver tarea: '+t.title);
  if(movable){
   const grip=btn('⠿','plan-agenda-grip',()=>editTaskDate(t));grip.setAttribute('aria-label','Distribuir '+t.title);grip.title='Arrastra a un día o toca para elegir fecha';card.append(grip);
   card.draggable=true;card.ondragstart=e=>{if(busy){e.preventDefault();return;}dragged=t.id;e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');};card.ondragend=()=>{dragged=null;card.classList.remove('dragging');clearTargets();};
@@ -172,11 +172,30 @@ function editTaskAssignee(t){
  }
  body.append(choices,result);dialog.showModal();
 }
+// Catalog by actual task origin, not by arbitrary keywords in manually entered titles.
+const taskOrigins={
+ manual:{label:'Tarea manual',path:'<path d="M8 5h8M8 9h8M5 3h14v18H5zM8 14l2 2 4-4"/>'},
+ bar:{label:'Abastecimiento del bar',path:'<path d="M3 3h2l3 12h12l2-9H6M9 20h.01M19 20h.01"/><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/>'},
+ equipment:{label:'Equipamiento e incidencias',path:'<path d="M14.5 6.5a5 5 0 0 0-6.3 6.3L3 18a2.1 2.1 0 0 0 3 3l5.2-5.2a5 5 0 0 0 6.3-6.3L14 13l-3-3z"/>'},
+ finance:{label:'Finanzas · reposición económica',path:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h3M17 15h.01"/>'}
+};
+function taskOrigin(t){
+ if(t.bar_restock===true)return 'bar';
+ if(t.task_source==='finance'||(t.equipment_incident_id&&/^Gestionar recuperación del importe(?: ·|$)/i.test(t.title||'')))return 'finance';
+ if(t.equipment_incident_id||t.equipment_item_id)return 'equipment';
+ return 'manual';
+}
+function taskOriginIcon(t){
+ const origin=taskOrigin(t),def=taskOrigins[origin],badge=$('span','','plan-task-origin');
+ badge.dataset.origin=origin;badge.title=def.label;badge.setAttribute('role','img');badge.setAttribute('aria-label',def.label);
+ badge.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+def.path+'</svg>';
+ return badge;
+}
 function inlineTask(t){
  const p=data.people.find(x=>x.user_id===t.worker_id);if(!p)return null;
  const row=$('article','','plan-popup-task plan-quick-task');row.dataset.priority=t.priority;
  const open=btn('','plan-quick-task-open',()=>openTaskMenu(t,p)),text=$('span','','plan-popup-task-copy');text.append($('strong',t.title));
- const meta=$('span','','plan-card-tags');if(t.start_time)meta.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)meta.append($('span',p.full_name,'plan-card-date'));if(meta.childElementCount)text.append(meta);open.append(text,$('span','›','plan-card-chevron'));row.append(open);
+ const meta=$('span','','plan-card-tags');if(t.start_time)meta.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)meta.append($('span',p.full_name,'plan-card-date'));if(meta.childElementCount)text.append(meta);open.append(taskOriginIcon(t),text,$('span','›','plan-card-chevron'));row.append(open);
  const quick=$('div','','plan-quick-actions'),editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
  const flag=btn('','plan-quick-flag',()=>editTaskPriority(t));flag.dataset.priority=t.priority;flag.append($('span',t.priority==='none'?'⚐':'⚑','plan-priority-flag'),$('span',priorities[t.priority]));flag.setAttribute('aria-label','Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
  const date=btn('','plan-quick-date',()=>editTaskDate(t));date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
@@ -357,7 +376,7 @@ function openTaskMenu(t,p){
 }
 function renderTaskMenu(dialog,body,t,p){
  dialog.dataset.taskId=t.id;dialog.dataset.taskWeek=t.week_start;body.replaceChildren();
- const textHeader=$('div','','plan-task-text-heading');textHeader.append($('h3',t.title,'plan-task-menu-title'));
+ const textHeader=$('div','','plan-task-text-heading');textHeader.append(taskOriginIcon(t),$('h3',t.title,'plan-task-menu-title'));
  const canEditText=!t.bar_restock&&(p.can_manage||(p.is_self&&selfPlanRoles.includes(p.role_code)))&&!['done','cancelled','deleted'].includes(t.status);
  if(canEditText){const editText=btn('✎','plan-task-text-edit',()=>editTaskText(t));editText.setAttribute('aria-label','Editar texto de la tarea');editText.title='Editar título e indicaciones';textHeader.append(editText);}
  body.append(textHeader);
@@ -499,7 +518,7 @@ function editTaskDate(t){
 function taskCard(t,p,global=false){
  const card=$('article','','plan-board-card');card.dataset.priority=t.priority;card.dataset.status=t.status;
  const movable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status)&&week>=(t.original_week||t.week_start||week);
- const top=$('div','','plan-card-top');const toggle=btn('','plan-card-toggle',()=>{const open=details.hidden;details.hidden=!open;toggle.setAttribute('aria-expanded',String(open));chevron.textContent=open?'⌃':'⌄';});const summary=$('span','','plan-card-summary');summary.append($('span',t.title,'plan-card-title'));const tags=$('span','','plan-card-tags');tags.append($('span',priorities[t.priority],'plan-priority-tag'),$('span',labels[t.status],'plan-status-tag'));if(global&&t.scheduled_on)tags.append($('span',human(t.scheduled_on,{day:'numeric',month:'short'}),'plan-card-date'));if(t.start_time)tags.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)tags.append($('span',p.full_name,'plan-card-date'));summary.append(tags);const chevron=$('span','⌄','plan-card-chevron');toggle.append(summary,chevron);toggle.setAttribute('aria-expanded','false');top.append(toggle);const details=$('div','','plan-card-details');details.hidden=true;card.append(top,details);if(!person)details.append($('small',p.full_name,'plan-muted'));if(global)details.append($('small',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Semana del '+human(t.week_start,{day:'numeric',month:'short'}),'plan-muted'));if(t.start_time)details.append($('small','◷ '+t.start_time.slice(0,5)+(t.end_time?' – '+t.end_time.slice(0,5):''),'plan-muted'));if(t.repeat_kind&&t.repeat_kind!=='none')details.append($('small','↻ '+repeats[t.repeat_kind]+(t.repeat_interval>1?' · cada '+t.repeat_interval:''),'plan-muted'));if(t.reminder_minutes!=null)details.append($('small','🔔 '+(t.reminder_minutes===0?'A la hora de inicio':t.reminder_minutes+' min antes'),'plan-muted'));if(t.description)details.append($('p',t.description));if(t.progress_note)details.append($('p',t.progress_note,'plan-note'));
+ const top=$('div','','plan-card-top');const toggle=btn('','plan-card-toggle',()=>{const open=details.hidden;details.hidden=!open;toggle.setAttribute('aria-expanded',String(open));chevron.textContent=open?'⌃':'⌄';});const summary=$('span','','plan-card-summary');summary.append($('span',t.title,'plan-card-title'));const tags=$('span','','plan-card-tags');tags.append($('span',priorities[t.priority],'plan-priority-tag'),$('span',labels[t.status],'plan-status-tag'));if(global&&t.scheduled_on)tags.append($('span',human(t.scheduled_on,{day:'numeric',month:'short'}),'plan-card-date'));if(t.start_time)tags.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)tags.append($('span',p.full_name,'plan-card-date'));summary.append(tags);const chevron=$('span','⌄','plan-card-chevron');toggle.append(taskOriginIcon(t),summary,chevron);toggle.setAttribute('aria-expanded','false');top.append(toggle);const details=$('div','','plan-card-details');details.hidden=true;card.append(top,details);if(!person)details.append($('small',p.full_name,'plan-muted'));if(global)details.append($('small',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Semana del '+human(t.week_start,{day:'numeric',month:'short'}),'plan-muted'));if(t.start_time)details.append($('small','◷ '+t.start_time.slice(0,5)+(t.end_time?' – '+t.end_time.slice(0,5):''),'plan-muted'));if(t.repeat_kind&&t.repeat_kind!=='none')details.append($('small','↻ '+repeats[t.repeat_kind]+(t.repeat_interval>1?' · cada '+t.repeat_interval:''),'plan-muted'));if(t.reminder_minutes!=null)details.append($('small','🔔 '+(t.reminder_minutes===0?'A la hora de inicio':t.reminder_minutes+' min antes'),'plan-muted'));if(t.description)details.append($('p',t.description));if(t.progress_note)details.append($('p',t.progress_note,'plan-note'));
  if(movable){card.draggable=true;card.ondragstart=e=>{dragged=t.id;e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');};card.ondragend=()=>{dragged=null;card.classList.remove('dragging');document.querySelectorAll('.drop-target').forEach(n=>n.classList.remove('drop-target'));};
   const dates=[['','Por distribuir'],...Array.from({length:7},(_,i)=>{const day=shift(week,i);return [day,human(day,{weekday:'long',day:'numeric'})];})];const picker=select(dates,t.scheduled_on&&dates.some(([d])=>d===t.scheduled_on)?t.scheduled_on:'');picker.className='plan-date-picker';picker.setAttribute('aria-label','Distribuir '+t.title);picker.onchange=()=>void schedule(t,picker.value||null);details.append(picker);
   const grip=btn('⠿','plan-grip',()=>{});grip.setAttribute('aria-label','Arrastrar '+t.title);grip.title='Arrastra a otro día';top.prepend(grip);

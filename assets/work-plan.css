@@ -567,3 +567,17 @@
 dialog.plan-bar-budget-dialog[open]{width:min(850px,calc(100vw - 20px));height:min(850px,calc(100dvh - 20px));max-height:calc(100dvh - 20px);display:flex;flex-direction:column}dialog.plan-bar-budget-dialog .plan-popup-body{padding:0;flex:1;min-height:0;overflow:hidden;display:flex}dialog.plan-bar-budget-dialog iframe{flex:1;min-width:0;width:100%;height:100%;border:0;border-radius:10px;background:#19232b}
 
 @media(max-width:520px){.plan-date-concept-c .plan-date-shortcut{flex-direction:column;gap:4px;height:auto;min-height:50px}.plan-date-concept-c .plan-date-shortcut strong{text-align:center;font-size:10px}}
+
+/* Source category icons stay independent from the existing priority border. */
+.plan-task-origin{--origin-color:#bfc9d6;display:inline-grid;place-items:center;flex:none;width:29px;height:29px;border-radius:7px;color:var(--origin-color);background:color-mix(in srgb,var(--origin-color) 13%,transparent);border:1px solid color-mix(in srgb,var(--origin-color) 35%,transparent)}
+.plan-task-origin[data-origin=bar]{--origin-color:#75e1c9}
+.plan-task-origin[data-origin=equipment]{--origin-color:#7dbaff}
+.plan-task-origin[data-origin=finance]{--origin-color:#d7adff}
+.plan-task-origin svg{width:17px;height:17px;display:block}
+.plan-quick-task-open .plan-task-origin{margin-right:2px}
+.plan-task-text-heading .plan-task-origin{margin-top:1px}
+.plan-agenda-task-open{display:flex;align-items:center;gap:4px}
+.plan-agenda-task-copy{min-width:0;flex:1}
+.plan-agenda-task-open .plan-task-origin{width:19px;height:19px;border-radius:4px;background:#182331e8;border:0}
+.plan-agenda-task-open .plan-task-origin svg{width:13px;height:13px}
+@media(max-width:500px){.plan-quick-task-open .plan-task-origin{width:26px;height:26px;margin-right:0}.plan-task-origin svg{width:15px;height:15px}}
