@@ -629,8 +629,11 @@ function inheritedContainerIdentifier(id){
 }
 // A shared identifier belongs to the principal, never to a second unique database row.
 function accessoryInheritance(parent){
-  const path=containerBreadcrumb(parent.container_id),top=path[0];
-  return {container_id:parent.container_id||'',location:(top?.location||parent.location||'Almacén tecnológico').replace(/^Almacén$/,'Almacén tecnológico'),shelf:top?.shelf||parent.shelf||'',letter:parent.equipment_letter||inheritedContainerIdentifier(parent.container_id),path,kits:(data.kits||[]).filter(k=>kitContents(k).some(entry=>entry.p.id===parent.id))};
+  // A physical principal is the accessory's actual storage, not the principal's outer storage.
+  const ownContainer=data.containers.find(c=>c.equipment_item_id===parent.id);
+  const storageId=ownContainer?.id||parent.container_id||'';
+  const path=containerBreadcrumb(storageId),top=path[0];
+  return {container_id:storageId,location:(top?.location||parent.location||'Almacén tecnológico').replace(/^Almacén$/,'Almacén tecnológico'),shelf:top?.shelf||parent.shelf||'',letter:parent.equipment_letter||inheritedContainerIdentifier(storageId),path,kits:(data.kits||[]).filter(k=>kitContents(k).some(entry=>entry.p.id===parent.id))};
 }
 function equipmentInheritedLetter(p){const parent=p.accessory_parent_id&&item(p.accessory_parent_id);return parent?accessoryInheritance(parent).letter:inheritedContainerIdentifier(p.container_id);}
 function equipmentContainerPath(root,initial,location,shelf,excludedContainer,onRootChange,onCreatePhysical){

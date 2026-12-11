@@ -13,7 +13,9 @@ w.eval(source);
 const base={quantity:1,retired:0,on_hand:1,condition:'good',category:'Cámara',location:'Almacén tecnológico',shelf:'F4'};
 const main={...base,id:'main',name:'Cámara A',code:'EQ-0001',equipment_letter:'Z',container_id:'pack'};
 const other={...base,id:'other',name:'Cámara B',code:'EQ-0002',equipment_letter:'J',location:'Clóset de arte',shelf:'División A del clóset'};
-w.test.setData({caps:{manage:true},items:[main,other],containers:[{id:'box',name:'Maleta A',code:'M',kind:'maleta',location:'Almacén tecnológico',shelf:'F4'},{id:'pack',parent_id:'box',name:'Pack A',code:'P',kind:'pack'}],kits:[{id:'kit1',name:'Kit cámara',members:[{kind:'item',id:'main',quantity:1}]},{id:'kit2',name:'Kit maleta',members:[{kind:'container',id:'box'}]}],orders:[],movements:[],incidents:[]});
+const tent={...base,id:'tent',name:'Forro de carpa',code:'EQ-0145',equipment_letter:'1',container_id:null};
+const nested={...base,id:'nested',name:'Submaleta física',code:'EQ-0146',container_id:'box',equipment_letter:''};
+w.test.setData({caps:{manage:true},items:[main,other,tent,nested],containers:[{id:'tent-container',equipment_item_id:'tent',name:'Forro de carpa',code:'AGR-T',kind:'maleta',location:'Almacén tecnológico',shelf:'F4'},{id:'nested-container',equipment_item_id:'nested',name:'Submaleta física',code:'AGR-N',kind:'submaleta',parent_id:'box'},{id:'box',name:'Maleta A',code:'M',kind:'maleta',location:'Almacén tecnológico',shelf:'F4'},{id:'pack',parent_id:'box',name:'Pack A',code:'P',kind:'pack'}],kits:[{id:'kit1',name:'Kit cámara',members:[{kind:'item',id:'main',quantity:1}]},{id:'kit2',name:'Kit maleta',members:[{kind:'container',id:'box'}]},{id:'kit3',name:'Kit de carpas',members:[{kind:'container',id:'tent-container'}]}],orders:[],movements:[],incidents:[]});
 (async()=>{
  await w.test.editItem();
  const $=s=>w.document.querySelector(s);
@@ -44,5 +46,12 @@ w.test.setData({caps:{manage:true},items:[main,other],containers:[{id:'box',name
  assert.equal(saved.shelf,'F4');
  assert.deepEqual(Array.from(saved.direct_kit_ids),['kit1','kit2']);
  assert.equal(saved.physical_container_kind,undefined);
+ const rootInheritance=w.test.accessoryInheritance(tent);assert.equal(rootInheritance.container_id,'tent-container');assert.deepEqual(Array.from(rootInheritance.path,c=>c.name),['Forro de carpa']);assert.deepEqual(Array.from(rootInheritance.kits,k=>k.name),['Kit de carpas']);
+ const nestedInheritance=w.test.accessoryInheritance(nested);assert.equal(nestedInheritance.container_id,'nested-container');assert.deepEqual(Array.from(nestedInheritance.path,c=>c.name),['Maleta A','Submaleta física']);
+ await w.test.editItem();$('.equipment-accessory-switch input').click();$('.equipment-accessory-panel button[data-value="tent"]').click();
+ const tentSummary=[...w.document.querySelectorAll('.equipment-inherited-summary')].find(e=>e.textContent.includes('Datos heredados'));
+ assert.match(tentSummary.textContent,/Resguardo heredadoForro de carpa/);assert.ok(!tentSummary.textContent.includes('Sin resguardo'));
+ $('[name="name"]').value='Pared de carpa';$('[name="category"]').value='Cámara';await w.test.submit();assert.equal(saved.container_id,'tent-container');assert.equal(saved.accessory_parent_id,'tent');assert.deepEqual(Array.from(saved.direct_kit_ids),['kit3']);assert.equal(saved.equipment_letter,'');
+
  console.log('Herencia de accesorios: OK');w.close();
 })().catch(e=>{console.error(e);process.exitCode=1;w.close()});
