@@ -619,21 +619,20 @@ dialog.plan-bar-budget-dialog[open]{width:min(850px,calc(100vw - 20px));height:m
 .plan-incident-actions{grid-template-columns:minmax(0,1fr)}
 .plan-incident-actions button{width:100%;min-height:40px;font-size:13px}
 .plan-task-management-heading{margin:3px 0 -4px;color:#b9cbdc;font-size:13px;font-weight:750}
-.plan-task-menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.plan-task-menu-item{padding:8px 9px;gap:7px;min-height:58px;border-radius:10px;align-items:center}
-.plan-task-menu-item>span:nth-child(2){gap:3px}
+.plan-task-menu{grid-template-columns:none;grid-template-rows:auto;grid-auto-flow:column;grid-auto-columns:minmax(65px,1fr);gap:7px;min-width:0;max-width:100%;overflow-x:auto;padding:2px 1px 3px;scrollbar-width:thin}
+.plan-task-menu-item{flex-direction:column;justify-content:flex-start;padding:8px 5px;gap:5px;min-height:88px;border-radius:10px;align-items:center;text-align:center;align-self:stretch}
+.plan-task-menu-item>span:nth-child(2){width:100%;flex:none;gap:3px;justify-items:center;align-content:start}
 .plan-task-menu-item strong{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
 .plan-task-menu-item small{font-size:11px;line-height:1.2}
-.plan-task-menu-icon{flex-basis:29px;height:29px;border-radius:7px;font-size:16px}
-.plan-task-menu-item .plan-card-chevron{font-size:13px;flex:none}
-.plan-task-menu-item:nth-last-child(1):nth-child(odd){grid-column:1/-1}
+.plan-task-menu-icon{flex:0 0 29px;width:29px;height:29px;border-radius:7px;font-size:16px}
+.plan-task-menu-item .plan-card-chevron{display:none}
 dialog.plan-task-incident-mode[open]{width:min(640px,calc(100vw - 16px));height:auto;max-height:calc(100dvh - 16px);display:flex;flex-direction:column;overflow:hidden}
 .plan-task-incident-mode .plan-dialog-head[hidden]{display:none!important}
 .plan-task-incident-mode .plan-popup-body{flex:1;display:flex;flex-direction:column;min-height:0;padding:0;gap:0;overflow:hidden}
 .plan-task-incident-mode .plan-incident-native-host{display:flex;flex:1;min-height:0;width:100%;max-height:calc(100dvh - 42px);overflow:hidden}.plan-incident-native-host[hidden]{display:none!important}
 .plan-incident-loading{padding:10px;margin:0}.plan-incident-loading[hidden]{display:none}
 .plan-incident-return{font-size:12px!important;width:auto!important;padding:6px 10px!important;white-space:nowrap}
-@media(max-width:400px){.plan-incident-task-top{padding:10px;gap:9px}.plan-task-menu-item{padding:7px 6px;gap:5px;min-height:56px}.plan-task-menu-icon{flex-basis:25px;height:25px;font-size:14px}.plan-task-menu-item strong{font-size:11px}.plan-task-menu-item small{font-size:10px}.plan-task-menu-item .plan-card-chevron{font-size:11px}}
+@media(max-width:400px){.plan-incident-task-top{padding:10px;gap:9px}.plan-task-menu-item{padding:6px 3px;gap:4px;min-height:82px}.plan-task-menu-icon{flex-basis:25px;width:25px;height:25px;font-size:14px}.plan-task-menu-item strong{font-size:11px}.plan-task-menu-item small{font-size:10px}}
 
 .plan-filter-list-actions{display:flex;gap:8px;flex-wrap:wrap}.plan-filter-list-actions>button{flex:0 1 auto}
 

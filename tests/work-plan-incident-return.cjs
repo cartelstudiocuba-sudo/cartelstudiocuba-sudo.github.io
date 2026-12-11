@@ -47,6 +47,6 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  btn('Volver a la tarea').click();await tick();assert.equal(rendered,1);assert.ok(loaded>=1);assert.equal(dialog.dataset.incidentMode,'0');assert.equal(header.hidden,false);assert.equal(body.textContent,'Original');
  // Permission failure and targeted-load error leave a usable return action.
  rejectRead=true;({host,shadow}=await open());assert.equal(header.hidden,false);assert.match(body.textContent,/Incidencia no disponible/);header.querySelector('button').click();await tick();assert.equal(rendered,2);
- const css=fs.readFileSync('assets/work-plan.css','utf8');assert.match(css,/\.plan-task-menu\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ const css=fs.readFileSync('assets/work-plan.css','utf8');assert.match(css,/\.plan-task-menu\{grid-template-columns:none;grid-template-rows:auto;grid-auto-flow:column;grid-auto-columns:minmax\(65px,1fr\)/);assert.doesNotMatch(css,/\.plan-task-menu-item:nth-last-child\(1\):nth-child\(odd\)/);
  w.close();console.log('Native incident form: no iframe/full inventory, same modal, linked obligation, permissions, evidence, guarded save, reload and return OK');
 })().catch(e=>{console.error(e);process.exit(1)});
