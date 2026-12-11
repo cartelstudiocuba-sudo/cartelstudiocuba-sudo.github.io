@@ -617,3 +617,26 @@ dialog.plan-bar-budget-dialog[open]{width:min(850px,calc(100vw - 20px));height:m
 .plan-incident-actions a{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;min-height:40px;padding:8px;font-size:13px;box-sizing:border-box}
 .plan-incident-actions a:only-child{grid-column:1/-1}
 @media(max-width:400px){.plan-incident-hero{gap:9px;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}.plan-incident-picture{min-height:100px}.plan-incident-tag{padding:4px;font-size:10px}.plan-incident-actions a{font-size:12px}}
+
+/* Proposal B: one distinct incident panel and compact shared task controls. */
+.plan-incident-task-top{position:relative;overflow:hidden;border-radius:13px;border:1px solid #3d75a344;border-left:5px solid #2789ed;background:linear-gradient(145deg,#1b354bdb,#101f30ed);padding:13px 13px 13px 15px;gap:11px}
+.plan-incident-block-heading{margin:0;font-size:16px;color:#e9f5ff}
+.plan-incident-summary{padding:10px 0 0;border:0;border-top:1px solid #b2d5f342;background:none;border-radius:0}
+.plan-incident-actions{grid-template-columns:minmax(0,1fr)}
+.plan-incident-actions button{width:100%;min-height:40px;font-size:13px}
+.plan-task-management-heading{margin:3px 0 -4px;color:#b9cbdc;font-size:13px;font-weight:750}
+.plan-task-menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.plan-task-menu-item{padding:8px 9px;gap:7px;min-height:58px;border-radius:10px;align-items:center}
+.plan-task-menu-item>span:nth-child(2){gap:3px}
+.plan-task-menu-item strong{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+.plan-task-menu-item small{font-size:11px;line-height:1.2}
+.plan-task-menu-icon{flex-basis:29px;height:29px;border-radius:7px;font-size:16px}
+.plan-task-menu-item .plan-card-chevron{font-size:13px;flex:none}
+.plan-task-menu-item:nth-last-child(1):nth-child(odd){grid-column:1/-1}
+dialog.plan-task-incident-mode[open]{width:min(690px,calc(100vw - 16px));height:min(850px,calc(100dvh - 16px));max-height:calc(100dvh - 16px);display:flex;flex-direction:column;overflow:hidden}
+.plan-task-incident-mode .plan-dialog-head[hidden]{display:none!important}
+.plan-task-incident-mode .plan-popup-body{flex:1;display:flex;flex-direction:column;min-height:0;padding:0;gap:0;overflow:hidden}
+.plan-task-incident-mode iframe{flex:1;min-height:0;width:100%;height:100%;border:0;display:block;background:#151d26}
+.plan-incident-loading{padding:10px;margin:0}.plan-incident-loading[hidden]{display:none}
+.plan-incident-return{font-size:12px!important;width:auto!important;padding:6px 10px!important;white-space:nowrap}
+@media(max-width:400px){.plan-incident-task-top{padding:10px;gap:9px}.plan-task-menu-item{padding:7px 6px;gap:5px;min-height:56px}.plan-task-menu-icon{flex-basis:25px;height:25px;font-size:14px}.plan-task-menu-item strong{font-size:11px}.plan-task-menu-item small{font-size:10px}.plan-task-menu-item .plan-card-chevron{font-size:11px}}

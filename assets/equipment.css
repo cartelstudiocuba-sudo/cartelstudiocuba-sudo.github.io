@@ -3083,3 +3083,8 @@ dialog.incident-registration-dialog :is(#fields,.incident-draft-fields)>.inciden
 .equipment-inherited-category-note[hidden]{display:none!important}
 .equipment-category-grid .equipment-category-button:disabled{cursor:default;opacity:.48}
 .equipment-category-grid .equipment-category-button:disabled[aria-pressed=true]{opacity:1}
+
+/* Embedded incident opened from a work-plan task: only the incident is visible. */
+html.equipment-task-incidence body{background:transparent!important}
+html.equipment-task-incidence dialog#editor.equipment-incident-dialog[open]{max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);margin:auto}
+html.equipment-task-incidence dialog#editor::backdrop{background:#151d26!important;backdrop-filter:none!important}

@@ -392,13 +392,12 @@ function renderIncidentTask(body,t,p,canEditText){
  const tags=$('div','','plan-incident-tags');tags.append($('span','⚑ '+(priorities[t.priority]||t.priority),'plan-incident-tag'),$('span','◷ '+(labels[t.status]||t.status),'plan-incident-tag'));
  copy.append(category,code,equipmentName,tags);hero.append(photo,copy);
  const panel=$('section','','plan-incident-summary'),heading=$('div','','plan-incident-summary-heading'),kind=$('h3',titleParts[0]||'Seguimiento de incidencia'),caption=$('small','Seguimiento técnico','plan-incident-kicker');heading.append(kind);
- if(canEditText){const editText=btn('✎','plan-task-text-edit',()=>editTaskText(t));editText.setAttribute('aria-label','Editar texto de la tarea');heading.append(editText);}
+
  const desc=$('p',cleanIncidentTaskText(t.description).replace(/^EQ-[^\s·]+\s*·\s*/,''),'plan-incident-description'),detail=$('div','','plan-incident-facts'),details=$('div','','plan-incident-details');
  for(const [label,value] of [['Responsable',p.role_title||p.full_name||'Gestor Técnico'],['Distribución',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short',year:'numeric'}):'Por distribuir']]){const fact=$('div');fact.append($('small',label),$('strong',value));detail.append(fact);}
  panel.append(caption,heading,desc,details,detail);
- const actions=$('div','','plan-incident-actions'),link=(label,path,cls)=>{const a=$('a',label,cls);a.href=path;a.target='_blank';a.rel='noopener';return a;};
- actions.append(link('⚠  Abrir incidencia','/equipamiento.html?view=incidents&incident='+encodeURIComponent(t.equipment_incident_id),'plan-primary'));if(t.equipment_item_id)actions.append(link('▣  Ficha del equipo','/equipamiento.html?view=items&item='+encodeURIComponent(t.equipment_item_id),'plan-secondary'));
- outer.append(hero,panel,actions);body.append(outer);
+ const actions=$('div','','plan-incident-actions');actions.append(btn('⚠  Abrir incidencia','plan-primary',()=>openIncidentFromTask(body,t,p)));
+ outer.append($('h3','Seguimiento de incidencia','plan-incident-block-heading'),hero,panel,actions);body.append(outer);
  const validPhoto=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
  if(t.equipment_item_id)void rpc('equipment_thumbnails',{p_ids:[t.equipment_item_id]}).then(async rows=>{
   let src=rows?.[0]?.photo;if(!validPhoto(src)){const full=await rpc('equipment_photos',{p_ids:[t.equipment_item_id]});src=full?.[0]?.photo;}if(!validPhoto(src)||!outer.isConnected)return;
@@ -417,6 +416,25 @@ function renderIncidentTask(body,t,p,canEditText){
    if(!o.payments?.length)balance.append($('p','Todavía no se han registrado pagos.','plan-note'));else for(const pay of o.payments){const row=$('div','','plan-economic-payment');row.append($('span',pay.date),$('strong',amount(pay.amount)));if(pay.note)row.append($('small',pay.note));balance.append(row);}outer.insertBefore(balance,actions);
   }
  }).catch(()=>{if(outer.isConnected)details.append($('p','Consulta los datos actualizados en Abrir incidencia.','plan-note'));});
+}
+function openIncidentFromTask(body,t,p){
+ const dialog=body.closest('dialog');if(!dialog||dialog.dataset.incidentMode==='1'||busy)return;
+ const header=dialog.querySelector('.plan-dialog-head'),title=header.querySelector('h2'),close=header.querySelector('button'),originalClose=close.onclick;
+ dialog.dataset.incidentMode='1';dialog.classList.add('plan-task-incident-mode');title.textContent='Seguimiento de incidencia';close.textContent='Volver a la tarea';close.classList.add('plan-incident-return');
+ const frame=$('iframe');frame.title='Seguimiento de incidencia';const loading=$('p','Cargando seguimiento…','plan-muted plan-incident-loading');body.replaceChildren(loading,frame);
+ let returned=false,childBusy=false;
+ const finish=async()=>{if(returned||childBusy)return;returned=true;cleanup();dialog.dataset.incidentMode='0';dialog.classList.remove('plan-task-incident-mode');header.hidden=false;title.textContent='Detalle de tarea';close.textContent='×';close.classList.remove('plan-incident-return');close.onclick=originalClose;renderTaskMenu(dialog,body,t,p);await load();};
+ const receive=e=>{if(e.origin!==location.origin||e.source!==frame.contentWindow)return;
+  if(e.data?.type==='task-incidence-ready'){loading.hidden=true;header.hidden=true;}
+  if(e.data?.type==='task-incidence-unavailable'){loading.hidden=true;header.hidden=false;}
+  if(e.data?.type==='task-incidence-busy'){childBusy=e.data.busy===true;close.disabled=childBusy;}
+  if(e.data?.type==='task-incidence-return')void finish();
+  if(e.data?.type==='equipment-incidents-changed'&&window.parent!==window)window.parent.postMessage({type:'equipment-incidents-changed'},location.origin);
+ };
+ const cancel=e=>{e.preventDefault();void finish();};
+ const cleanup=()=>{window.removeEventListener('message',receive);dialog.removeEventListener('cancel',cancel);dialog.removeEventListener('close',cleanup);};
+ close.onclick=()=>void finish();dialog.addEventListener('cancel',cancel);dialog.addEventListener('close',cleanup,{once:true});window.addEventListener('message',receive);
+ frame.src='/equipamiento.html?view=incidents&incident='+encodeURIComponent(t.equipment_incident_id)+'&requestCenter=1&taskReturn=1&task='+encodeURIComponent(t.id);
 }
 function renderTaskMenu(dialog,body,t,p){
  dialog.dataset.taskId=t.id;dialog.dataset.taskWeek=t.week_start;body.replaceChildren();
@@ -446,10 +464,11 @@ function renderTaskMenu(dialog,body,t,p){
  if(!['cancelled','deleted'].includes(t.status)&&(p.is_self||p.can_manage))action('✓','Estado y observación',labels[t.status],()=>progress(t,p));
  if(!t.bar_restock&&!t.equipment_incident_id&&editable&&canConfigureTask(p))action('◷','Horario, alarma y repetición',[t.start_time?t.start_time.slice(0,5)+(t.end_time?' – '+t.end_time.slice(0,5):''):'Sin horario',t.reminder_minutes==null?'Sin aviso':t.reminder_minutes===0?'A la hora de inicio':t.reminder_minutes+' min antes',repeats[t.repeat_kind||'none']].join(' · '),()=>configure(t));
  if(!t.bar_restock&&canEditTask(p,t)&&!['cancelled','deleted'].includes(t.status))action('✎','Editar tarea','Título, prioridad e indicaciones',()=>edit(t));
- body.append(menu);if(editable&&t.equipment_incident_id){body.append($('p','Completa esta tarea resolviendo su obligación en Incidencias.','plan-note'));}else if(editable){const result=$('p','','plan-message');result.setAttribute('role','status');const done=btn('✓ Completar tarea','plan-primary plan-complete-task',async()=>{if(busy)return;busy=true;done.disabled=true;result.textContent='Guardando…';try{await rpc('work_plan_status',{p_id:t.id,p_status:'done',p_note:t.progress_note||'',p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;done.disabled=false;}});body.append(done,result);}
+ if(t.equipment_incident_id&&menu.childElementCount)body.append($('h3','Gestión de tarea','plan-task-management-heading'));body.append(menu);if(editable&&t.equipment_incident_id){body.append($('p','Completa esta tarea resolviendo su obligación en Incidencias.','plan-note'));}else if(editable){const result=$('p','','plan-message');result.setAttribute('role','status');const done=btn('✓ Completar tarea','plan-primary plan-complete-task',async()=>{if(busy)return;busy=true;done.disabled=true;result.textContent='Guardando…';try{await rpc('work_plan_status',{p_id:t.id,p_status:'done',p_note:t.progress_note||'',p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;done.disabled=false;}});body.append(done,result);}
 }
 async function refreshOpenTaskMenus(){
  for(const dialog of document.querySelectorAll('.plan-task-menu-dialog[open]')){
+  if(dialog.dataset.incidentMode==='1')continue;
   const id=dialog.dataset.taskId;let task=[...calendarTasks,...data.tasks,...(data.global||[])].find(t=>t.id===id);
   if(!task&&dialog.dataset.taskWeek){try{const result=await rpc('work_plan_week',{p_from:dialog.dataset.taskWeek,p_to:dialog.dataset.taskWeek});task=(result.tasks||[]).find(t=>t.id===id);}catch{}}
   if(!dialog.open)continue;const p=data.people.find(x=>x.user_id===task?.worker_id);
