@@ -26,6 +26,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  assert.deepEqual([...shadow.querySelectorAll('.incident-control-footer>button')].map(x=>x.textContent),['Volver a la tarea','Registrar avance','Registrar resolución']);
  assert.equal(shadow.querySelectorAll('.incident-control-obligation').length,1);assert.equal(shadow.querySelector('.incident-control-selector'),null);
  assert.equal(shadow.querySelector('.incident-control-planning').textContent,'Por distribuir');
+ const accordions=[...shadow.querySelectorAll('.incident-control-accordion')];accordions.forEach(a=>a.open=true);
+ assert.equal(accordions.length,2);assert.equal(accordions[0].nextElementSibling,accordions[1]);assert.ok(accordions.every(a=>a.open));
+ assert.equal(shadow.querySelector('.incident-control-footer').closest('#fields'),null);
+ assert.match(shadow.querySelector('link').href,/240-incident-accordion/);
+ accordions.forEach(a=>a.open=false);
  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].args)),{p_incident:'incident',p_task:'task'});
  assert.ok(!calls.some(c=>c.name==='equipment_list_light'||c.name==='equipment_list'||c.name==='work_plan_global'));
  const btn=label=>[...shadow.querySelectorAll('button')].find(x=>x.textContent===label);

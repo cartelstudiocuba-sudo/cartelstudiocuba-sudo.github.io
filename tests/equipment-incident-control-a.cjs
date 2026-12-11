@@ -14,7 +14,11 @@ w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipm
  w.test.setData({caps:{manage:true},items:[p],orders:[],containers:[],movements:[],incidents:[i]});
  const d=w.document,labels=()=>[...d.querySelectorAll('.incident-control-footer>button')].map(x=>x.textContent),open=async(inc)=>{await w.test.incidentV2Detail(inc);await new Promise(r=>setTimeout(r,0))};
  await open(i);assert.deepEqual(labels(),['Volver','Registrar avance','Registrar resolución']);
- assert.equal(d.querySelectorAll('.incident-control-accordion').length,2);
+ const accordion=[...d.querySelectorAll('.incident-control-accordion')];assert.equal(accordion.length,2);
+ accordion.forEach(x=>x.open=true);assert.ok(accordion.every(x=>x.open));assert.equal(accordion[0].nextElementSibling,accordion[1]);
+ assert.equal(accordion[0].parentElement.id,'fields');assert.equal(accordion[1].parentElement.id,'fields');
+ assert.equal(d.querySelector('.incident-control-footer').closest('#fields'),null);
+ accordion.forEach(x=>x.open=false);
  assert.match(d.querySelector('.incident-control-metrics').textContent,/2026-12-11/);
  assert.match(d.querySelector('.incident-control-planning').textContent,/Por distribuir/);
  assert.match(d.querySelector('.incident-control-action').textContent,/Corte en la pared.*Evaluar reparación.*Revisar pared.*Comprobar el corte/);
@@ -27,6 +31,11 @@ w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipm
  const select=d.querySelector('.incident-control-selector select');select.value='ob2';select.dispatchEvent(new w.Event('change'));assert.match(d.querySelector('.incident-control-planning').textContent,/2026-12-15/);
  d.querySelector('.incident-control-footer>button:nth-child(3)').click();assert.equal(d.querySelector('#dialog-title').textContent,'Registrar resolución');d.querySelector('[name=note]').value='Resuelta';await w.test.invoke();assert.equal(calls.filter(c=>c.name==='incident_v2_change').at(-1).args.p_data.obligation_id,'ob2');
  caps={manage:false,approve:false,finance:false};await open(i);assert.deepEqual(labels(),['Volver']);
- assert.match(fs.readFileSync('assets/equipment.css','utf8'),/\.incident-control-footer\{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax\(0,1fr\);grid-template-rows:auto/);
+ const css=fs.readFileSync('assets/equipment.css','utf8');
+ assert.match(css,/incident-control-dialog #fields\{display:flex;flex:1 1 auto;flex-direction:column[^}]+overflow-y:auto/);
+ assert.match(css,/incident-control-dialog #fields>\*\{flex:0 0 auto/);
+ assert.match(css,/incident-control-accordion\{display:block;height:auto;min-height:max-content/);
+ assert.match(css,/incident-control-accordion:not\(\[open\]\)>:not\(summary\)\{display:none!important/);
+ assert.match(css,/\.incident-control-footer\{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax\(0,1fr\);grid-template-rows:auto/);
  w.close();console.log('Control center A: compact single-row actions, actual schedule, evidence, permissions and selected obligation OK');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -3091,7 +3091,14 @@ html.equipment-task-incidence dialog#editor::backdrop{background:#151d26!importa
 
 /* Incident control center — technical follow-up, concept A. */
 dialog#editor.incident-control-dialog[open]{width:min(640px,calc(100% - 20px));max-height:calc(100dvh - 24px)}
-dialog#editor.incident-control-dialog #fields{gap:9px;align-content:start}
+/* Use one scroll column. Grid tracks can contract when both accordions expand,
+   causing their contents to overlap in a height-constrained task dialog. */
+dialog#editor.incident-control-dialog #form{flex:1 1 auto;min-height:0;overflow:hidden}
+dialog#editor.incident-control-dialog #fields{display:flex;flex:1 1 auto;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:0;min-width:0;gap:9px;overflow-y:auto;overflow-x:hidden}
+dialog#editor.incident-control-dialog #fields>*{flex:0 0 auto;min-width:0;max-width:100%;align-self:stretch}
+dialog#editor.incident-control-dialog #fields>.incident-control-accordion{display:block;height:auto;min-height:max-content;overflow:hidden}
+dialog#editor.incident-control-dialog .incident-control-accordion:not([open])>:not(summary){display:none!important}
+dialog#editor.incident-control-dialog .incident-control-accordion[open]>:not(summary){height:auto;min-height:max-content;position:static}
 .incident-control-dialog .incident-workflow-hero{grid-template-columns:100px minmax(0,1fr);padding:11px;gap:14px;background:linear-gradient(115deg,#344c6266,#25313d44);border-color:#8cabc442}
 .incident-control-dialog .equipment-move-copy{gap:5px}
 .incident-control-dialog .equipment-move-copy strong{font-size:19px;font-weight:650}
