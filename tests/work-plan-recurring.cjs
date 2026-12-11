@@ -19,6 +19,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  const task={id:'task',worker_id:'worker',week_start:'2026-12-07',scheduled_on:'2026-12-11',revision:2,priority:'normal',repeat_kind:'none'};
  w.editTaskDate(task);await new Promise(r=>setTimeout(r,0));
  const picker=form.querySelector('.plan-repeat-picker');assert.ok(picker);
+ const graphics=kind=>picker.querySelector('[data-repeat='+kind+'] .plan-repeat-graphic');
+ assert.equal(graphics('daily').querySelectorAll('[data-on=true]').length,7);
+ assert.equal(graphics('weekly').querySelectorAll('[data-on=true]').length,1);assert.equal(graphics('weekly').querySelector('[data-on=true]').textContent,'V');
+ assert.equal(graphics('weekdays').querySelectorAll('[data-on=true]').length,5);assert.equal(graphics('workweek').querySelectorAll('[data-on=true]').length,6);
+ assert.equal(graphics('monthly').querySelector('.plan-repeat-mini-date strong').textContent,'11');assert.equal(graphics('monthly_last_weekday').querySelector('.plan-repeat-mini-date strong').textContent,'25');
+
  picker.querySelector('[data-repeat=monthly_last_weekday]').click();await new Promise(r=>setTimeout(r,0));assert.match(form.querySelector('.plan-date-selection').textContent,/2026-12-25/);await save();
  assert.equal(calls.at(-1).name,'work_plan_set_date_repeat');assert.equal(calls.at(-1).args.p_date,'2026-12-25');assert.equal(calls.at(-1).args.p_repeat,'monthly_last_weekday');assert.equal(calls.at(-1).args.p_reset,true);
  picker.querySelector('[data-repeat=custom]').click();let custom=d.querySelector('.plan-repeat-custom-dialog[open]');assert.ok(custom);assert.match(custom.textContent,/Último viernes de cada mes/);assert.equal(custom.querySelectorAll('input[type=date]')[1].disabled,true);

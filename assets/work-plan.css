@@ -736,3 +736,43 @@ dialog.plan-repeat-custom-dialog[open]{display:flex;flex-direction:column;width:
 .plan-repeat-custom-dialog [hidden]{display:none!important}.plan-repeat-custom-dialog .plan-message:empty{display:none}
 .plan-repeat-custom-actions{position:sticky;bottom:0;padding:5px 0 0;background:#192630}.plan-repeat-custom-actions button{min-height:38px;font-size:13px}
 @media(max-width:420px){.plan-repeat-option-copy>strong{font-size:13px}.plan-repeat-option-copy>small{font-size:11px}.plan-repeat-options>.plan-repeat-option{min-height:40px;padding:7px}.plan-repeat-custom-dialog .plan-popup-body{padding:9px;gap:8px}}
+
+/* Visual recurrence cards: the miniature calendar represents the chosen frequency. */
+.plan-repeat-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px;background:#111c2570}
+.plan-repeat-options>.plan-repeat-option{--repeat-accent:#77cbf2;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:start;gap:7px 4px;min-width:0;min-height:82px;margin:0;padding:9px;border:1px solid color-mix(in srgb,var(--repeat-accent) 26%,#425365);border-radius:10px;background:linear-gradient(150deg,color-mix(in srgb,var(--repeat-accent) 10%,#23303e),#192530);position:relative;transition:transform .18s ease,border-color .18s ease,background .18s ease;text-align:left}
+.plan-repeat-option[data-repeat=weekly]{--repeat-accent:#91b7ff}
+.plan-repeat-option[data-repeat=monthly]{--repeat-accent:#b0a5ff}
+.plan-repeat-option[data-repeat=monthly_last_weekday]{--repeat-accent:#ffc56b}
+.plan-repeat-option[data-repeat=weekdays],.plan-repeat-option[data-repeat=workweek]{--repeat-accent:#78d6b8}
+.plan-repeat-option[data-repeat=yearly]{--repeat-accent:#b5adff}
+.plan-repeat-option[data-repeat=none]{--repeat-accent:#abb9c7}
+.plan-repeat-option[data-repeat=custom]{--repeat-accent:#a9bbdb}
+.plan-repeat-option-copy{display:grid;gap:2px;align-content:start;min-width:0}
+.plan-repeat-option-copy>strong{font-size:13px;font-weight:700;line-height:1.25}
+.plan-repeat-option-copy>small{font-size:11px;line-height:1.25;color:#bccbd9}
+.plan-repeat-option .plan-repeat-check{width:18px;height:18px;font-size:13px;display:grid;place-items:center;align-self:start;visibility:visible;color:transparent;border:1px solid #ffffff26;border-radius:50%}
+.plan-repeat-options>.plan-repeat-option[aria-pressed=true]{--repeat-accent:#ffda03;border-color:#ffda03;background:linear-gradient(145deg,#ffda031c,#25303b);box-shadow:inset 0 0 0 1px #ffda032b}
+.plan-repeat-option[aria-pressed=true] .plan-repeat-check{background:#ffda03;color:#16191d;border-color:#ffda03}
+.plan-repeat-graphic-slot{grid-column:1/-1;min-width:0;width:100%;align-self:end}
+.plan-repeat-graphic{display:flex;align-items:center;gap:7px;min-width:0;color:var(--repeat-accent,#ffda03)}
+.plan-repeat-week-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;width:100%;min-width:0}
+.plan-repeat-day{display:grid;place-items:center;border-radius:5px;background:#121d29;border:1px solid #ffffff15;min-height:22px;min-width:0;color:#8192a5;font-size:10px;font-weight:650}
+.plan-repeat-day[data-on=true]{background:color-mix(in srgb,var(--repeat-accent,#ffda03) 22%,#263442);border-color:color-mix(in srgb,var(--repeat-accent,#ffda03) 75%,transparent);color:var(--repeat-accent,#ffda03)}
+.plan-repeat-mini-date{width:35px;height:34px;flex:none;border:1px solid color-mix(in srgb,var(--repeat-accent,#ffda03) 60%,transparent);border-radius:6px;overflow:hidden;display:grid;grid-template-rows:7px 1fr;text-align:center;background:#101d28}
+.plan-repeat-mini-date-top{display:flex;justify-content:space-around;background:color-mix(in srgb,var(--repeat-accent,#ffda03) 27%,#263442)}
+.plan-repeat-mini-date-top i{height:4px;width:2px;background:var(--repeat-accent,#ffda03);border-radius:2px}
+.plan-repeat-mini-date strong{font-size:16px;line-height:1;align-self:center;color:var(--repeat-accent,#ffda03)}
+.plan-repeat-graphic-caption{font-size:10px;color:var(--repeat-accent,#ffda03);overflow-wrap:anywhere}
+.plan-repeat-graphic-glyph{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:color-mix(in srgb,var(--repeat-accent,#ffda03) 18%,#1c2936)}
+.plan-repeat-graphic-glyph svg{width:19px;height:19px}
+.plan-repeat-options>.plan-repeat-option:is([data-repeat=none],[data-repeat=yearly],[data-repeat=custom]){grid-column:1/-1;grid-template-columns:42px minmax(0,1fr) auto;grid-template-rows:auto;gap:8px;min-height:48px;align-items:center;margin:0;border-radius:9px}
+.plan-repeat-option:is([data-repeat=none],[data-repeat=yearly],[data-repeat=custom]) .plan-repeat-graphic-slot{grid-column:1;grid-row:1;width:auto}
+.plan-repeat-option:is([data-repeat=none],[data-repeat=yearly],[data-repeat=custom]) .plan-repeat-option-copy{grid-column:2;grid-row:1}
+.plan-repeat-option:is([data-repeat=none],[data-repeat=yearly],[data-repeat=custom]) .plan-repeat-check{grid-column:3;grid-row:1;align-self:center}
+.plan-repeat-option[data-repeat=yearly] .plan-repeat-graphic-caption{display:none}
+.plan-repeat-option[data-repeat=custom] .plan-repeat-check{border:none;width:auto;visibility:visible;color:#b9cadb;font-size:17px;background:transparent}
+.plan-repeat-option[data-repeat=custom][aria-pressed=true] .plan-repeat-check{background:transparent;color:#ffda03}
+.plan-repeat-preview-graphic{width:100%;max-width:260px;--repeat-accent:#ffda03}
+@media(hover:hover) and (pointer:fine){.plan-repeat-options>.plan-repeat-option:not(:disabled):hover{transform:translateY(-1px);border-color:var(--repeat-accent);background:linear-gradient(145deg,color-mix(in srgb,var(--repeat-accent) 17%,#263442),#202d39)}}
+@media(max-width:420px){.plan-repeat-options{padding:6px;gap:5px}.plan-repeat-options>.plan-repeat-option{padding:7px;min-height:78px;gap:5px 2px}.plan-repeat-option-copy>strong{font-size:12px}.plan-repeat-option-copy>small{font-size:10px}.plan-repeat-week-strip{gap:2px}.plan-repeat-day{font-size:9px;min-height:19px}.plan-repeat-option:is([data-repeat=none],[data-repeat=yearly],[data-repeat=custom]){min-height:47px}}
+@media(prefers-reduced-motion:reduce){.plan-repeat-options>.plan-repeat-option{transition:none}.plan-repeat-options>.plan-repeat-option:not(:disabled):hover{transform:none}}
