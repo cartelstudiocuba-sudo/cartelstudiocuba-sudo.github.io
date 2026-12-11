@@ -3088,3 +3088,57 @@ dialog.incident-registration-dialog :is(#fields,.incident-draft-fields)>.inciden
 html.equipment-task-incidence body{background:transparent!important}
 html.equipment-task-incidence dialog#editor.equipment-incident-dialog[open]{max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);margin:auto}
 html.equipment-task-incidence dialog#editor::backdrop{background:#151d26!important;backdrop-filter:none!important}
+
+/* Incident control center — technical follow-up, concept A. */
+dialog#editor.incident-control-dialog[open]{width:min(640px,calc(100% - 20px));max-height:calc(100dvh - 24px)}
+dialog#editor.incident-control-dialog #fields{gap:9px;align-content:start}
+.incident-control-dialog .incident-workflow-hero{grid-template-columns:100px minmax(0,1fr);padding:11px;gap:14px;background:linear-gradient(115deg,#344c6266,#25313d44);border-color:#8cabc442}
+.incident-control-dialog .equipment-move-copy{gap:5px}
+.incident-control-dialog .equipment-move-copy strong{font-size:19px;font-weight:650}
+.incident-control-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.incident-control-chips .badge{font-size:11px;white-space:normal}
+.incident-control-operational[data-active=true]{color:#92e4b8;background:#54da9620;border-color:#54da9644}
+.incident-control-operational[data-active=false]{color:#ffc48d;background:#f9a65c18;border-color:#f9a65c50}
+.incident-control-dialog .incident-control-value{font-size:11px}
+.incident-control-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.incident-control-metric{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:1px solid #83b8ec36;border-radius:11px;background:linear-gradient(135deg,#36577670,#22334466)}
+.incident-control-metric>.equipment-record-svg{width:23px;height:23px;flex:0 0 23px;color:#91caff}
+.incident-control-metric>div{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.incident-control-metric small,.incident-control-info-row small{font-size:11px;color:#abc1d4;line-height:1.2}
+.incident-control-metric strong{font-size:13px;line-height:1.3;font-weight:600}
+.incident-control-metric .incident-control-planning{color:#c4d7e9;font-size:10px}
+.incident-control-action{min-width:0;border:1px solid #ffda0340;border-radius:13px;padding:12px;background:linear-gradient(140deg,#ffda0309,#18232d99 55%);display:grid;gap:8px}
+.incident-control-action-heading{display:flex;align-items:center;gap:8px;padding-bottom:4px;color:#ffda03}
+.incident-control-action-heading>.equipment-record-svg{width:20px;height:20px;flex:0 0 20px}
+.incident-control-action-heading h3{font-size:15px;margin:0;color:inherit}
+.incident-control-info-row{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:8px;padding:8px 0;border-top:1px solid #ffffff16}
+.incident-control-info-row>.equipment-record-svg{width:17px;height:17px;margin-top:3px;color:#99bedb}
+.incident-control-info-row p{font-size:13px;line-height:1.45;margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.incident-control-info-row>div{min-width:0}
+.incident-control-obligations{display:grid;gap:7px;min-width:0}
+.incident-control-obligation{border:1px solid #ffffff24;background:#ffffff07;border-radius:9px;padding:9px;min-width:0;display:grid;gap:5px}
+.incident-control-obligation[data-selected=true]{background:linear-gradient(125deg,#ffda0310,#ffffff05);border-color:#ffda0345}
+.incident-control-obligation-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.incident-control-obligation-title strong{font-size:13px;overflow-wrap:anywhere}
+.incident-control-obligation-state{font-size:10px;color:#f8d86b;border-color:#f8d86455;background:#f8d86410;white-space:nowrap}
+.incident-control-obligation .incident-control-info-row:last-child{padding-bottom:0}
+.incident-control-selector{display:grid;gap:5px;font-size:12px;color:#c2d0de}
+.incident-control-accordion{min-width:0;border:1px solid #ffffff29;border-radius:10px;background:#ffffff06;overflow:hidden}
+.incident-control-accordion>summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:11px;list-style:none}
+.incident-control-accordion>summary::-webkit-details-marker{display:none}
+.incident-control-accordion>summary strong{flex:1;min-width:0;font-size:13px}
+.incident-control-accordion>summary small{font-size:11px;color:#a7b9cc;white-space:nowrap}
+.incident-control-accordion>summary>.equipment-record-svg{flex:0 0 17px;width:17px;height:17px;color:#9bc6e9}
+.incident-control-accordion>summary>.equipment-record-svg:last-child{transition:transform .18s ease}
+.incident-control-accordion[open]>summary>.equipment-record-svg:last-child{transform:rotate(90deg)}
+.incident-control-accordion[open]>summary{border-bottom:1px solid #ffffff20}
+.incident-control-accordion .incident-workflow-timeline{padding:12px 12px 12px 18px}
+.incident-control-evidence-grid{padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:7px}
+.incident-control-evidence-grid>p,.incident-control-evidence-grid>small{grid-column:1/-1}
+.incident-control-evidence-grid .incident-evidence-open{display:grid;justify-items:center;gap:4px;min-width:0;padding:5px;border:1px solid #ffffff30;border-radius:8px;background:#ffffff08;box-shadow:none}
+/* Equal-width actions always stay in one horizontal row, including mobile. */
+dialog#editor.incident-control-dialog footer{display:flex;flex:none;gap:0}
+dialog#editor.incident-control-dialog footer .incident-control-footer{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:auto;gap:7px;width:100%;flex:1 1 100%;min-width:0}
+dialog#editor.incident-control-dialog footer .incident-control-footer>button{min-width:0;width:100%;min-height:42px;padding:8px 5px;font-size:12px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;margin:0;border-radius:9px}
+dialog#editor.incident-control-dialog footer .incident-control-advance{color:#cfe8ff;background:linear-gradient(145deg,#335c86,#28425c);border-color:#8ac0f07a}
+@media(max-width:420px){dialog#editor.incident-control-dialog[open]{padding:10px}.incident-control-dialog .incident-workflow-hero{grid-template-columns:72px minmax(0,1fr);gap:9px;padding:9px}.incident-control-dialog .equipment-move-copy strong{font-size:16px}.incident-control-metric{padding:8px;gap:6px}.incident-control-metric>.equipment-record-svg{width:19px;height:19px;flex-basis:19px}.incident-control-metric strong{font-size:12px}.incident-control-action{padding:10px}dialog#editor.incident-control-dialog footer .incident-control-footer{gap:5px}dialog#editor.incident-control-dialog footer .incident-control-footer>button{font-size:11px;padding:7px 3px}}
