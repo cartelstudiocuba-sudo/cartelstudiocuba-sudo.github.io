@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const el=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
-const metrics=[['this_week','Esta semana','▦'],['late','Atrasadas','!'],['undated','Por distribuir','◷'],['done','Completadas','✓']];
+const metrics=[['this_week','Esta semana','▦'],['late','Atrasadas','!'],['undated','Por distribuir','◷'],['recurring','Recurrentes','↻'],['done','Completadas','✓']];
 const today=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-')};
 const shift=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const monday=date=>shift(date,-((new Date(date+'T12:00:00Z').getUTCDay()+6)%7));
@@ -9,7 +9,7 @@ const isOverdue=(t,date=today())=>activeTask(t)&&!!t.scheduled_on&&t.scheduled_o
 const isUndated=t=>activeTask(t)&&!t.scheduled_on;
 function counts(data,worker,date=today()){
  const global=(data.global||[]).filter(t=>t.worker_id===worker),rows=(data.tasks||[]).filter(t=>t.worker_id===worker),end=shift(monday(date),6);
- return {this_week:global.filter(t=>activeTask(t)&&t.scheduled_on&&t.scheduled_on>=date&&t.scheduled_on<=end).length,late:global.filter(t=>isOverdue(t,date)).length,undated:global.filter(isUndated).length,done:rows.filter(t=>t.status==='done').length};
+ return {this_week:global.filter(t=>activeTask(t)&&t.scheduled_on&&t.scheduled_on>=date&&t.scheduled_on<=end).length,late:global.filter(t=>isOverdue(t,date)).length,undated:global.filter(isUndated).length,recurring:(data.recurring||[]).filter(t=>t.worker_id===worker).length,done:rows.filter(t=>t.status==='done').length};
 }
 const indirectRoles=['gestor_tecnico','gestor_operativo_audiovisual','gestor_comercial_grafica'];
 function indirectPeople(data){return (data.people||[]).filter(p=>indirectRoles.includes(p.role_code)&&!p.can_manage&&!p.is_self);}

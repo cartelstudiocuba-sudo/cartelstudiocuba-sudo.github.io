@@ -5,9 +5,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  w.$=(tag,text='',cls='')=>{const el=d.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el;};
  w.btn=(text,cls,fn)=>{const el=w.$('button',text,cls);el.type='button';el.onclick=fn;return el;};
  w.week='2026-12-07';w.today=()=> '2026-12-11';w.shift=(s,n)=>{const x=new Date(s+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);};w.monday=s=>w.shift(s,-((new Date(s+'T12:00:00Z').getUTCDay()+6)%7));w.human=(s)=>s;w.labels={pending:'Pendiente'};
+ w.repeatAllowed=()=>false;
  w.modal=(title,setup)=>{form=w.$('form');const dialog=w.$('dialog');dialog.append(form);d.body.append(dialog);save=setup(form,dialog);};
  w.rpc=(name,args)=>{calls.push([name,args]);if(name==='work_plan_week')return Promise.resolve({tasks:[]});return Promise.resolve();};
- const source=fs.readFileSync('assets/work-plan.js','utf8');w.eval(source.slice(source.indexOf('function editTaskDate(t){'),source.indexOf('function taskCard(t,p,global=false){')));
+ const source=fs.readFileSync('assets/work-plan.js','utf8');w.eval(source.slice(source.indexOf('function editTaskDate(t,openRepeat=false){'),source.indexOf('function taskCard(t,p,global=false){')));
  w.editTaskDate({id:'a',worker_id:'b',week_start:'2026-12-07',scheduled_on:'2026-12-12',revision:2,priority:'normal'});
  const choices=[...form.querySelectorAll('.plan-date-shortcut')];assert.deepEqual(choices.map(x=>x.textContent),['Sin fecha','Hoy','Mañana','Esta semana','Próxima semana']);
  // A delayed week recommendation must not override the explicit undated selection.
