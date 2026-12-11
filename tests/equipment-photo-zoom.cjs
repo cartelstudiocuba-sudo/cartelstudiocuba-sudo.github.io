@@ -3,6 +3,7 @@ const repo=path.join(__dirname,'..'),w=new JSDOM(fs.readFileSync(path.join(repo,
 w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}}})};
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
 w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
+w.eval(fs.readFileSync('assets/incident-followup.js','utf8'));
 w.eval(fs.readFileSync(path.join(repo,'assets/equipment.js'),'utf8').replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},detailItem};\n})();'));
 const equipment={id:'cooler',code:'EQ-0121',name:'Nevera',quantity:1,retired:0,on_hand:1,unit_value:120,condition:'good',category:'Medios',shelf:'A3',photo:'data:image/jpeg;base64,AAAA'};
 w.test.setData({caps:{manage:true},items:[equipment],containers:[],kits:[],orders:[],movements:[],incidents:[]});

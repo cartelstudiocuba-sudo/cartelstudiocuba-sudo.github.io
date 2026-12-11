@@ -2,6 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
 (async()=>{const w=new JSDOM(fs.readFileSync('equipamiento.html','utf8'),{url:'https://example.test/equipamiento.html',runScripts:'outside-only'}).window;
 w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}},rpc:async(name)=>({data:name==='incident_v2_caps'?{manage:true,finance:true}:[]})})};
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};
+w.eval(fs.readFileSync('assets/incident-followup.js','utf8'));
 w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},setStatus(v){status=v;},incidentV2List};\n})();'));
 const items=[{id:'a',name:'Nevera',code:'EQ-01',condition:'issue',quantity:1,on_hand:1,retired:0},{id:'b',name:'Cámara',code:'EQ-02',condition:'good',quantity:1,on_hand:1,retired:0}];
 const base={item_id:'a',status:'detected',problem:'Daño de rueda',detected_on:'2026-12-03',responsible:'Julio'};

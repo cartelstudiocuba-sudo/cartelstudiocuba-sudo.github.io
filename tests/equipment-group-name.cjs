@@ -9,6 +9,7 @@ w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}},rpc:async(name,arg
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
 w.HTMLDialogElement.prototype.close=function(){this.open=false};
 const source=fs.readFileSync(path.join(repo,'assets/equipment.js'),'utf8').replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},editGroupingMembers,submit:()=>submitAction()};\n})();');
+w.eval(fs.readFileSync('assets/incident-followup.js','utf8'));
 w.eval(source);
 const base={quantity:1,retired:0,on_hand:1,condition:'good',category:'Medios',location:'Almacén tecnológico',shelf:'B1'};
 const group={id:'group',equipment_item_id:'asset',name:'Guacal original de logística y materiales para el personal de producción del estudio',code:'AGR01',kind:'guacal',location:base.location,shelf:base.shelf};

@@ -2,6 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
 (async()=>{const w=new JSDOM(fs.readFileSync('equipamiento.html','utf8'),{url:'https://example.test/equipamiento.html',runScripts:'outside-only'}).window;
 let calls=[];w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}},rpc:async(name,args)=>{calls.push({name,args});return {data:'new-item'}}})};
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
+w.eval(fs.readFileSync('assets/incident-followup.js','utf8'));
 w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},editItem,submit:()=>submitAction()};\n})();'));
 w.test.setData({caps:{manage:true},items:[],containers:[],kits:[],orders:[],movements:[],incidents:[]});await w.test.editItem();
 const doc=w.document,$=s=>doc.querySelector(s),nested=()=>$('.incident-draft-dialog'),button=text=>[...nested().querySelectorAll('button')].find(x=>x.getAttribute('aria-label')===text||x.textContent.trim()===text),fill=(name,value,root=doc)=>{const e=root.querySelector('[name="'+name+'"]');assert.ok(e,name);e.value=value;e.dispatchEvent(new w.Event('input'));};

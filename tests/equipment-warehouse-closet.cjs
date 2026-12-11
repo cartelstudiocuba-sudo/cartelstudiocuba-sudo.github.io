@@ -4,6 +4,7 @@ w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}}})};
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
 w.HTMLDialogElement.prototype.close=function(){this.open=false};
 const source=fs.readFileSync(path.join(repo,'assets/equipment.js'),'utf8').replace('void initialEquipmentLoad();\n})();','window.test={equipmentShelf,recordPosition};\n})();');
+w.eval(fs.readFileSync('assets/incident-followup.js','utf8'));
 w.eval(source);
 const root=w.document.createElement('div');w.document.body.append(root);
 let location='Almacén tecnológico';

@@ -15,6 +15,7 @@ const incidents=[{item_id:'box',status:'resolved',detected_on:'2026-12-01',probl
 const data={caps:{manage:true},items:[...items,{...base,id:'root-asset',code:'EQ-ROOT',name:'Maleta',unit_value:120}],containers:groups,incidents,orders:[],movements:[]};
 let source=fs.readFileSync(path.join(repo,'assets/equipment.js'),'utf8');
 source=source.replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},groupingQuickPreview,groupingEquipmentHealth,groupingAvailable,groupingHealthRank,equipmentConditionNote,openContainerDetail};\n})();');
+w.eval(fs.readFileSync('assets/incident-followup.js','utf8'));
 w.eval(source);
 const api=w.test;api.setData(data);
 assert.equal(api.groupingEquipmentHealth(items[0]),'good');

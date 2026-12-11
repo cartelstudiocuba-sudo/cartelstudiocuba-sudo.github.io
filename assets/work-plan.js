@@ -396,8 +396,8 @@ function renderIncidentTask(body,t,p,canEditText){
   const image=$('img');image.src=src;image.alt='Fotografía del equipo';photo.replaceChildren(image,$('span','⌕','plan-incident-zoom'));photo.disabled=false;
   photo.onclick=()=>{const viewer=$('dialog','','plan-task-reference-view'),large=$('img'),close=btn('Cerrar','plan-secondary',()=>viewer.close());large.src=src;large.alt=image.alt;viewer.append(large,close);document.body.append(viewer);viewer.addEventListener('close',()=>viewer.remove());viewer.showModal();void rpc('equipment_photos',{p_ids:[t.equipment_item_id]}).then(full=>{if(viewer.open&&validPhoto(full?.[0]?.photo))large.src=full[0].photo;}).catch(()=>{});};
  }).catch(()=>{});
- void rpc('equipment_list_light').then(result=>{
-  if(!outer.isConnected)return;const incident=(result.incidents||[]).find(i=>i.id===t.equipment_incident_id),equipment=(result.items||[]).find(i=>i.id===(t.equipment_item_id||incident?.item_id)),o=incident?.obligations?.find(o=>o.task_id===t.id);
+ void rpc('incident_task_followup',{p_incident:t.equipment_incident_id,p_task:t.id}).then(result=>{
+  if(!outer.isConnected)return;const incident=result?.incident,equipment=result?.equipment,o=incident?.obligations?.find(o=>o.task_id===t.id);
   if(equipment){equipmentName.textContent=equipment.name;code.textContent=equipment.code+(equipment.category?' · '+equipment.category:'');}
   if(o){kind.textContent=incidentTaskKinds[o.kind]||titleParts[0];caption.textContent=o.kind==='economic'?'Seguimiento económico':'Seguimiento técnico';if(o.description)desc.textContent=cleanIncidentTaskText(o.description);}
   for(const [label,value] of [['Problema detectado',incident?.problem],['Medida adoptada',incident?.solution]])if(value){const block=$('div');block.append($('small',label),$('p',value));details.append(block);}
@@ -412,21 +412,20 @@ function renderIncidentTask(body,t,p,canEditText){
 function openIncidentFromTask(body,t,p){
  const dialog=body.closest('dialog');if(!dialog||dialog.dataset.incidentMode==='1'||busy)return;
  const header=dialog.querySelector('.plan-dialog-head'),title=header.querySelector('h2'),close=header.querySelector('button'),originalClose=close.onclick;
- dialog.dataset.incidentMode='1';dialog.classList.add('plan-task-incident-mode');title.textContent='Seguimiento de incidencia';close.textContent='Volver a la tarea';close.classList.add('plan-incident-return');
- const frame=$('iframe');frame.title='Seguimiento de incidencia';const loading=$('p','Cargando seguimiento…','plan-muted plan-incident-loading');body.replaceChildren(loading,frame);
- let returned=false,childBusy=false;
- const finish=async()=>{if(returned||childBusy)return;returned=true;cleanup();dialog.dataset.incidentMode='0';dialog.classList.remove('plan-task-incident-mode');header.hidden=false;title.textContent='Detalle de tarea';close.textContent='×';close.classList.remove('plan-incident-return');close.onclick=originalClose;renderTaskMenu(dialog,body,t,p);await load();};
- const receive=e=>{if(e.origin!==location.origin||e.source!==frame.contentWindow)return;
-  if(e.data?.type==='task-incidence-ready'){loading.hidden=true;header.hidden=true;}
-  if(e.data?.type==='task-incidence-unavailable'){loading.hidden=true;header.hidden=false;}
-  if(e.data?.type==='task-incidence-busy'){childBusy=e.data.busy===true;close.disabled=childBusy;}
-  if(e.data?.type==='task-incidence-return')void finish();
-  if(e.data?.type==='equipment-incidents-changed'&&window.parent!==window)window.parent.postMessage({type:'equipment-incidents-changed'},location.origin);
+ dialog.dataset.incidentMode='1';dialog.classList.add('plan-task-incident-mode');dialog.setAttribute('aria-label','Seguimiento de incidencia');title.textContent='Seguimiento de incidencia';close.textContent='Volver a la tarea';close.classList.add('plan-incident-return');
+ let returned=false,childBusy=false,mount=null;
+ const finish=async()=>{if(returned||childBusy)return;returned=true;cleanup();dialog.dataset.incidentMode='0';dialog.classList.remove('plan-task-incident-mode');dialog.setAttribute('aria-label','Detalle de tarea');header.hidden=false;title.textContent='Detalle de tarea';close.textContent='×';close.classList.remove('plan-incident-return');close.onclick=originalClose;renderTaskMenu(dialog,body,t,p);await load();};
+ const cancel=e=>{e.preventDefault();if(childBusy)return;if(mount&&header.hidden)mount.back();else void finish();};
+ const cleanup=()=>{mount?.dispose();dialog.removeEventListener('cancel',cancel);dialog.removeEventListener('close',cleanup);};
+ const start=async()=>{
+  mount?.dispose();header.hidden=false;const loading=$('p','Cargando seguimiento…','plan-muted plan-incident-loading'),host=$('div','','plan-incident-native-host');host.hidden=true;body.replaceChildren(loading,host);
+  try{
+   mount=window.CartelIncidentFollowup.mountTask(host,{rpc,task:t,onReturn:()=>void finish(),onBusy:value=>{childBusy=value;close.disabled=value;},onTitle:value=>dialog.setAttribute('aria-label',value),onChanged:()=>{if(window.parent!==window)window.parent.postMessage({type:'equipment-incidents-changed'},location.origin);void load();}});
+   // The mounted form is hidden until its own stylesheet and incident data arrive.
+   await mount.start();if(returned||!dialog.open)return;host.hidden=false;loading.remove();header.hidden=true;
+  }catch(error){if(returned||!dialog.open)return;mount?.dispose();host.remove();loading.textContent=error?.message||'No se pudo cargar el seguimiento.';body.append(btn('Reintentar','plan-secondary',()=>void start()));}
  };
- const cancel=e=>{e.preventDefault();void finish();};
- const cleanup=()=>{window.removeEventListener('message',receive);dialog.removeEventListener('cancel',cancel);dialog.removeEventListener('close',cleanup);};
- close.onclick=()=>void finish();dialog.addEventListener('cancel',cancel);dialog.addEventListener('close',cleanup,{once:true});window.addEventListener('message',receive);
- frame.src='/equipamiento.html?view=incidents&incident='+encodeURIComponent(t.equipment_incident_id)+'&requestCenter=1&taskReturn=1&task='+encodeURIComponent(t.id);
+ close.onclick=()=>void finish();dialog.addEventListener('cancel',cancel);dialog.addEventListener('close',cleanup,{once:true});void start();
 }
 function renderTaskMenu(dialog,body,t,p){
  dialog.dataset.taskId=t.id;dialog.dataset.taskWeek=t.week_start;body.replaceChildren();

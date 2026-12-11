@@ -9,6 +9,7 @@ w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}},rpc:async(name,arg
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
 w.HTMLDialogElement.prototype.close=function(){this.open=false};
 const source=fs.readFileSync(path.join(root,'assets/equipment.js'),'utf8').replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},editItem,accessoryInheritance,equipmentInheritedLetter,submit:()=>submitAction()};\n})();');
+w.eval(fs.readFileSync('assets/incident-followup.js','utf8'));
 w.eval(source);
 const base={quantity:1,retired:0,on_hand:1,condition:'good',category:'Cámara',location:'Almacén tecnológico',shelf:'F4'};
 const main={...base,id:'main',name:'Cámara A',code:'EQ-0001',equipment_letter:'Z',container_id:'pack'};

@@ -6,7 +6,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}},rpc:async(name,args)=>{calls.push({name,args});return {data:name==='incident_v2_caps'?caps:name==='incident_v2_evidence'?files:name==='work_plan_global'?{global:[{id:'task-1',scheduled_on:null},{id:'task-2',scheduled_on:'2026-12-15'}]}:'id',error:null}}})};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
  w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
- w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},incidentV2Detail,invoke(){return submitAction()}};\n})();'));
+ w.eval(fs.readFileSync('assets/incident-followup.js','utf8'));
+w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},incidentV2Detail,invoke(){return submitAction()}};\n})();'));
  const p={id:'item',name:'Pared B de carpa #2',code:'EQ-0156',unit_value:10,quantity:1,retired:0,on_hand:1,condition:'good'};
  const o={kind:'diagnosis',id:'ob1',status:'pending',task_id:'task-1',followup_responsible:'Gestor Técnico',notes:'Comprobar el corte',description:'Revisar pared'};
  const i={id:'inc',item_id:p.id,workflow_version:2,operational_state:'active',resulting_state:'diagnosis',status:'repair',responsible:'Alejandro',project:'Préstamo',detected_on:'2026-12-11',problem:'Corte en la pared',solution:'Evaluar reparación',obligations:[o],history:[{at:'2026-12-11T18:00:00Z',action:'registered',actor_name:'Gestor Técnico',note:'Registro inicial'}]};

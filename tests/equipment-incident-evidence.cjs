@@ -6,6 +6,7 @@ let revoked=0,dims=[],encodes=0;w.URL.createObjectURL=()=> 'blob:test';w.URL.rev
 w.Image=class{constructor(){this.naturalWidth=3000;this.naturalHeight=2000;}set src(v){queueMicrotask(()=>this.onload());}};
 w.HTMLCanvasElement.prototype.getContext=function(){return{fillRect(){},drawImage(img,x,y,width,height){dims.push([width,height]);}}};
 w.HTMLCanvasElement.prototype.toBlob=function(cb,type,quality){encodes++;const bytes=quality>.8?300*1024:100*1024;setTimeout(()=>cb(new w.Blob([new Uint8Array(bytes)],{type})),0)};
+w.eval(fs.readFileSync('assets/incident-followup.js','utf8'));
 w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipmentLoad();\n})();','window.test={incidentEvidenceInput,compressIncidentEvidence};\n})();'));
 const doc=w.document,root=doc.createElement('div'),list=[];doc.body.append(root);w.test.incidentEvidenceInput(root,list);
 const gallery=root.querySelector('[aria-label="Seleccionar fotografías de evidencia"]'),camera=root.querySelector('[aria-label="Tomar fotografía de evidencia"]');

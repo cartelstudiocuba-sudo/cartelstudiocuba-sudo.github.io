@@ -2,6 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
 (async()=>{const w=new JSDOM(fs.readFileSync('equipamiento.html','utf8'),{url:'https://example.test/equipamiento.html',runScripts:'outside-only'}).window;
 let calls=[],caps={manage:true,approve:true,finance:true},files=[];w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}},rpc:async(name,args)=>{calls.push({name,args});return {data:name==='incident_v2_caps'?caps:name==='incident_v2_evidence'?files:'id',error:null}}})};
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
+w.eval(fs.readFileSync('assets/incident-followup.js','utf8'));
 w.eval(fs.readFileSync('assets/equipment.js','utf8').replace('void initialEquipmentLoad();\n})();','window.test={setData(v){data=v;},incidentDialog,incidentV2Detail,incidentV2List,economicDetail,economicCard,groupingAvailable,invoke(){return submitAction()}};\n})();'));
 const p={id:'item',name:'Nevera',code:'EQ-001',unit_value:120,quantity:1,retired:0,on_hand:1,condition:'good'};
 const base={caps:{manage:true},items:[p],orders:[],containers:[],movements:[],incidents:[]};w.test.setData(base);

@@ -1,0 +1,359 @@
+(()=>{'use strict';
+// Shared incidence UI, independent of the inventory page and its navigation.
+function create(env){
+ const {dialog,form,$,rpc,item,showDialog,closeEditor,getEpoch,setReturn,getTaskId,taskIncidentMode,incidentDialog,viewerHost=document.body}=env;
+ const values=()=>Object.fromEntries(new FormData(form).entries());
+const n=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;};
+const b=(text,cls,fn)=>{const el=n('button',text,cls);el.type='button';el.onclick=fn;return el;};
+const money=v=>new Intl.NumberFormat('es-CU',{style:'currency',currency:'USD',currencyDisplay:'code'}).format(v);
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const safePhoto=s=>typeof s==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+const hasPhoto=p=>safePhoto(p?.photo)||p?.has_photo===true;
+function heading(title){return n('h2',title,'heading')}
+function badge(text,cls=''){return n('span',text,'badge '+cls);}
+function photo(p,small=false,lazy=false,full=false){if(env.photo)return env.photo(p,small,lazy,full);if(hasPhoto(p)){const image=n('img',null,small?'device-photo':'');image.decoding='async';if(lazy)image.loading='lazy';image.alt=p.name||'';if(safePhoto(p.photo))image.src=p.photo;else if(p?.has_photo){const name=full?'equipment_photos':'equipment_thumbnails';const read=()=>rpc(name,{p_ids:[p.id]}).then(rows=>{const src=rows?.[0]?.photo;if(safePhoto(src))image.src=src;});image._equipmentLoad=read;void read().catch(()=>{});}return image;}const empty=n('span','▧');empty.title='Sin fotografía registrada';empty.setAttribute('aria-label','Sin fotografía registrada');return empty;}
+function facts(rows){const root=n('div',null,'facts');for(const [label,value] of rows){const el=n('div');el.append(n('small',label),n('strong',String(value??'—')));root.append(el);}return root;}
+function table(headers,rows){const wrap=n('div',null,'table-wrap'),t=n('table'),head=n('thead'),tr=n('tr');for(const h of headers)tr.append(n('th',h));head.append(tr);const body=n('tbody');for(const row of rows){const line=n('tr');for(const val of row){const td=n('td');if(val instanceof Node)td.append(val);else td.textContent=String(val??'—');line.append(td);}body.append(line);}t.append(head,body);wrap.append(t);return wrap;}
+function select(options,value,fn){const el=n('select');for(const [key,label] of options)el.append(new Option(label,key));el.value=value;el.onchange=()=>fn(el.value);return el;}
+function field(root,label,name,value='',type='text',opts={}){const wrap=n('label',label,opts.wide?'wide':'');let input;if(opts.options){input=n('select');for(const [v,t] of opts.options)input.append(new Option(t,v));}else if(type==='textarea'){input=n('textarea');input.rows=3;}else{input=n('input');input.type=type;}input.name=name;input.value=String(value??'');if(opts.required)input.required=true;if(opts.min!=null)input.min=opts.min;if(opts.step!=null)input.step=opts.step;if(opts.max!=null)input.max=opts.max;if(opts.readonly)input.readOnly=true;wrap.append(input);root.append(wrap);return input;}
+function recordIcon(kind){
+  const paths={
+    'chevron-right':'<path d="m9 5 7 7-7 7"/>',
+    'clipboard':'<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1"/><path d="M8 11h8M8 15h6"/>',
+    'ruler':'<path d="m3 16 13-13 5 5L8 21zM7 12l3 3M11 8l3 3M15 4l3 3"/>',
+    'pulse':'<path d="M2 12h5l3-8 4 16 3-8h5"/>',
+    'refresh':'<path d="M20 9a8 8 0 0 0-14-4L3 8m0-5v5h5m-4 7a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/>',
+    'calendar':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M7 3v4M17 3v4"/>',
+    'folder':'<path d="M3 6h7l2 3h9v11H3z"/>',
+    'person':'<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3z"/>',
+    'pause':'<circle cx="12" cy="12" r="9"/><path d="M10 8v8M14 8v8"/>',
+    'info':'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+    'arrow-left':'<path d="M20 12H4m6-6-6 6 6 6"/>',
+    'arrow-right':'<path d="M4 12h16m-6-6 6 6-6 6"/>',
+    'shield-check':'<path d="M12 3 20 6v6c0 4-3 7-8 10-5-3-8-6-8-10V6zM8 12l3 3 5-6"/>',
+    check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    pencil:'<path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/>',
+    tool:'<path d="M14 6a5 5 0 0 0-6 6L3 17a2 2 0 0 0 3 3l5-5a5 5 0 0 0 6-6l-3 3-3-3z"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+    gallery:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 6"/>',
+    camera:'<path d="M8 5l2-2h4l2 2h3a2 2 0 0 1 2 2v12H3V7a2 2 0 0 1 2-2z"/><circle cx="12" cy="12" r="4"/>',
+    warning:'<path d="M10.3 4.2a2 2 0 0 1 3.4 0l8 14A2 2 0 0 1 20 21H4a2 2 0 0 1-1.7-2.8zM12 9v4m0 4h.01"/>',
+    lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>',
+    out:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',
+    return:'<path d="M4 11a8 8 0 1 1 2 6M4 11V4m0 7h7"/>',
+    retire:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
+    transfer:'<path d="M3 8h17m-5-5 5 5-5 5M21 16H4m5-5-5 5 5 5"/>',
+    detail:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h10M7 12h10M7 16h6"/>',
+    stock:'<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+    value:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    pin:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+    warehouse:'<path d="m3 10 9-7 9 7v11H3zM7 21v-9h10v9M7 15h10M7 18h10"/>',
+    shelf:'<path d="M3 3h18v18H3zM3 9h18M3 15h18M7 6h2M15 12h2M7 18h2"/>',
+    closet:'<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 7h18M11 7v14M3 12h8M3 17h8M11 14h10M11 17.5h10"/>',
+    'wall-hook':'<path d="M4 3v18M4 8h10a3 3 0 0 1 3 3v4a3 3 0 0 1-6 0v-1M2 6h4M2 18h4"/>',
+    'floor-storage':'<path d="M2 21h20M5 21V9l7-4 7 4v12M5 9l7 4 7-4M12 13v8"/>',
+    'no-position':'<path d="M8 19h8M3 21h18M12 3a7 7 0 0 1 7 7c0 3-3 5-7 9-4-4-7-6-7-9a7 7 0 0 1 7-7zM9 10h6"/>',
+    container:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 13h18M9 12v3m6-3v3"/>'
+  };
+  const icon=n('span',null,'equipment-record-svg');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[kind]+'</svg>';return icon;
+}
+function appendEquipmentZoomTrigger(picture,p){
+ if(env.appendEquipmentZoomTrigger)return env.appendEquipmentZoomTrigger(picture,p);
+ if(!hasPhoto(p))return;
+ const zoomButton=b('','equipment-record-photo-open',()=>openGuidedPhoto(p,zoomButton));zoomButton.setAttribute('aria-label','Ampliar fotografía de '+p.name);zoomButton.title='Ampliar fotografía';
+ const zoomIcon=recordIcon('search');zoomIcon.classList.add('guided-photo-zoom-icon');zoomButton.append(zoomIcon);picture.classList.add('equipment-photo-zoom-target');picture.append(zoomButton);
+}
+function openGuidedPhoto(p,trigger){
+ if(!hasPhoto(p))return;
+ const preview=n('dialog',null,'equipment-photo-preview equipment-zoom-viewer'),head=n('div',null,'equipment-photo-preview-head'),close=b('×','',()=>preview.close()),image=photo(p,false,false,true);
+ const stage=n('div',null,'equipment-zoom-stage'),toolbar=n('div',null,'equipment-zoom-toolbar'),hint=n('p','Toca una zona para acercarla · Arrastra para ver detalles','equipment-zoom-hint');
+ const minus=b('−','equipment-zoom-control',()=>zoomTo(scale-.5)),plus=b('+','equipment-zoom-control',()=>zoomTo(scale+.5)),reset=b('100%','equipment-zoom-reset',()=>zoomTo(1));
+ minus.setAttribute('aria-label','Alejar fotografía');plus.setAttribute('aria-label','Acercar fotografía');reset.setAttribute('aria-label','Restablecer zoom');
+ const zoomValue=n('span','100%','equipment-zoom-value');zoomValue.setAttribute('aria-live','polite');toolbar.append(minus,zoomValue,plus,reset);
+ preview.setAttribute('aria-label','Fotografía ampliada de '+p.name);close.setAttribute('aria-label','Cerrar fotografía');head.append(n('strong',p.name),close);
+ stage.tabIndex=0;stage.setAttribute('aria-label','Fotografía ampliable. Usa más y menos para cambiar el zoom.');image.draggable=false;stage.append(image);preview.append(head,stage,toolbar,hint);viewerHost.append(preview);
+ let scale=1,x=0,y=0,fitWidth=0,fitHeight=0,moved=false,pinch=null,dragOrigin=null;const pointers=new Map();
+ function paint(){
+  const width=stage.clientWidth,height=stage.clientHeight,maxX=Math.max(0,(fitWidth*scale-width)/2),maxY=Math.max(0,(fitHeight*scale-height)/2);
+  x=Math.min(maxX,Math.max(-maxX,x));y=Math.min(maxY,Math.max(-maxY,y));image.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) scale('+scale+')';
+  stage.classList.toggle('zoomed',scale>1);zoomValue.textContent=Math.round(scale*100)+'%';minus.disabled=scale<=1;plus.disabled=scale>=5;
+ }
+ function fit(){const width=stage.clientWidth,height=stage.clientHeight,ratio=(image.naturalWidth||1)/(image.naturalHeight||1);fitWidth=Math.min(width,height*ratio);fitHeight=fitWidth/ratio;image.style.width=fitWidth+'px';image.style.height=fitHeight+'px';paint();}
+ function zoomTo(target,clientX,clientY){
+  const next=Math.min(5,Math.max(1,target)),rect=stage.getBoundingClientRect(),px=Number.isFinite(clientX)?clientX-rect.left-rect.width/2:0,py=Number.isFinite(clientY)?clientY-rect.top-rect.height/2:0;
+  const factor=next/scale;x=px-(px-x)*factor;y=py-(py-y)*factor;scale=next;if(scale===1){x=0;y=0;}paint();
+ }
+ function twoPointers(){const [a,b]=[...pointers.values()];return {distance:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
+ stage.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;stage.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1){moved=false;dragOrigin={x:e.clientX,y:e.clientY};}
+  else if(pointers.size===2){pinch=twoPointers();moved=true;}
+ });
+ stage.addEventListener('pointermove',e=>{
+  const old=pointers.get(e.pointerId);if(!old)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2){const next=twoPointers();if(pinch?.distance>0&&next.distance>0){x+=next.x-pinch.x;y+=next.y-pinch.y;zoomTo(scale*next.distance/pinch.distance,next.x,next.y);}pinch=next;moved=true;return;}
+  if(pointers.size!==1||!dragOrigin)return;
+  if(Math.hypot(e.clientX-dragOrigin.x,e.clientY-dragOrigin.y)>5)moved=true;
+  if(moved&&scale>1){x+=e.clientX-old.x;y+=e.clientY-old.y;paint();}
+ });
+ function release(e,cancelled=false){
+  if(!pointers.has(e.pointerId))return;const single=pointers.size===1;pointers.delete(e.pointerId);pinch=null;
+  if(single&&!moved&&!cancelled)zoomTo(scale===1?2.5:1,e.clientX,e.clientY);
+  if(!pointers.size){moved=false;dragOrigin=null;}else{moved=true;dragOrigin=[...pointers.values()][0];}
+ }
+ stage.addEventListener('pointerup',e=>release(e));stage.addEventListener('pointercancel',e=>release(e,true));
+ stage.addEventListener('wheel',e=>{e.preventDefault();zoomTo(scale*(e.deltaY<0?1.2:1/1.2),e.clientX,e.clientY);},{passive:false});
+ stage.addEventListener('keydown',e=>{if(['+','=','-','0','Enter',' '].includes(e.key)){e.preventDefault();zoomTo(e.key==='0'?1:e.key==='-'?scale-.5:e.key==='Enter'||e.key===' '?scale===1?2.5:1:scale+.5);}else if(scale>1&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();x+=e.key==='ArrowLeft'?40:e.key==='ArrowRight'?-40:0;y+=e.key==='ArrowUp'?40:e.key==='ArrowDown'?-40:0;paint();}});
+ const resize=typeof ResizeObserver==='function'?new ResizeObserver(fit):null;resize?.observe(stage);image.addEventListener('load',fit);
+ preview.addEventListener('click',e=>{if(e.target===preview)preview.close()});
+ preview.addEventListener('close',()=>{resize?.disconnect();preview.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});
+ preview.showModal();fit();stage.focus({preventScroll:true});
+ if(image._equipmentLoad)void image._equipmentLoad().then(fit).catch(()=>{hint.textContent='No se pudo cargar la fotografía original. Vuelve a abrir el visor para reintentar.';});
+}
+const evidenceUploadLimit=5,evidenceByteLimit=200*1024;
+async function compressIncidentEvidence(file){
+ if(!file||file.size>30*1024*1024||file.type&&!file.type.startsWith('image/'))throw Error('Selecciona una fotografía válida de hasta 30 MB.');
+ const url=URL.createObjectURL(file),img=new Image();
+ try{
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('No se pudo leer la fotografía. Usa una imagen JPEG, PNG o WebP.'));img.src=url;});
+  const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw Error('La fotografía no tiene dimensiones válidas.');
+  let side=Math.min(1600,Math.max(w,h));const canvas=n('canvas');
+  while(side>=1){
+   const scale=Math.min(1,side/Math.max(w,h));canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+   const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo preparar la fotografía.');
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   for(const quality of [.85,.76,.66,.56,.46]){
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));if(!blob||blob.type!=='image/jpeg')throw Error('No se pudo comprimir la fotografía.');
+    if(blob.size<=evidenceByteLimit){const content=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('No se pudo preparar la evidencia.'));reader.readAsDataURL(blob);});if(!safePhoto(content))throw Error('Fotografía no válida.');return {filename:(file.name||'Evidencia').replace(/\.[^.]+$/,'')+'.jpg',content};}
+   }
+   if(side<=320)break;side=Math.max(320,Math.floor(side*.8));
+  }
+  throw Error('No se pudo reducir la fotografía a 200 KB. Intenta otra imagen.');
+ }finally{URL.revokeObjectURL(url);}
+}
+const pendingIncidentEvidence=new WeakSet();
+function incidentEvidenceInput(root,list,multiple=true){
+ const wrap=n('section',null,'wide incident-evidence-picker'),title=n('strong','Evidencias fotográficas (opcional)'),gallery=n('input'),camera=n('input'),feedback=n('p','','muted'),actions=n('div',null,'incident-evidence-actions'),preview=n('div',null,'incident-evidence-grid');
+ for(const input of [gallery,camera]){input.type='file';input.accept='image/*';input.hidden=true;}gallery.multiple=multiple;camera.setAttribute('capture','environment');gallery.setAttribute('aria-label','Seleccionar fotografías de evidencia');camera.setAttribute('aria-label','Tomar fotografía de evidencia');feedback.setAttribute('role','status');
+ const limit=multiple?evidenceUploadLimit:1;
+ const selectPhoto=b('Galería','',()=>gallery.click()),takePhoto=b('Tomar foto','',()=>camera.click());selectPhoto.prepend(recordIcon('gallery'));takePhoto.prepend(recordIcon('camera'));actions.append(selectPhoto,takePhoto);
+ const header=n('div',null,'incident-evidence-header'),counter=n('span',null,'incident-evidence-count');header.append(title,counter);
+ wrap.append(header,preview,actions,gallery,camera,feedback);root.append(wrap);
+ function render(){preview.replaceChildren();counter.textContent=list.length+' de '+limit;preview.classList.toggle('is-empty',!list.length);if(!list.length){const empty=n('div',null,'incident-evidence-empty');empty.append(recordIcon('gallery'),n('span','Sin fotografías'));preview.append(empty);}for(const [index,f] of list.entries()){const card=n('div',null,'incident-evidence-card'),image=n('img'),remove=b('×','incident-evidence-remove',()=>{list.splice(index,1);render();feedback.textContent=summary();});image.src=f.content;image.alt=f.filename;remove.setAttribute('aria-label','Quitar foto '+(index+1));remove.disabled=pendingIncidentEvidence.has(list);card.append(image,remove);preview.append(card);}selectPhoto.disabled=takePhoto.disabled=pendingIncidentEvidence.has(list)||list.length>=limit;}
+ function summary(){return 'Puedes añadir hasta '+limit+' '+(limit===1?'foto.':'fotos.');}
+ async function addFiles(files){
+  if(!files.length||pendingIncidentEvidence.has(list))return;
+  if(files.length>limit-list.length){feedback.textContent='Puedes añadir '+(limit-list.length)+' fotografía(s) más. Quita una si necesitas reemplazarla.';return;}
+  pendingIncidentEvidence.add(list);gallery.setCustomValidity('Espera a que se compriman las fotografías.');render();
+  const errors=[];
+  try{for(const [index,file] of files.entries()){feedback.textContent='Comprimiendo fotografía '+(index+1)+' de '+files.length+'…';try{list.push(await compressIncidentEvidence(file));}catch(error){errors.push(error.message||'No se pudo preparar una fotografía.');}}}
+  finally{pendingIncidentEvidence.delete(list);gallery.setCustomValidity('');render();feedback.textContent=errors.length?errors.join(' ')+' '+summary():summary();}
+ }
+ for(const input of [gallery,camera])input.onchange=()=>{const files=[...input.files];input.value='';void addFiles(files);};
+ render();feedback.textContent=summary();return gallery;
+}
+
+const incidentOutcomes={active:[['reviewed','Revisado y funcional'],['repaired','Reparado y funcional'],['cosmetic','Funcional con afectación estética'],['limitations','Funcional con limitaciones temporales'],['preventive','Pendiente de reparación preventiva'],['economic','Pendiente de reposición de su valor'],['accessory','Pendiente de reposición de un accesorio']],inactive:[['diagnosis','Pendiente de diagnóstico técnico'],['repair','Pendiente de reparación'],['repairing','En proceso de reparación'],['spare','Pendiente de adquisición de repuesto'],['replacement','Pendiente de reposición del equipo'],['economic','Pendiente de reposición de su valor'],['retirement','Pendiente de aprobación de baja'],['retired','Baja definitiva aprobada']]};
+const incidentNoFollow=new Set(['reviewed','repaired','cosmetic','retired']);
+const incidentEconomicNames={approval:'Pendiente de aprobación del Jefe de Área',pending:'Pendiente de pago',partial:'Pagado parcialmente',destination_pending:'Pagado · Pendiente de destino',paid:'Finalizado',exempt:'Exonerado',rejected:'Rechazado'};
+const obligationNames=Object.fromEntries([...incidentOutcomes.active,...incidentOutcomes.inactive]);
+const isObOpen=o=>!['resolved','paid','exempt','rejected'].includes(o.status);
+const overdueOb=o=>isObOpen(o)&&o.status!=='destination_pending'&&!!o.due_on&&o.due_on<today();
+const currencyAmount=(v,c)=>Number(v||0).toLocaleString('es-CU',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+c;
+const obBalance=o=>['exempt','rejected'].includes(o.status)?0:Math.max(0,Number(o.amount)-Number(o.recovered||0));
+const economicDestinations={keep:'Mantener en inventario',retire:'Dar de baja',deliver:'Baja y entrega'};
+const economicMethods={cash:'Efectivo',transfer:'Transferencia',card:'Tarjeta',other:'Otro',unspecified:'No especificado'};
+const incidentNames={detected:'Detectada',review:'En revisión',repair:'En reparación',resolved:'Resuelta'};
+const localDay=date=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(date));
+function incidentHero(i,equipment=null){
+ const p=equipment||item(i.item_id),preview=n('section',null,'wide incident-workflow-hero'),picture=n('div',null,'incident-workflow-photo'),copy=n('div',null,'equipment-move-copy');
+ picture.append(photo(p));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'),badge(i.archived_at?'Archivada':i.workflow_version===2&&i.status==='repair'?'En seguimiento':incidentNames[i.status]||i.status,'equipment-incident-badge '+i.status));preview.append(picture,copy);return preview;
+}
+function economicBadge(o){const el=n('span',incidentEconomicNames[o.status]||o.status,'incident-economic-status');el.dataset.state=o.status;return el;}
+function economicBalances(o){const metrics=n('div',null,'incident-economic-balance');for(const [label,value,cls] of [['Total',o.amount,'total'],['Pagado',o.recovered,'paid'],['Pendiente',obBalance(o),'pending']]){const cell=n('span',null,'economic-balance-'+cls);cell.append(n('small',label),n('strong',currencyAmount(value,o.currency)));metrics.append(cell);}return metrics;}
+function economicProgress(o){const wrap=n('span',null,'incident-economic-progress'),percent=Math.min(100,Number(o.amount)>0?Math.round(Number(o.recovered||0)*100/Number(o.amount)):0),progress=n('progress');progress.max=100;progress.value=percent;progress.setAttribute('aria-label','Recuperación '+percent+'%');wrap.append(progress,n('small',percent+'%'));return wrap;}
+function incidentEvidenceThumbnail(f){
+ const label=({registration:'Incidencia',payment:'Pago',destination:'Destino'}[f.purpose]||f.purpose||'Evidencia'),trigger=b('','incident-evidence-open',()=>openIncidentEvidence(f,trigger));trigger.setAttribute('aria-label','Ampliar fotografía de '+label);
+ const image=n('img');image.src=f.content;image.alt=f.filename||label;image.className='incident-evidence-thumb';trigger.append(image,n('small',label));return trigger;
+}
+function openIncidentEvidence(f,trigger){
+ if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f.content||''))return;
+ const viewer=n('dialog',null,'equipment-photo-preview incident-evidence-viewer'),head=n('div',null,'equipment-photo-preview-head'),close=b('×','',()=>viewer.close()),image=n('img'),foot=n('div',null,'incident-evidence-viewer-actions'),download=n('a','Descargar fotografía','primary action');
+ viewer.setAttribute('aria-label','Evidencia fotográfica ampliada');close.setAttribute('aria-label','Cerrar fotografía');head.append(n('strong',f.filename||'Evidencia fotográfica'),close);image.src=f.content;image.alt=f.filename||'Evidencia fotográfica';download.href=f.content;download.download=f.filename||'evidencia.jpg';foot.append(b('Cerrar','',()=>viewer.close()),download);viewer.append(head,image,foot);viewerHost.append(viewer);
+ viewer.addEventListener('close',()=>{viewer.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();});viewer.showModal();
+}
+async function economicDetail(i,o){
+ const root=showDialog('Seguimiento de reposición económica',null);dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog','incident-economic-dialog');const epoch=getEpoch(),p=item(i.item_id),hero=incidentHero(i);appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);root.append(hero,economicBadge(o));
+ const current=o.status==='approval'?0:['pending','partial'].includes(o.status)?1:o.status==='destination_pending'?2:3;const stages=n('div',null,'incident-economic-stages');
+ for(const [index,label] of ['Aprobación','Pagos','Destino','Cierre'].entries()){const stage=n('span',null,'incident-economic-stage');const skipped=['exempt','rejected'].includes(o.status)&&(index===1||index===2);stage.dataset.phase=o.status==='rejected'&&index===0?'rejected':skipped?'skipped':index<current?'past':index===current?'current':'future';if(index===current)stage.setAttribute('aria-current','step');stage.append(n('i',o.status==='rejected'&&index===0?'×':skipped?'—':index<current?'✓':String(index+1)),n('small',label));stages.append(stage);}root.append(stages,economicBalances(o),economicProgress(o));
+ const actions=n('section',null,'incident-economic-stage-actions');root.append(actions);
+ if(o.status==='approval'){actions.append(n('h3','1 · Aprobar la reposición'),n('p','El Jefe de Área Audiovisual debe confirmar el responsable material y el importe a recuperar. Una vez aprobada, se habilita el registro de pagos.'));}else if(['pending','partial'].includes(o.status)){actions.append(n('h3','2 · Registrar pagos'),n('p','Registra los importes efectivamente recibidos. Al liquidar el saldo, se habilitará la decisión sobre el destino del equipo.'));}else if(o.status==='destination_pending'){actions.append(n('h3','3 · Pago completado'),n('p','El saldo está liquidado. Decide qué se hará con el equipo antes de cerrar la reposición.'));}else if(o.status==='paid'){actions.append(n('h3','4 · Reposición finalizada'),n('p','El importe fue recuperado y el seguimiento económico ha finalizado.'));}else if(o.status==='exempt'){actions.append(n('h3','Responsabilidad exonerada'));}else if(o.status==='rejected'){actions.append(n('h3','Reposición rechazada'),n('p',o.rejection?.note||'—'));}
+ const more=n('details',null,'incident-economic-more'),summary=n('summary','Información de la incidencia');more.append(summary,facts([['Fecha de detección',i.detected_on],['Proyecto',i.project||'—'],['Responsable de la incidencia',i.responsible],['Estado operativo',i.operational_state==='active'?'Activo':'Inactivo']]),heading('Problema detectado'),n('p',i.problem||'—'),heading('Medida adoptada'),n('p',i.solution||'—'));root.append(economicPanel(o,true),more);
+ const history=n('details',null,'incident-economic-more');history.append(n('summary','Historial de seguimiento'));for(const h of i.history||[])history.append(n('p',localDay(h.at)+' · '+(h.actor_name||'Usuario')+' · '+({registered:'Registro',approve:'Aprobación',payment:'Pago',destination:'Destino confirmado',reject:'Rechazo',exempt:'Exoneración',note:'Seguimiento',resolve:'Resolución',update:'Actualización'}[h.action]||h.action)+(h.note?' · '+h.note:'')));root.append(history);
+ const evidence=n('section',null,'incident-economic-evidence');more.append(evidence);void rpc('incident_v2_evidence',{p_incident:i.id}).then(files=>{if(epoch!==getEpoch()||!files.length)return;evidence.append(heading('Evidencias'));for(const f of files)evidence.append(incidentEvidenceThumbnail(f));}).catch(()=>{if(epoch===getEpoch())evidence.append(n('small','No se pudieron cargar las evidencias.'));});
+ const footer=n('div',null,'wide incident-workflow-actions economic-detail-footer');footer.append(b(taskIncidentMode?'Volver a la tarea':'Cerrar','',closeEditor));form.querySelector('footer').append(footer);$('cancel').hidden=true;
+ const primaryLabels={approval:'Aprobar reposición',pending:'Registrar pago',partial:'Registrar pago',destination_pending:'Definir destino'};
+ let primary=null;if(primaryLabels[o.status]){primary=b(primaryLabels[o.status],'primary',()=>{});primary.disabled=true;primary.title='Comprobando permisos…';footer.append(primary);}
+ let caps={};try{caps=await rpc('incident_v2_caps')||{};}catch{if(epoch===getEpoch())actions.append(n('p','No se pudieron consultar los permisos. Cierra y vuelve a abrir esta reposición.'));}if(epoch!==getEpoch())return;
+ function enable(fn){if(!primary)return;primary.disabled=false;primary.title='';primary.onclick=fn;}
+ function unavailable(message){actions.append(n('p',message,'incident-economic-permission'));if(primary)primary.title=message;}
+ if(o.status==='approval'){if(caps.economic_approve||caps.approve){enable(()=>incidentV2Action(i,o,'approve'));if(caps.approve)actions.append(b('Exonerar responsabilidad','',()=>incidentV2Action(i,o,'exempt')));}else unavailable('Pendiente de aprobación del Jefe de Área Audiovisual. Desde este perfil no puedes aprobarla.');}
+ if(['pending','partial'].includes(o.status)){if(caps.finance)enable(()=>incidentV2Action(i,o,'payment'));else unavailable('Finanzas debe registrar los pagos recibidos. Desde este perfil puedes consultar el seguimiento.');if(caps.approve)actions.append(b('Exonerar responsabilidad','',()=>incidentV2Action(i,o,'exempt')));}
+ if(o.status==='destination_pending'){if(caps.approve){const choices=n('div',null,'incident-economic-destinations');choices.hidden=true;for(const [key,label] of Object.entries(economicDestinations)){const button=b(label,'',()=>incidentV2Action(i,o,'destination',key));button.prepend(recordIcon(key==='keep'?'check':key==='retire'?'retire':'transfer'));choices.append(button);}const later=b('Decidir más adelante','',()=>{choices.hidden=true;later.hidden=true;primary.focus();});later.hidden=true;actions.append(choices,later);enable(()=>{choices.hidden=false;later.hidden=false;actions.scrollIntoView?.({block:'nearest',behavior:'smooth'});choices.querySelector('button')?.focus({preventScroll:true});});}else unavailable('Dirección debe confirmar el destino del equipo.');}
+
+}
+function economicPanel(o,compact=false){
+ const wrap=n('section',null,'wide incident-economic-panel'),percent=Number(o.amount)>0?Math.round(Number(o.recovered||0)*100/Number(o.amount)):0,progress=n('progress');progress.max=100;progress.value=percent;progress.setAttribute('aria-label','Recuperación '+percent+'%');
+ wrap.append(n('h3',compact?'Acuerdo y pagos':'Reposición económica'),facts([['Responsable del pago',o.payer],...(!compact?[['Valor a recuperar',currencyAmount(o.amount,o.currency)],['Recuperado',currencyAmount(o.recovered,o.currency)],['Saldo pendiente',currencyAmount(obBalance(o),o.currency)]]:[]),['Valor del equipo',money(o.equipment_value||0)],['Fecha límite',o.due_on],['Seguimiento','Gestor Técnico'],['Prioridad',({normal:'Normal',high:'Alta',urgent:'Urgente',low:'Baja'})[o.priority]||o.priority||'Normal'],['Estado',(incidentEconomicNames[o.status]||o.status)+(overdueOb(o)?' · Vencido':'')]]));if(!compact)wrap.append(progress,n('small',percent+' % recuperado'));
+ if(o.description)wrap.append(n('h4','Acuerdo de reposición'),n('p',o.description,'wide'));
+ if(o.notes)wrap.append(n('h4','Observaciones'),n('p',o.notes,'wide'));if(o.rejection)wrap.append(n('h4','Motivo del rechazo'),n('p',o.rejection.note,'wide'));wrap.append(n('h4','Historial de pagos'));if(o.payments?.length){wrap.append(table(['Fecha','Importe','Método','Registrado por','Observaciones'],o.payments.map(p=>[p.date,currencyAmount(p.amount,p.currency),economicMethods[p.method]||'—',p.actor_name||'—',p.note||'—'])));}else wrap.append(n('p','Todavía no se han registrado pagos.','muted'));if(o.destination)wrap.append(n('h4','Destino del equipo'),facts([['Decisión',economicDestinations[o.destination.kind]||o.destination.kind],['Fecha',o.destination.date],['Recibe',o.destination.recipient||'—'],['Confirmado por',o.destination.actor_name||'—'],['Observaciones',o.destination.note||'—']]));return wrap;
+}
+async function incidentV2Detail(i){
+ const root=showDialog('Seguimiento de incidencia',null);dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog','incident-control-dialog');
+ const epoch=getEpoch(),p=item(i.item_id),hero=incidentHero(i,p),heroCopy=hero.querySelector('.equipment-move-copy');appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);
+ const operational=badge(i.operational_state==='active'?'Equipo activo':'Equipo inactivo','incident-control-operational');operational.dataset.active=String(i.operational_state==='active');const chips=n('div',null,'incident-control-chips');chips.append(heroCopy.querySelector('.equipment-incident-badge'),operational);heroCopy.append(chips,n('small','Valor del equipo · '+money(p?.unit_value||0),'incident-control-value'));root.append(hero);
+ const list=i.obligations||[],open=list.filter(isObOpen),requestedTask=getTaskId();
+ let selected=(requestedTask&&list.find(o=>o.task_id===requestedTask))||open[0]||list[0],caps={},planTasks=[];
+ const metrics=n('section',null,'incident-control-metrics'),assigned=n('strong','—'),planning=n('small','Consultar Plan de Trabajo','incident-control-planning');
+ function metric(icon,label,value){const box=n('div',null,'incident-control-metric'),copy=n('div');copy.append(n('small',label),typeof value==='string'?n('strong',value):value);box.append(recordIcon(icon),copy);metrics.append(box);return copy;}
+ metric('calendar','Detección',i.detected_on||'—');metric('person','Responsable',i.responsible||'Sin asignar');metric('folder','Proyecto',i.project||'Sin asignar');metric('clipboard','Asignado',assigned).append(planning);root.append(metrics);
+ const actionCard=n('section',null,'incident-control-action'),actionHeader=n('header',null,'incident-control-action-heading');actionHeader.append(recordIcon('tool'),n('h3','Acción actual'));actionCard.append(actionHeader);
+ function infoRow(icon,label,value){const row=n('div',null,'incident-control-info-row'),copy=n('div');copy.append(n('small',label),n('p',value||'—'));row.append(recordIcon(icon),copy);return row;}
+ actionCard.append(infoRow('warning','Problema',i.problem),infoRow('tool','Medida',i.solution));
+ const obligations=n('div',null,'incident-control-obligations');actionCard.append(obligations);root.append(actionCard);
+ const evidenceCount=n('small','Consultando…'),evidenceBox=n('div',null,'incident-control-evidence-grid');
+ function accordion(icon,label,content,aside=null){const el=n('details',null,'incident-control-accordion'),summary=n('summary');summary.append(recordIcon(icon),n('strong',label));if(aside)summary.append(aside);summary.append(recordIcon('chevron-right'));el.append(summary,content);return el;}
+ root.append(accordion('gallery','Evidencias fotográficas',evidenceBox,evidenceCount));
+ const timeline=n('div',null,'incident-workflow-timeline'),events=i.history||[];
+ for(const h of [...events].reverse()){const row=n('article',null,'incident-workflow-event'),eventLabel=({registered:'Registro de incidencia',note:'Seguimiento',resolve:'Resolución',update:'Avance registrado',approve:'Aprobación',payment:'Pago',destination:'Destino confirmado',exempt:'Exoneración',reject:'Rechazo',archive:'Archivo'}[h.action]||h.action||'Actualización');row.append(n('strong',localDay(h.at)+' · '+eventLabel),n('p',h.actor_name||'Usuario'));if(h.note)row.append(n('p',h.note));timeline.append(row);}
+ if(!events.length)timeline.append(n('p','Sin actualizaciones registradas.','muted'));root.append(accordion('clock','Historial de actividad',timeline,n('small',events.length+' registros')));
+ const footer=n('div',null,'wide incident-workflow-actions incident-control-footer');form.querySelector('footer').append(footer);$('cancel').hidden=true;
+ function drawActions(){
+  footer.replaceChildren(b(taskIncidentMode?'Volver a la tarea':'Volver','',closeEditor));
+  const o=selected;
+  if(i.archived_at||taskIncidentMode&&o&&!isObOpen(o))return;
+  if(o&&isObOpen(o)){
+   if(o.kind==='economic'){
+    if((caps.economic_approve||caps.approve)&&o.status==='approval')footer.append(b('Aprobar reposición','primary',()=>incidentV2Action(i,o,'approve')));
+    if(caps.approve&&o.status!=='destination_pending')footer.append(b('Exonerar','',()=>incidentV2Action(i,o,'exempt')));
+    if(o.status==='destination_pending')footer.append(b('Definir destino','primary',()=>void economicDetail(i,o)));
+    if(caps.finance&&['pending','partial'].includes(o.status))footer.append(b('Registrar pago','primary',()=>incidentV2Action(i,o,'payment')));
+   }else{
+    if(caps.manage)footer.append(b('Registrar avance','incident-control-advance',()=>incidentV2Action(i,o,'update')));
+    if(caps.manage&&o.kind!=='retirement'||caps.approve&&o.kind==='retirement')footer.append(b(o.kind==='retirement'?'Aprobar baja':'Registrar resolución','primary',()=>incidentV2Action(i,o,'resolve')));
+   }
+  }else if(i.status==='detected'&&caps.manage&&p&&incidentDialog){footer.append(b('Evaluar incidencia','primary',()=>incidentDialog(p,i)));}
+  else if(i.status!=='resolved'&&caps.manage){footer.append(b('Registrar avance','incident-control-advance',()=>incidentV2Action(i,null,'note')));}
+  else if(i.status==='resolved'&&caps.manage){footer.append(b('Archivar','',()=>incidentV2Action(i,null,'archive')));}
+ }
+ function drawPlanning(){assigned.textContent=selected?.followup_responsible||'Gestor Técnico';const task=planTasks.find(t=>t.id===selected?.task_id);planning.textContent=task?(task.scheduled_on||'Por distribuir'):'Consultar Plan de Trabajo';}
+ function drawObligations(){
+  obligations.replaceChildren();
+  if(!list.length){obligations.append(infoRow('check','Estado resultante',obligationNames[i.resulting_state]||i.resulting_state),n('p','Sin acciones de seguimiento registradas.','muted'));return;}
+  if(open.length>1&&!taskIncidentMode){const picker=n('label','Seleccionar acción de seguimiento','incident-control-selector');picker.append(select(open.map(o=>[o.id,obligationNames[o.kind]||o.kind]),selected?.id||'',v=>{selected=open.find(o=>o.id===v);drawObligations();drawPlanning();drawActions();}));obligations.append(picker);}
+  for(const o of (taskIncidentMode&&requestedTask&&selected?[selected]:list)){const panel=o.kind==='economic'?economicPanel(o):n('section',null,'incident-control-obligation');panel.dataset.selected=String(o===selected);if(o.kind!=='economic'){
+   const title=n('div',null,'incident-control-obligation-title');title.append(n('strong',obligationNames[o.kind]||o.kind),badge(isObOpen(o)?'Pendiente':'Resuelta','incident-control-obligation-state'));panel.append(title);
+   if(o.description&&o.description!==(obligationNames[o.kind]||o.kind))panel.append(infoRow('check','Tarea',o.description));
+   if(o.notes)panel.append(infoRow('detail','Observaciones',o.notes));
+  }
+  obligations.append(panel);}
+ }
+ drawPlanning();drawObligations();drawActions();
+ try{caps=await rpc('incident_v2_caps')||{};}catch(e){if(epoch===getEpoch())actionCard.append(n('p','No se pudieron consultar los permisos de seguimiento.','muted'));}if(epoch!==getEpoch())return;drawActions();
+ void rpc('incident_v2_evidence',{p_incident:i.id}).then(files=>{if(epoch!==getEpoch())return;evidenceCount.textContent=files.length+' '+(files.length===1?'foto':'fotos');if(!files.length)evidenceBox.append(n('p','No hay evidencias registradas.','muted'));else for(const f of files)evidenceBox.append(incidentEvidenceThumbnail(f));}).catch(()=>{if(epoch===getEpoch()){evidenceCount.textContent='No disponibles';evidenceBox.append(n('small','No se pudieron cargar las evidencias.'));}});
+ if(env.planTasks){planTasks=env.planTasks();drawPlanning();}else if(list.some(o=>o.task_id)){const monday=new Date(today()+'T12:00:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);void rpc('work_plan_global',{p_week:monday.toISOString().slice(0,10)}).then(plan=>{if(epoch!==getEpoch())return;planTasks=[...(plan?.global||[]),...(plan?.tasks||[])];drawPlanning();}).catch(()=>{});}
+}
+function incidentV2Action(i,o,action,destination=null){
+ const labels={destination:'Confirmar destino del equipo',payment:'Registrar pago',approve:'Aprobar responsabilidad económica',exempt:'Exonerar responsabilidad',resolve:'Registrar resolución',update:'Registrar avance',note:'Registrar avance',archive:'Archivar incidencia',add:'Añadir obligación'},op=crypto.randomUUID(),evidence=[];
+ const root=showDialog(labels[action],async()=>{if(pendingIncidentEvidence.has(evidence))throw Error('Espera a que se compriman las fotografías.');const payload=values();if(action==='destination'){payload.destination=destination;if(destination==='deliver')payload.recipient=o.payer;}if(action==='resolve'){payload.operational_state=o.kind==='retirement'?'inactive':'active';payload.resulting_state=o.kind==='retirement'?'retired':payload.resulting_state;}await rpc('incident_v2_change',{p_incident:i.id,p_data:{...payload,evidence,action,obligation_id:o?.id,operation_id:op}});});
+ dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');setReturn({incidentId:i.id,...(o?.kind==='economic'?{economicId:o.id}:{})});root.append(incidentHero(i));
+ if(action==='add'){
+ const kind=field(root,'Acción pendiente','kind','diagnosis','text',{options:[...new Map([...incidentOutcomes.inactive,...incidentOutcomes.active].filter(([k])=>!incidentNoFollow.has(k))).entries()]});
+ const extra=n('div',null,'wide');root.append(extra);function draw(){extra.replaceChildren();if(kind.value==='economic'){field(extra,'Responsable del pago','payer',i.responsible,'text',{required:true});field(extra,'Importe a recuperar','amount','','number',{min:.01,step:.01,required:true});field(extra,'Moneda','currency','USD','text',{options:[['USD','USD'],['CUP','CUP'],['EUR','EUR']]});field(extra,'Fecha límite','due_on',today(),'date',{required:true});field(extra,'Prioridad','priority','normal','text',{options:[['normal','Normal'],['high','Alta'],['urgent','Urgente'],['low','Baja']]});}else{field(extra,'Responsable del seguimiento','followup_responsible','Gestor Técnico');field(extra,'Estado operativo','operational_state',i.operational_state,'text',{options:[['active','Activo'],['inactive','Inactivo']]});}}kind.onchange=draw;draw();
+ }
+ if(action==='payment'){root.append(facts([['Saldo pendiente',currencyAmount(obBalance(o),o.currency)]]));field(root,'Importe recibido','amount','','number',{required:true,min:.01,max:obBalance(o),step:.01});field(root,'Moneda','currency',o.currency,'text',{options:[[o.currency,o.currency]]});field(root,'Fecha del pago','date',today(),'date',{required:true});field(root,'Método de pago','method','cash','text',{required:true,options:Object.entries(economicMethods).filter(([k])=>k!=='unspecified')});}
+ if(action==='resolve'){field(root,'Fecha de resolución','date',today(),'date',{required:true});field(root,'Costo en USD','cost','0','number',{min:0,step:.01});if(o.kind!=='retirement')field(root,'Estado resultante','resulting_state','repaired','text',{options:incidentOutcomes.active.filter(([k])=>incidentNoFollow.has(k))});}
+
+ if(action==='destination'){root.append(n('h3',economicDestinations[destination]),n('p',destination==='keep'?'El equipo permanecerá en el inventario, conservando su estado operativo actual.':'Se dará de baja una unidad física y se registrará el movimiento en el historial de bajas. Comprueba que la unidad está disponible y que no quedan seguimientos pendientes.','wide'));field(root,'Fecha de la decisión','date',today(),'date',{required:true});if(destination==='deliver')field(root,'Persona que recibe','recipient',o.payer,'text',{readonly:true});}
+ if(action==='approve'){root.append(n('p','Confirma el responsable material y el importe. Después podrás registrar los pagos recibidos según tus permisos.','wide'),economicPanel(o));}
+ if(['payment','resolve','note','update','destination'].includes(action))incidentEvidenceInput(root,evidence);
+ field(root,action==='resolve'?'Trabajo realizado':action==='add'?'Descripción de la obligación':action==='destination'&&destination!=='keep'?'Motivo de baja':'Observaciones','note','','textarea',{wide:true,required:['resolve','update','note','exempt','add'].includes(action)||action==='destination'&&destination!=='keep'});$('save').textContent=labels[action];if(o?.kind==='economic')$('cancel').textContent='Volver';
+}
+
+ return {incidentV2Detail,economicDetail,incidentV2Action,economicBadge,economicBalances,economicProgress,economicPanel,incidentEvidenceThumbnail};
+}
+// Mount only the shared form in the existing task modal. No iframe, inventory
+// shell, new auth client, dashboard render or inventory-wide snapshot.
+function mountTask(host,options){
+ const {rpc,task,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
+ const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=238-incident-control-a';
+ const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
+ // Attach stylesheet within the component so inventory CSS never escapes into the plan.
+ const style=document.createElement('style');style.textContent=`
+ :host{display:flex;flex:1;min-height:0;min-width:0;color-scheme:dark;--eq-background:#0d1217;--eq-deep:#10161d;--eq-input:#17212b;--eq-panel:#141c25;--eq-raised:#202a35;--eq-hover:#26313c;--eq-control:#303c48;--eq-line:#34414d;--eq-edge:#53616c;--eq-subtle:#87929d;--eq-muted:#aab4c0;--eq-light:#d7dde4;--eq-ink:#f4f6fa;--y:#ffda03;--bg:var(--eq-background);--muted:var(--eq-muted);--line:var(--eq-line);--ink:var(--eq-ink);font:14px/1.4 system-ui,sans-serif;color:var(--ink)}
+ dialog#editor[open]{position:relative!important;inset:auto!important;margin:0!important;width:100%!important;max-width:none!important;height:auto!important;max-height:100%!important;min-height:0;flex:1;display:flex;flex-direction:column;box-shadow:none!important;border:0!important;padding:12px!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ #editor #form{flex:1;min-height:0}#editor #fields{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+ #editor .dialog-head{flex:none}#editor footer{flex:none;margin-bottom:0}
+ #editor #form-error:empty{display:none}#editor #form-error:not(:empty){padding:7px;color:#ffaaaa;font-size:12px}
+ #editor #close{min-width:40px;min-height:36px}
+ @media(max-width:420px){dialog#editor[open]{padding:8px!important}#editor .dialog-head h2{font-size:15px}}
+ `;
+ const editor=document.createElement('dialog');editor.id='editor';editor.setAttribute('open','');editor.setAttribute('role','presentation');editor.hidden=true;
+ editor.innerHTML='<div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" id="close" aria-label="Volver">×</button></div><form id="form"><div id="fields"></div><p id="form-error" role="alert"></p><footer><button type="button" id="cancel">Volver</button><button type="submit" class="primary" id="save">Guardar</button></footer></form>';
+ shadow.append(sheet,style,editor);
+ const $=id=>shadow.getElementById(id),form=$('form');
+ let epoch=0,disposed=false,busy=false,action=null,returnTo=null,snapshot=null,stylesReady=false;
+ const active=()=>!disposed&&host.isConnected;
+ function showDialog(title,submit){
+  epoch++;action=submit;returnTo=null;
+  editor.className='';$('dialog-title').textContent=title;onTitle(title);
+  $('fields').replaceChildren();$('form-error').textContent='';form.querySelector('.incident-workflow-actions')?.remove();
+  $('cancel').textContent='Volver';$('cancel').hidden=false;$('save').textContent='Guardar';$('save').hidden=!submit;$('save').disabled=false;
+  $('fields').scrollTop=0;return $('fields');
+ }
+ function closeEditor(){
+  if(busy||disposed)return;
+  if(returnTo){const target=returnTo;returnTo=null;void showSnapshot(target.economicId);return;}
+  onReturn();
+ }
+ const renderer=create({dialog:editor,form,$,rpc,item:id=>snapshot?.equipment?.id===id?snapshot.equipment:null,showDialog,closeEditor,getEpoch:()=>epoch,setReturn:v=>{returnTo=v;},getTaskId:()=>task.id,taskIncidentMode:true,viewerHost:shadow,planTasks:()=>[task]});
+ function read(){return rpc('incident_task_followup',{p_incident:task.equipment_incident_id,p_task:task.id});}
+ async function showSnapshot(economicId){
+  if(!active()||!snapshot)return;
+  const i=snapshot.incident,o=i.obligations?.find(o=>o.task_id===task.id);
+  if(!o)throw Error('El seguimiento ya no está vinculado a esta tarea.');
+  const economic=(economicId&&i.obligations?.find(o=>o.id===economicId&&o.task_id===task.id))||(o.kind==='economic'?o:null);
+  if(economic)await renderer.economicDetail(i,economic);else await renderer.incidentV2Detail(i);
+ }
+ $('close').onclick=$('cancel').onclick=closeEditor;
+ editor.addEventListener('cancel',e=>{e.preventDefault();closeEditor();});
+ form.onsubmit=async e=>{
+  e.preventDefault();if(!action||busy||!active())return;
+  busy=true;onBusy(true);const save=$('save'),original=save.textContent;save.disabled=true;save.textContent='Guardando…';$('close').disabled=$('cancel').disabled=true;$('form-error').textContent='';
+  let committed=false;
+  try{
+   await action();committed=true;action=null;onChanged();
+   snapshot=await read();if(active())await showSnapshot();
+  }catch(error){
+   if(!active())return;
+   if(committed){
+    // The mutation has succeeded; do not allow another submission by accident.
+    showDialog('Seguimiento guardado',null);const msg=$('fields'),p=document.createElement('p'),retry=document.createElement('button');
+    p.textContent='Los cambios se guardaron. No se pudo actualizar el seguimiento.';retry.type='button';retry.textContent='Actualizar seguimiento';retry.onclick=async()=>{retry.disabled=true;try{snapshot=await read();await showSnapshot();}catch{retry.disabled=false;}};msg.append(p,retry);
+    $('cancel').textContent='Volver a la tarea';
+   }else{$('form-error').textContent=error?.message||'No se pudo guardar.';save.textContent=original;}
+  }finally{busy=false;onBusy(false);save.disabled=false;$('close').disabled=$('cancel').disabled=false;}
+ };
+ async function start(){
+  const [next]=await Promise.all([read(),styled.then(()=>{stylesReady=true;})]);
+  if(!active())return;
+  snapshot=next;if(!snapshot?.incident||!snapshot?.equipment)throw Error('No se encontró el seguimiento de esta tarea.');
+  await showSnapshot();if(active()&&stylesReady)editor.hidden=false;
+ }
+ return {start,back:closeEditor,dispose(){disposed=true;epoch++;for(const viewer of shadow.querySelectorAll('dialog[open]'))if(viewer!==editor)viewer.close();},get busy(){return busy;}};
+}
+
+window.CartelIncidentFollowup={create,mountTask};
+})();

@@ -4,7 +4,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  w.CartelLoad={createClient:()=>({auth:{onAuthStateChange(){}}})};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};
  w.Blob=Blob;w.File=class extends Blob{constructor(parts,name,opts){super(parts,opts);this.name=name;}};
- w.eval(fs.readFileSync('assets/vendor/qrcode-generator-1.4.4.js','utf8'));
+ w.eval(fs.readFileSync('assets/incident-followup.js','utf8'));
+w.eval(fs.readFileSync('assets/vendor/qrcode-generator-1.4.4.js','utf8'));
  const sample=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY1sAAAAASUVORK5CYII=','base64');
  let labels=[],shares=[],downloads=[],opened=[],prints=0;
  w.HTMLCanvasElement.prototype.getContext=function(){return{fillRect(){},measureText(t){return{width:t.length*4}},fillText(t){labels.push(t)}};};
