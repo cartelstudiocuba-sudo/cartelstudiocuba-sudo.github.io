@@ -252,19 +252,11 @@ function renderStart(rows){
  for(const [key,label,icon,count] of [['this_week','Para esta semana','▦',weekly.length],['late','Atrasadas','!',late.length],['undated','Por distribuir','◷',global.filter(undatedTask).length],['done','Completadas semana','✓',rows.filter(t=>t.status==='done').length]]){const b=btn('','plan-stat plan-kpi-color',()=>{startFilter=key;stats.querySelectorAll('.plan-kpi-color').forEach(tile=>tile.setAttribute('aria-pressed',String(tile.dataset.status===key)));renderStartList();});b.setAttribute('aria-pressed',String(startFilter===key));b.setAttribute('aria-label',label+': '+count+' tareas');b.dataset.status=key;const copy=$('div','','plan-kpi-copy'),number=$('strong',String(count));copy.append($('small',label),number);b.append(copy,startMetricIcon(key));const delay=stats.childElementCount*75;b.style.setProperty('--kpi-delay',delay+'ms');stats.append(b);animateMetricCount(number,count,delay);}
  if(progress)stats.append(progress);renderStartList();
 }
-function activeEquipmentFollowups(tasks,visible=[]){
- const seen=new Set(visible.map(t=>t.id));
- return tasks.filter(t=>['pending','in_progress'].includes(t.status)&&(t.equipment_incident_id||t.equipment_item_id)&&!seen.has(t.id));
-}
 function renderStartList(){
  list.replaceChildren();const names={this_week:'Para esta semana',late:'Tareas atrasadas',undated:'Por distribuir',done:'Completadas esta semana'},selected=tasksForKey(startFilter);
- const followups=filteredTasks(activeEquipmentFollowups(globalTasks(),selected),'all');
- if(followups.length){
-  const panel=$('section','','plan-active-followups'),head=$('div','','plan-board-heading'),title=$('h2','Seguimientos activos de equipamiento y reposiciones');head.append(title,$('span',followups.length+' tareas','plan-followup-count'));panel.append(head,$('p','Incluye seguimientos sin fecha y de próximas semanas, fuera de la categoría seleccionada.','plan-muted'));const entries=$('div','','plan-inline-list');appendTaskRows(entries,followups,'');panel.append(entries);list.append(panel);
- }
  const heading=$('div','','plan-board-heading');heading.append($('h2',names[startFilter]),$('span',startFilter==='this_week'?human(monday(today()),{day:'numeric',month:'short'})+' – '+human(shift(monday(today()),6),{day:'numeric',month:'short'})+' · '+selected.length+' tareas':selected.length+' tareas','plan-muted'));list.append(heading);
  const daily=$('div','','plan-inline-list');if(chiefPlan()&&!person){for(const p of window.CartelPlanTeam.directPeople(data)){const items=selected.filter(t=>t.worker_id===p.user_id);const group=$('h3',p.is_self?'Mi plan':p.full_name,'plan-team-list-heading');group.append($('small',items.length+' tareas'));daily.append(group);appendTaskRows(daily,items,'No hay tareas en esta categoría.');}}else appendTaskRows(daily,selected,startFilter==='this_week'?'No tienes tareas pendientes programadas para el resto de la semana.':'No hay tareas en esta categoría.');list.append(daily);
- const go=btn(managerPlan()?'▦ Ver calendario':'▦ Organizar mi semana','plan-primary',()=>{week=monday(today());navigatePlan('calendar');});list.append(go);
+ const go=btn(managerPlan()?'▦ Ver calendario':'▦ Organizar mi semana','plan-primary',()=>{week=monday(today());navigatePlan('calendar');});const all=btn('▤ Todas las pendientes','plan-secondary',()=>openTaskList('global','Todas las tareas pendientes'));const actions=$('div','','plan-filter-list-actions');actions.append(go,all);list.append(actions);
 }
 const historyFields={title:'Título',description:'Indicaciones',status:'Estado',priority:'Prioridad',scheduled_on:'Fecha',week_start:'Semana',original_week:'Semana original',progress_note:'Observación',start_time:'Hora de inicio',end_time:'Hora de fin',reminder_minutes:'Aviso',repeat_kind:'Repetición',repeat_interval:'Intervalo',repeat_until:'Fin de repetición',repeat_parent:'Tarea de origen',reminder_sent_at:'Recordatorio enviado',worker_id:'Trabajador'};
 function historyValue(key,value){

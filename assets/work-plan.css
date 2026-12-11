@@ -582,12 +582,6 @@ dialog.plan-bar-budget-dialog[open]{width:min(850px,calc(100vw - 20px));height:m
 .plan-agenda-task-open .plan-task-origin svg{width:13px;height:13px}
 @media(max-width:500px){.plan-quick-task-open .plan-task-origin{width:26px;height:26px;margin-right:0}.plan-task-origin svg{width:15px;height:15px}}
 
-/* Open equipment follow-ups remain visible across weekly filters. */
-.plan-active-followups{display:grid;gap:8px;border:1px solid #7dbaff44;border-radius:13px;padding:12px;background:linear-gradient(120deg,#223d5266,#17263344);margin:0 0 14px}
-.plan-active-followups .plan-board-heading h2{font-size:17px;color:#e0efff}
-.plan-active-followups .plan-muted{margin:0;font-size:12px}
-.plan-followup-count{font-size:12px;border-radius:16px;padding:4px 9px;color:#a8d5ff;background:#7dbaff20;white-space:nowrap;font-weight:700}
-
 /* Approved incident-task layout. The standard lower task menu is unchanged. */
 .plan-incident-task-top{display:grid;gap:12px;min-width:0}
 .plan-incident-hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:stretch;gap:14px}
@@ -640,3 +634,5 @@ dialog.plan-task-incident-mode[open]{width:min(690px,calc(100vw - 16px));height:
 .plan-incident-loading{padding:10px;margin:0}.plan-incident-loading[hidden]{display:none}
 .plan-incident-return{font-size:12px!important;width:auto!important;padding:6px 10px!important;white-space:nowrap}
 @media(max-width:400px){.plan-incident-task-top{padding:10px;gap:9px}.plan-task-menu-item{padding:7px 6px;gap:5px;min-height:56px}.plan-task-menu-icon{flex-basis:25px;height:25px;font-size:14px}.plan-task-menu-item strong{font-size:11px}.plan-task-menu-item small{font-size:10px}.plan-task-menu-item .plan-card-chevron{font-size:11px}}
+
+.plan-filter-list-actions{display:flex;gap:8px;flex-wrap:wrap}.plan-filter-list-actions>button{flex:0 1 auto}
