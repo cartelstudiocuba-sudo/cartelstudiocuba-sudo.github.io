@@ -686,3 +686,17 @@ dialog.plan-task-incident-mode[open]{width:min(640px,calc(100vw - 16px));height:
 .plan-month-drawer-list .plan-origin-group-heading>.plan-task-origin,.plan-global-group .plan-origin-group-heading>.plan-task-origin{width:20px;height:20px}
 .plan-month-drawer-list .plan-origin-group-heading>.plan-task-origin svg,.plan-global-group .plan-origin-group-heading>.plan-task-origin svg{width:13px;height:13px}
 @media(max-width:500px){.plan-origin-group-heading{padding:6px 8px;font-size:12px}.plan-origin-group{gap:5px}}
+
+/* Subtle feedback on the standard task management buttons. */
+.plan-task-menu-item{transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.plan-task-menu-icon{transition:transform .2s ease,background .18s ease,color .18s ease}
+@media(hover:hover) and (pointer:fine){
+ .plan-task-menu-item:not(:disabled):hover{transform:translateY(-2px);border-color:#ffda0399;background:linear-gradient(150deg,#3a4e5d,#26323d);box-shadow:inset 0 0 0 1px #ffda0320,0 3px 7px #0004}
+ .plan-task-menu-item:not(:disabled):hover .plan-task-menu-icon{transform:scale(1.09);background:#ffda0326;color:#ffe76c}
+}
+.plan-task-menu-item:not(:disabled):active{transform:scale(.97);border-color:#ffda03}
+.plan-task-menu-item:focus-visible{border-color:#ffda03}
+@media(prefers-reduced-motion:reduce){
+ .plan-task-menu-item,.plan-task-menu-icon{transition:none}
+ .plan-task-menu-item:not(:disabled):hover,.plan-task-menu-item:not(:disabled):active,.plan-task-menu-item:not(:disabled):hover .plan-task-menu-icon{transform:none}
+}
