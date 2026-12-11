@@ -248,7 +248,7 @@
 
 /* Monthly workload map and automatic date suggestions */
 .plan-date-dialog .plan-form{gap:12px}
-.plan-date-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.plan-date-quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .plan-date-shortcut{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:7px 4px;color:#e6edf3;background:#263745;border:1px solid #526675;border-radius:10px;font:inherit;cursor:pointer}
 .plan-date-shortcut span{color:#ffda03;font-size:20px;line-height:1}
 .plan-date-shortcut strong{font-size:12px}
@@ -565,3 +565,5 @@
 .plan-bar-restock h3,.plan-bar-restock h4{margin:0;color:#ffda03}.plan-bar-restock p{margin:0}
 .plan-bar-products{display:grid;gap:6px}.plan-bar-product{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px;background:#ffffff08;border:1px solid #ffffff20;border-radius:9px}.plan-bar-product>span:nth-child(2),.plan-bar-qty{display:flex;flex-direction:column;gap:3px;min-width:0}.plan-bar-product small,.plan-bar-budget small{color:#bdc7d0;font-size:11px}.plan-bar-photo{display:grid;place-items:center;width:44px;height:44px;background:#ffffff15;border-radius:7px;overflow:hidden;color:#ffda03}.plan-bar-photo img{width:100%;height:100%;object-fit:contain;background:#e5e9ec}.plan-bar-qty{text-align:right;color:#ffda03}.plan-bar-qty strong{font-size:19px}.plan-bar-budget{display:grid;gap:5px;padding:8px;border-radius:8px;background:#ffffff09}.plan-bar-request{width:100%}
 dialog.plan-bar-budget-dialog[open]{width:min(850px,calc(100vw - 20px));height:min(850px,calc(100dvh - 20px));max-height:calc(100dvh - 20px);display:flex;flex-direction:column}dialog.plan-bar-budget-dialog .plan-popup-body{padding:0;flex:1;min-height:0;overflow:hidden;display:flex}dialog.plan-bar-budget-dialog iframe{flex:1;min-width:0;width:100%;height:100%;border:0;border-radius:10px;background:#19232b}
+
+@media(max-width:520px){.plan-date-concept-c .plan-date-shortcut{flex-direction:column;gap:4px;height:auto;min-height:50px}.plan-date-concept-c .plan-date-shortcut strong{text-align:center;font-size:10px}}

@@ -439,7 +439,7 @@ function editTaskPriority(t){
 function editTaskDate(t){
  modal('Cambiar fecha',(form,dialog)=>{dialog.classList.add('plan-date-dialog','plan-date-concept-c');
   const minimum=t.original_week||t.week_start,monthOf=date=>date.slice(0,7)+'-01',moveMonth=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,10);};
-  let chosen=t.scheduled_on||'',viewMonth=monthOf(chosen||week),request=0,items=[],loaded=false,recommendation=null,suggestionRequest=0,quickMode='',autoPending=false;
+  let chosen=t.scheduled_on||'',viewMonth=monthOf(chosen||week),request=0,items=[],loaded=false,recommendation=null,suggestionRequest=0,quickMode=chosen?'':'none',autoPending=false;
   if(viewMonth<monthOf(minimum))viewMonth=monthOf(minimum);
   const selection=$('span','','plan-date-selection'),header=$('div','','plan-date-calendar-head'),monthPicker=$('input'),grid=$('div','','plan-date-calendar plan-month-calendar'),dayList=$('details','','plan-date-day-list'),feedback=$('p','','plan-muted');
   monthPicker.type='month';monthPicker.min=minimum.slice(0,7);monthPicker.setAttribute('aria-label','Seleccionar mes');monthPicker.className='plan-month-picker';
@@ -450,9 +450,9 @@ function editTaskDate(t){
   const useSuggestion=btn('','plan-date-suggestion-action',()=>{if(recommendation){quickMode='';chooseDate(recommendation.date)}});useSuggestion.setAttribute('aria-label','Elegir la fecha inteligente');useSuggestion.title='Elegir el día recomendado';suggestion.onclick=e=>{if(e.target!==useSuggestion&&!useSuggestion.contains(e.target)&&!useSuggestion.disabled)useSuggestion.click()};useSuggestion.append($('span','✦','plan-date-sparkles'));suggestionIcon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></svg>';
   useSuggestion.disabled=true;suggestionCopy.append(suggestionTitle,suggestionText,$('small','Selecciona la mejor fecha disponible según tu carga de trabajo.'));suggestion.append(suggestionIcon,suggestionCopy,useSuggestion);
   const quickButtons=new Map();
-  for(const [key,label] of [['today','Hoy'],['tomorrow','Mañana'],['this','Esta semana'],['next','Próxima semana']]){
-   const button=btn('','plan-date-shortcut',()=>{quickMode=key;if(key==='today'||key==='tomorrow'){chooseDate(shift(today(),key==='today'?0:1));void recommend('this',false);}else void recommend(key,true);});
-   const calendarIcon=$('span','','plan-date-shortcut-icon');calendarIcon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>';button.append(calendarIcon,$('strong',label));quickButtons.set(key,button);quick.append(button);
+  for(const [key,label] of [['none','Sin fecha'],['today','Hoy'],['tomorrow','Mañana'],['this','Esta semana'],['next','Próxima semana']]){
+   const button=btn('','plan-date-shortcut',()=>{quickMode=key;if(key==='none'){suggestionRequest++;autoPending=false;chosen='';draw();if(!recommendation)void recommend('this',false);}else if(key==='today'||key==='tomorrow'){chooseDate(shift(today(),key==='today'?0:1));void recommend('this',false);}else void recommend(key,true);});
+   const calendarIcon=$('span','','plan-date-shortcut-icon');calendarIcon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>';if(key==='none')calendarIcon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-12 6h6"/></svg>';button.append(calendarIcon,$('strong',label));quickButtons.set(key,button);quick.append(button);
   }
   quickButtons.get('today').disabled=today()<minimum;quickButtons.get('tomorrow').disabled=shift(today(),1)<minimum;
   const legend=$('div','','plan-date-legend');
@@ -493,7 +493,7 @@ function editTaskDate(t){
   }
   async function fetchMonth(){const token=++request;items=[];loaded=false;feedback.textContent='Consultando carga de trabajo…';draw();try{const response=await rpc('work_plan_week',{p_from:monday(viewMonth),p_to:monday(shift(moveMonth(viewMonth,1),-1))});if(token!==request)return;items=(response.tasks||[]).filter(x=>x.worker_id===t.worker_id);loaded=true;feedback.textContent='';draw();}catch(e){if(token!==request)return;feedback.textContent='No se pudo consultar la carga. '+e.message;}}
   void fetchMonth();void recommend('this',false);
-  return ()=>{if(autoPending)throw Error('Espera a que termine el cálculo de la fecha.');if(!chosen)throw Error('Selecciona una fecha.');return rpc('work_plan_distribute',{p_id:t.id,p_week:chosen?monday(chosen):t.week_start,p_date:chosen||null,p_expected:t.revision});};
+  return ()=>{if(autoPending)throw Error('Espera a que termine el cálculo de la fecha.');if(!chosen&&quickMode!=='none')throw Error('Selecciona una fecha.');return rpc('work_plan_distribute',{p_id:t.id,p_week:chosen?monday(chosen):t.week_start,p_date:chosen||null,p_expected:t.revision});};
  });
 }
 function taskCard(t,p,global=false){
