@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  w.btn=(text,cls,fn)=>{const e=w.$('button',text,cls);e.type='button';e.onclick=fn;return e};
  w.field=(root,label,e)=>{const l=w.$('label',label);l.append(e);root.append(l);return e};
  w.select=(opts,v)=>{const s=w.$('select');for(const [id,label] of opts){const o=w.$('option',label);o.value=id;s.append(o)}s.value=v;return s};
- w.human=(x)=>x;w.today=()=> '2026-12-11';w.week='2026-12-07';w.shift=(s,n)=>{const x=new Date(s+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};w.monday=s=>w.shift(s,-((new Date(s+'T12:00:00Z').getUTCDay()+6)%7));w.labels={pending:'Pendiente'};
+ w.human=(x)=>x;w.today=()=> '2026-12-11';w.week='2026-12-07';w.shift=(s,n)=>{const x=new Date(s+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};w.monday=s=>w.shift(s,-((new Date(s+'T12:00:00Z').getUTCDay()+6)%7));w.labels={pending:'Pendiente',done:'Completada'};
  let calls=[],save,form;w.modal=(title,setup)=>{form=w.$('form');const dialog=w.$('dialog');dialog.append(form);d.body.append(dialog);save=setup(form,dialog)};
  w.rpc=async(name,args)=>{calls.push({name,args});return {tasks:[]}};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.remove()};
@@ -42,12 +42,23 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  w.data.recurring=[recurring];w.person='worker';w.list=d.querySelector('main');w.busy=false;w.priorities={normal:'Normal'};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.remove()};
  w.taskDialog=(title,cls)=>{const dialog=w.$('dialog','',cls),body=w.$('div');dialog.append(w.$('h2',title),body);d.body.append(dialog);return {dialog,body};};
- let edited=null,viewed=null;w.editTaskDate=(t,openRepeat)=>{edited={id:t.id,openRepeat}};w.openTaskMenu=(t,p)=>{viewed=t.id};
+ let edited=null,scheduled=null;w.editTaskDate=(t,openRepeat)=>{edited={id:t.id,openRepeat}};w.configure=(t,onlySchedule)=>{scheduled={id:t.id,onlySchedule}};
+ w.selfPlanRoles=['gestor_tecnico'];w.canEditTask=()=>true;w.assignmentPeople=()=>[];w.taskOriginIcon=()=>w.$('span','↻');w.editTaskPriority=()=>{};w.progress=()=>{};w.edit=()=>{};w.load=async()=>{};
+ w.data.people[0].role_title='Gestor Técnico';w.eval(src.slice(src.indexOf('function renderRecurringTaskHeader('),src.indexOf('async function refreshOpenTaskMenus(')));
  w.renderRecurringList();const row=w.list.querySelector('.plan-recurring-card');assert.equal(row.tagName,'BUTTON');assert.equal(row.querySelectorAll('button').length,0);assert.equal(row.getAttribute('aria-haspopup'),'dialog');
- row.click();let popup=d.querySelector('.plan-recurring-detail-dialog[open]');assert.ok(popup);assert.match(popup.textContent,/Día mensual de la técnica.*Último viernes de cada mes/);
- const actions=()=>[...popup.querySelectorAll('.plan-recurring-detail-actions button')];
- assert.deepEqual(actions().map(b=>b.textContent),['Editar repetición','Ver tarea']);actions()[0].click();assert.deepEqual(edited,{id:'task',openRepeat:true});assert.equal(d.querySelector('.plan-recurring-detail-dialog[open]'),null);
- row.click();popup=d.querySelector('.plan-recurring-detail-dialog[open]');actions()[1].click();assert.equal(viewed,'task');assert.equal(d.querySelector('.plan-recurring-detail-dialog[open]'),null);
+ row.click();let popup=d.querySelector('.plan-recurring-unified-dialog[open]');assert.ok(popup);assert.match(popup.textContent,/Día mensual de la técnica.*Último viernes de cada mes/);
+ assert.equal(popup.dataset.taskId,'task');assert.equal(popup.dataset.recurringView,'1');assert.equal(popup.querySelectorAll('.plan-recurring-unified-panels>section').length,2);assert.match(popup.textContent,/Gestor Técnico/);assert.match(popup.textContent,/Mantenimiento general/);assert.match(popup.textContent,/Sin fecha límite/);assert.match(popup.textContent,/Tarea actual/);
+ const actions=()=>[...popup.querySelectorAll('.plan-task-menu-item')];assert.deepEqual(actions().map(b=>b.querySelector('strong').textContent),['Prioridad','Fecha','Estado y observación','Horario y avisos','Repetición','Editar tarea']);
+ assert.equal(popup.textContent.includes('Ver tarea'),false);assert.ok(popup.querySelector('.plan-complete-task'));actions()[4].click();assert.deepEqual(edited,{id:'task',openRepeat:true});assert.equal(popup.open,true);
+ actions()[3].click();assert.deepEqual(scheduled,{id:'task',onlySchedule:true});assert.equal(popup.open,true);
+ w.renderTaskMenu(popup,popup.lastElementChild,{...recurring,status:'done'},w.data.people[0]);assert.ok(popup.querySelector('.plan-recurring-unified-hero'));assert.equal(popup.querySelector('.plan-recurring-repeat-action'),null);assert.equal(popup.querySelector('.plan-complete-task'),null);
+ popup.close();
+ // Schedule-only edits must not alter the recurrence, even when clearing reminders.
+ w.eval(src.match(/const repeats=\{[^\n]+/)[0]+'\n'+src.slice(src.indexOf('function configure(task,'),src.indexOf('function progress(task,p)')));
+ w.configure({...recurring,repeat_interval:2,repeat_until:'2027-06-25',start_time:'09:00',reminder_minutes:30},true);
+ assert.equal([...form.querySelectorAll('label')].filter(x=>x.textContent.includes('Repetir'))[0].hidden,true);
+ [...form.querySelectorAll('button')].find(b=>b.textContent==='Limpiar configuración').click();await save();
+ assert.equal(calls.at(-1).args.p_repeat,'monthly_last_weekday');assert.equal(calls.at(-1).args.p_interval,2);assert.equal(calls.at(-1).args.p_until,'2027-06-25');assert.equal(calls.at(-1).args.p_start,null);
  const team=fs.readFileSync('assets/work-plan-team.js','utf8');w.eval(team);
  const count=w.CartelPlanTeam.counts({global:[],tasks:[],recurring:[{worker_id:'worker'},{worker_id:'other'}]},'worker','2026-12-11');assert.equal(count.recurring,1);assert.equal(count.this_week,0);
  w.close();console.log('Recurring selector, last weekday, custom interval, stop, non-recurring automated tasks and series count OK');
