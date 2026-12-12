@@ -3524,3 +3524,15 @@ dialog#editor.incident-retirement-receipt-dialog[open]{width:min(480px,calc(100%
 .incident-retirement-receipt-dialog .retirement-receipt-canvas canvas{min-height:145px}
 .incident-retirement-receipt-dialog .retirement-receipt-notice{padding:8px 9px;font-size:11px}
 @media(max-width:420px){.incident-retirement-receipt-dialog .incident-workflow-hero{grid-template-columns:58px minmax(0,1fr)}.incident-retirement-receipt-dialog .equipment-move-copy>strong{font-size:14px}.incident-retirement-receipt-dialog .retirement-receipt-identity input{font-size:11px}}
+
+/* Clear handover instruction above compact editable recipient identity. */
+.incident-retirement-receipt-dialog .retirement-receipt-guidance{display:grid;grid-template-columns:21px minmax(0,1fr);align-items:start;gap:8px;padding:8px 9px;border:1px solid #90b9d648;border-radius:9px;background:linear-gradient(125deg,#45678720,#ffffff03);color:#dce8f2;min-width:0}
+.retirement-receipt-guidance>.equipment-record-svg{width:19px;height:19px;color:#a8d4f5;margin-top:1px}
+.retirement-receipt-guidance>div{display:grid;gap:3px;min-width:0}
+.retirement-receipt-guidance strong{font-size:12px;line-height:1.25;color:#eaf4fc}
+.retirement-receipt-guidance p{font-size:11px;line-height:1.35;margin:0;overflow-wrap:anywhere}
+.incident-retirement-receipt-dialog .retirement-receipt-identity{padding:5px 8px;gap:7px}
+.incident-retirement-receipt-dialog .retirement-receipt-identity>label{gap:1px;font-size:10px;line-height:1.15}
+.incident-retirement-receipt-dialog .retirement-receipt-identity input{min-height:24px;padding:2px 0;font-size:12px}
+.incident-retirement-receipt-dialog .retirement-receipt-pencil{width:23px;height:23px;bottom:0}
+.incident-retirement-receipt-dialog .retirement-receipt-pencil>.equipment-record-svg{width:12px;height:12px}
