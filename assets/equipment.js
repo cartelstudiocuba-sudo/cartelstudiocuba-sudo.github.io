@@ -2418,8 +2418,8 @@ function incidentDialog(p,existing=null,embedded=null){
   if(step===2){
    headingWithHelp('Estado resultante','Selecciona el resultado de la evaluación.');
    const group=n('section',null,'incident-registration-selection incident-result-list incident-result-tiles');group.setAttribute('role','group');group.setAttribute('aria-label','Resultado de la evaluación');requiredChoice=group;
-   const outcomes=(incidentOutcomes[draft.operational_state]||[]).filter(([key])=>key!=='retired');if(draft.resulting_state==='retired'){draft.resulting_state='';draft.technical=false;}
-   const captions={reviewed:'Revisado',repaired:'Reparado',cosmetic:'Daño estético',limitations:'Limitación temporal',preventive:'Reparación preventiva',economic:'Reponer valor',accessory:'Reponer accesorio',diagnosis:'Diagnóstico',repair:'Por reparar',repairing:'En reparación',spare:'Adquirir repuesto',replacement:'Reponer equipo',retirement:'Solicitar baja',retired:'Baja aprobada'};
+   const outcomes=(incidentOutcomes[draft.operational_state]||[]).filter(([key])=>!['retired','repairing','replacement'].includes(key));if(draft.resulting_state==='repairing')draft.resulting_state='repair';if(['retired','replacement'].includes(draft.resulting_state)){draft.resulting_state='';draft.technical=false;}
+   const captions={reviewed:'Revisado',repaired:'Reparado',cosmetic:'Daño estético',limitations:'Limitación temporal',preventive:'Reparación preventiva',economic:'Reponer valor',accessory:'Reponer accesorio',diagnosis:'Diagnóstico',repair:'Reparación',repairing:'En reparación',spare:'Adquirir repuesto',replacement:'Reponer equipo',retirement:'Solicitar baja',retired:'Baja aprobada'};
    if(draft.resulting_state)draft.technical=!incidentNoFollow.has(draft.resulting_state)&&draft.resulting_state!=='economic';
    for(const [tone,sectionTitle,requiresFollow] of [['green','Sin seguimiento',false],['yellow','Con seguimiento',true]]){
     const options=outcomes.filter(([key])=>!incidentNoFollow.has(key)===requiresFollow);if(!options.length)continue;
@@ -2451,7 +2451,7 @@ function incidentDialog(p,existing=null,embedded=null){
    draft.economic_responsible='Gestor Técnico';add('Responsable del seguimiento','economic_responsible','text',{icon:'person',locked:true});
    add('Fecha límite','payment_due','date',{half:true,icon:'calendar'});draft.economic_priority||='normal';add('Prioridad','economic_priority','text',{half:true,options:[['normal','Normal'],['high','Alta'],['urgent','Urgente'],['low','Baja']]});
    add('Observaciones','economic_notes','textarea',{required:false});}
-   if(draft.technical){body.append(n('h4','Seguimiento técnico','incident-registration-subheading'));if(draft.resulting_state==='economic'||incidentNoFollow.has(draft.resulting_state)){draft.technical_kind||='diagnosis';add('Acción pendiente','technical_kind','text',{options:[...incidentOutcomes.inactive,...incidentOutcomes.active].filter(([k])=>!incidentNoFollow.has(k)&&k!=='economic')});}draft.technical_responsible='Gestor Técnico';add('Responsable del seguimiento','technical_responsible','text',{icon:'person',locked:true});add('Observaciones','technical_notes','textarea',{required:false});}
+   if(draft.technical){body.append(n('h4','Seguimiento técnico','incident-registration-subheading'));if(draft.resulting_state==='economic'||incidentNoFollow.has(draft.resulting_state)){draft.technical_kind||='diagnosis';add('Acción pendiente','technical_kind','text',{options:[...incidentOutcomes.inactive,...incidentOutcomes.active].filter(([k])=>!incidentNoFollow.has(k)&&!['economic','repairing','replacement'].includes(k))});}draft.technical_responsible='Gestor Técnico';add('Responsable del seguimiento','technical_responsible','text',{icon:'person',locked:true});add('Observaciones','technical_notes','textarea',{required:false});}
    info('Se creará una tarea automática por obligación en el Plan de Trabajo del Gestor Técnico.',true);
   }
   if(step===4){
