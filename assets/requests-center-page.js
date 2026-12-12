@@ -34,7 +34,54 @@ async function economicReview(r,run){
  async function decide(action){if(deciding||run!==reviewRun)return;const value=action==='reject'?note.value.trim():'';if(action==='reject'&&!value){error.textContent='Escribe el motivo del rechazo.';note.focus();return;}const key=action+':'+value;if(!attempts.has(key))attempts.set(key,crypto.randomUUID());deciding=true;error.textContent='';for(const b of footer.querySelectorAll('button'))b.disabled=true;$('request-back').disabled=true;try{await rpc('incident_v2_change',{p_incident:i.id,p_data:{action,obligation_id:o.id,note:value,operation_id:attempts.get(key)}});deciding=false;finish();}catch(e){error.textContent=e.message||'No se pudo guardar la decisión.';}finally{deciding=false;for(const b of footer.querySelectorAll('button'))b.disabled=false;$('request-back').disabled=false;}}
  }catch(e){if(run===reviewRun)body.replaceChildren(make('p',e.message||'No se pudo cargar la reposición.','request-review-error'),button('Reintentar','',()=>{body.replaceChildren();footer.replaceChildren();void economicReview(r,run);}));}
 }
-function open(r){if(deciding||frameBusy)return;frameBusy=false;review=r;const run=++reviewRun;body.replaceChildren();footer.replaceChildren();$('request-review-title').textContent=api.types[r.type]+' · '+r.title;body.hidden=false;$('request-review-frame-wrap').hidden=true;dialog.classList.remove('request-review-frame-mode','request-review-premium');if(!dialog.open)dialog.showModal();
+// Area chiefs review only the selected budget; the authenticated table read and
+// existing purchase_budget_decide RPC retain all database authorization rules.
+const budgetFields='id,product,kind,requester,requester_name,area,created_at,priority,status,quantity,amount,currency,items,details,totals,reason,chief_note';
+function budgetMoney(amount,currency){return Number.isFinite(Number(amount))&&currency&&amount!=null?new Intl.NumberFormat('es-CU',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(amount))+' '+currency:'—';}
+async function budgetChiefReview(r,run){
+ body.append(make('p','Consultando solicitud…','request-review-loading'));footer.append(button('Cerrar','',()=>void back()));
+ try{
+  const [result,caps]=await Promise.all([client.from('purchase_budget_requests').select(budgetFields).eq('id',r.id).maybeSingle(),rpc('purchase_budget_capabilities')]);
+  if(run!==reviewRun||!review)return;if(result.error)throw result.error;
+  const request=result.data;if(!request||request.id!==r.id)throw Error('La solicitud ya no está disponible.');
+  const isChief=request.area==='Audiovisual'?caps?.audiovisual:request.area==='Gráfica'?caps?.graphics:false;
+  if(!isChief||caps?.manager||request.requester===user?.id)throw Error('Esta solicitud no corresponde a tu revisión de área.');
+  const stateNames={chief_pending:'Pendiente de tu aprobación',manager_pending:'Enviada al Manager General',approved:'Aprobada',rejected:'Rechazada'},pending=request.status==='chief_pending',details=request.details||{};
+  body.replaceChildren();footer.replaceChildren();
+  const hero=make('section',null,'request-budget-hero'),identity=make('div',null,'request-budget-identity'),symbol=make('span',null,'request-budget-icon'),copy=make('div',null,'request-budget-copy'),state=make('span',stateNames[request.status]||'Ya revisada','request-review-state');
+  state.dataset.state=request.status;symbol.append(api.icon('budget'));copy.append(make('small','PRESUPUESTO · '+request.area),make('h2',request.product||request.kind||'Solicitud de presupuesto'),state);identity.append(symbol,copy);
+  const amount=make('div',null,'request-budget-total'),totals=request.totals&&typeof request.totals==='object'&&!Array.isArray(request.totals)?Object.entries(request.totals).filter(([currency,value])=>currency&&Number(value)>0):[];
+  if(!totals.length&&request.currency&&request.amount!=null)totals.push([request.currency,request.amount]);amount.append(make('small','Importe solicitado'));for(const [currency,value] of totals)amount.append(make('strong',budgetMoney(value,currency)));if(!totals.length)amount.append(make('strong','—'));hero.append(identity,amount);body.append(hero);
+  const info=[['Solicitante',request.requester_name,'person'],['Fecha',displayDate(request.created_at),'calendar'],['Prioridad',request.priority||'Normal','tag'],['Área',request.area,'tag']];
+  if(details.supplier)info.push(['Proveedor',details.supplier,'tag']);if(details.needed_on)info.push(['Fecha requerida',displayDate(details.needed_on),'calendar']);body.append(facts(info));
+  const products=make('section',null,'request-budget-products'),heading=make('h3',null,'request-budget-section-heading');heading.append(api.icon('supplies'),make('span','Productos y servicios'));products.append(heading);
+  const items=Array.isArray(request.items)&&request.items.length?request.items:[{name:request.product,quantity:request.quantity,currency:request.currency,subtotal:request.amount}];
+  const list=make('div',null,'request-budget-items');
+  for(const [index,item] of items.entries()){
+   const line=make('div',null,'request-budget-item'),product=make('div',null,'request-budget-item-copy'),quantity=String(item.quantity??'—')+(item.unit&&item.unit!=='unidad'?' '+item.unit:''),unit=item.unit_price??(Number(item.quantity)>0&&Number.isFinite(Number(item.subtotal))?Number(item.subtotal)/Number(item.quantity):null),subtotal=item.subtotal??(unit!=null&&Number.isFinite(Number(item.quantity))?Number(unit)*Number(item.quantity):null);
+   product.append(make('strong',item.name||'Producto o servicio'),make('small','Cantidad: '+quantity+(unit!=null?' · '+budgetMoney(unit,item.currency)+' / unidad':'')));line.append(make('span',String(index+1),'request-budget-item-number'),product,make('strong',budgetMoney(subtotal,item.currency),'request-budget-item-amount'));list.append(line);
+  }
+  products.append(list);body.append(products);
+  const reason=make('section',null,'request-review-block request-budget-reason'),reasonTitle=make('h3',null,'request-budget-section-heading');reasonTitle.append(api.icon('agreement'),make('span','Justificación'));reason.append(reasonTitle,make('p',request.reason||'Sin justificación registrada.'));body.append(reason);
+  const optional=[['Observaciones',details.observations],['Referencia',details.reference],['Marca / modelo',details.model],['Notas de la propuesta',details.proposal_notes],['Nota del Jefe de Área',request.chief_note]].filter(([,value])=>value);
+  if(optional.length){const section=make('div',null,'request-review-accordions');for(const [label,value] of optional)section.append(accordion(label,String(value),'tag'));body.append(section);}
+  if(!pending){body.append(make('p',request.status==='manager_pending'?'Esta solicitud ya pasó al Manager General para la aprobación final.':'La solicitud ya ha sido revisada.','request-budget-next'));footer.append(button('Cerrar','',()=>void back()));return;}
+  const next=make('div',null,'request-budget-next');next.append(api.icon('arrow'),make('span','Tu aprobación envía el presupuesto al Manager General.'));body.append(next);
+  const note=make('textarea');note.rows=3;note.maxLength=1500;note.placeholder='Explica el motivo del rechazo…';const noteLabel=make('label','Motivo del rechazo (obligatorio)','request-reject-note');noteLabel.hidden=true;noteLabel.append(note);const error=make('p','','request-review-error');error.setAttribute('role','alert');body.append(noteLabel,error);
+  const approve=button('Aprobar y enviar','request-review-primary',()=>void decide(true)),reject=button('Rechazar','request-review-danger',()=>{noteLabel.hidden=false;approve.hidden=reject.hidden=true;cancel.hidden=confirm.hidden=false;note.required=true;note.focus();noteLabel.scrollIntoView?.({block:'nearest'});}),cancel=button('Cancelar','',()=>{noteLabel.hidden=true;note.required=false;note.value='';error.textContent='';cancel.hidden=confirm.hidden=true;approve.hidden=reject.hidden=false;reject.focus();}),confirm=button('Confirmar rechazo','request-review-danger',()=>void decide(false));
+  cancel.hidden=confirm.hidden=true;footer.append(reject,approve,cancel,confirm);
+  async function decide(approved){
+   if(deciding||run!==reviewRun||approved&&!noteLabel.hidden||!approved&&noteLabel.hidden)return;
+   const reason=approved?'':note.value.trim();if(!approved&&!reason){error.textContent='Escribe el motivo del rechazo.';note.focus();return;}
+   deciding=true;error.textContent='';for(const b of footer.querySelectorAll('button'))b.disabled=true;$('request-back').disabled=true;
+   try{await rpc('purchase_budget_decide',{p_id:request.id,p_stage:'chief_pending',p_approve:approved,p_note:reason});deciding=false;if(window.parent!==window)window.parent.postMessage({type:'purchase-budget-changed'},location.origin);finish();}
+   catch(e){error.textContent=e.message||'No se pudo guardar la decisión.';}
+   finally{deciding=false;for(const b of footer.querySelectorAll('button'))b.disabled=false;$('request-back').disabled=false;}
+  }
+ }catch(e){if(run===reviewRun){body.replaceChildren(make('p',e.message||'No se pudo cargar el presupuesto.','request-review-error'),button('Reintentar','',()=>{body.replaceChildren();footer.replaceChildren();void budgetChiefReview(r,run);}));}}
+}
+function open(r){if(deciding||frameBusy)return;frameBusy=false;review=r;const run=++reviewRun;body.replaceChildren();footer.replaceChildren();$('request-review-title').textContent=api.types[r.type]+' · '+r.title;body.hidden=false;$('request-review-frame-wrap').hidden=true;dialog.classList.remove('request-review-frame-mode','request-review-premium','request-budget-review');if(!dialog.open)dialog.showModal();
+ if(r.type==='budget'&&r.stage==='Aprobación del área'){dialog.classList.add('request-budget-review');$('request-review-title').textContent='Revisar presupuesto';void budgetChiefReview(r,run);return;}
  if(r.type==='economic'&&r.stage==='Aprobar reposición'){dialog.classList.add('request-review-premium');$('request-review-title').replaceChildren(make('span','El Cartel Studio','request-review-brand'),make('small','Revisión de reposición económica','request-review-brand-subtitle'));void economicReview(r,run);return;}
  // Keep the original approval rules and financial form, but only inside this modal.
  dialog.classList.add('request-review-frame-mode');body.hidden=true;$('request-review-frame-wrap').hidden=false;frame.hidden=true;$('request-frame-loading').hidden=false;const url=new URL(r.url,location.origin);url.searchParams.set('embedded','1');url.searchParams.set('requestModal','1');if(url.pathname==='/equipamiento.html')url.searchParams.set('requestCenter','1');frame.onload=()=>{if(run!==reviewRun)return;frame.hidden=false;$('request-frame-loading').hidden=true;};frame.src=url.pathname+url.search;
