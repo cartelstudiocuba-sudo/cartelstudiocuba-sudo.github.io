@@ -31,7 +31,12 @@
 .area-debts #detail:is([data-view=executive],[data-view=signature]){
  width:min(760px,calc(100% - 24px));height:min(580px,calc(100dvh - 24px));max-height:calc(100dvh - 24px);background:linear-gradient(155deg,#23333eea,#101b25f5 70%);border:1px solid #75a8c7;border-radius:15px;box-shadow:0 24px 76px #0009;backdrop-filter:blur(16px)
 }
-.area-debts #detail:is([data-view=executive],[data-view=signature]) #detail-body{min-height:0;flex:1 1 auto;overflow:auto;align-content:start;padding:14px 16px 16px;gap:10px}
+/* Keep content at its intrinsic height inside the fixed-size dialog. The body scrolls,
+   never compresses the hero, disclosure sections or signing area to fit. */
+.area-debts #detail:is([data-view=executive],[data-view=signature]) #detail-body{display:flex;flex-direction:column;align-items:stretch;min-height:0;flex:1 1 auto;overflow:auto;padding:14px 16px 16px;gap:10px}
+.area-debts #detail:is([data-view=executive],[data-view=signature]) #detail-body> *{flex:0 0 auto;min-width:0}
+.area-debts #detail[data-view=executive] .debt-executive-hero{min-height:max-content}
+
 .area-debts #detail[data-view=signature]>header{justify-content:flex-start;gap:14px;padding:12px 16px;background:#13212b80;border-color:#8dafc13b}
 #detail[data-view=signature] .debt-executive-brand{display:flex;flex-direction:column;line-height:1.1;letter-spacing:.3px;text-align:center;border-right:1px solid #99c0d85c;padding-right:14px;white-space:nowrap}
 .area-debts #detail[data-view=signature] h2{font-size:clamp(15px,2.4vw,19px);flex:1}
