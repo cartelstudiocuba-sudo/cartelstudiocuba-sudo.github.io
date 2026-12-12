@@ -3400,3 +3400,8 @@ details.economic-branch-node[open] .economic-branch-arrow{transform:rotate(90deg
 .equipment-editor .equipment-path-card .equipment-searchable-select .equipment-search-icon{width:16px;height:16px;flex:none}
 .equipment-editor .equipment-path-card .equipment-searchable-select .equipment-choice-search{min-width:0;flex:1;min-height:34px;padding:5px 0;font-size:11px}
 .equipment-editor .equipment-path-card .equipment-searchable-select .equipment-search-panel>p{margin:0;font-size:11px;line-height:1.3}
+
+/* Red distinguishes a retirement request from the other technical follow-ups. */
+dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile[data-outcome=retirement]{--result-tone:#ff777d;--result-tint:#f05b641a;--result-fill:#f05b6436;border-color:#ed787a9c}
+dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile[data-outcome=retirement]>.equipment-record-svg{color:#ff777d}
+dialog.incident-registration-dialog .incident-result-grid .incident-registration-tile[data-outcome=retirement]:is(:hover,:focus-visible,[aria-pressed=true]){border-color:#ff777d;background:var(--result-fill)}
