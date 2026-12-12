@@ -3393,3 +3393,10 @@ details.economic-branch-node>summary{cursor:pointer}
 details.economic-branch-node[open] .economic-branch-arrow{transform:rotate(90deg)}
 .economic-final-step .economic-branch-note{padding:7px 9px;margin:4px 0 0;background:#20354488;border-radius:7px;color:#c7d8e5}
 @media(prefers-reduced-motion:reduce){.economic-branch-arrow,.economic-final-step button.economic-branch-action{transition:none}}
+
+/* Keep the resguardo selector compact, with a fixed search row above the scrollable options. */
+.equipment-editor .equipment-location-map .equipment-path-card .equipment-searchable-select[open]>.equipment-search-panel{padding:6px;gap:5px}
+.equipment-editor .equipment-path-card .equipment-searchable-select .equipment-search-bar{padding:0 6px;gap:4px;min-height:34px}
+.equipment-editor .equipment-path-card .equipment-searchable-select .equipment-search-icon{width:16px;height:16px;flex:none}
+.equipment-editor .equipment-path-card .equipment-searchable-select .equipment-choice-search{min-width:0;flex:1;min-height:34px;padding:5px 0;font-size:11px}
+.equipment-editor .equipment-path-card .equipment-searchable-select .equipment-search-panel>p{margin:0;font-size:11px;line-height:1.3}
