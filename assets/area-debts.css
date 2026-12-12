@@ -111,3 +111,34 @@
 @media(max-width:600px){.debt-payment-stepper{grid-template-columns:29px minmax(0,1fr) 29px;gap:3px}.area-debts .debt-payment-step{min-height:40px}.debt-payment-stepper .debt-payment-amount-field input{font-size:16px;padding:8px 4px}}
 @media(max-width:380px){.debt-payment-entry{grid-template-columns:1fr}.debt-payment-stepper{grid-template-columns:38px minmax(0,1fr) 38px;gap:6px}}
 @media(prefers-reduced-motion:reduce){.area-debts .debt-payment-step{transition:none}}
+
+
+/* Signed payment history: a compact chronological timeline with one row per operation. */
+.debt-timeline-count{margin-left:auto;background:#73d8b516;color:#c2e5d9;border:1px solid #78c8af42;border-radius:14px;padding:3px 8px;font-size:11px;font-weight:650;white-space:nowrap}
+.debt-timeline-count+.debt-disclosure-chevron{margin-left:3px}
+.debt-timeline-scroll{overflow-x:auto;padding:9px 10px 11px;scrollbar-width:thin;scrollbar-color:#6c91a8 #172735}
+.debt-timeline{list-style:none;margin:0;padding:0;min-width:640px}
+.debt-timeline-item{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);align-items:start;gap:8px;padding:4px 0}
+.debt-timeline-item:not(:last-child)::before{content:"";position:absolute;left:12px;top:29px;bottom:-19px;width:2px;background:linear-gradient(#5ed3b6,#4a967e)}
+.debt-timeline-item:not(:last-child)::after{content:"";position:absolute;left:9px;bottom:-4px;width:7px;height:7px;border-right:2px solid #6bd5b8;border-bottom:2px solid #6bd5b8;transform:rotate(45deg);box-sizing:border-box}
+.debt-timeline-node{z-index:1;display:grid;place-items:center;align-self:start;margin-top:9px;width:26px;height:26px;border:1px solid #5ccca9;border-radius:50%;background:#1c443d;color:#9df5d4;box-shadow:0 0 8px #63d9b526}
+.debt-timeline-node .debt-executive-icon{width:18px;height:18px}
+.debt-timeline-row{display:grid;grid-template-columns:88px minmax(94px,.9fr) minmax(145px,1.6fr) 98px max-content;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:1px solid #779bb83a;border-radius:8px;background:linear-gradient(105deg,#2a485b76,#1427359c);font-size:12px;white-space:nowrap;transition:background .16s,border-color .16s}
+.debt-timeline-row:hover{background:linear-gradient(105deg,#365c6e92,#20394a);border-color:#73d8b580}
+.debt-timeline-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.debt-timeline-date{color:#d0e1ed;font-variant-numeric:tabular-nums}
+.debt-timeline-source{font-weight:650;color:#e3edf6}
+.debt-timeline-actor{display:flex;gap:4px;align-items:center;color:#e4edf5;font-weight:650}
+.debt-timeline-actor .debt-executive-icon{flex:none;width:14px;height:14px;color:#a5bfd4}
+.debt-timeline-actor>span:not(.debt-executive-icon){min-width:0;overflow:hidden;text-overflow:ellipsis}
+.debt-timeline-actor .debt-timeline-role{color:#adbfce;font-weight:500;flex-shrink:0}
+.area-debts .debt-timeline-sign{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 5px;border:1px solid #649ac4a0;border-radius:6px;background:#2949627a;min-height:30px;font-size:11px;color:#d3eaff;white-space:nowrap}
+.debt-timeline-sign .debt-executive-icon{width:13px;height:13px;flex:none}
+.area-debts .debt-timeline-sign:hover{border-color:#9ed7ff;background:#355e7c}
+.area-debts .debt-timeline-sign:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+.debt-timeline-no-sign{font-size:11px;color:#b9c7d3;text-align:center}
+.debt-timeline-amount{font-size:14px;font-weight:800;color:#9cf0bf;text-align:right;font-variant-numeric:tabular-nums}
+.debt-timeline-evidence{grid-column:2;display:grid;gap:8px;padding:10px;border:1px solid #5ba98660;border-radius:8px;background:#182d37;font-size:12px;color:#d3e4ef}
+.debt-timeline-evidence[hidden]{display:none}
+.debt-timeline-evidence img{display:block;width:min(100%,440px);max-height:160px;object-fit:contain;background:white;border-radius:6px}
+@media(prefers-reduced-motion:reduce){.debt-timeline-row{transition:none}}
