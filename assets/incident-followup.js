@@ -492,7 +492,7 @@ function incidentV2Action(i,o,action,destination=null){
   if(retirementReceipt){
    dialog.classList.add('incident-retirement-receipt-dialog');
    const status=actionHero.querySelector('.equipment-incident-badge');if(status){status.className='badge equipment-incident-badge retirement-receipt-approved';status.replaceChildren(recordIcon('check'),n('span','Baja autorizada'));}
-   const guidance=n('section',null,'wide retirement-receipt-guidance'),guidanceCopy=n('div');guidanceCopy.append(n('strong','Entrega presencial del equipo'),n('p','En esta fase, debes entregar físicamente el equipo a la persona que se identifica a continuación, quien deberá dejar constancia de su recepción mediante su firma.'));guidance.append(recordIcon('transfer'),guidanceCopy);root.append(guidance);
+   const guidance=n('section',null,'wide retirement-receipt-guidance'),guidanceCopy=n('div');guidanceCopy.append(n('strong','Entrega presencial del equipo'),n('p','La entrega física debe realizarse al Manager General, cuyo nombre figura por defecto. Si recibe otra persona, deberá estar autorizada por el Manager General o tener un rango superior. En ese caso, edita el nombre y el cargo del receptor, quien deberá firmar para dejar constancia de la recepción.'));guidance.append(recordIcon('transfer'),guidanceCopy);root.append(guidance);
    const identity=n('section',null,'wide retirement-receipt-identity');
    function editableIdentity(label,key,value){
     const input=field(identity,label,key,value,'text',{required:true,readonly:true}),cell=input.parentElement;
