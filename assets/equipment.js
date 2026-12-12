@@ -2543,7 +2543,7 @@ let incidentV2Filter='';let incidentV2Mode='detected';
 // Keep the legacy evaluation state visible under the unified follow-up tab.
 const incidentListGroup=state=>state==='review'?'repair':state;
 // Independent display preferences for the two status-based equipment views.
-let incidentRecordView='list',incidentFollowupView='cards',incidentEconomicView='cards',incidentRecordSort='created',incidentEconomicSort='state',retirementRecordView='cards',retirementRecordSort='created',retirementFrom='',retirementTo='';
+let incidentRecordView='list',incidentFollowupView='list',incidentEconomicView='list',incidentRecordSort='created',incidentEconomicSort='state',retirementRecordView='list',retirementRecordSort='created',retirementFrom='',retirementTo='';
 const equipmentRecordOrderOptions=[['created','Por creación'],['oldest','Más antiguos'],['modified','Por modificación'],['name-asc','Nombre A–Z'],['name-desc','Nombre Z–A'],['code-asc','Código ascendente'],['code-desc','Código descendente']];
 function compareEquipmentRecords(a,b,order,project){
  const x=project(a),y=project(b),name=inventoryCollator.compare(x.name||'',y.name||''),code=inventoryCollator.compare(x.code||'',y.code||''),created=(Date.parse(y.created||'')||0)-(Date.parse(x.created||'')||0),modified=(Date.parse(y.modified||y.created||'')||0)-(Date.parse(x.modified||x.created||'')||0);
