@@ -338,7 +338,7 @@ async function incidentV2Detail(i){
  }
  function contextNode(icon,label,value){const card=n('div',null,'incident-route-card');card.append(n('small',label),n('p',value||'—'));return routeNode(icon,card);}
  const obligations=n('div',null,'incident-control-obligations'),updates=n('div',null,'incident-route-updates');
- route.append(contextNode('warning','Problema',i.problem),contextNode('tool','Medida',i.solution),obligations,updates);actionCard.append(route);root.append(actionCard);
+ route.append(contextNode('warning','Problema',i.problem),contextNode('tool','Medida',i.solution),obligations,updates);actionCard.append(route);
  for(const [index,h] of postRegistration.entries()){
   const card=n('article',null,'incident-route-card incident-route-event'),head=n('div',null,'incident-route-event-heading'),latest=index===postRegistration.length-1;
   head.append(n('strong',eventNames[h.action]||'Actualización'));
@@ -356,7 +356,7 @@ async function incidentV2Detail(i){
  root.append(accordion('gallery','Evidencias fotográficas',evidenceBox,evidenceCount));
  const timeline=n('div',null,'incident-workflow-timeline');
  for(const h of [...events].reverse()){const row=n('article',null,'incident-workflow-event'),eventLabel=({retirement_authorise:'Baja autorizada',retirement_handover:'Entrega registrada',retirement_receive:'Recepción firmada · Baja definitiva',registered:'Registro de incidencia',note:'Seguimiento',resolve:'Resolución',update:'Avance registrado',approve:'Aprobación',payment:'Pago',destination:'Destino confirmado',exempt:'Exoneración',reject:'Rechazo',archive:'Archivo'}[h.action]||h.action||'Actualización');row.append(n('strong',localDay(h.at)+' · '+eventLabel),n('p',h.actor_name||'Usuario'));if(h.note)row.append(n('p',h.note));timeline.append(row);}
- if(!events.length)timeline.append(n('p','Sin actualizaciones registradas.','muted'));root.append(accordion('clock','Historial de actividad',timeline,n('small',events.length+' registros')));
+ if(!events.length)timeline.append(n('p','Sin actualizaciones registradas.','muted'));root.append(accordion('clock','Historial de actividad',timeline,n('small',events.length+' registros')));root.append(actionCard);
  const footer=n('div',null,'wide incident-workflow-actions incident-control-footer');form.querySelector('footer').append(footer);$('cancel').hidden=true;
  function drawActions(){
   footer.replaceChildren(b(taskIncidentMode?'Volver a la tarea':'Volver','',closeEditor));
@@ -510,7 +510,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=252-inactive-outcomes';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=255-compact-incident';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
