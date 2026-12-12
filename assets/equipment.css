@@ -3419,3 +3419,7 @@ dialog.incident-registration-dialog .incident-result-grid .incident-registration
 .retirement-followup-step[data-phase=done]{border-color:#67d6a070;background:#24634a4a;color:#a1efc2}
 .retirement-followup-step[data-phase=done]>.equipment-record-svg{color:#95edb6}
 .retirement-followup-step[data-phase=future]{opacity:.65}
+
+/* Five inactive outcomes: two balanced rows and a dedicated red retirement request. */
+.incident-result-tiles .incident-result-grid[data-count="5"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.incident-result-tiles .incident-result-grid[data-count="5"]>.incident-registration-tile[data-outcome=retirement]{grid-column:1/-1}
