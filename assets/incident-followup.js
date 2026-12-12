@@ -319,7 +319,7 @@ async function incidentV2Detail(i){
  const epoch=getEpoch(),p=item(i.item_id),hero=incidentHero(i,p),heroCopy=hero.querySelector('.equipment-move-copy');appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);
  const operational=badge(i.operational_state==='active'?'Equipo activo':'Equipo inactivo','incident-control-operational');operational.dataset.active=String(i.operational_state==='active');const chips=n('div',null,'incident-control-chips');chips.append(heroCopy.querySelector('.equipment-incident-badge'),operational);heroCopy.append(chips,n('small','Valor del equipo · '+money(p?.unit_value||0),'incident-control-value'));root.append(hero);
  const list=i.obligations||[],open=list.filter(isObOpen),requestedTask=getTaskId();
- const requestedObligation=new URLSearchParams(globalThis.location?.search||'').get('obligation');
+ const requestedObligation=env.getObligationId?.()||new URLSearchParams(globalThis.location?.search||'').get('obligation');
  let selected=(requestedTask&&list.find(o=>o.task_id===requestedTask))||(requestedObligation&&open.find(o=>o.id===requestedObligation))||open[0]||list[0],caps={},planTasks=[];
  const metrics=n('section',null,'incident-control-metrics'),assigned=n('strong','—'),planning=n('small','Consultar Plan de Trabajo','incident-control-planning');
  function metric(icon,label,value){const box=n('div',null,'incident-control-metric'),copy=n('div');copy.append(n('small',label),typeof value==='string'?n('strong',value):value);box.append(recordIcon(icon),copy);metrics.append(box);return copy;}
@@ -329,8 +329,8 @@ async function incidentV2Detail(i){
  const route=n('div',null,'incident-control-route');route.setAttribute('aria-label','Ruta de seguimiento');
  const events=Array.isArray(i.history)?i.history:[];
  const postRegistration=events.filter(h=>h&&h.action&&!['registered','legacy'].includes(h.action));
- const eventNames={retirement_authorise:'Baja autorizada',retirement_handover:'Entrega registrada',retirement_receive:'Recepción firmada · Baja definitiva',registered:'Registro de incidencia',note:'Avance registrado',resolve:'Resolución registrada',update:'Avance registrado',approve:'Aprobación',payment:'Pago registrado',destination:'Destino confirmado',exempt:'Exoneración',reject:'Rechazo',archive:'Archivo',add:'Acción añadida'};
- const eventIcons={retirement_authorise:'shield-check',retirement_handover:'transfer',retirement_receive:'check',note:'detail',update:'pulse',resolve:'check',approve:'shield-check',payment:'value',destination:'transfer',exempt:'shield-check',reject:'warning',archive:'folder',add:'clipboard'};
+ const eventNames={retirement_reject:'Baja rechazada',retirement_authorise:'Baja autorizada',retirement_handover:'Entrega registrada',retirement_receive:'Recepción firmada · Baja definitiva',registered:'Registro de incidencia',note:'Avance registrado',resolve:'Resolución registrada',update:'Avance registrado',approve:'Aprobación',payment:'Pago registrado',destination:'Destino confirmado',exempt:'Exoneración',reject:'Rechazo',archive:'Archivo',add:'Acción añadida'};
+ const eventIcons={retirement_reject:'warning',retirement_authorise:'shield-check',retirement_handover:'transfer',retirement_receive:'check',note:'detail',update:'pulse',resolve:'check',approve:'shield-check',payment:'value',destination:'transfer',exempt:'shield-check',reject:'warning',archive:'folder',add:'clipboard'};
  const obligationIcons={diagnosis:'search',repair:'tool',repairing:'tool',preventive:'tool',accessory:'stock',spare:'stock',replacement:'stock',economic:'value',retirement:'retire',limitations:'warning'};
  function routeNode(icon,content,kind='context'){
   const node=n('div',null,'incident-route-node'),marker=n('span',null,'incident-route-marker'),branch=n('div',null,'incident-route-node-content');
@@ -355,7 +355,7 @@ async function incidentV2Detail(i){
  function accordion(icon,label,content,aside=null){const el=n('details',null,'incident-control-accordion'),summary=n('summary');summary.append(recordIcon(icon),n('strong',label));if(aside)summary.append(aside);summary.append(recordIcon('chevron-right'));el.append(summary,content);return el;}
  root.append(accordion('gallery','Evidencias fotográficas',evidenceBox,evidenceCount));
  const timeline=n('div',null,'incident-workflow-timeline');
- for(const h of [...events].reverse()){const row=n('article',null,'incident-workflow-event'),eventLabel=({retirement_authorise:'Baja autorizada',retirement_handover:'Entrega registrada',retirement_receive:'Recepción firmada · Baja definitiva',registered:'Registro de incidencia',note:'Seguimiento',resolve:'Resolución',update:'Avance registrado',approve:'Aprobación',payment:'Pago',destination:'Destino confirmado',exempt:'Exoneración',reject:'Rechazo',archive:'Archivo'}[h.action]||h.action||'Actualización');row.append(n('strong',localDay(h.at)+' · '+eventLabel),n('p',h.actor_name||'Usuario'));if(h.note)row.append(n('p',h.note));timeline.append(row);}
+ for(const h of [...events].reverse()){const row=n('article',null,'incident-workflow-event'),eventLabel=({retirement_reject:'Baja rechazada',retirement_authorise:'Baja autorizada',retirement_handover:'Entrega registrada',retirement_receive:'Recepción firmada · Baja definitiva',registered:'Registro de incidencia',note:'Seguimiento',resolve:'Resolución',update:'Avance registrado',approve:'Aprobación',payment:'Pago',destination:'Destino confirmado',exempt:'Exoneración',reject:'Rechazo',archive:'Archivo'}[h.action]||h.action||'Actualización');row.append(n('strong',localDay(h.at)+' · '+eventLabel),n('p',h.actor_name||'Usuario'));if(h.note)row.append(n('p',h.note));timeline.append(row);}
  if(!events.length)timeline.append(n('p','Sin actualizaciones registradas.','muted'));root.append(accordion('clock','Historial de actividad',timeline,n('small',events.length+' registros')));root.append(actionCard);
  const footer=n('div',null,'wide incident-workflow-actions incident-control-footer');form.querySelector('footer').append(footer);$('cancel').hidden=true;
  function drawActions(){
@@ -370,7 +370,7 @@ async function incidentV2Detail(i){
     if(caps.finance&&['pending','partial'].includes(o.status))footer.append(b('Registrar pago','primary',()=>incidentV2Action(i,o,'payment')));
    }else if(o.kind==='retirement'){
     const stage=o.retirement_stage||'requested';
-    if(stage==='requested'&&caps.retirement_approve)footer.append(b('Autorizar baja','primary',()=>incidentV2Action(i,o,'retirement_authorise')));
+    if(stage==='requested'&&caps.retirement_approve){footer.append(b('Rechazar baja','incident-control-reject',()=>incidentV2Action(i,o,'retirement_reject')),b('Autorizar baja','primary',()=>env.authoriseRetirement?env.authoriseRetirement(i,o):incidentV2Action(i,o,'retirement_authorise')));}
     if(stage==='approved'&&caps.retirement_deliver)footer.append(b('Registrar entrega','primary',()=>incidentV2Action(i,o,'retirement_handover')));
     if(stage==='handed_over'&&caps.destination_manager)footer.append(b('Confirmar recepción y firmar','primary',()=>incidentV2Action(i,o,'retirement_receive')));
    }else{
@@ -385,7 +385,7 @@ async function incidentV2Detail(i){
  function drawObligations(){
   obligations.replaceChildren();
   if(!list.length){obligations.append(contextNode('check','Estado resultante',obligationNames[i.resulting_state]||i.resulting_state),n('p','Sin acciones de seguimiento registradas.','muted'));updateRouteTail();return;}
-  if(open.length>1&&!taskIncidentMode){const picker=n('label','Seleccionar acción de seguimiento','incident-control-selector');picker.append(select(open.map(o=>[o.id,obligationNames[o.kind]||o.kind]),selected?.id||'',v=>{selected=open.find(o=>o.id===v);drawObligations();drawPlanning();drawActions();}));obligations.append(picker);}
+  if(open.length>1&&!taskIncidentMode&&!env.getObligationId?.()){const picker=n('label','Seleccionar acción de seguimiento','incident-control-selector');picker.append(select(open.map(o=>[o.id,obligationNames[o.kind]||o.kind]),selected?.id||'',v=>{selected=open.find(o=>o.id===v);drawObligations();drawPlanning();drawActions();}));obligations.append(picker);}
   for(const o of (taskIncidentMode&&requestedTask&&selected?[selected]:list)){const panel=o.kind==='economic'?economicPanel(o):n('section',null,'incident-control-obligation');panel.dataset.selected=String(o===selected);if(o.kind!=='economic'){
    const title=n('div',null,'incident-control-obligation-title');title.append(n('strong',o.kind==='retirement'?'Solicitud de baja':obligationNames[o.kind]||o.kind),badge(isObOpen(o)?'Pendiente':'Resuelta','incident-control-obligation-state'));panel.append(title);if(o.kind==='retirement'){const stage=o.retirement_stage||(isObOpen(o)?'requested':'received'),steps=[['requested','Pendiente de autorización','Jefe de Área'],['approved','Entregar equipo','Gestor Técnico → Manager General'],['handed_over','Recepción y firma','Manager General'],['received','Baja definitiva','Inventario actualizado']],current=Math.max(0,steps.findIndex(x=>x[0]===stage)),route=n('div',null,'retirement-followup-steps');for(const [index,[key,label,who]] of steps.entries()){const row=n('div',null,'retirement-followup-step');row.dataset.phase=index<current||stage==='received'?'done':index===current?'current':'future';row.append(recordIcon(index<current||stage==='received'?'check':index===3?'retire':index===2?'clipboard':index===1?'transfer':'shield-check'),n('div',null,'retirement-followup-copy'),recordIcon('chevron-right'));row.children[1].append(n('strong',label),n('small',who));route.append(row);}panel.append(route);}
    if(o.description&&o.description!==(obligationNames[o.kind]||o.kind))panel.append(infoRow('check','Tarea',o.description));
@@ -405,7 +405,7 @@ async function incidentV2Detail(i){
  if(env.planTasks){planTasks=env.planTasks();drawPlanning();}else if(list.some(o=>o.task_id)){const monday=new Date(today()+'T12:00:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);void rpc('work_plan_global',{p_week:monday.toISOString().slice(0,10)}).then(plan=>{if(epoch!==getEpoch())return;planTasks=[...(plan?.global||[]),...(plan?.tasks||[])];drawPlanning();}).catch(()=>{});}
 }
 function incidentV2Action(i,o,action,destination=null){
- const labels={retirement_authorise:'Autorizar baja',retirement_handover:'Registrar entrega física',retirement_receive:'Confirmar recepción y firmar',destination:'Confirmar recepción física',destination_propose:'Proponer destino del equipo',destination_approve:'Autorizar baja',destination_reject:'Rechazar propuesta',payment:'Registrar pago',approve:'Aprobar responsabilidad económica',exempt:'Exonerar responsabilidad',resolve:'Registrar resolución',update:'Registrar avance',note:'Registrar avance',archive:'Archivar incidencia',add:'Añadir obligación'},op=crypto.randomUUID(),evidence=[];let receiptSignature=null;
+ const labels={retirement_reject:'Rechazar baja',retirement_authorise:'Autorizar baja',retirement_handover:'Registrar entrega física',retirement_receive:'Confirmar recepción y firmar',destination:'Confirmar recepción física',destination_propose:'Proponer destino del equipo',destination_approve:'Autorizar baja',destination_reject:'Rechazar propuesta',payment:'Registrar pago',approve:'Aprobar responsabilidad económica',exempt:'Exonerar responsabilidad',resolve:'Registrar resolución',update:'Registrar avance',note:'Registrar avance',archive:'Archivar incidencia',add:'Añadir obligación'},op=crypto.randomUUID(),evidence=[];let receiptSignature=null;
  const root=showDialog(labels[action],async()=>{if(pendingIncidentEvidence.has(evidence))throw Error('Espera a que se compriman las fotografías.');const payload=values();if(action==='destination_propose')payload.destination=destination;if(action==='destination'){payload.destination=destination;if(destination==='deliver')payload.recipient=o.payer;if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(action==='retirement_receive'){if(!receiptSignature?.())throw Error('El Manager General debe firmar antes de guardar.');payload.signature=receiptSignature();}if(action==='resolve'){payload.operational_state=o.kind==='retirement'?'inactive':'active';payload.resulting_state=o.kind==='retirement'?'retired':payload.resulting_state;}await rpc('incident_v2_change',{p_incident:i.id,p_data:{...payload,evidence,action,obligation_id:o?.id,operation_id:op}});});
  dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');setReturn({incidentId:i.id,...(o?.kind==='economic'?{economicId:o.id}:{})});root.append(incidentHero(i));
  if(action==='add'){
@@ -484,6 +484,7 @@ function incidentV2Action(i,o,action,destination=null){
 
  if(action==='destination_propose'){root.append(n('h3',economicDestinations[destination]),n('p','No se retirará ninguna unidad todavía. El Jefe de Área debe autorizar el destino y el receptor debe firmar la entrega física.','wide'));}
  if(['destination_approve','destination_reject'].includes(action)){root.append(n('h3',economicDestinations[o.destination_plan?.kind]),facts([['Propuesto por',o.destination_plan?.proposed_name],['Motivo',o.destination_plan?.note],['Persona que recibe',o.destination_plan?.kind==='deliver'?o.payer:'Manager General']]),n('p','La aprobación no descuenta existencias. La baja se registra al confirmar la recepción física firmada.','wide'));}
+ if(action==='retirement_reject')root.append(n('p','Explica por qué rechazas la solicitud. El Gestor Técnico recibirá el motivo para reevaluar la incidencia.','wide'));
  if(action==='retirement_authorise')root.append(n('p','Autoriza la solicitud. El equipo permanece en inventario hasta la recepción firmada por el Manager General.','wide'));
  if(action==='retirement_handover')root.append(n('p','Confirma que entregaste físicamente el equipo al Manager General. La baja se ejecutará cuando confirme y firme la recepción.','wide'));
  if(action==='destination'||action==='retirement_receive'){
@@ -499,7 +500,7 @@ function incidentV2Action(i,o,action,destination=null){
  const isAdvance=action==='update'||action==='note';
  if(isAdvance)field(root,'Actualización de seguimiento','note','','textarea',{wide:true,required:true});
  if(['payment','resolve','note','update','destination'].includes(action))incidentEvidenceInput(root,evidence);
- if(!isAdvance&&action!=='resolve')field(root,action==='add'?'Descripción de la obligación':action==='destination_propose'||action==='retirement_authorise'?'Motivo de baja':'Observaciones','note','','textarea',{wide:true,required:['exempt','add','destination_propose','destination_reject','retirement_authorise'].includes(action)});
+ if(!isAdvance&&action!=='resolve')field(root,action==='add'?'Descripción de la obligación':action==='retirement_reject'?'Motivo del rechazo':action==='destination_propose'||action==='retirement_authorise'?'Motivo de baja':'Observaciones','note','','textarea',{wide:true,required:['exempt','add','destination_propose','destination_reject','retirement_authorise','retirement_reject'].includes(action)});
  $('save').textContent=labels[action];if(o?.kind==='economic')$('cancel').textContent='Volver';
 }
 
@@ -508,14 +509,15 @@ function incidentV2Action(i,o,action,destination=null){
 // Mount only the shared form in the existing task modal. No iframe, inventory
 // shell, new auth client, dashboard render or inventory-wide snapshot.
 function mountTask(host,options){
- const {rpc,task,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
+ const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=256-animated-back';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=257-direct-retirement-review';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
  :host{display:flex;flex:1;min-height:0;min-width:0;color-scheme:dark;--eq-background:#0d1217;--eq-deep:#10161d;--eq-input:#17212b;--eq-panel:#141c25;--eq-raised:#202a35;--eq-hover:#26313c;--eq-control:#303c48;--eq-line:#34414d;--eq-edge:#53616c;--eq-subtle:#87929d;--eq-muted:#aab4c0;--eq-light:#d7dde4;--eq-ink:#f4f6fa;--y:#ffda03;--bg:var(--eq-background);--muted:var(--eq-muted);--line:var(--eq-line);--ink:var(--eq-ink);font:14px/1.4 system-ui,sans-serif;color:var(--ink)}
  dialog#editor[open]{position:relative!important;inset:auto!important;margin:0!important;width:100%!important;max-width:none!important;height:auto!important;max-height:100%!important;min-height:0;flex:1;display:flex;flex-direction:column;box-shadow:none!important;border:0!important;padding:12px!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ #editor[hidden]{display:none!important}
  #editor #form{flex:1;min-height:0}#editor #fields{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
  #editor .dialog-head{flex:none}#editor footer{flex:none;margin-bottom:0}
  #editor #form-error:empty{display:none}#editor #form-error:not(:empty){padding:7px;color:#ffaaaa;font-size:12px}
@@ -540,11 +542,11 @@ function mountTask(host,options){
   if(returnTo){const target=returnTo;returnTo=null;void showSnapshot(target.economicId);return;}
   onReturn();
  }
- const renderer=create({dialog:editor,form,$,rpc,item:id=>snapshot?.equipment?.id===id?snapshot.equipment:null,showDialog,closeEditor,getEpoch:()=>epoch,setReturn:v=>{returnTo=v;},getTaskId:()=>task.id,taskIncidentMode:true,viewerHost:shadow,planTasks:()=>[task]});
- function read(){return rpc('incident_task_followup',{p_incident:task.equipment_incident_id,p_task:task.id});}
+ const renderer=create({dialog:editor,form,$,rpc,item:id=>snapshot?.equipment?.id===id?snapshot.equipment:null,showDialog,closeEditor,getEpoch:()=>epoch,setReturn:v=>{returnTo=v;},getTaskId:()=>task?.id,getObligationId:()=>request?.obligationId,authoriseRetirement:request?((i,o)=>{if(busy)return;action=()=>rpc('incident_v2_change',{p_incident:i.id,p_data:{action:'retirement_authorise',obligation_id:o.id,operation_id:crypto.randomUUID(),note:'Autorización confirmada desde Solicitudes.'}});form.requestSubmit();}):null,taskIncidentMode:!request,viewerHost:shadow,planTasks:()=>task?[task]:[]});
+ function read(){return request?rpc('incident_retirement_review',{p_incident:request.incidentId,p_obligation:request.obligationId}):rpc('incident_task_followup',{p_incident:task.equipment_incident_id,p_task:task.id});}
  async function showSnapshot(economicId){
   if(!active()||!snapshot)return;
-  const i=snapshot.incident,o=i.obligations?.find(o=>o.task_id===task.id);
+  const i=snapshot.incident;if(request){await renderer.incidentV2Detail(i);return;}const o=i.obligations?.find(o=>o.task_id===task.id);
   if(!o)throw Error('El seguimiento ya no está vinculado a esta tarea.');
   const economic=(economicId&&i.obligations?.find(o=>o.id===economicId&&o.task_id===task.id))||(o.kind==='economic'?o:null);
   if(economic)await renderer.economicDetail(i,economic);else await renderer.incidentV2Detail(i);
@@ -556,7 +558,7 @@ function mountTask(host,options){
   busy=true;onBusy(true);const save=$('save'),original=save.textContent;save.disabled=true;save.textContent='Guardando…';$('close').disabled=$('cancel').disabled=true;$('form-error').textContent='';
   let committed=false;
   try{
-   await action();committed=true;action=null;onChanged();
+   await action();committed=true;action=null;onChanged();if(request)return;
    snapshot=await read();if(active())await showSnapshot();
   }catch(error){
    if(!active())return;
@@ -577,5 +579,5 @@ function mountTask(host,options){
  return {start,back:closeEditor,dispose(){disposed=true;epoch++;for(const viewer of shadow.querySelectorAll('dialog[open]'))if(viewer!==editor)viewer.close();},get busy(){return busy;}};
 }
 
-window.CartelIncidentFollowup={create,mountTask};
+window.CartelIncidentFollowup={create,mountTask,mountRequest:mountTask};
 })();
