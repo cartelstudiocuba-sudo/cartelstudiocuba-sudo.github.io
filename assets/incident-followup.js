@@ -408,7 +408,7 @@ async function incidentV2Detail(i){
 function incidentV2Action(i,o,action,destination=null){
  const labels={retirement_reject:'Rechazar baja',retirement_authorise:'Autorizar baja',retirement_handover:'Confirmar entrega y baja',retirement_receive:'Confirmar entrega y baja',destination:'Confirmar recepción física',destination_propose:'Proponer destino del equipo',destination_approve:'Autorizar baja',destination_reject:'Rechazar propuesta',payment:'Registrar pago',approve:'Aprobar responsabilidad económica',exempt:'Exonerar responsabilidad',resolve:'Registrar resolución',update:'Registrar avance',note:'Registrar avance',archive:'Archivar incidencia',add:'Añadir obligación'},op=crypto.randomUUID(),evidence=[];let receiptSignature=null;
  const root=showDialog(labels[action],async()=>{if(pendingIncidentEvidence.has(evidence))throw Error('Espera a que se compriman las fotografías.');const payload=values();if(action==='destination_propose')payload.destination=destination;if(action==='destination'){payload.destination=destination;if(destination==='deliver')payload.recipient=o.payer;if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(['retirement_handover','retirement_receive'].includes(action)){if(!String(payload.recipient||'').trim())throw Error('Indica el nombre de quien recibe el equipo.');if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(action==='resolve'){payload.operational_state=o.kind==='retirement'?'inactive':'active';payload.resulting_state=o.kind==='retirement'?'retired':payload.resulting_state;}await rpc('incident_v2_change',{p_incident:i.id,p_data:{...payload,evidence,action,obligation_id:o?.id,operation_id:op}});});
- dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');setReturn({incidentId:i.id,...(o?.kind==='economic'?{economicId:o.id}:{})});root.append(incidentHero(i));
+ dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');setReturn({incidentId:i.id,...(o?.kind==='economic'?{economicId:o.id}:{})});const actionHero=incidentHero(i);root.append(actionHero);
  if(action==='add'){
  const kind=field(root,'Acción pendiente','kind','diagnosis','text',{options:[...new Map([...incidentOutcomes.inactive,...incidentOutcomes.active].filter(([k])=>!incidentNoFollow.has(k)&&!['repairing','replacement'].includes(k))).entries()]});
  const extra=n('div',null,'wide');root.append(extra);function draw(){extra.replaceChildren();if(kind.value==='economic'){field(extra,'Responsable del pago','payer',i.responsible,'text',{required:true});field(extra,'Importe a recuperar','amount','','number',{min:.01,step:.01,required:true});field(extra,'Moneda','currency','USD','text',{options:[['USD','USD'],['CUP','CUP'],['EUR','EUR']]});field(extra,'Fecha límite','due_on',today(),'date',{required:true});field(extra,'Prioridad','priority','normal','text',{options:[['normal','Normal'],['high','Alta'],['urgent','Urgente'],['low','Baja']]});}else{field(extra,'Responsable del seguimiento','followup_responsible','Gestor Técnico');field(extra,'Estado operativo','operational_state',i.operational_state,'text',{options:[['active','Activo'],['inactive','Inactivo']]});}}kind.onchange=draw;draw();
@@ -489,15 +489,21 @@ function incidentV2Action(i,o,action,destination=null){
  if(action==='retirement_authorise')root.append(n('p','Autoriza la solicitud. El equipo permanece en inventario hasta la recepción firmada por el Manager General.','wide'));
  const retirementReceipt=['retirement_handover','retirement_receive'].includes(action);
  if(action==='destination'||retirementReceipt){
-  if(retirementReceipt){root.append(n('h3','Entrega física del equipo'),n('p','Identifica a quien recibe el equipo y solicita su firma en este dispositivo. Solo al guardar la recepción firmada se ejecutará la baja definitiva.','wide'));
-   field(root,'Nombre de quien recibe','recipient',destination||'','text',{wide:true,required:true});
-   field(root,'Cargo','recipient_role','Manager General','text',{wide:true,required:true,readonly:true});
+  if(retirementReceipt){
+   dialog.classList.add('incident-retirement-receipt-dialog');
+   const status=actionHero.querySelector('.equipment-incident-badge');if(status){status.className='badge equipment-incident-badge retirement-receipt-approved';status.replaceChildren(recordIcon('check'),n('span','Baja autorizada'));}
+   const identity=n('section',null,'wide retirement-receipt-identity');
+   field(identity,'Nombre','recipient',destination||'','text',{required:true});
+   field(identity,'Cargo','recipient_role','Manager General','text',{required:true,readonly:true});root.append(identity);
   }else root.append(n('h3',economicDestinations[destination]),facts([['Autorizado por',o.destination_plan?.authorised_name],['Receptor',destination==='deliver'?o.payer:'Manager General']]),n('p','Firma únicamente cuando hayas recibido físicamente el producto. Se dará de baja una unidad del inventario y se conservará la constancia.','wide'));
   const wrap=n('section',null,'wide incident-disposition-sign'),canvas=n('canvas'),clear=b('Limpiar firma','',()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,640,220);ink=false;});canvas.width=640;canvas.height=220;canvas.setAttribute('aria-label','Firma manuscrita del receptor');const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,640,220);ctx.strokeStyle='#172635';ctx.lineWidth=3;ctx.lineCap='round';let drawing=false,ink=false,last=null;
   function position(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*220/r.height];}
   canvas.onpointerdown=e=>{if(e.button!==0&&e.pointerType==='mouse')return;drawing=true;last=position(e);canvas.setPointerCapture?.(e.pointerId);};
   canvas.onpointermove=e=>{if(!drawing)return;const next=position(e);if(next[0]!==last[0]||next[1]!==last[1]){ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(...next);ctx.stroke();ink=true;}last=next;};
-  canvas.onpointerup=canvas.onpointercancel=()=>{drawing=false;};wrap.append(n('strong','Firma de quien recibe'),canvas,clear);root.append(wrap);receiptSignature=()=>ink?canvas.toDataURL('image/png'):null;
+  canvas.onpointerup=canvas.onpointercancel=()=>{drawing=false;};
+  if(retirementReceipt){const header=n('header',null,'retirement-receipt-sign-head'),title=n('strong','Firma de quien recibe'),stage=n('div',null,'retirement-receipt-canvas'),notice=n('aside',null,'wide retirement-receipt-notice');clear.prepend(recordIcon('retire'));header.append(title,clear);stage.append(canvas);wrap.append(header,stage);root.append(wrap);notice.append(recordIcon('warning'),n('span','La confirmación firmada ejecuta la baja definitiva del inventario.'));root.append(notice);}
+  else{wrap.append(n('strong','Firma de quien recibe'),canvas,clear);root.append(wrap);}
+  receiptSignature=()=>ink?canvas.toDataURL('image/png'):null;
  }
 
  if(action==='approve'){root.append(n('p','Confirma el responsable material y el importe. Después podrás registrar los pagos recibidos según tus permisos.','wide'),economicPanel(o));}
@@ -505,7 +511,7 @@ function incidentV2Action(i,o,action,destination=null){
  if(isAdvance)field(root,'Actualización de seguimiento','note','','textarea',{wide:true,required:true});
  if(['payment','resolve','note','update','destination'].includes(action))incidentEvidenceInput(root,evidence);
  if(!isAdvance&&action!=='resolve'&&!retirementReceipt)field(root,action==='add'?'Descripción de la obligación':action==='retirement_reject'?'Motivo del rechazo':action==='destination_propose'||action==='retirement_authorise'?'Motivo de baja':'Observaciones','note','','textarea',{wide:true,required:['exempt','add','destination_propose','destination_reject','retirement_authorise','retirement_reject'].includes(action)});
- $('save').textContent=labels[action];if(o?.kind==='economic')$('cancel').textContent='Volver';
+ $('save').textContent=labels[action];if(o?.kind==='economic'||retirementReceipt)$('cancel').textContent='Volver';
 }
 
  return {incidentV2Detail,economicDetail,incidentV2Action,economicBadge,economicBalances,economicProgress,economicPanel,incidentEvidenceThumbnail};
@@ -515,7 +521,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=258-signed-handover';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=259-compact-receipt';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
