@@ -1,7 +1,8 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id),api=window.CartelRequestsCenter,client=CartelLoad.createClient('https://jhumvctocphyiwhszeaz.supabase.co','sb_publishable_ZHV-5dlsjfamQpfUOsgumg_G-vN84Gn',{auth:{persistSession:true,autoRefreshToken:true,storage:localStorage}});
+function createController({root=document,client:providedClient=null,debtId=null,onChanged=null,onClosed=null}={}){
+const taskMode=!!debtId,$=id=>root.querySelector('#'+id),api=window.CartelRequestsCenter,client=providedClient||CartelLoad.createClient('https://jhumvctocphyiwhszeaz.supabase.co','sb_publishable_ZHV-5dlsjfamQpfUOsgumg_G-vN84Gn',{auth:{persistSession:true,autoRefreshToken:true,storage:localStorage}});
 let rows=[],filter='active',busy=false,loaded=false,canCollect=false,canReceive=false,selected=null,saving=false,autoOpened=false;
-const requested=new URLSearchParams(location.search).get('debt'),fromPlan=new URLSearchParams(location.search).get('from')==='plan';
+const requested=debtId||new URLSearchParams(location.search).get('debt'),fromPlan=!taskMode&&new URLSearchParams(location.search).get('from')==='plan';
 const el=(tag,t,c)=>{const x=document.createElement(tag);if(t!=null)x.textContent=t;if(c)x.className=c;return x;};
 const statuses={approval:'Pendiente de aprobación',pending:'Pendiente de pago',partial:'Pago parcial',destination_pending:'Liquidada · destino del equipo pendiente',paid:'Liquidada',exempt:'Exonerada',rejected:'Rechazada',resolved:'Cerrada'};
 const collecting=r=>['pending','partial'].includes(r.status),custody=r=>Math.max(0,Number(r.cash_in_custody)||0),handover=r=>r.status==='destination_pending'&&custody(r)>0;
@@ -41,7 +42,7 @@ function footer(label,fn){const a=$('debt-action');a.hidden=!label;a.textContent
 function lock(value){saving=value;for(const b of $('detail').querySelectorAll('button'))b.disabled=value;}
 function returnButton(){ $('back-plan').hidden=!fromPlan;$('back-plan').onclick=()=>{location.href='/plan-trabajo.html?embedded=1';};}
 function signatureEvidence(entry){const box=el('div',null,'debt-evidence'),meta=el('div');meta.append(el('strong',entry.signer||'Firmante'),el('small',(entry.stage==='collect'?'Entrega del trabajador':'Recibido por Manager General')+' · '+date(entry.at)));const action=button('Ver firma',async()=>{action.disabled=true;try{if(box.querySelector('img')){box.querySelector('img').remove();action.textContent='Ver firma';return;}const src=await rpc('area_debt_signature',{p_operation:entry.id});if(typeof src!=='string'||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src))throw Error('Firma no disponible');const img=el('img');img.src=src;img.alt='Firma de '+(entry.signer||'quien entregó');box.append(img);action.textContent='Ocultar firma';}catch(e){box.append(el('small',e.message||'No se pudo consultar la firma.'));}finally{action.disabled=false;}});box.append(meta,action);return box;}
-function open(r){selected=r.id;$('detail').dataset.view='executive';const body=$('detail-body');body.replaceChildren(executiveHero(r),executiveStages(r),executiveFacts(r));$('detail').querySelector('h2').textContent='Seguimiento de deuda';$('close-footer').textContent='Cerrar';$('close-footer').onclick=()=>$('detail').close();returnButton();
+function open(r){selected=r.id;$('detail').dataset.view='executive';const body=$('detail-body');body.replaceChildren(executiveHero(r),executiveStages(r),executiveFacts(r));$('detail').querySelector('h2').textContent='Seguimiento de deuda';$('close-footer').textContent=taskMode?'Volver al plan':'Cerrar';$('close-footer').onclick=()=>$('detail').close();returnButton();
  const panel=el('section',null,'debt-current debt-executive-current');panel.append(el('h3',handover(r)?'Entrega al Manager General':collecting(r)?'Cobro al trabajador':r.status==='approval'?'Pendiente de aprobación':closed(r)?'Compromiso liquidado':'Seguimiento'));
  panel.append(el('p',handover(r)?(canReceive?'Confirma únicamente cuando hayas recibido el efectivo completo. Firma como constancia de recepción.':'El efectivo está en custodia del área. El Manager General debe confirmar la recepción con su firma desde su perfil.'):collecting(r)?'Cada cobro requiere la firma del trabajador. Al completar el saldo se habilita la entrega al Manager General.':r.status==='approval'?'Primero se debe aprobar el compromiso económico.':r.status==='destination_pending'?'El compromiso económico ha finalizado. La decisión sobre el destino del equipo se mantiene en Incidencias.':'Consulta las constancias y los pagos registrados.'));
  if(custody(r)>0)panel.append(el('strong','En custodia del área: '+money(custody(r),r.currency),'debt-custody'));
@@ -86,7 +87,7 @@ function sign(r,stage){
   if(saving||!ink||(!attempt&&!validAmount()))return;
   if(!attempt)attempt={p_incident:r.incident_id,p_obligation:r.id,p_operation:crypto.randomUUID(),p_stage:stage,p_amount:Number(amount.value),p_signature:canvas.toDataURL('image/png')};
   lock(true);amount.disabled=true;msg.textContent='Guardando constancia…';
-  try{await rpc('area_debt_record',attempt);await refresh();attempt=null;const fresh=rows.find(x=>x.id===r.id);if(fresh)open(fresh);else $('detail').close();}
+  try{await rpc('area_debt_record',attempt);await refresh();attempt=null;const fresh=rows.find(x=>x.id===r.id);if(fresh)open(fresh);else $('detail').close();if(onChanged)void Promise.resolve().then(onChanged).catch(()=>{});}
   catch(e){msg.textContent=(e.message||'No se pudo confirmar la operación.')+' · Reintenta el mismo envío para evitar duplicados.';action.textContent='Reintentar envío';}
   finally{lock(false);amount.disabled=!!attempt;clear.disabled=!!attempt;partial.disabled=full.disabled=!!attempt;if($('detail').dataset.view==='signature')validate();}
  });
@@ -119,6 +120,51 @@ function sign(r,stage){
 function render(){const totals=$('totals');totals.replaceChildren();for(const cur of new Set(rows.map(r=>r.currency))){const subset=rows.filter(r=>r.currency===cur),b=el('div',null,'debt-total');for(const [title,value,cls] of [['Por cobrar',subset.reduce((s,r)=>s+balance(r),0),'collect'],['En custodia del área',subset.reduce((s,r)=>s+custody(r),0),'handover'],['Cobrado',subset.reduce((s,r)=>s+Number(r.paid||0),0),'paid'],['Por aprobar',subset.filter(r=>r.status==='approval').reduce((s,r)=>s+Number(r.amount),0),'approval']]){const tile=el('div',null,'debt-stat');tile.dataset.kind=cls;tile.append(el('small',title+' · '+cur),el('strong',money(value,cur)));b.append(tile);}totals.append(b);}
  const q=$('search').value.trim().toLocaleLowerCase('es'),list=rows.filter(r=>(filter==='all'||filter==='active'&&(collecting(r)||handover(r)||r.status==='approval')||filter==='handover'&&handover(r)||filter==='approval'&&r.status==='approval'||filter==='closed'&&closed(r))&&[r.title,r.code,r.payer,r.project,r.area].join(' ').toLocaleLowerCase('es').includes(q));$('cards').replaceChildren(...list.map(r=>{const b=el('button',null,'debt-card');b.type='button';b.dataset.stage=handover(r)?'handover':collecting(r)?'collect':r.status;b.append(header(r),el('small','Reposición económica · '+(r.payer||'Sin responsable')),stages(r),figures(r),progress(r),el('small',handover(r)?'Pendiente de entrega al Manager General ›':'Fecha límite: '+date(r.due)+' · Ver detalle ›'));b.onclick=()=>open(r);return b;}));$('status').textContent=list.length?list.length+' '+(list.length===1?'registro':'registros')+' · Reposiciones económicas':'No hay deudas en esta vista.';
 }
-async function refresh(){if(busy){if(saving)throw Error("La consulta todavía está en curso. Reintenta el mismo envío.");return;}busy=true;$('refresh').disabled=true;try{const data=await rpc('area_debts');rows=(data.rows||[]).map(r=>({...r,itemId:r.item_id}));canCollect=data.can_collect===true;canReceive=data.can_receive===true;$('areas').textContent='Seguimiento de compromisos económicos · '+data.areas.join(' / ');loaded=true;render();const current=rows;void api.loadThumbnails(client,current).then(()=>{if(rows===current)render();});if(requested&&!autoOpened){autoOpened=true;const row=rows.find(r=>r.id===requested);if(row)open(row);else $('status').textContent='La deuda solicitada no está disponible en este perfil.';}}catch(e){if(!loaded){rows=[];$('cards').replaceChildren();$('totals').replaceChildren();}$('status').textContent='No se pudieron consultar las deudas. Comprueba tu acceso o pulsa Actualizar.';if(saving)throw e;}finally{busy=false;$('refresh').disabled=false;}}
-$('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;filter=b.dataset.filter;for(const x of $('filters').querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));if(loaded)render();});$('search').oninput=()=>{if(loaded)render();};$('refresh').onclick=()=>void refresh();$('close').onclick=$('close-footer').onclick=()=>{if(!saving)$('detail').close();};$('detail').addEventListener('cancel',e=>{if(saving)e.preventDefault();});void refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!saving)void refresh();});
+function taskLoading(text,retry=false){
+ const body=$('detail-body');$('detail').dataset.view='executive';$('detail').querySelector('h2').textContent='Seguimiento de deuda';body.replaceChildren(el('p',text,'debt-task-loading'));footer(null);$('close-footer').textContent='Volver al plan';$('close-footer').onclick=()=>$('detail').close();if(retry)body.append(button('Reintentar',()=>void refresh(),'debt-primary'));if(!$('detail').open)$('detail').showModal();
+}
+function patchTaskPhoto(row){
+ if(!row?.photo||selected!==row.id||!$('detail').open||!root.isConnected)return;
+ const picture=$('detail-body').querySelector('.debt-head .debt-icon');
+ if(picture&&!picture.querySelector('img')){const image=el('img');image.src=row.photo;image.alt='';picture.replaceChildren(image);}
+}
+async function refresh(){
+ if(busy){if(saving)throw Error('La consulta todavía está en curso. Reintenta el mismo envío.');return;}
+ busy=true;if(!taskMode)$('refresh').disabled=true;
+ try{
+  const data=await rpc('area_debts');if(taskMode&&!root.isConnected)return;
+  rows=(data.rows||[]).filter(r=>!taskMode||r.id===requested).map(r=>({...r,itemId:r.item_id}));
+  canCollect=data.can_collect===true;canReceive=data.can_receive===true;loaded=true;
+  if(!taskMode){$('areas').textContent='Seguimiento de compromisos económicos · '+data.areas.join(' / ');render();}
+  if(requested&&!autoOpened){const row=rows.find(r=>r.id===requested);if(row){autoOpened=true;open(row);}else if(taskMode)taskLoading('La deuda solicitada no está disponible en este perfil.',true);else{autoOpened=true;$('status').textContent='La deuda solicitada no está disponible en este perfil.';}}
+  const current=rows;void api.loadThumbnails(client,current).then(()=>{if(rows!==current)return;if(taskMode)patchTaskPhoto(current[0]);else render();}).catch(()=>{});
+ }catch(e){
+  if(taskMode){if(!root.isConnected)return;if(!saving)taskLoading('No se pudo consultar la deuda. Comprueba tu acceso y vuelve a intentarlo.',true);}
+  else{if(!loaded){rows=[];$('cards').replaceChildren();$('totals').replaceChildren();}$('status').textContent='No se pudieron consultar las deudas. Comprueba tu acceso o pulsa Actualizar.';}
+  if(saving)throw e;
+ }finally{busy=false;if(!taskMode)$('refresh').disabled=false;}
+}
+$('close').onclick=$('close-footer').onclick=()=>{if(!saving)$('detail').close();};
+$('detail').addEventListener('cancel',e=>{if(saving)e.preventDefault();});
+if(taskMode){
+ $('detail').addEventListener('close',()=>{root.remove();onClosed?.();},{once:true});
+ taskLoading('Cargando seguimiento de deuda…');
+}else{
+ $('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;filter=b.dataset.filter;for(const x of $('filters').querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));if(loaded)render();});$('search').oninput=()=>{if(loaded)render();};$('refresh').onclick=()=>void refresh();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!saving)void refresh();});
+}
+void refresh();
+}
+let taskHost=null;
+function openTask({debtId,client,onChanged,onClosed}){
+ if(!debtId)return false;
+ if(taskHost?.isConnected){taskHost.querySelector('dialog')?.focus();return true;}
+ const host=document.createElement('div');host.className='area-debts debt-task-host';
+ host.innerHTML='<dialog id="detail" aria-label="Seguimiento de deuda"><header><span class="debt-executive-brand" aria-hidden="true"><b>EL CARTEL</b><small>STUDIO</small></span><h2>Seguimiento de deuda</h2><button type="button" id="close" aria-label="Cerrar">×</button></header><div id="detail-body"></div><footer><button type="button" id="back-plan" hidden>Volver al plan</button><button type="button" id="close-footer">Volver al plan</button><button type="button" id="debt-action" class="debt-primary" hidden></button></footer></dialog>';
+ document.body.append(host);taskHost=host;
+ createController({root:host,client,debtId,onChanged,onClosed:()=>{if(taskHost===host)taskHost=null;onClosed?.();}});
+ return true;
+}
+window.CartelAreaDebts={openTask};
+if(document.body.classList.contains('area-debts')&&document.getElementById('detail'))createController();
 })();

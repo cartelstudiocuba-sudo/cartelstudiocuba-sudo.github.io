@@ -86,3 +86,9 @@
 #detail[data-view=signature] .debt-executive-brand::before{content:"";display:inline-block;width:17px;height:15px;flex:none;background:linear-gradient(90deg,#ffda03 0 38%,transparent 38% 62%,#ffda03 62% 100%);transform:skewX(-25deg);margin-right:3px}
 #detail[data-view=signature] .debt-executive-brand small{font-size:9px;letter-spacing:.5px;color:#e4edf5}
 @media(max-width:380px){#detail[data-view=signature] .debt-executive-brand{gap:2px;padding-right:7px}#detail[data-view=signature] .debt-executive-brand::before{width:12px;margin-right:2px}#detail[data-view=signature] .debt-executive-brand small{font-size:7px}.debt-payment-stat .debt-executive-icon{width:16px;height:16px}.debt-payment-stat strong{font-size:14px}}
+
+/* Native task host: reuse the exact debt dialog without embedding the dashboard. */
+.debt-task-host [hidden]{display:none!important}
+.debt-task-host .debt-task-loading{margin:12px 0;color:#c8d8e8;font-size:14px;line-height:1.6}
+.debt-task-host #detail-body>.debt-primary{justify-self:start}
+.debt-task-host dialog{margin:auto}

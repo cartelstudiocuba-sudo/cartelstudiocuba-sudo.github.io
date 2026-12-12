@@ -431,7 +431,12 @@ function openBarBudget(t,refresh){
  const receive=e=>{if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.type!=='bar-budget-return'||e.data.task!==t.id)return;if(e.data.submitted&&window.parent!==window)window.parent.postMessage({type:'purchase-budget-changed'},location.origin);popup.dialog.close();};
  window.addEventListener('message',receive);popup.dialog.addEventListener('close',()=>{window.removeEventListener('message',receive);void refresh();void load();},{once:true});popup.dialog.showModal();
 }
+function openAreaDebtTask(t){
+ if(!window.CartelAreaDebts?.openTask){message.textContent='No se pudo abrir la deuda. Actualiza el plan de trabajo.';return;}
+ window.CartelAreaDebts.openTask({debtId:t.area_debt_id,client,onChanged:()=>{if(window.parent!==window)window.parent.postMessage({type:'equipment-incidents-changed'},location.origin);return load();}});
+}
 function openTaskMenu(t,p){
+ if(t.area_debt_id){openAreaDebtTask(t);return;}
  const {dialog,body}=taskDialog('Detalle de tarea','plan-task-menu-dialog');renderTaskMenu(dialog,body,t,p);dialog.showModal();
 }
 const incidentTaskKinds={diagnosis:'Diagnóstico del equipo',repair:'Reparación',repairing:'Seguimiento de reparación',preventive:'Reparación preventiva',economic:'Reposición económica',accessory:'Reposición de accesorio',spare:'Adquisición de repuesto',replacement:'Reposición del equipo',limitations:'Limitaciones del equipo',retirement:'Tramitación de baja'};
@@ -532,7 +537,7 @@ function renderTaskMenu(dialog,body,t,p){
  dialog.dataset.taskId=t.id;dialog.dataset.taskWeek=t.week_start;body.replaceChildren();
  const unified=dialog.dataset.recurringView==='1';
  const canEditText=!t.area_debt_id&&!t.bar_restock&&(p.can_manage||(p.is_self&&selfPlanRoles.includes(p.role_code)))&&!['done','cancelled','deleted'].includes(t.status);
- if(t.area_debt_id){const debt=$('div','','plan-incident-block');debt.append(taskOriginIcon(t),$('h3',t.title,'plan-task-menu-title'),$('p',t.description||'','plan-task-description'),btn('Abrir deuda del área','plan-primary',()=>{location.href='/deudas-area.html?embedded=1&from=plan&debt='+encodeURIComponent(t.area_debt_id)}));body.append(debt);}
+ if(t.area_debt_id){const debt=$('div','','plan-incident-block');debt.append(taskOriginIcon(t),$('h3',t.title,'plan-task-menu-title'),$('p',t.description||'','plan-task-description'),btn('Abrir deuda del área','plan-primary',()=>openAreaDebtTask(t)));body.append(debt);}
  else if(t.equipment_incident_id){renderIncidentTask(body,t,p,canEditText);}
  else if(unified){renderRecurringTaskHeader(body,t,p,canEditText);}
  else{
