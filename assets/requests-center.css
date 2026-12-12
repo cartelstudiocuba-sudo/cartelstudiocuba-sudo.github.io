@@ -259,3 +259,11 @@ dialog.request-budget-review[open]{width:min(720px,calc(100vw - 24px));height:au
 .request-budget-review .request-review-footer button[hidden]{display:none!important}
 .request-budget-review .request-review-state[data-state=manager_pending],.request-budget-review .request-review-state[data-state=approved]{color:#8de5b0;border-color:#75d6a04a;background:#75d6a018}
 @media(max-width:500px){.request-budget-hero{grid-template-columns:1fr}.request-budget-total{grid-template-columns:1fr auto;align-items:center}.request-budget-identity{padding:9px}.request-budget-review .request-review-facts>div{padding:7px 5px;gap:5px}.request-budget-review .request-review-facts svg{width:15px;height:15px}.request-budget-item{grid-template-columns:22px minmax(0,1fr);gap:5px}.request-budget-item-amount{grid-column:2;justify-self:end}.request-budget-copy h2{font-size:16px}}
+
+/* Read-only problem description: no redundant disclosure or repeated text. */
+.request-review-premium .request-review-compact-text{display:grid;grid-template-columns:19px minmax(0,1fr);align-items:start;gap:9px;padding:7px 10px;border:1px solid #ffffff24;border-radius:9px;background:linear-gradient(110deg,#ffffff08,#ffffff03);min-width:0}
+.request-review-compact-text>.request-center-svg{color:#ffda03;margin-top:2px}
+.request-review-compact-text>.request-center-svg svg{width:16px;height:16px}
+.request-review-compact-copy{display:grid;gap:2px;min-width:0}
+.request-review-compact-copy strong{font-size:12px;line-height:1.2;color:#f5f6f8}
+.request-review-compact-copy p{font-size:12px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:#bdcbd6}
