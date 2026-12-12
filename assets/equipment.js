@@ -690,7 +690,7 @@ function equipmentContainerPath(root,initial,location,shelf,excludedContainer,on
           draw();onCreatePhysical?.(['maleta','submaleta','pack'][index],parent);return;
         }
         chosen[index]=value;for(let next=index+1;next<3;next++)chosen[next]='';draw();
-      });
+      },{search:index===0,placeholder:'Buscar maleta…',searchLabel:'Buscar maleta o guacal por nombre, código o ubicación',empty:'No se encontraron maletas ni guacales.'});
     }
     const names=[selectedRoot?.shelf||(!selectedRoot?shelf.value:'')||((selectedRoot?.location||location.value)==='Almacén tecnológico'?'Sin estante':(selectedRoot?.location||location.value)==='Clóset de arte'?'Sin división':selectedRoot?.location||location.value),...chosen.filter(Boolean).map(id=>container(id)?.name||'Agrupación')];
     if(!selectedRoot)area.append(n('p',names.join(' › '),'equipment-path-preview'));
