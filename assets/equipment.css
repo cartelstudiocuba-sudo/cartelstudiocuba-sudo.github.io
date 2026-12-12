@@ -3423,3 +3423,47 @@ dialog.incident-registration-dialog .incident-result-grid .incident-registration
 /* Five inactive outcomes: two balanced rows and a dedicated red retirement request. */
 .incident-result-tiles .incident-result-grid[data-count="5"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .incident-result-tiles .incident-result-grid[data-count="5"]>.incident-registration-tile[data-outcome=retirement]{grid-column:1/-1}
+
+/* Compact incident follow-up; preserve dialog width and natural overflow for expanded content. */
+dialog#editor.incident-control-dialog[open]{max-height:calc(100dvh - 16px)}
+dialog#editor.incident-control-dialog #fields{gap:5px;padding-block:1px 3px;scrollbar-gutter:auto}
+.incident-control-dialog .incident-workflow-hero{grid-template-columns:68px minmax(0,1fr);gap:9px;padding:7px 9px}
+.incident-control-dialog .equipment-move-copy{gap:3px}
+.incident-control-dialog .equipment-move-copy strong{font-size:16px;line-height:1.25}
+.incident-control-dialog .incident-control-chips{gap:4px}
+.incident-control-dialog .incident-control-chips .badge{font-size:10px;padding:3px 6px}
+.incident-control-dialog .incident-control-metrics{gap:5px}
+.incident-control-dialog .incident-control-metric{padding:6px 8px;gap:7px;border-radius:9px}
+.incident-control-dialog .incident-control-metric>.equipment-record-svg{width:18px;height:18px;flex-basis:18px}
+.incident-control-dialog .incident-control-metric>div{gap:2px}
+.incident-control-dialog .incident-control-metric small{font-size:10px}
+.incident-control-dialog .incident-control-metric strong{font-size:12px;line-height:1.25}
+.incident-control-dialog .incident-control-accordion>summary{padding:7px 9px;gap:7px;min-height:32px;box-sizing:border-box}
+.incident-control-dialog .incident-control-accordion>summary>.equipment-record-svg{width:15px;height:15px;flex-basis:15px}
+.incident-control-dialog .incident-control-accordion>summary strong{font-size:12px}
+.incident-control-dialog .incident-control-action{padding:8px;gap:5px;border-radius:10px}
+.incident-control-dialog .incident-control-action-heading{padding-bottom:0;gap:6px}
+.incident-control-dialog .incident-control-action-heading>.equipment-record-svg{width:16px;height:16px;flex-basis:16px}
+.incident-control-dialog .incident-control-action-heading h3{font-size:14px}
+.incident-control-dialog .incident-control-route{--route-node:25px;--route-half:12.5px;gap:5px}
+.incident-control-dialog .incident-control-route .incident-control-obligations,.incident-control-dialog .incident-route-updates{gap:5px}
+.incident-control-dialog .incident-route-node{gap:7px}
+.incident-control-dialog .incident-route-node:before{top:-5px;bottom:-5px}
+.incident-control-dialog .incident-control-route>.incident-route-node:first-child:before{top:var(--route-half)}
+.incident-control-dialog .incident-route-node[data-last=true]:before{height:calc(var(--route-half) + 5px)}
+.incident-control-dialog .incident-route-marker{margin-top:3px}
+.incident-control-dialog .incident-route-marker>.equipment-record-svg{width:15px;height:15px}
+.incident-control-dialog .incident-route-node-content{gap:4px}
+.incident-control-dialog .incident-route-card,.incident-control-dialog .incident-control-route .incident-control-obligation{padding:6px 8px;gap:2px}
+.incident-control-dialog .incident-route-card small{font-size:10px;line-height:1.2}
+.incident-control-dialog .incident-route-card p{font-size:12px;line-height:1.3}
+.incident-control-dialog .incident-control-obligation-title strong{font-size:12px}
+.incident-control-dialog .retirement-followup-steps{gap:4px;margin-top:5px}
+.incident-control-dialog .retirement-followup-step{padding:5px 7px;grid-template-columns:18px minmax(0,1fr) 12px;gap:6px;min-height:32px;box-sizing:border-box}
+.incident-control-dialog .retirement-followup-step>.equipment-record-svg{width:15px;height:15px}
+.incident-control-dialog .retirement-followup-step>.equipment-record-svg:last-child{width:12px;height:12px}
+.incident-control-dialog .retirement-followup-copy{gap:1px}
+.incident-control-dialog .retirement-followup-copy strong{font-size:11px;line-height:1.2}
+.incident-control-dialog .retirement-followup-copy small{font-size:10px;line-height:1.2}
+dialog#editor.incident-control-dialog footer .incident-control-footer>button{min-height:36px;padding-block:6px}
+@media(max-width:420px){.incident-control-dialog .incident-workflow-hero{grid-template-columns:56px minmax(0,1fr);padding:6px}.incident-control-dialog .equipment-move-copy strong{font-size:14px}.incident-control-dialog .incident-control-metric{padding:5px;gap:5px}.incident-control-dialog .incident-control-metric>.equipment-record-svg{width:16px;height:16px;flex-basis:16px}.incident-control-dialog .incident-control-metric strong{font-size:11px}.incident-control-dialog .incident-control-action{padding:6px}}
