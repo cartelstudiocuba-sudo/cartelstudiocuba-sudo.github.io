@@ -267,3 +267,16 @@ dialog.request-budget-review[open]{width:min(720px,calc(100vw - 24px));height:au
 .request-review-compact-copy{display:grid;gap:2px;min-width:0}
 .request-review-compact-copy strong{font-size:12px;line-height:1.2;color:#f5f6f8}
 .request-review-compact-copy p{font-size:12px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:#bdcbd6}
+
+/* Retirement requests open directly into the shared incident renderer, with no nested iframe. */
+.request-center-page .request-center-card.request-center-direct{grid-template-columns:auto minmax(0,1fr);cursor:pointer}
+.request-center-page .request-center-card.request-center-direct:hover{border-color:#ffda03a0;background-color:#ffffff0e}
+dialog.request-retirement-direct[open]{width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 16px);padding:0;overflow:hidden}
+dialog.request-retirement-direct>.request-center-review-head,dialog.request-retirement-direct>.request-review-footer{display:none!important}
+dialog.request-retirement-direct .request-review-content{padding:0;gap:0;min-height:0;overflow:hidden;display:flex;flex:1 1 auto;max-height:calc(100dvh - 16px)}
+.request-retirement-host{display:flex;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden}
+dialog.request-retirement-direct .request-review-loading{padding:12px}
+
+.request-center-page #request-cards[data-view=list] .request-center-card.request-center-direct{grid-template-columns:60px minmax(0,1fr)}
+.request-center-page #request-cards[data-view=cards] .request-center-card.request-center-direct{grid-template-columns:82px minmax(0,1fr)}
+@media(max-width:600px){.request-center-page #request-cards[data-view=list] .request-center-card.request-center-direct{grid-template-columns:48px minmax(0,1fr)}}
