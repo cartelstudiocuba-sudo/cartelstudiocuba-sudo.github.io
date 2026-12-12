@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const client=CartelLoad.createClient('https://jhumvctocphyiwhszeaz.supabase.co','sb_publishable_ZHV-5dlsjfamQpfUOsgumg_G-vN84Gn',{auth:{persistSession:true,autoRefreshToken:true,storage:localStorage}});
 const $=id=>document.getElementById(id),content=$('content'),dialog=$('editor'),form=$('form');
-const tabs=[['summary','Dashboard','⌂'],['items','Equipos','▣'],['containers','Kits y maletas','▤'],['orders','Pedidos','▧'],['moves','Movimientos','⇄'],['incidents','Incidencias y bajas','⚠'],['map','Mapa 3D','⌖']];
+const tabs=[['summary','Dashboard','⌂'],['items','Equipos','▣'],['containers','Kits y maletas','▤'],['orders','Pedidos','▧'],['incidents','Incidencias','⚠'],['retirements','Bajas','▾'],['map','Mapa 3D','⌖'],['moves','Histórico de movimientos','⇄']];
 const categories=['Medios','Cámara','Sonido','Luces','Fotografía','Arte','Activos fijos','Generación de contenido','Almacén'];
 const categoryAssetIndexes=[0,1,2,3,4,5,7,8,6];
 const categoryIcons=["<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 8h10M7 12h10M7 16h6\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"15\" rx=\"3\"/><path d=\"M8 6l2-3h4l2 3\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"9\" y=\"2\" width=\"6\" height=\"14\" rx=\"3\"/><path d=\"M5 11v2a7 7 0 0 0 14 0v-2M12 20v2m-4 0h8\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 15a7 7 0 1 1 8 0l-1 4H9zM10 22h4\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/><path d=\"M7 5l2-3h6l2 3\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 1-4 2 2 0 0 1 1-3h2a3 3 0 0 0 3-3 9 9 0 0 0-9-8z\"/><circle cx=\"7\" cy=\"11\" r=\"1\"/><circle cx=\"11\" cy=\"7\" r=\"1\"/><circle cx=\"17\" cy=\"9\" r=\"1\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"17\" rx=\"2\"/><path d=\"M3 10h18M3 16h18M8 7h2m4 0h2M8 13h2m4 0h2\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M12 17v4m-5 0h10\"/></svg>","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"m10 8 6 4-6 4z\"/></svg>"];
@@ -112,14 +112,15 @@ function categoryGallery(){
   ['items','__maletas','Maletas',data.containers.filter(c=>['maleta','guacal'].includes(c.kind)).length+' maletas / guacales','container'],
   ['items','','Inventario',data.items.filter(p=>p.retired<p.quantity).length+' referencias','detail'],
   ['orders','','Pedidos','Solicitudes y entregas','detail'],
-  ['moves','','Movimientos','Entradas y salidas','transfer'],
-  ['incidents','','Incidencias y bajas','Estado del equipo','warning'],
-  ['map','','Mapa 3D','Almacén tecnológico','warehouse']
+  ['incidents','','Incidencias','Estado del equipo','warning'],
+  ['retirements','','Bajas','Autorizaciones, recepciones y bajas definitivas','retire'],
+  ['map','','Mapa 3D','Almacén tecnológico','warehouse'],
+  ['moves','','Histórico de movimientos','Todos los movimientos','transfer']
  ];
  for(const [index,[target,key,label,description,iconName]] of entries.entries()){
   const active=target==='items'?(tab==='items'&&(key?category===key:!['__kits','__maletas'].includes(category)))||(tab==='containers'&&key==='__maletas'):tab===target;
   let el=grid.querySelector('[data-section-index="'+index+'"]');
-  if(!el){el=b('','category',()=>{});el.dataset.sectionIndex=index;const img=n('span',null,'category-photo equipment-menu-thumb');img.setAttribute('aria-hidden','true');img.style.setProperty('--menu-pos',index/7*100+'%');const caption=n('span',null,'category-caption'),icon=n('span',null,'category-icon'),copy=n('span',null,'category-copy');icon.append(recordIcon(iconName));copy.append(n('strong',label));caption.append(icon,copy);el.append(img,caption);grid.append(el);}
+  if(!el){el=b('','category',()=>{});el.dataset.sectionIndex=index;const img=n('span',null,'category-photo equipment-menu-thumb');img.setAttribute('aria-hidden','true');img.style.setProperty('--menu-pos',([0,1,2,3,4,6,6,7,5][index]/7*100)+'%');const caption=n('span',null,'category-caption'),icon=n('span',null,'category-icon'),copy=n('span',null,'category-copy');icon.append(recordIcon(iconName));copy.append(n('strong',label));caption.append(icon,copy);el.append(img,caption);grid.append(el);}
   el.disabled=!ready;el.onclick=()=>{if(!ready)return;category=key;search='';status='';selectedKit=null;selectedContainer=null;setTab(target,true);};
   el.setAttribute('aria-pressed',String(active));el.title=description;
  }
@@ -2200,7 +2201,7 @@ function ordersView(){
 }
 async function simpleAction(action,id,values={}){if(busy)return;busy=true;try{await mutate(action,id,values);await load(true);}catch(e){$('message').textContent=e.message||'No se pudo realizar la operación.';}finally{busy=false;}}
 function movementTable(list){return table(['Fecha','Movimiento','Equipo','Cantidad','Proyecto / responsable','Observaciones'],list.map(m=>[new Date(m.occurred_at).toLocaleString('es-CU'),moveNames[m.kind],item(m.item_id)?.name||'—',m.quantity,[m.project,m.responsible].filter(Boolean).join(' · '),m.notes]));}
-function movesView(){content.append(heading('Entradas, salidas y devoluciones'));content.append(data.movements.length?movementTable(data.movements.filter(m=>m.kind!=='retire')):sectionEmpty('Todavía no hay movimientos.'));}
+function movesView(){content.append(heading('Histórico de movimientos'));content.append(data.movements.length?movementTable(data.movements):sectionEmpty('Todavía no hay movimientos.'));}
 function moveDialog(p,o){
   const root=showDialog('Registrar movimiento',async()=>{
     const v=values(),id=p?.id||v.item_id;delete v.item_id;
@@ -2532,7 +2533,7 @@ function incidentDetail(i){
  if(manage()){footer.append(b('＋ Seguimiento','',()=>incidentEdit(i,'followup')));for(const [target,label] of incidentGuide[i.status]?.actions||[])footer.append(b(label,target==='repair'||i.status!=='review'?'primary':'incident-guide-secondary',()=>incidentEdit(i,'advance',target)));}
  form.querySelector('footer').append(footer);$('cancel').hidden=true;
 }
-const incidentEconomicNames={approval:'Pendiente de aprobación del Jefe de Área',pending:'Pendiente de pago',partial:'Pagado parcialmente',destination_pending:'Pagado · Pendiente de destino',paid:'Finalizado',exempt:'Exonerado',rejected:'Rechazado'};
+const incidentEconomicNames={approval:'Pendiente de aprobación del Jefe de Área',pending:'Por cobrar · Jefe de Área',partial:'Cobro parcial · Jefe de Área',destination_pending:'Pagado · Pendiente de destino',paid:'Finalizado',exempt:'Exonerado',rejected:'Rechazado'};
 const obligationNames=Object.fromEntries([...incidentOutcomes.active,...incidentOutcomes.inactive]);
 const isObOpen=o=>!['resolved','paid','exempt','rejected'].includes(o.status);
 const overdueOb=o=>isObOpen(o)&&o.status!=='destination_pending'&&!!o.due_on&&o.due_on<today();
@@ -2570,7 +2571,7 @@ function incidentV2List(){
   result.append(n('h2','Incidencias ('+list.length+')'));
   const stateLabel=i=>i.archived_at?'Archivada':i.status==='repair'&&i.workflow_version===2?'En seguimiento':i.status==='review'?'En evaluación':i.status==='resolved'?'Cerrada':incidentNames[i.status]||i.status;
   result.append(list.length?clickableRecords(['Equipo','Descripción de la incidencia','Detectada','Última actualización','Estado'],list,i=>[equipmentCell(item(i.item_id)),i.problem||'—',i.detected_on,i.updated_at?localDay(i.updated_at):'—',badge(stateLabel(i),'equipment-incident-badge '+i.status)],incidentDetail,'Ver detalle de incidencia'):sectionEmpty('No hay incidencias en esta selección.'));
-  if(incidentV2Mode==='resolved'){const retired=data.movements.filter(m=>m.kind==='retire'&&inRange(localDay(m.occurred_at))&&normalize([item(m.item_id)?.name,item(m.item_id)?.code,m.notes,m.responsible].join(' ')).includes(normalize(search)));if(retired.length){result.append(n('h2','Bajas ('+retired.length+')'),clickableRecords(['Equipo','Motivo de baja','Fecha','Cantidad','Valor unitario'],retired,m=>[equipmentCell(item(m.item_id)),m.notes||'—',localDay(m.occurred_at),m.quantity,money(m.unit_value)],retirementDetail,'Ver detalle de baja'));}}
+
  }
  draw();
 }
@@ -2589,10 +2590,23 @@ function economicDetail(i,o){return incidentFollowup().economicDetail(i,o);}
 function incidentV2Action(i,o,action,destination=null){return incidentFollowup().incidentV2Action(i,o,action,destination);}
 function economicPanel(o,compact=false){return incidentFollowup().economicPanel(o,compact);}
 function incidentEvidenceThumbnail(f){return incidentFollowup().incidentEvidenceThumbnail(f);}
+function retirementsView(){
+ const controls=toolbar(searchInput('Buscar equipo, código, receptor o motivo…',draw));content.append(controls);const root=n('section',null,'equipment-retirement-view');content.append(root);let allRetired=null,loading=true,loadError=false;
+ function draw(){root.replaceChildren();const match=fields=>normalize(fields.filter(Boolean).join(' ')).includes(normalize(search));
+  const pending=(data.incidents||[]).flatMap(i=>(i.obligations||[]).filter(o=>(o.kind==='retirement'&&isObOpen(o))||(o.kind==='economic'&&o.status==='destination_pending'&&!o.destination&&o.destination_plan&&['proposed','approved'].includes(o.destination_plan.stage))).map(o=>({i,o}))).filter(({i,o})=>match([item(i.item_id)?.name,item(i.item_id)?.code,o.payer,o.destination_plan?.note,o.description]));
+  const completed=(allRetired||data.movements||[]).filter(m=>m.kind==='retire'&&match([item(m.item_id)?.name,item(m.item_id)?.code,m.notes,m.responsible,m.received_by])).sort((a,b)=>String(b.occurred_at).localeCompare(String(a.occurred_at)));
+  root.append(heading('Bajas en trámite ('+pending.length+')'));if(!pending.length)root.append(sectionEmpty('No hay bajas pendientes de autorización o recepción.'));
+  for(const {i,o} of pending){const p=item(i.item_id),card=b('','equipment-retirement-card',()=>o.kind==='retirement'?incidentDetail(i):void economicDetail(i,o)),copy=n('span'),stage=o.kind==='retirement'?'Baja pendiente de aprobación':o.destination_plan.stage==='proposed'?'Pendiente de autorización · Jefe de Área':o.destination_plan.kind==='retire'?'Pendiente recepción · Manager General':'Pendiente entrega · '+o.payer;copy.append(n('strong',p?.name||'Equipo'),n('small',(p?.code||'—')+' · '+stage));card.append(recordIcon('retire'),copy,badge(o.kind==='retirement'||o.destination_plan.stage==='proposed'?'Por autorizar':'Por entregar'),recordIcon('chevron-right'));root.append(card);}
+  root.append(heading('Bajas registradas ('+completed.length+')'));if(loading)root.append(sectionEmpty('Cargando histórico completo…'));if(loadError)root.append(b('Reintentar carga del histórico','',fetchHistory));if(!completed.length&&!loading)root.append(sectionEmpty('No hay bajas registradas en esta selección.'));
+  for(const m of completed){const p=item(m.item_id),card=b('','equipment-retirement-card',()=>retirementDetail(m)),pic=n('span',null,'equipment-incident-thumbnail'),copy=n('span');pic.append(photo(p,true,true));copy.append(n('strong',p?.name||'Equipo'),n('small',(p?.code||'—')+' · '+localDay(m.occurred_at)+' · '+m.quantity+' unidad(es) · '+(m.received_by||'Sin receptor registrado')));card.append(pic,copy,badge('Baja definitiva','retired'),recordIcon('chevron-right'));root.append(card);}
+ }draw();async function fetchHistory(){loading=true;loadError=false;draw();try{allRetired=await rpc('equipment_retirements');}catch{loadError=true;}finally{loading=false;if(root.isConnected)draw();}}void fetchHistory();
+}
 function retirementDetail(m){
  const p=item(m.item_id),root=showDialog('Detalle de baja',null);dialog.classList.add('equipment-incident-dialog');
  const preview=n('section',null,'wide equipment-move-preview'),picture=n('div',null,'equipment-move-picture'),copy=n('div',null,'equipment-move-copy');picture.append(photo(p));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'),badge('Baja','equipment-incident-badge retired'));preview.append(picture,copy);root.append(preview);
- const info=n('section',null,'wide');info.append(facts([['Fecha',localDay(m.occurred_at)],['Cantidad',m.quantity],['Valor unitario',money(m.unit_value)],['Valor total',money(Number(m.unit_value)*Number(m.quantity))],['Entrega',m.responsible||'—'],['Recibe',m.received_by||'—'],['Reposición',m.replacement_value?'Sí':'No']]),heading('Motivo de baja'),n('p',m.notes||'Sin observaciones'));root.append(info);
+ const info=n('section',null,'wide');info.append(facts([['Fecha',localDay(m.occurred_at)],['Cantidad',m.quantity],['Valor unitario',money(m.unit_value)],['Valor total',money(Number(m.unit_value)*Number(m.quantity))],['Registrado por',m.responsible||'—'],['Recibe',m.received_by||'—'],['Reposición',m.replacement_value?'Sí':'No']]),heading('Motivo de baja'),n('p',m.notes||'Sin observaciones'));root.append(info);
+ const related=(data.incidents||[]).flatMap(i=>(i.obligations||[]).filter(o=>o.destination?.movement_id===m.id).map(o=>({i,o})))[0];
+ if(related){const {i,o}=related;info.append(facts([['Autorizó',o.destination.authorisation?.authorised_name||'—'],['Constancia',o.destination.receipt_signed?'Recepción firmada':'—']]),b('Ver seguimiento y constancia','primary',()=>void economicDetail(i,o)));}
 }
 function incidentsView(){incidentV2List();}
 function warehouseScene(canvas,groups,onSelect){
@@ -2719,7 +2733,7 @@ function mapView(){
 function render(){
  const sections=$('equipment-sections'),overview=$('dashboard-overview');
  const gallery=categoryGallery();if(gallery.parentNode!==sections)sections.replaceChildren(gallery);sections.hidden=false;overview.hidden=tab!=='summary';$('dashboard-charts').replaceChildren();$('hero-actions').hidden=tab!=='summary';
- content.replaceChildren();({summary,items:itemsView,containers:containersView,orders:ordersView,moves:movesView,incidents:incidentsView,map:mapView}[tab]||summary)();
+ content.replaceChildren();({summary,items:itemsView,containers:containersView,orders:ordersView,moves:movesView,incidents:incidentsView,retirements:retirementsView,map:mapView}[tab]||summary)();
  for(const view of [content,overview]){
   view.classList.remove('equipment-view-enter');
   if(!view.hidden)requestAnimationFrame(()=>{if(!view.hidden)view.classList.add('equipment-view-enter');});

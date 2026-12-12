@@ -3268,3 +3268,28 @@ dialog.incident-evidence-viewer[open]{width:min(850px,calc(100% - 16px));max-wid
 .incident-resolution-option[aria-selected=true]>.incident-resolution-option-check{visibility:visible}
 .incident-resolution-option:hover,.incident-resolution-option:focus-visible{background:#d5ebff16;border-color:#95b7d46b;outline:none}
 @media(prefers-reduced-motion:reduce){.incident-resolution-status-menu.is-open{animation:none}.incident-resolution-option,.incident-resolution-status-trigger>.equipment-record-svg{transition:none}}
+
+/* Independent financial and physical closeout. */
+.equipment-module-hero .equipment-section-strip{grid-template-columns:repeat(9,minmax(0,1fr))}
+.equipment-module-hero .equipment-section-strip .category:nth-child(7) .category-icon{color:#ffb4a2}
+.equipment-module-hero .equipment-section-strip .category:last-child .category-copy strong{font-size:11px;white-space:normal}
+@media(max-width:900px){.equipment-module-hero .equipment-section-strip{grid-template-columns:repeat(3,minmax(0,1fr))}.equipment-module-hero .equipment-section-strip .category:nth-child(n){border-bottom:1px solid #505862;border-right:1px solid #505862}.equipment-module-hero .equipment-section-strip .category:nth-child(3n){border-right:0}.equipment-module-hero .equipment-section-strip .category:nth-child(n+7){border-bottom:0}}
+.incident-disposition-workflow{display:grid;gap:8px;margin-top:4px}
+.incident-disposition-milestone{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #89b8da55;border-radius:9px;background:#29445666;color:#d7e8f5}
+.incident-disposition-milestone>.equipment-record-svg{flex:none;width:23px;height:23px;color:#98cafa}
+.incident-disposition-milestone strong,.incident-disposition-milestone small{display:block;line-height:1.4}
+.incident-disposition-milestone small{font-size:11px;color:#bed1df;margin-top:3px}
+.incident-disposition-milestone[data-state=done]{background:#1a5b3e55;border-color:#6ddd9966}.incident-disposition-milestone[data-state=done]>.equipment-record-svg{color:#91efb7}
+.incident-disposition-milestone[data-state=waiting]{background:#765b1633;border-color:#ffda0355}.incident-disposition-milestone[data-state=waiting]>.equipment-record-svg{color:#ffda03}
+.incident-disposition-choices{grid-template-columns:1fr 1fr;gap:8px}.incident-disposition-choices[hidden]{display:none}
+.incident-disposition-choices button{min-height:76px;border-color:#6b99ba88;background:linear-gradient(145deg,#36546a88,#1c2c3c99);transition:transform .16s,border-color .16s,box-shadow .16s}
+.incident-disposition-choices button strong,.incident-disposition-choices button small{display:block;line-height:1.35}.incident-disposition-choices button small{font-size:11px;color:#bdd4e5}
+.incident-disposition-primary,.economic-detail-footer button{transition:filter .18s,transform .18s,box-shadow .18s}
+.incident-disposition-choices button:hover,.incident-disposition-primary:hover,.economic-detail-footer button:not(:disabled):hover{transform:translateY(-2px);filter:brightness(1.10);box-shadow:0 4px 14px #0005}
+.incident-disposition-sign{display:grid;gap:8px}.incident-disposition-sign canvas{width:100%;height:auto;aspect-ratio:640/220;background:white;border:1px solid #9fb7ca;border-radius:10px;touch-action:none;cursor:crosshair}
+.incident-disposition-sign button{justify-self:end}
+.incident-economic-payment-timeline{display:grid;gap:6px}.incident-economic-payment-row{display:grid;grid-template-columns:20px 85px 90px minmax(0,1fr) max-content;align-items:center;gap:6px;padding:8px;border:1px solid #79a6c43c;border-radius:7px;background:#2c435955;font-size:11px}.incident-economic-payment-row .equipment-record-svg{color:#7ae2b1}.incident-economic-payment-row strong{color:#92f0b7;white-space:nowrap}.incident-economic-payment-row span{overflow-wrap:anywhere}
+.equipment-retirement-view{display:grid;gap:8px}.equipment-retirement-card{display:grid;grid-template-columns:42px minmax(0,1fr) auto 20px;align-items:center;gap:10px;text-align:left;width:100%;padding:9px 12px;border:1px solid #9bb4cb55;border-radius:9px;background:linear-gradient(125deg,#293e50b0,#172431c0);transition:transform .18s,border-color .18s}
+.equipment-retirement-card:hover{transform:translateY(-2px);border-color:#ffda03}.equipment-retirement-card strong,.equipment-retirement-card small{display:block}.equipment-retirement-card small{color:#bdcbd7;margin-top:4px}.equipment-retirement-card>.equipment-record-svg{color:#efaf9f}
+@media(max-width:520px){.incident-economic-payment-row{grid-template-columns:16px 75px minmax(0,1fr) max-content}.incident-economic-payment-row span:nth-child(3){display:none}.equipment-retirement-card{grid-template-columns:32px minmax(0,1fr) auto;gap:6px}.equipment-retirement-card>.equipment-record-svg:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){.incident-disposition-primary,.incident-disposition-choices button,.equipment-retirement-card,.economic-detail-footer button{transition:none}}
