@@ -3367,3 +3367,29 @@ dialog#editor.incident-economic-dialog .economic-accordion[open]>.economic-accor
 .economic-picker-option:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
 @media(max-width:450px){.incident-economic-dialog .incident-workflow-hero{grid-template-columns:58px minmax(0,1fr);gap:8px}.economic-info-row{gap:5px;padding:7px}.economic-info-row dt{font-size:10px}.economic-info-row dd{font-size:11px}.economic-picker-option{padding:9px;grid-template-columns:32px minmax(0,1fr) 20px;gap:7px}.economic-picker-icon{width:32px;height:32px}.economic-picker-copy strong{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.economic-accordion-summary,.economic-accordion-arrow,.economic-picker-option{transition:none;transform:none}}
+
+/* Paid balance: two independent branches, with the current technical action highlighted. */
+.economic-final-step .economic-branch-route{gap:8px;position:relative;padding:0 0 2px 19px}
+.economic-branch-origin{display:flex;align-items:center;gap:7px;color:#a1edbd;font-size:11px;font-weight:700;position:relative;margin-left:-19px}
+.economic-branch-origin>.equipment-record-svg{width:19px;height:19px;padding:2px;box-sizing:border-box;border:1px solid #86dca673;border-radius:50%;background:#235344}
+.economic-branch-route>.economic-branch-node{position:relative;min-width:0;margin:0;padding:0;border:0;background:none;border-radius:0}
+.economic-branch-node::before{content:'';position:absolute;left:-10px;top:-10px;bottom:-10px;border-left:1px solid #92adc67d}
+.economic-branch-node:last-child::before{bottom:auto;height:35px}
+.economic-branch-node::after{content:'';position:absolute;top:25px;left:-10px;width:10px;border-top:1px solid #92adc67d;border-radius:0 0 0 5px}
+.economic-final-step .economic-branch-tile{display:grid;grid-template-columns:23px minmax(0,1fr) 28px;gap:8px;text-align:left;margin:0;list-style:none;min-height:50px;box-sizing:border-box}
+.economic-branch-tile::-webkit-details-marker{display:none}.economic-branch-tile::marker{content:''}
+.economic-branch-tile[data-state=active]{border-color:#ffda0390;background:linear-gradient(115deg,#ffda0319,#28404c88)}
+.economic-branch-tile[data-state=active]>.equipment-record-svg{color:#ffda03}
+.economic-branch-copy{min-width:0}.economic-branch-copy small{overflow-wrap:anywhere}
+.economic-branch-status{display:inline-block;font-size:10px;font-weight:700;color:#c2d6e6;margin-top:4px}
+.economic-branch-tile[data-state=active] .economic-branch-status,.economic-branch-tile[data-state=waiting] .economic-branch-status{color:#ffda03}
+.economic-branch-tile[data-state=done] .economic-branch-status{color:#a1edbd}
+.economic-branch-arrow,.economic-final-step button.economic-branch-action{display:grid;place-items:center;box-sizing:border-box;width:28px;height:28px;min-width:0;min-height:0;padding:0;border:1px solid #9bb9d25c;border-radius:7px;color:#b8d6ec;background:#182a39a6;transition:transform .18s,background .18s}
+.economic-branch-arrow>.equipment-record-svg,.economic-branch-action>.equipment-record-svg{width:15px;height:15px}
+.economic-final-step button.economic-branch-action{color:#ffda03;border-color:#ffda037f;background:#ffda0317}
+.economic-branch-action:hover{transform:translateX(2px);background:#ffda0330}
+.economic-branch-action:focus-visible,.economic-branch-tile:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+details.economic-branch-node>summary{cursor:pointer}
+details.economic-branch-node[open] .economic-branch-arrow{transform:rotate(90deg)}
+.economic-final-step .economic-branch-note{padding:7px 9px;margin:4px 0 0;background:#20354488;border-radius:7px;color:#c7d8e5}
+@media(prefers-reduced-motion:reduce){.economic-branch-arrow,.economic-final-step button.economic-branch-action{transition:none}}
