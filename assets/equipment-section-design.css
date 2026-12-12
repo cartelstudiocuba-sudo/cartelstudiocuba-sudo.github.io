@@ -29,24 +29,7 @@
 .incident-guide-nav .incident-guide-tile>span.incident-guide-end{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid #a6bdd22c;color:#b8c9d9;font-size:11px;line-height:1.25}
 .incident-guide-nav .incident-guide-end .equipment-record-svg{width:15px;height:15px;color:var(--accent)}
 .incident-guide-tile[aria-pressed=true] .incident-guide-end{color:var(--accent);font-weight:650}
-/* The monetary dashboard and the records are two distinct cards. */
-.incident-summary-block{padding:15px 16px 16px;margin:16px 0 22px;background:linear-gradient(118deg,#2b4052ba,#192631b9);border:1px solid #87a9c44a;border-radius:14px;box-shadow:inset 0 1px #ffffff0d;min-width:0}
-.incident-summary-block[hidden]{display:none!important}
-.incident-summary-heading{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.incident-summary-heading>.equipment-record-svg{width:34px;height:34px;color:#ffdf42;background:#ffda0312;border:1px solid #ffda0340;border-radius:9px;padding:6px}
-.incident-summary-heading h2,.incident-list-heading h2,.retirement-group-header h2{font-size:15px;font-weight:700;margin:0;line-height:1.3;color:#edf4fb}
-.incident-summary-heading p,.incident-list-heading p,.retirement-group-header p{font-size:11px;line-height:1.4;color:#bacbd9;margin:3px 0 0}
-.incident-summary-currencies{gap:13px}
-.incident-summary-currency{display:grid;gap:8px}
-.incident-summary-currency-label{font-size:11px;color:#c9ddec;font-weight:700;letter-spacing:.5px}
-.incident-summary-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.incident-summary-tile{--metric:#a8c8e8;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid color-mix(in srgb,var(--metric) 30%,transparent);border-radius:10px;background:linear-gradient(145deg,color-mix(in srgb,var(--metric) 12%,#1a2935),#18242fb0);min-width:0}
-.incident-summary-tile[data-kind=paid]{--metric:#80e6a8}.incident-summary-tile[data-kind=pending]{--metric:#ffda03}.incident-summary-tile[data-kind=overdue]{--metric:#ff9393}
-.incident-summary-tile>.equipment-record-svg{width:23px;height:23px;flex:none;color:var(--metric)}
-.incident-summary-tile>span:last-child{display:grid;gap:5px;min-width:0}
-.incident-summary-tile small{font-size:11px;color:#d0dce7;line-height:1.25}
-.incident-summary-tile strong{font-size:clamp(16px,1.65vw,23px);font-weight:800;color:var(--metric);line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.incident-summary-empty{padding:12px;text-align:center;color:#becddd}
+/* Economic records panel. */
 .equipment-incident-panel.incident-economic-list-panel{padding:14px;background:linear-gradient(145deg,#2534407a,#16212b77);border-color:#7592ad45;border-radius:13px}
 .incident-economic-list-panel .incident-list-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 13px;border-bottom:1px solid #88a1b336;margin:0 0 13px}
 .incident-economic-list-panel .incident-list-heading h2{padding:0;border:0;background:none;margin:0}
@@ -56,9 +39,9 @@
 /* Retirement module: status navigation and independent record groups. */
 .retirement-designed-view{gap:16px}
 .retirement-search{margin-bottom:12px}
-.retirement-status-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.retirement-status-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .retirement-status-tile{--accent:#a8c8eb;display:grid;gap:12px;min-height:107px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--accent) 33%,transparent);border-radius:12px;background:linear-gradient(130deg,color-mix(in srgb,var(--accent) 14%,#18232e),#172631b8);text-align:left;transition:transform .18s,border-color .18s,box-shadow .18s}
-.retirement-status-tile[data-tone=authorise]{--accent:#ffda03}.retirement-status-tile[data-tone=deliver]{--accent:#7dc9ff}.retirement-status-tile[data-tone=complete]{--accent:#82dca6}
+.retirement-status-tile[data-tone=authorise]{--accent:#ffda03}.retirement-status-tile[data-tone=deliver]{--accent:#7dc9ff}.retirement-status-tile[data-tone=complete]{--accent:#ff8888;background:linear-gradient(135deg,#783c466e,#311d2db5);border-color:#ff888866}
 .retirement-status-tile[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
 .retirement-status-tile:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 4px 14px #0005}
 .retirement-status-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--accent)}
@@ -71,7 +54,7 @@
 .retirement-group-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;border-bottom:1px solid #8ba6bd36;padding-bottom:12px}
 .retirement-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
 .retirement-designed-view .retirement-designed-card{--accent:#ffda03;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:10px;padding:12px;border:1px solid #7f9db455;border-radius:12px;background:linear-gradient(145deg,#2c4355a6,#172734d0);box-shadow:inset 0 1px #ffffff0c}
-.retirement-designed-card[data-tone=deliver]{--accent:#80caff}.retirement-designed-card[data-tone=complete]{--accent:#94dfab}
+.retirement-designed-card[data-tone=deliver]{--accent:#80caff}.retirement-designed-card[data-tone=complete]{--accent:#ff9393}
 .retirement-designed-view .retirement-designed-card:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 5px 16px #0005}
 .retirement-card-head{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center}
 .retirement-card-photo{display:grid;place-items:center;width:56px;height:56px;overflow:hidden;border-radius:9px;background:#e2e8ef12;border:1px solid #b1c9dc30}
@@ -95,6 +78,11 @@
 .retirement-empty-state strong{font-size:13px;color:#edf4fb}.retirement-empty-state p{margin:0;color:#b9cbd9;font-size:11px;line-height:1.4}
 .retirement-empty-state button{margin-top:5px}
 .incident-guide-tile:focus-visible,.retirement-status-tile:focus-visible,.retirement-designed-card:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
-@media(max-width:820px){.incident-guide-nav,.incident-summary-tiles,.retirement-status-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.incident-guide-nav .incident-guide-tile{min-height:145px}}
-@media(max-width:520px){.equipment-section-intro{padding:12px;gap:10px}.equipment-section-intro>.equipment-record-svg{width:38px;height:38px;flex-basis:38px;padding:7px}.equipment-section-intro h2{font-size:17px}.incident-guide-nav{gap:7px}.incident-guide-nav .incident-guide-tile{padding:10px;gap:8px;min-height:150px}.incident-guide-nav .incident-guide-copy strong{font-size:13px}.incident-guide-count strong{font-size:23px}.incident-guide-icon{width:33px;height:33px}.incident-guide-nav .incident-guide-icon .equipment-record-svg{width:20px;height:20px}.incident-summary-block,.equipment-incident-panel.incident-economic-list-panel,.retirement-card-section{padding:11px}.incident-summary-tile{padding:9px;gap:6px}.incident-summary-tile>.equipment-record-svg{width:18px;height:18px}.incident-summary-tile strong{font-size:15px}.retirement-status-tile{padding:10px;min-height:100px}.retirement-status-top strong{font-size:23px}.retirement-group-header{gap:6px}.retirement-card-grid{gap:8px}}
+@media(max-width:820px){.incident-guide-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.incident-guide-nav .incident-guide-tile{min-height:145px}}
+@media(max-width:520px){.equipment-section-intro{padding:12px;gap:10px}.equipment-section-intro>.equipment-record-svg{width:38px;height:38px;flex-basis:38px;padding:7px}.equipment-section-intro h2{font-size:17px}.incident-guide-nav{gap:7px}.incident-guide-nav .incident-guide-tile{padding:10px;gap:8px;min-height:150px}.incident-guide-nav .incident-guide-copy strong{font-size:13px}.incident-guide-count strong{font-size:23px}.incident-guide-icon{width:33px;height:33px}.incident-guide-nav .incident-guide-icon .equipment-record-svg{width:20px;height:20px}.equipment-incident-panel.incident-economic-list-panel,.retirement-card-section{padding:11px}.retirement-status-tile{padding:10px;min-height:100px}.retirement-status-top strong{font-size:23px}.retirement-group-header{gap:6px}.retirement-card-grid{gap:8px}}
 @media(prefers-reduced-motion:reduce){.incident-guide-nav .incident-guide-tile,.retirement-status-tile,.retirement-designed-view .retirement-designed-card{transition:none;transform:none}}
+
+.retirement-card-section[data-tone=complete]{border-color:#c8758160;background:linear-gradient(135deg,#552a3560,#18263399)}
+@media(max-width:520px){.retirement-status-nav{gap:6px}.retirement-status-tile{padding:8px;gap:7px}.retirement-status-copy strong{font-size:11px;overflow-wrap:anywhere}.retirement-status-copy small{font-size:10px;overflow-wrap:anywhere}.retirement-status-top strong{font-size:21px}.retirement-status-top .equipment-record-svg{width:19px;height:19px}}
+
+.incident-list-heading h2,.retirement-group-header h2{font-size:15px;font-weight:700;margin:0;line-height:1.3;color:#edf4fb}.incident-list-heading p,.retirement-group-header p{font-size:11px;line-height:1.4;color:#bacbd9;margin:3px 0 0}
