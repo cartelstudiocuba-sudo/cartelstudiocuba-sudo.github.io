@@ -3467,3 +3467,11 @@ dialog#editor.incident-control-dialog #fields{gap:5px;padding-block:1px 3px;scro
 .incident-control-dialog .retirement-followup-copy small{font-size:10px;line-height:1.2}
 dialog#editor.incident-control-dialog footer .incident-control-footer>button{min-height:36px;padding-block:6px}
 @media(max-width:420px){.incident-control-dialog .incident-workflow-hero{grid-template-columns:56px minmax(0,1fr);padding:6px}.incident-control-dialog .equipment-move-copy strong{font-size:14px}.incident-control-dialog .incident-control-metric{padding:5px;gap:5px}.incident-control-dialog .incident-control-metric>.equipment-record-svg{width:16px;height:16px;flex-basis:16px}.incident-control-dialog .incident-control-metric strong{font-size:11px}.incident-control-dialog .incident-control-action{padding:6px}}
+
+/* Animated back button, scoped to technical incidence detail. */
+dialog#editor.incident-control-dialog footer .incident-control-footer>.incident-control-back{display:flex;align-items:center;justify-content:center;gap:7px;transition:transform .18s cubic-bezier(.2,.7,.2,1),background .18s,border-color .18s,box-shadow .18s;will-change:transform}
+.incident-control-back>.equipment-record-svg{width:16px;height:16px;flex:none;color:#b4d9f5;transition:transform .18s ease,color .18s}
+@media(hover:hover) and (pointer:fine){dialog#editor.incident-control-dialog footer .incident-control-footer>.incident-control-back:hover{transform:translateY(-2px);background:#8dbce71c;border-color:#9bcaff99;box-shadow:0 4px 12px #0004}.incident-control-back:hover>.equipment-record-svg{transform:translateX(-3px);color:#ffda03}}
+dialog#editor.incident-control-dialog footer .incident-control-footer>.incident-control-back:active{transform:scale(.98);background:#8dbce728}
+.incident-control-back:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){dialog#editor.incident-control-dialog footer .incident-control-footer>.incident-control-back,.incident-control-back>.equipment-record-svg{transition:none;transform:none!important}}
