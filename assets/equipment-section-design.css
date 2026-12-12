@@ -86,3 +86,39 @@
 @media(max-width:520px){.retirement-status-nav{gap:6px}.retirement-status-tile{padding:8px;gap:7px}.retirement-status-copy strong{font-size:11px;overflow-wrap:anywhere}.retirement-status-copy small{font-size:10px;overflow-wrap:anywhere}.retirement-status-top strong{font-size:21px}.retirement-status-top .equipment-record-svg{width:19px;height:19px}}
 
 .incident-list-heading h2,.retirement-group-header h2{font-size:15px;font-weight:700;margin:0;line-height:1.3;color:#edf4fb}.incident-list-heading p,.retirement-group-header p{font-size:11px;line-height:1.4;color:#bacbd9;margin:3px 0 0}
+
+/* Compact status selectors and shared list/card controls. */
+.incident-guide-nav,.retirement-status-nav{gap:7px;margin:0 0 9px}
+.incident-guide-nav .incident-guide-tile,.retirement-status-nav .retirement-status-tile{display:grid;grid-template-columns:26px minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;justify-content:stretch;min-height:55px;gap:7px;padding:8px 10px;border-radius:10px;text-align:left}
+.incident-guide-nav .incident-guide-tile::before{top:7px;bottom:7px;width:2px}
+.incident-guide-nav .incident-guide-top,.retirement-status-nav .retirement-status-top{display:contents}
+.incident-guide-nav .incident-guide-icon,.retirement-status-nav .retirement-status-top>.equipment-record-svg{grid-column:1;grid-row:1;width:25px;height:25px;min-width:0;border-radius:6px}
+.incident-guide-nav .incident-guide-icon .equipment-record-svg{width:16px;height:16px}
+.incident-guide-nav .incident-guide-copy,.retirement-status-nav .retirement-status-copy{grid-column:2;grid-row:1;display:block;min-width:0}
+.incident-guide-nav .incident-guide-copy strong,.retirement-status-nav .retirement-status-copy strong{display:block;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.incident-guide-nav .incident-guide-copy small,.incident-guide-nav .incident-guide-count small,.incident-guide-nav .incident-guide-tile>span.incident-guide-end,.retirement-status-nav .retirement-status-copy small{display:none}
+.incident-guide-nav .incident-guide-count,.retirement-status-nav .retirement-status-top>strong{grid-column:3;grid-row:1;align-self:center}
+.incident-guide-nav .incident-guide-count strong,.retirement-status-nav .retirement-status-top strong{font-size:20px;line-height:1.1}
+.retirement-status-nav .retirement-status-top>.equipment-record-svg{width:20px;height:20px}
+.equipment-status-filters{gap:6px;margin-bottom:9px}
+.equipment-status-filters>input[type=search]{flex:1 1 200px;min-width:150px}
+.equipment-status-filters select{min-height:34px}
+.equipment-status-filters .equipment-incident-date{display:flex;align-items:center;gap:5px;min-width:0}
+.equipment-status-filters .equipment-incident-date input{min-width:0;max-width:145px}
+.equipment-incident-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.equipment-incident-summary-card{display:grid;gap:9px;text-align:left;padding:11px;border:1px solid #85b2d34d;border-radius:11px;background:linear-gradient(135deg,#30485e91,#182735a8);color:#eaf1f8;transition:transform .18s,border-color .18s,box-shadow .18s;min-width:0}
+.equipment-incident-summary-card:hover{transform:translateY(-2px);border-color:#ffda03;box-shadow:0 5px 16px #0004}
+.equipment-incident-summary-card:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+.equipment-incident-summary-card .equipment-incident-badge{justify-self:start}
+.equipment-incident-summary-head{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0}
+.equipment-incident-summary-head>.equipment-record-svg{width:16px;height:16px;flex:none;color:#a8cee9}
+.equipment-incident-summary-card p{margin:0;font-size:12px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.equipment-incident-summary-meta{display:flex;flex-wrap:wrap;gap:5px 12px;padding-top:7px;border-top:1px solid #ffffff22;color:#baccdd}
+.equipment-incident-summary-meta small{font-size:10px}
+.retirement-list-state.authorise{background:#ffda0317;color:#ffe579;border-color:#ffda0350}
+.retirement-list-state.deliver{background:#65b8f21a;color:#b7e0ff;border-color:#65b8f250}
+.retirement-list-state.complete{background:#f5767617;color:#ffc0c0;border-color:#f5767650}
+.equipment-status-record-list tbody tr{cursor:pointer;transition:background .18s}
+.equipment-status-record-list tbody tr:hover{background:#ffda030d}
+@media(max-width:520px){.incident-guide-nav .incident-guide-tile,.retirement-status-nav .retirement-status-tile{grid-template-columns:18px minmax(0,1fr) auto;gap:5px;padding:7px 6px;min-height:51px}.incident-guide-nav .incident-guide-icon,.retirement-status-nav .retirement-status-top>.equipment-record-svg{width:18px;height:18px}.incident-guide-nav .incident-guide-icon .equipment-record-svg{width:13px;height:13px}.incident-guide-nav .incident-guide-copy strong,.retirement-status-nav .retirement-status-copy strong{font-size:10px}.incident-guide-nav .incident-guide-count strong,.retirement-status-nav .retirement-status-top strong{font-size:16px}.equipment-status-filters .equipment-incident-date{flex:1 1 43%}.equipment-status-filters .equipment-incident-date input{max-width:100%;flex:1;min-width:0}.equipment-status-filters>input[type=search]{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.equipment-incident-summary-card,.equipment-status-record-list tbody tr{transition:none;transform:none}}
