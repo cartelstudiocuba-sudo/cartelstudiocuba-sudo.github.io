@@ -199,3 +199,27 @@ dialog#editor.equipment-retirement-detail-dialog footer .retirement-detail-foote
 .incident-followup-card-date small{font-size:9px;color:#bbcedd;line-height:1.2}.incident-followup-card-date strong{font-size:10px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
 @media(max-width:1050px){.equipment-incident-card-grid.incident-followup-visual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:610px){.equipment-incident-card-grid.incident-followup-visual-grid{grid-template-columns:minmax(0,1fr);gap:9px}.equipment-incident-panel.incident-followup-open-grid{padding:0 2px 6px}.incident-followup-visual-card.equipment-incident-summary-card{padding:10px;min-height:195px}}
+
+/* Denser follow-up cards, without changing other incident views. */
+.equipment-incident-panel.incident-followup-open-grid{gap:8px}
+.equipment-incident-card-grid.incident-followup-visual-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.incident-followup-visual-card.equipment-incident-summary-card{grid-template-rows:58px auto auto 1fr;gap:6px;padding:9px 10px;min-height:176px;border-radius:10px}
+.incident-followup-card-head{grid-template-columns:48px minmax(0,1fr) 14px;gap:7px}
+.incident-followup-card-photo{width:48px;height:48px;border-radius:7px}
+.incident-followup-card-identity{gap:2px}
+.incident-followup-card-identity>strong{font-size:12px}.incident-followup-card-identity>small{font-size:10px}
+.incident-followup-card-head>.equipment-record-svg{width:15px;height:15px}
+.incident-followup-card-state{font-size:9px;padding:2px 5px}
+.incident-followup-card-problem,.incident-followup-card-action{min-height:35px;gap:3px}
+.incident-followup-card-problem>small,.incident-followup-card-action small{font-size:9px}
+.incident-followup-visual-card .incident-followup-card-problem p,.incident-followup-visual-card .incident-followup-card-action p{font-size:11px;line-height:1.25}
+.incident-followup-card-action{grid-template-columns:16px minmax(0,1fr);gap:5px}
+.incident-followup-card-action>.equipment-record-svg{width:15px;height:15px}
+.incident-followup-card-action>span{gap:2px}
+.incident-followup-card-dates{padding-top:5px;gap:4px}
+.incident-followup-card-date{gap:4px}
+.incident-followup-card-date>.equipment-record-svg{width:13px;height:13px}
+.incident-followup-card-date+.incident-followup-card-date{padding-left:4px}
+@media(max-width:1150px){.equipment-incident-card-grid.incident-followup-visual-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:850px){.equipment-incident-card-grid.incident-followup-visual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.equipment-incident-card-grid.incident-followup-visual-grid{grid-template-columns:minmax(0,1fr)}}
