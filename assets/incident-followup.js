@@ -319,7 +319,8 @@ async function incidentV2Detail(i){
  const epoch=getEpoch(),p=item(i.item_id),hero=incidentHero(i,p),heroCopy=hero.querySelector('.equipment-move-copy');appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);
  const operational=badge(i.operational_state==='active'?'Equipo activo':'Equipo inactivo','incident-control-operational');operational.dataset.active=String(i.operational_state==='active');const chips=n('div',null,'incident-control-chips');chips.append(heroCopy.querySelector('.equipment-incident-badge'),operational);heroCopy.append(chips,n('small','Valor del equipo · '+money(p?.unit_value||0),'incident-control-value'));root.append(hero);
  const list=i.obligations||[],open=list.filter(isObOpen),requestedTask=getTaskId();
- let selected=(requestedTask&&list.find(o=>o.task_id===requestedTask))||open[0]||list[0],caps={},planTasks=[];
+ const requestedObligation=new URLSearchParams(globalThis.location?.search||'').get('obligation');
+ let selected=(requestedTask&&list.find(o=>o.task_id===requestedTask))||(requestedObligation&&open.find(o=>o.id===requestedObligation))||open[0]||list[0],caps={},planTasks=[];
  const metrics=n('section',null,'incident-control-metrics'),assigned=n('strong','—'),planning=n('small','Consultar Plan de Trabajo','incident-control-planning');
  function metric(icon,label,value){const box=n('div',null,'incident-control-metric'),copy=n('div');copy.append(n('small',label),typeof value==='string'?n('strong',value):value);box.append(recordIcon(icon),copy);metrics.append(box);return copy;}
  metric('calendar','Detección',i.detected_on||'—');metric('person','Responsable',i.responsible||'Sin asignar');metric('folder','Proyecto',i.project||'Sin asignar');metric('clipboard','Asignado',assigned).append(planning);root.append(metrics);
