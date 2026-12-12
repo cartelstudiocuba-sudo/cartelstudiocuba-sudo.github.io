@@ -2542,6 +2542,20 @@ const obBalance=o=>['exempt','rejected'].includes(o.status)?0:Math.max(0,Number(
 let incidentV2Filter='';let incidentV2Mode='detected';
 // Keep the legacy evaluation state visible under the unified follow-up tab.
 const incidentListGroup=state=>state==='review'?'repair':state;
+// Independent display preferences for the two status-based equipment views.
+let incidentRecordView='list',incidentEconomicView='cards',incidentRecordSort='created',incidentEconomicSort='state',retirementRecordView='cards',retirementRecordSort='created',retirementFrom='',retirementTo='';
+const equipmentRecordOrderOptions=[['created','Por creación'],['oldest','Más antiguos'],['modified','Por modificación'],['name-asc','Nombre A–Z'],['name-desc','Nombre Z–A'],['code-asc','Código ascendente'],['code-desc','Código descendente']];
+function compareEquipmentRecords(a,b,order,project){
+ const x=project(a),y=project(b),name=inventoryCollator.compare(x.name||'',y.name||''),code=inventoryCollator.compare(x.code||'',y.code||''),created=(Date.parse(y.created||'')||0)-(Date.parse(x.created||'')||0),modified=(Date.parse(y.modified||y.created||'')||0)-(Date.parse(x.modified||x.created||'')||0);
+ return ({created,oldest:-created,modified,'name-asc':name,'name-desc':-name,'code-asc':code,'code-desc':-code}[order]??created)||name||code||String(x.id||'').localeCompare(String(y.id||''));
+}
+function equipmentRecordTable(headers,records,cells,open,label){
+ const view=table(headers,records.map(cells));view.classList.add('equipment-incident-clickable','equipment-status-record-list');
+ [...view.querySelectorAll('tbody tr')].forEach((row,index)=>{const record=records[index],p=item(record.item_id||record.i?.item_id);row.tabIndex=0;row.setAttribute('aria-label',label+' · '+(p?.name||'Equipo'));row.onclick=()=>open(record);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(record);}};});return view;
+}
+function equipmentStatusCell(p){const cell=n('span',null,'equipment-incident-equipment'),picture=n('span',null,'equipment-incident-thumbnail'),copy=n('span');picture.append(photo(p,true,true));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'));cell.append(picture,copy);return cell;}
+function equipmentRecordDateField(label,value,onChange){const wrap=n('label',null,'equipment-incident-date'),input=n('input');input.type='date';input.value=value;input.setAttribute('aria-label',label);input.onchange=()=>onChange(input.value);wrap.append(n('span',label),input);return wrap;}
+function incidentRecordProjection(i){const p=item(i.item_id);return {id:i.id,name:p?.name,code:p?.code,created:i.created_at||i.detected_on,modified:i.updated_at||i.detected_on};}
 function incidentV2List(){
  const nav=n('div',null,'equipment-incident-metrics incident-guide-nav'),result=n('section',null,'equipment-incident-panel'),rows=data.incidents||[];
  const economic=rows.flatMap(i=>(i.obligations||[]).filter(o=>o.kind==='economic').map(o=>({i,o})));
@@ -2553,16 +2567,15 @@ function incidentV2List(){
  ];
  if(status&&['detected','review','repair','resolved','economic'].includes(status))incidentV2Mode=incidentListGroup(status);
  const filters=toolbar(searchInput('Buscar equipo, código o responsable…',draw));const selectFilter=select([['','Todos los seguimientos'],['diagnosis','Diagnóstico'],['repair','Reparación'],['replacement','Reposición de equipos'],['accessory','Reposición de accesorios'],['spare','Adquisición de repuestos'],['economic','Reposición económica'],['retirement','Bajas pendientes'],['overdue','Seguimientos vencidos']],incidentV2Filter,v=>{incidentV2Filter=v;draw();});filters.append(selectFilter);
- const dateField=(label,value,onChange)=>{const wrap=n('label',null,'equipment-incident-date'),input=n('input');input.type='date';input.value=value;input.setAttribute('aria-label',label);input.onchange=()=>{onChange(input.value);draw();};wrap.append(n('span',label),input);return wrap;};
- filters.append(dateField('Desde',incidentFrom,v=>incidentFrom=v),dateField('Hasta',incidentTo,v=>incidentTo=v));filters.classList.add('equipment-catalog-toolbar','grouping-toolbar','equipment-incident-filters');
+ const sortFilter=select([...equipmentRecordOrderOptions,['state','Por estado']],incidentV2Mode==='economic'?incidentEconomicSort:incidentRecordSort,v=>{if(incidentV2Mode==='economic')incidentEconomicSort=v;else incidentRecordSort=v;draw();});sortFilter.setAttribute('aria-label','Orden de incidencias');
+ const viewFilter=select([['cards','▦ Tarjetas'],['list','☰ Lista']],incidentV2Mode==='economic'?incidentEconomicView:incidentRecordView,v=>{if(incidentV2Mode==='economic')incidentEconomicView=v;else incidentRecordView=v;draw();});viewFilter.setAttribute('aria-label','Tipo de vista');
+ filters.append(equipmentRecordDateField('Desde',incidentFrom,v=>{incidentFrom=v;draw();}),equipmentRecordDateField('Hasta',incidentTo,v=>{incidentTo=v;draw();}),sortFilter,viewFilter);filters.classList.add('equipment-catalog-toolbar','grouping-toolbar','equipment-incident-filters','equipment-status-filters');
  const results=n('div',null,'equipment-incident-results single-panel');results.append(result);content.append(nav,filters,results);
  function inRange(date){return (!incidentFrom||date>=incidentFrom)&&(!incidentTo||date<=incidentTo);}
- function equipmentCell(p){const cell=n('span',null,'equipment-incident-equipment'),picture=n('span',null,'equipment-incident-thumbnail'),copy=n('span');picture.append(photo(p,true,true));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'));cell.append(picture,copy);return cell;}
- function clickableRecords(headers,records,cells,open,label){const view=table(headers,records.map(cells));view.classList.add('equipment-incident-clickable');[...view.querySelectorAll('tbody tr')].forEach((row,index)=>{const record=records[index];row.tabIndex=0;row.setAttribute('aria-label',label+' · '+(item(record.item_id)?.name||'Equipo'));row.onclick=()=>open(record);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(record);}};});return view;}
  function draw(){
-  nav.replaceChildren();result.replaceChildren();result.classList.toggle('incident-economic-list-panel',incidentV2Mode==='economic');selectFilter.hidden=incidentV2Mode!=='repair';
+  nav.replaceChildren();result.replaceChildren();result.classList.toggle('incident-economic-list-panel',incidentV2Mode==='economic');selectFilter.hidden=incidentV2Mode!=='repair';sortFilter.value=incidentV2Mode==='economic'?incidentEconomicSort:incidentRecordSort;viewFilter.value=incidentV2Mode==='economic'?incidentEconomicView:incidentRecordView;sortFilter.querySelector('option[value=state]').hidden=incidentV2Mode!=='economic';
   for(const [key,label,icon,count,description,unit] of navigation){
-   const button=b('','equipment-incident-metric incident-guide-tile',()=>{incidentV2Mode=key;status=key;incidentV2Filter='';selectFilter.value='';draw();});button.dataset.tone=key;button.setAttribute('aria-pressed',String(incidentV2Mode===key));
+   const button=b('','equipment-incident-metric incident-guide-tile',()=>{incidentV2Mode=key;status=key;incidentV2Filter='';selectFilter.value='';draw();});button.dataset.tone=key;button.title=description;button.setAttribute('aria-pressed',String(incidentV2Mode===key));
    const top=n('span',null,'incident-guide-top'),glyph=n('span',null,'incident-guide-icon'),number=n('span',null,'incident-guide-count');glyph.append(recordIcon(icon));number.append(n('strong',String(count)),n('small',unit));top.append(glyph,number);
    const copy=n('span',null,'incident-guide-copy');copy.append(n('strong',label),n('small',description));const end=n('span',null,'incident-guide-end');end.append(n('span',incidentV2Mode===key?'Vista actual':'Consultar'),recordIcon(incidentV2Mode===key?'check':'chevron-right'));button.append(top,copy,end);nav.append(button);
   }
@@ -2571,14 +2584,18 @@ function incidentV2List(){
   if(incidentV2Mode==='economic'){
    const list=economic.filter(({i,o})=>match(i,o));
    const cards=n('div',null,'incident-economic-grid');const order={destination_pending:0,approval:1,pending:2,partial:3,paid:4,exempt:5,rejected:6};
-   list.sort((a,b)=>(order[a.o.status]??9)-(order[b.o.status]??9)||String(b.i.detected_on).localeCompare(String(a.i.detected_on)));
-   for(const {i,o} of list)cards.append(economicCard(i,o));const listHead=n('header',null,'incident-list-heading'),listCopy=n('div');listCopy.append(n('h2','Reposiciones económicas'),n('p','Consulta cada compromiso, sus pagos y el destino del equipo.'));listHead.append(listCopy,n('span',list.length+' '+(list.length===1?'registro':'registros'),'incident-list-count'));result.append(listHead,list.length?cards:sectionEmpty('No hay reposiciones económicas.'));return;
+   list.sort((a,b)=>incidentEconomicSort==='state'?((order[a.o.status]??9)-(order[b.o.status]??9)||compareEquipmentRecords(a,b,'created',x=>incidentRecordProjection(x.i))):compareEquipmentRecords(a,b,incidentEconomicSort,x=>incidentRecordProjection(x.i)));
+   if(incidentEconomicView==='cards')for(const {i,o} of list)cards.append(economicCard(i,o));
+   const listHead=n('header',null,'incident-list-heading'),listCopy=n('div');listCopy.append(n('h2','Reposiciones económicas'),n('p','Consulta cada compromiso, sus pagos y el destino del equipo.'));listHead.append(listCopy,n('span',list.length+' '+(list.length===1?'registro':'registros'),'incident-list-count'));
+   result.append(listHead,list.length?(incidentEconomicView==='cards'?cards:equipmentRecordTable(['Equipo','Responsable','Total','Pagado','Pendiente','Fecha límite','Estado'],list,({i,o})=>[equipmentStatusCell(item(i.item_id)),o.payer||'—',currencyAmount(o.amount,o.currency),currencyAmount(o.recovered||0,o.currency),currencyAmount(obBalance(o),o.currency),o.due_on||'—',economicBadge(o)],({i,o})=>void economicDetail(i,o),'Ver reposición económica')):sectionEmpty('No hay reposiciones económicas.'));return;
   }
   const list=rows.filter(i=>incidentListGroup(i.status)===incidentV2Mode&&match(i)&&(!incidentV2Filter||(i.obligations||[]).some(o=>isObOpen(o)&&(incidentV2Filter==='overdue'?overdueOb(o):incidentV2Filter==='repair'?['repair','repairing','preventive','limitations'].includes(o.kind):o.kind===incidentV2Filter))));
-  list.sort((a,b)=>String(b.detected_on).localeCompare(String(a.detected_on)));
+  list.sort((a,b)=>compareEquipmentRecords(a,b,incidentRecordSort,incidentRecordProjection));
   result.append(n('h2','Incidencias ('+list.length+')'));
   const stateLabel=i=>i.archived_at?'Archivada':i.status==='repair'&&i.workflow_version===2?'En seguimiento':i.status==='review'?'En evaluación':i.status==='resolved'?'Cerrada':incidentNames[i.status]||i.status;
-  result.append(list.length?clickableRecords(['Equipo','Descripción de la incidencia','Detectada','Última actualización','Estado'],list,i=>[equipmentCell(item(i.item_id)),i.problem||'—',i.detected_on,i.updated_at?localDay(i.updated_at):'—',badge(stateLabel(i),'equipment-incident-badge '+i.status)],incidentDetail,'Ver detalle de incidencia'):sectionEmpty('No hay incidencias en esta selección.'));
+  if(!list.length)result.append(sectionEmpty('No hay incidencias en esta selección.'));
+  else if(incidentRecordView==='list')result.append(equipmentRecordTable(['Equipo','Descripción de la incidencia','Detectada','Última actualización','Estado'],list,i=>[equipmentStatusCell(item(i.item_id)),i.problem||'—',i.detected_on,i.updated_at?localDay(i.updated_at):'—',badge(stateLabel(i),'equipment-incident-badge '+i.status)],incidentDetail,'Ver detalle de incidencia'));
+  else{const grid=n('div',null,'equipment-incident-card-grid');for(const i of list){const p=item(i.item_id),card=b('','equipment-incident-summary-card',()=>incidentDetail(i)),head=n('div',null,'equipment-incident-summary-head'),meta=n('div',null,'equipment-incident-summary-meta');head.append(equipmentStatusCell(p),recordIcon('chevron-right'));meta.append(n('small','Detectada: '+(i.detected_on||'—')),n('small','Actualizada: '+(i.updated_at?localDay(i.updated_at):'—')));card.append(head,badge(stateLabel(i),'equipment-incident-badge '+i.status),n('p',i.problem||'—'),meta);card.setAttribute('aria-label','Ver detalle de incidencia · '+(p?.name||'Equipo'));grid.append(card);}result.append(grid);}
 
  }
  draw();
@@ -2606,9 +2623,11 @@ function retirementStages(incidents,movements,lookup){
  return {pending,completed:movements.filter(m=>m.kind==='retire'&&!pendingSingleUnits.has(m.item_id))};
 }
 function retirementsView(){
- const intro=n('header',null,'equipment-section-intro equipment-retirement-intro'),introCopy=n('div');introCopy.append(n('small','CONTROL DE INVENTARIO'),n('h2','Bajas de equipamiento'),n('p','Consulta las solicitudes, las entregas pendientes y el historial de equipos retirados del inventario.'));intro.append(recordIcon('retire'),introCopy);
- const controls=toolbar(searchInput('Buscar equipo, código, receptor o motivo…',draw));controls.classList.add('equipment-catalog-toolbar','grouping-toolbar','retirement-search');
- const root=n('section',null,'equipment-retirement-view retirement-designed-view');content.append(intro,controls,root);let allRetired=null,loading=true,loadError=false,filter='authorise';
+ const nav=n('div',null,'retirement-status-nav');nav.setAttribute('aria-label','Estados de baja');
+ const order=select(equipmentRecordOrderOptions,retirementRecordSort,v=>{retirementRecordSort=v;draw();});order.setAttribute('aria-label','Orden de bajas');
+ const view=select([['cards','▦ Tarjetas'],['list','☰ Lista']],retirementRecordView,v=>{retirementRecordView=v;draw();});view.setAttribute('aria-label','Tipo de vista');
+ const controls=toolbar(searchInput('Buscar equipo, código, receptor o motivo…',draw),equipmentRecordDateField('Desde',retirementFrom,v=>{retirementFrom=v;draw();}),equipmentRecordDateField('Hasta',retirementTo,v=>{retirementTo=v;draw();}),order,view);controls.classList.add('equipment-catalog-toolbar','grouping-toolbar','retirement-search','equipment-status-filters');
+ const root=n('section',null,'equipment-retirement-view retirement-designed-view');content.append(nav,controls,root);let allRetired=null,loading=true,loadError=false,filter='authorise';
  function empty(icon,title,description){const box=n('div',null,'retirement-empty-state'),glyph=n('span',null,'retirement-empty-icon');glyph.append(recordIcon(icon));box.append(glyph,n('strong',title),n('p',description));return box;}
  function chip(icon,label,value,tone){const cell=n('span',null,'retirement-card-fact');cell.dataset.tone=tone||'';const copy=n('span');copy.append(n('small',label),n('strong',value));cell.append(recordIcon(icon),copy);return cell;}
  function card(p,stage,tone,details,action,handler){
@@ -2616,28 +2635,35 @@ function retirementsView(){
   const flag=n('span',null,'retirement-card-stage');flag.append(recordIcon(tone==='complete'?'check':tone==='authorise'?'shield-check':'transfer'),n('span',stage));const body=n('span',null,'retirement-card-details');body.append(...details);const footer=n('span',null,'retirement-card-action');footer.append(n('span',action),recordIcon('chevron-right'));el.append(header,flag,body,footer);return el;
  }
  function draw(){
-  root.replaceChildren();const match=fields=>normalize(fields.filter(Boolean).join(' ')).includes(normalize(search));
+  root.replaceChildren();nav.replaceChildren();const match=fields=>normalize(fields.filter(Boolean).join(' ')).includes(normalize(search));const range=date=>{const day=String(date||'').slice(0,10);return (!retirementFrom||day>=retirementFrom)&&(!retirementTo||day<=retirementTo);};
   const stages=retirementStages(data.incidents||[],allRetired||data.movements||[],item);
-  const pending=stages.pending.filter(({i,o})=>match([item(i.item_id)?.name,item(i.item_id)?.code,o.payer,o.destination_plan?.note,o.description]));
+  const pending=stages.pending.filter(({i,o})=>range(i.detected_on)&&match([item(i.item_id)?.name,item(i.item_id)?.code,o.payer,o.destination_plan?.note,o.description,i.responsible])).sort((a,b)=>compareEquipmentRecords(a,b,retirementRecordSort,x=>incidentRecordProjection(x.i)));
   const toAuthorise=({o})=>o.kind==='retirement'?(!o.retirement_stage||o.retirement_stage==='requested'):o.destination_plan.stage==='proposed';
   const authorise=pending.filter(toAuthorise),deliver=pending.filter(x=>!toAuthorise(x));
-  const completed=stages.completed.filter(m=>match([item(m.item_id)?.name,item(m.item_id)?.code,m.notes,m.responsible,m.received_by])).sort((a,b)=>String(b.occurred_at).localeCompare(String(a.occurred_at)));
-  const nav=n('div',null,'retirement-status-nav');nav.setAttribute('aria-label','Estados de baja');for(const [key,label,description,value,icon,tone] of [['authorise','Por autorizar','Pendientes de aprobación',String(authorise.length),'shield-check','authorise'],['deliver','Por entregar','Pendientes de recepción física',String(deliver.length),'transfer','deliver'],['complete','Bajas definitivas','Equipos retirados del inventario',loading||loadError?'…':String(completed.length),'retire','complete']]){
-   const tile=b('','retirement-status-tile',()=>{filter=key;draw();});tile.dataset.tone=tone;tile.setAttribute('aria-pressed',String(filter===key));const top=n('span',null,'retirement-status-top');top.append(recordIcon(icon),n('strong',value));const copy=n('span',null,'retirement-status-copy');copy.append(n('strong',label),n('small',description));tile.append(top,copy);nav.append(tile);
-  }root.append(nav);
+  const completed=stages.completed.filter(m=>range(m.occurred_at)&&match([item(m.item_id)?.name,item(m.item_id)?.code,m.notes,m.responsible,m.received_by])).sort((a,b)=>compareEquipmentRecords(a,b,retirementRecordSort,m=>({id:m.id,name:item(m.item_id)?.name,code:item(m.item_id)?.code,created:m.occurred_at,modified:m.occurred_at})));
+  for(const [key,label,description,value,icon,tone] of [['authorise','Por autorizar','Pendientes de aprobación',String(authorise.length),'shield-check','authorise'],['deliver','Por entregar','Pendientes de recepción física',String(deliver.length),'transfer','deliver'],['complete','Bajas definitivas','Equipos retirados del inventario',loading||loadError?'…':String(completed.length),'retire','complete']]){
+   const tile=b('','retirement-status-tile',()=>{filter=key;draw();});tile.dataset.tone=tone;tile.title=description;tile.setAttribute('aria-pressed',String(filter===key));const top=n('span',null,'retirement-status-top');top.append(recordIcon(icon),n('strong',value));const copy=n('span',null,'retirement-status-copy');copy.append(n('strong',label),n('small',description));tile.append(top,copy);nav.append(tile);
+  }if(retirementFrom&&retirementTo&&retirementFrom>retirementTo){root.append(sectionEmpty('Selecciona un período válido.'));return;}
   function group(title,description,count,tone){const section=n('section',null,'retirement-card-section');section.dataset.tone=tone;const head=n('header',null,'retirement-group-header'),copy=n('div');copy.append(n('h2',title),n('p',description));head.append(copy,n('span',count,'incident-list-count'));section.append(head);root.append(section);return section;}
   if(filter!=='complete'){
    const selected=filter==='authorise'?authorise:deliver,section=group(filter==='authorise'?'Bajas por autorizar':'Bajas por entregar','Solicitudes que aún requieren una actuación antes de la baja definitiva.',String(selected.length),'pending');
    if(!selected.length)section.append(empty('shield-check','No hay bajas en esta etapa','Las solicitudes correspondientes aparecerán aquí cuando se registren.'));
-   else{const grid=n('div',null,'retirement-card-grid');for(const {i,o} of selected){const p=item(i.item_id),authorising=toAuthorise({o}),stage=authorising?'Por autorizar':o.kind==='retirement'&&o.retirement_stage==='handed_over'?'Por firmar':'Por entregar',responsible=authorising?'Jefe de Área':o.kind==='retirement'?'Manager General':o.destination_plan.kind==='retire'?'Manager General':o.payer||'Trabajador que pagó',destination=o.kind==='retirement'?(authorising?'Solicitud de baja':o.retirement_stage==='handed_over'?'Recepción y firma':'Entrega física al Manager General'):o.destination_plan.kind==='retire'?'Recepción por Manager General':'Entrega al pagador';
-    grid.append(card(p,stage,authorising?'authorise':'deliver',[chip('person',authorising?'Autorización':'Recibe',responsible),chip('retire','Destino',destination)],'Consultar trámite',()=>o.kind==='retirement'?incidentDetail(i):void economicDetail(i,o)));}section.append(grid);}
+   else{
+    const detailsFor=({i,o})=>{const authorising=toAuthorise({o}),stage=authorising?'Por autorizar':o.kind==='retirement'&&o.retirement_stage==='handed_over'?'Por firmar':'Por entregar',responsible=authorising?'Jefe de Área':o.kind==='retirement'?'Manager General':o.destination_plan.kind==='retire'?'Manager General':o.payer||'Trabajador que pagó',destination=o.kind==='retirement'?(authorising?'Solicitud de baja':o.retirement_stage==='handed_over'?'Recepción y firma':'Entrega física al Manager General'):o.destination_plan.kind==='retire'?'Recepción por Manager General':'Entrega al pagador';return {authorising,stage,responsible,destination};};
+    const open=({i,o})=>o.kind==='retirement'?incidentDetail(i):void economicDetail(i,o);
+    if(retirementRecordView==='list')section.append(equipmentRecordTable(['Equipo','Estado','Responsable','Destino','Detección'],selected,r=>{const d=detailsFor(r);return [equipmentStatusCell(item(r.i.item_id)),badge(d.stage,'retirement-list-state '+(d.authorising?'authorise':'deliver')),d.responsible,d.destination,r.i.detected_on||'—'];},open,'Consultar trámite de baja'));
+    else{const grid=n('div',null,'retirement-card-grid');for(const r of selected){const {i,o}=r,d=detailsFor(r);grid.append(card(item(i.item_id),d.stage,d.authorising?'authorise':'deliver',[chip('person',d.authorising?'Autorización':'Recibe',d.responsible),chip('retire','Destino',d.destination)],'Consultar trámite',()=>open(r)));}section.append(grid);}
+   }
   }
   if(filter==='complete'){
    const section=group('Bajas definitivas','Equipos retirados del inventario y sus constancias de entrega.',loading||loadError?'…':String(completed.length),'complete');
    if(loading)section.append(empty('clock','Cargando histórico completo','Consultando las bajas registradas.'));
    if(loadError){const error=empty('warning','No se pudo cargar el histórico completo','Se muestran los registros recientes disponibles.');error.append(b('Reintentar','',fetchHistory));section.append(error);}
    if(!completed.length&&!loading&&!loadError)section.append(empty('folder','Todavía no hay bajas registradas','Las bajas definitivas aparecerán aquí con su detalle y constancia.'));
-   if(completed.length){const grid=n('div',null,'retirement-card-grid');for(const m of completed){const p=item(m.item_id),linked=(data.incidents||[]).some(i=>(i.obligations||[]).some(o=>(o.destination?.movement_id===m.id&&o.destination.receipt_signed)||(o.resolution?.movement_id===m.id&&o.resolution.receipt_signed)));grid.append(card(p,'Baja definitiva','complete',[chip('calendar','Fecha',localDay(m.occurred_at)),chip('stock','Unidades',String(m.quantity)),chip('person','Recibe',m.received_by||'Sin receptor registrado'),chip('value','Valor total',money(Number(m.unit_value)*Number(m.quantity)))],linked?'Ver detalle y constancia':'Ver detalle',()=>retirementDetail(m)));}section.append(grid);}
+   if(completed.length){
+    if(retirementRecordView==='list')section.append(equipmentRecordTable(['Equipo','Fecha','Unidades','Recibe','Valor total','Estado'],completed,m=>[equipmentStatusCell(item(m.item_id)),localDay(m.occurred_at),String(m.quantity),m.received_by||'Sin receptor registrado',money(Number(m.unit_value)*Number(m.quantity)),badge('Baja definitiva','retirement-list-state complete')],retirementDetail,'Ver detalle de baja'));
+    else{const grid=n('div',null,'retirement-card-grid');for(const m of completed){const p=item(m.item_id),linked=(data.incidents||[]).some(i=>(i.obligations||[]).some(o=>(o.destination?.movement_id===m.id&&o.destination.receipt_signed)||(o.resolution?.movement_id===m.id&&o.resolution.receipt_signed)));grid.append(card(p,'Baja definitiva','complete',[chip('calendar','Fecha',localDay(m.occurred_at)),chip('stock','Unidades',String(m.quantity)),chip('person','Recibe',m.received_by||'Sin receptor registrado'),chip('value','Valor total',money(Number(m.unit_value)*Number(m.quantity)))],linked?'Ver detalle y constancia':'Ver detalle',()=>retirementDetail(m)));}section.append(grid);}
+   }
   }
  }draw();async function fetchHistory(){loading=true;loadError=false;draw();try{allRetired=await rpc('equipment_retirements');}catch{loadError=true;}finally{loading=false;if(root.isConnected)draw();}}void fetchHistory();
 }
