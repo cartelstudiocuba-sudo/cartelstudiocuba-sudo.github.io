@@ -122,3 +122,43 @@
 .equipment-status-record-list tbody tr:hover{background:#ffda030d}
 @media(max-width:520px){.incident-guide-nav .incident-guide-tile,.retirement-status-nav .retirement-status-tile{grid-template-columns:18px minmax(0,1fr) auto;gap:5px;padding:7px 6px;min-height:51px}.incident-guide-nav .incident-guide-icon,.retirement-status-nav .retirement-status-top>.equipment-record-svg{width:18px;height:18px}.incident-guide-nav .incident-guide-icon .equipment-record-svg{width:13px;height:13px}.incident-guide-nav .incident-guide-copy strong,.retirement-status-nav .retirement-status-copy strong{font-size:10px}.incident-guide-nav .incident-guide-count strong,.retirement-status-nav .retirement-status-top strong{font-size:16px}.equipment-status-filters .equipment-incident-date{flex:1 1 43%}.equipment-status-filters .equipment-incident-date input{max-width:100%;flex:1;min-width:0}.equipment-status-filters>input[type=search]{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.equipment-incident-summary-card,.equipment-status-record-list tbody tr{transition:none;transform:none}}
+
+/* Definitive retirement detail: compact, readable signed receipt. */
+dialog#editor.equipment-retirement-detail-dialog[open]{width:min(510px,calc(100% - 20px));max-height:calc(100dvh - 18px)}
+dialog#editor.equipment-retirement-detail-dialog #fields{gap:8px;padding:1px 2px 3px;scrollbar-gutter:auto}
+.retirement-detail-hero{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px;padding:9px 10px;background:linear-gradient(120deg,#793b4630,#25354688);border:1px solid #f18c8c50;border-radius:11px;min-width:0}
+.retirement-detail-identity{display:grid;gap:4px;min-width:0}
+.retirement-detail-identity>small{color:#b7cadc;font-size:11px}.retirement-detail-identity>strong{font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.retirement-detail-closed{display:flex;align-items:center;gap:5px;width:fit-content;color:#ffc0c0;background:#9b3e4638;border:1px solid #f08d8d68;padding:3px 7px;border-radius:6px;font-size:11px;font-weight:650}
+.retirement-detail-closed>.equipment-record-svg{width:14px;height:14px}
+.retirement-detail-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid #a5c1d74b;border-radius:10px;background:#20394c5c;overflow:hidden}
+.retirement-detail-metric{display:flex;align-items:center;gap:6px;padding:9px 7px;min-width:0}
+.retirement-detail-metric+.retirement-detail-metric{border-left:1px solid #a5c1d739}
+.retirement-detail-metric>span{display:grid;gap:3px;min-width:0}
+.retirement-detail-metric>.equipment-record-svg{width:17px;height:17px;flex:none;color:#9bc9eb}
+.retirement-detail-metric small{font-size:10px;line-height:1.2;color:#b5c9d9}.retirement-detail-metric strong{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+.retirement-detail-panel{display:grid;gap:6px;border:1px solid #95b8d04a;border-radius:10px;background:linear-gradient(135deg,#37556d40,#192a38a0);padding:9px 10px;min-width:0}
+.retirement-detail-panel-head{display:flex;align-items:center;gap:6px;color:#ffda03;font-size:13px}
+.retirement-detail-panel-head>.equipment-record-svg{width:17px;height:17px;flex:none}
+.retirement-detail-reason{display:grid;gap:3px;min-width:0;padding:6px 8px;background:#14273866;border-radius:7px}
+.retirement-detail-reason small{font-size:10px;color:#acc5d9}.retirement-detail-reason p{margin:0;color:#e7eff5;font-size:12px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.retirement-detail-route{display:grid;gap:0}
+.retirement-detail-person{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;position:relative}
+.retirement-detail-person:not(:last-child)::after{content:'';position:absolute;left:13px;top:32px;bottom:-5px;width:1px;background:#7cadd07a}
+.retirement-detail-person-icon{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid #85b9da60;background:#253d50;color:#a5d2f4;z-index:1}
+.retirement-detail-person-icon>.equipment-record-svg{width:16px;height:16px}
+.retirement-detail-person>div{display:grid;gap:2px;min-width:0;border-bottom:1px solid #93abc52e;padding:2px 0 5px}
+.retirement-detail-person:last-child>div{border-bottom:0}
+.retirement-detail-person small{font-size:10px;color:#b2c7d9}.retirement-detail-person strong{font-size:12px;line-height:1.25;overflow-wrap:anywhere}.retirement-detail-role{color:#a9cae5}
+.retirement-detail-proof{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid #a3bbcf48;border-radius:8px;background:#31495d55;color:#c7d7e5}
+.retirement-detail-proof[data-signed=true]{color:#9bf2c0;border-color:#70d49f6c;background:#24644650}
+.retirement-detail-proof>.equipment-record-svg{width:22px;height:22px;flex:none}
+.retirement-detail-proof-copy{display:grid;gap:2px;min-width:0}.retirement-detail-proof-copy strong{font-size:12px}.retirement-detail-proof-copy small{font-size:10px;color:#c1d6d0}
+.retirement-detail-more{border:1px solid #9ab8d045;border-radius:9px;background:#20384a55;min-width:0}
+.retirement-detail-more>summary{display:flex;align-items:center;gap:7px;cursor:pointer;padding:8px 10px;list-style:none;color:#cfe3f4;font-size:12px}
+.retirement-detail-more>summary::-webkit-details-marker{display:none}.retirement-detail-more>summary::marker{content:''}
+.retirement-detail-more>summary strong{flex:1}.retirement-detail-more>summary>.equipment-record-svg{width:16px;height:16px;flex:none}.retirement-detail-more[open]>summary>.equipment-record-svg:last-child{transform:rotate(90deg)}
+.retirement-detail-more-body{padding:8px 10px;display:grid;gap:6px;border-top:1px solid #a5bfd234}.retirement-detail-more-body p{margin:0;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+dialog#editor.equipment-retirement-detail-dialog footer .retirement-detail-footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);width:100%;gap:7px}
+dialog#editor.equipment-retirement-detail-dialog footer .retirement-detail-footer>button{min-height:39px;font-size:11px;white-space:normal;line-height:1.2}
+@media(max-width:420px){.retirement-detail-hero{grid-template-columns:58px minmax(0,1fr);gap:8px}.retirement-detail-identity>strong{font-size:14px}.retirement-detail-metric{padding:7px 5px;gap:4px}.retirement-detail-metric>.equipment-record-svg{width:14px;height:14px}.retirement-detail-metric strong{font-size:11px}.retirement-detail-panel{padding:7px 8px}}
