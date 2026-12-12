@@ -3478,3 +3478,31 @@ dialog#editor.incident-control-dialog footer .incident-control-footer>.incident-
 
 .incident-control-dialog .incident-control-reject{color:#ff9b9b;border-color:#ee77777a;background:#a8494926}
 .incident-control-dialog .incident-control-reject:hover{border-color:#ff8585;background:#a8494940}
+
+/* Proposal A: compact, signed delivery card. */
+dialog#editor.incident-retirement-receipt-dialog[open]{max-height:calc(100dvh - 20px)}
+.incident-retirement-receipt-dialog #fields{gap:12px;scrollbar-gutter:auto;padding:2px}
+.incident-retirement-receipt-dialog .incident-workflow-hero{grid-template-columns:88px minmax(0,1fr);gap:13px;padding:9px 10px;border-radius:11px;background:#ffffff06}
+.incident-retirement-receipt-dialog .incident-workflow-photo{border-radius:9px}
+.incident-retirement-receipt-dialog .equipment-move-copy{gap:5px;border-left:1px solid #ffffff3d;padding-left:12px}
+.incident-retirement-receipt-dialog .equipment-move-copy>strong{font-size:16px;line-height:1.25}
+.retirement-receipt-approved{display:inline-flex;align-items:center;gap:5px;width:fit-content;background:#247743;color:#dffce8;border:1px solid #68ce8190;padding:4px 8px;font-size:11px;font-weight:650}
+.retirement-receipt-approved .equipment-record-svg{height:14px;width:14px}
+.retirement-receipt-identity{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);padding:11px 13px;gap:11px;border:1px solid #ffffff40;border-radius:11px;background:linear-gradient(120deg,#ffffff0a,#ffffff03)}
+.incident-retirement-receipt-dialog .retirement-receipt-identity>label{display:grid;gap:4px;min-width:0;font-size:12px;font-weight:500;color:#cdd8e2;margin:0;padding:0}
+.incident-retirement-receipt-dialog .retirement-receipt-identity>label+label{border-left:1px solid #ffffff38;padding-left:12px}
+.incident-retirement-receipt-dialog .retirement-receipt-identity input{width:100%;min-width:0;min-height:30px;padding:3px 0;border:1px solid transparent;background:transparent;box-shadow:none;color:#f7fafc;font-size:14px;font-weight:650;line-height:1.3}
+.incident-retirement-receipt-dialog .retirement-receipt-identity input:not([readonly]):focus{outline:1px solid #ffda03;outline-offset:2px;border-radius:4px}
+.incident-retirement-receipt-dialog .incident-disposition-sign{padding:10px;border:1px solid #ffffff36;border-radius:12px;background:#ffffff06;gap:10px}
+.retirement-receipt-sign-head{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.retirement-receipt-sign-head strong{font-size:14px;line-height:1.25}
+.incident-retirement-receipt-dialog .retirement-receipt-sign-head button{display:flex;align-items:center;gap:5px;color:#ffda03;background:transparent;border:0;padding:4px 3px;font-size:12px;min-height:28px;box-shadow:none;white-space:nowrap}
+.retirement-receipt-sign-head button .equipment-record-svg{width:15px;height:15px}
+.retirement-receipt-canvas{position:relative;min-width:0}
+.incident-retirement-receipt-dialog .retirement-receipt-canvas canvas{display:block;border-radius:9px;box-sizing:border-box;background:#fff;width:100%;height:auto;aspect-ratio:640/220}
+.retirement-receipt-canvas::after{content:'';position:absolute;left:5%;right:5%;bottom:14%;border-bottom:1px dashed #b4b4b4;pointer-events:none}
+.retirement-receipt-notice{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #ffffff33;border-radius:9px;background:#ffffff06;color:#e0e5e8;font-size:12px;line-height:1.35}
+.retirement-receipt-notice>.equipment-record-svg{width:21px;height:21px;flex:none;color:#ffda03}
+.incident-retirement-receipt-dialog footer #cancel{flex:1 1 34%}
+.incident-retirement-receipt-dialog footer #save{flex:1 1 61%}
+@media(max-width:420px){.incident-retirement-receipt-dialog #fields{gap:8px}.incident-retirement-receipt-dialog .incident-workflow-hero{grid-template-columns:66px minmax(0,1fr);gap:8px;padding:7px}.incident-retirement-receipt-dialog .equipment-move-copy{padding-left:8px}.incident-retirement-receipt-dialog .equipment-move-copy>strong{font-size:14px}.retirement-receipt-identity{padding:9px;gap:8px}.incident-retirement-receipt-dialog .retirement-receipt-identity>label+label{padding-left:8px}.incident-retirement-receipt-dialog .retirement-receipt-identity input{font-size:12px}.incident-retirement-receipt-dialog .incident-disposition-sign{padding:7px}.retirement-receipt-notice{font-size:11px;padding:8px}}
