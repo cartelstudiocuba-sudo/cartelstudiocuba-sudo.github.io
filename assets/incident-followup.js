@@ -266,12 +266,19 @@ async function economicDetail(i,o){
  if(o.status==='approval'){if(caps.economic_approve||caps.approve){enable(()=>incidentV2Action(i,o,'approve'));if(caps.approve&&custody===0)actions.append(b('Exonerar responsabilidad','',()=>incidentV2Action(i,o,'exempt')));}else unavailable('Pendiente de aprobación del Jefe de Área Audiovisual. Desde este perfil no puedes aprobarla.');}
  if(['pending','partial'].includes(o.status)){const who=n('div',null,'incident-disposition-milestone');who.dataset.state='waiting';const copy=n('div');copy.append(n('strong','Responsable del cobro: Jefe de Área'),n('small','Saldo pendiente: '+currencyAmount(obBalance(o),o.currency)));who.append(recordIcon('person'),copy);actions.append(who);if(caps.finance)enable(()=>incidentV2Action(i,o,'payment'));else unavailable('El Jefe de Área registra los cobros firmados en Deudas del área. Finanzas puede registrar los pagos que reciba directamente.');if(caps.approve&&custody===0)actions.append(b('Exonerar responsabilidad','',()=>incidentV2Action(i,o,'exempt')));}
  if(o.status==='destination_pending'){
-  const plan=o.destination_plan,finished=o.destination,work=n('div',null,'incident-disposition-workflow');
-  function milestone(icon,title,text,state){const tile=n('div',null,'incident-disposition-milestone');tile.dataset.state=state;const glyph=recordIcon(icon),copy=n('div');copy.append(n('strong',title),n('small',text));tile.append(glyph,copy);work.append(tile);}
-  milestone('value',custody>0?'Efectivo por entregar':'Efectivo sin entrega pendiente',custody>0?'Jefe de Área → Manager General · '+currencyAmount(custody,o.currency):'No queda efectivo del área por entregar',custody>0?'waiting':'done');
-  milestone('retire',finished?'Baja registrada':plan?.stage==='approved'?'Destino autorizado':plan?.stage==='proposed'?'Pendiente de autorización':'Definir destino',finished?(finished.recipient||'—')+' · constancia firmada':plan?.stage==='approved'?'Autorizado por '+(plan.authorised_name||'Jefe de Área'):plan?.stage==='proposed'?'Jefe de Área debe aprobar '+economicDestinations[plan.kind]:'Gestor Técnico propone el destino físico',''+(finished?'done':'active'));
+  const plan=o.destination_plan,finished=o.destination,work=n('div',null,'incident-disposition-workflow economic-branch-route');
+  const origin=n('div',null,'economic-branch-origin');origin.append(recordIcon('check'),n('span','Pago completado'));work.append(origin);
+  function milestone(icon,title,text,state,label,expandable=false){
+   const branch=n(expandable?'details':'div',null,'economic-branch-node'),tile=n(expandable?'summary':'div',null,'incident-disposition-milestone economic-branch-tile');tile.dataset.state=state;
+   const glyph=recordIcon(icon),copy=n('div',null,'economic-branch-copy'),status=n('span',label,'economic-branch-status'),arrow=expandable||state==='done'?n('span',null,'economic-branch-arrow'):b('','economic-branch-arrow',()=>{});if(!expandable&&state!=='done'){arrow.disabled=true;arrow.setAttribute('aria-label','Acción pendiente');}arrow.append(recordIcon(state==='done'&&!expandable?'check':'chevron-right'));
+   copy.append(n('strong',title),n('small',text),status);tile.append(glyph,copy,arrow);branch.append(tile);work.append(branch);return {branch,tile,arrow};
+  }
+  const cash=milestone('value',custody>0?'Efectivo por entregar':'Efectivo sin entrega pendiente',custody>0?'Jefe de Área → Manager General · '+currencyAmount(custody,o.currency):'No queda efectivo del área por entregar',custody>0?'waiting':'done',custody>0?'Pendiente de entrega':'Completado',true);
+  cash.branch.append(n('p',custody>0?'El Jefe de Área entrega el efectivo al Manager General. La recepción se registra por separado en Deudas del área.':'No queda efectivo pendiente de recepción.','economic-branch-note'));
+  const destination=milestone('retire',finished?'Baja registrada':plan?.stage==='approved'?'Destino autorizado':plan?.stage==='proposed'?'Pendiente de autorización':'Definir destino',finished?(finished.recipient||'—')+' · constancia firmada':plan?.stage==='approved'?'Autorizado por '+(plan.authorised_name||'Jefe de Área'):plan?.stage==='proposed'?'Jefe de Área debe aprobar '+economicDestinations[plan.kind]:'Gestor Técnico propone el destino físico',finished?'done':'active',finished?'Completado':'Paso actual');
+  if(!finished)destination.tile.setAttribute('aria-current','step');
   actions.append(work);
-  function main(label,fn){const btn=b(label,'primary incident-disposition-primary',fn);footer.append(btn);}
+  function main(label,fn){const btn=b(label,'primary incident-disposition-primary',fn);footer.append(btn);const arrow=destination.arrow;arrow.classList.add('economic-branch-action');arrow.disabled=false;arrow.onclick=fn;arrow.setAttribute('aria-label',label);arrow.title=label;destination.tile.classList.add('economic-branch-actionable');}
   if(finished){actions.append(n('p','El equipo ya causó baja. '+(custody>0?'Solo falta la recepción firmada del dinero.':'Proceso terminado.')));}
   else if(!plan||plan.stage==='rejected'){
    if(plan?.stage==='rejected')actions.append(n('p','Propuesta rechazada: '+(plan.authorisation_note||'—'),'incident-economic-permission'));
@@ -495,7 +502,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=246-economic-accordions';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=247-economic-route';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
