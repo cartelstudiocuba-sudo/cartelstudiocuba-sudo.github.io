@@ -407,7 +407,7 @@ async function incidentV2Detail(i){
 }
 function incidentV2Action(i,o,action,destination=null){
  const labels={retirement_reject:'Rechazar baja',retirement_authorise:'Autorizar baja',retirement_handover:'Confirmar entrega y baja',retirement_receive:'Confirmar entrega y baja',destination:'Confirmar recepción física',destination_propose:'Proponer destino del equipo',destination_approve:'Autorizar baja',destination_reject:'Rechazar propuesta',payment:'Registrar pago',approve:'Aprobar responsabilidad económica',exempt:'Exonerar responsabilidad',resolve:'Registrar resolución',update:'Registrar avance',note:'Registrar avance',archive:'Archivar incidencia',add:'Añadir obligación'},op=crypto.randomUUID(),evidence=[];let receiptSignature=null;
- const root=showDialog(labels[action],async()=>{if(pendingIncidentEvidence.has(evidence))throw Error('Espera a que se compriman las fotografías.');const payload=values();if(action==='destination_propose')payload.destination=destination;if(action==='destination'){payload.destination=destination;if(destination==='deliver')payload.recipient=o.payer;if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(['retirement_handover','retirement_receive'].includes(action)){if(!String(payload.recipient||'').trim())throw Error('Indica el nombre de quien recibe el equipo.');if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(action==='resolve'){payload.operational_state=o.kind==='retirement'?'inactive':'active';payload.resulting_state=o.kind==='retirement'?'retired':payload.resulting_state;}await rpc('incident_v2_change',{p_incident:i.id,p_data:{...payload,evidence,action,obligation_id:o?.id,operation_id:op}});});
+ const root=showDialog(labels[action],async()=>{if(pendingIncidentEvidence.has(evidence))throw Error('Espera a que se compriman las fotografías.');const payload=values();if(action==='destination_propose')payload.destination=destination;if(action==='destination'){payload.destination=destination;if(destination==='deliver')payload.recipient=o.payer;if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(['retirement_handover','retirement_receive'].includes(action)){if(!String(payload.recipient||'').trim())throw Error('Indica el nombre de quien recibe el equipo.');if(!String(payload.recipient_role||'').trim())throw Error('Indica el cargo de quien recibe el equipo.');if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(action==='resolve'){payload.operational_state=o.kind==='retirement'?'inactive':'active';payload.resulting_state=o.kind==='retirement'?'retired':payload.resulting_state;}await rpc('incident_v2_change',{p_incident:i.id,p_data:{...payload,evidence,action,obligation_id:o?.id,operation_id:op}});});
  dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');setReturn({incidentId:i.id,...(o?.kind==='economic'?{economicId:o.id}:{})});const actionHero=incidentHero(i);root.append(actionHero);
  if(action==='add'){
  const kind=field(root,'Acción pendiente','kind','diagnosis','text',{options:[...new Map([...incidentOutcomes.inactive,...incidentOutcomes.active].filter(([k])=>!incidentNoFollow.has(k)&&!['repairing','replacement'].includes(k))).entries()]});
@@ -493,8 +493,15 @@ function incidentV2Action(i,o,action,destination=null){
    dialog.classList.add('incident-retirement-receipt-dialog');
    const status=actionHero.querySelector('.equipment-incident-badge');if(status){status.className='badge equipment-incident-badge retirement-receipt-approved';status.replaceChildren(recordIcon('check'),n('span','Baja autorizada'));}
    const identity=n('section',null,'wide retirement-receipt-identity');
-   field(identity,'Nombre','recipient',destination||'','text',{required:true});
-   field(identity,'Cargo','recipient_role','Manager General','text',{required:true,readonly:true});root.append(identity);
+   function editableIdentity(label,key,value){
+    const input=field(identity,label,key,value,'text',{required:true,readonly:true}),cell=input.parentElement;
+    cell.classList.add('retirement-receipt-editable');input.maxLength=200;
+    const editor=b('','retirement-receipt-pencil',()=>{input.readOnly=false;input.focus();input.select();});editor.append(recordIcon('pencil'));editor.title='Editar '+label.toLowerCase();editor.setAttribute('aria-label',editor.title);cell.append(editor);
+    input.addEventListener('blur',()=>{if(input.value.trim())input.readOnly=true;});
+    input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur();}});
+    input.addEventListener('input',()=>{if(ink)clear.click();});
+   }
+   editableIdentity('Nombre','recipient',destination||'');editableIdentity('Cargo','recipient_role','Manager General');root.append(identity);
   }else root.append(n('h3',economicDestinations[destination]),facts([['Autorizado por',o.destination_plan?.authorised_name],['Receptor',destination==='deliver'?o.payer:'Manager General']]),n('p','Firma únicamente cuando hayas recibido físicamente el producto. Se dará de baja una unidad del inventario y se conservará la constancia.','wide'));
   const wrap=n('section',null,'wide incident-disposition-sign'),canvas=n('canvas'),clear=b('Limpiar firma','',()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,640,220);ink=false;});canvas.width=640;canvas.height=220;canvas.setAttribute('aria-label','Firma manuscrita del receptor');const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,640,220);ctx.strokeStyle='#172635';ctx.lineWidth=3;ctx.lineCap='round';let drawing=false,ink=false,last=null;
   function position(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*220/r.height];}
@@ -521,7 +528,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=259-compact-receipt';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=260-narrow-receipt';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
