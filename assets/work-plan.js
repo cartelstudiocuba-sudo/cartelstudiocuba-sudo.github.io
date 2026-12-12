@@ -222,37 +222,26 @@ function appendOriginGroups(target,rows,empty,renderRow=inlineTask){
   if(body.childElementCount)target.append(group);
  }
 }
-// Concept C: category shortcuts and complete task lists with compact, expandable previews.
+// Category groups retain compact, expandable previews without a duplicate filter bar.
 const categoryNavigationOrder=['manual','equipment','bar','finance'],categoryNavigationState=new Map();let categoryNavigationSerial=0;
 function appendCategoryNavigator(target,rows,empty){
  if(!rows.length){target.append($('p',empty,'plan-drop-empty'));return;}
  const itemsByOrigin=new Map(groupTasksByOrigin(rows)),scope=(target.classList.contains('plan-task-popup-list')?'popup':'main')+':'+[...new Set(rows.map(t=>t.worker_id||''))].sort().join(',');
- let state=categoryNavigationState.get(scope);if(!state){state={selected:'',expanded:new Set()};categoryNavigationState.set(scope,state);}
+ let state=categoryNavigationState.get(scope);if(!state){state={expanded:new Set()};categoryNavigationState.set(scope,state);}
  const nonempty=categoryNavigationOrder.filter(key=>itemsByOrigin.has(key));
- if(!nonempty.includes(state.selected))state.selected=nonempty[0];
- const shell=$('div','','plan-category-navigator'),nav=$('nav','','plan-category-tabs');nav.setAttribute('aria-label','Categorías de tareas');const serial=++categoryNavigationSerial,tabByOrigin=new Map(),groupByOrigin=new Map();
- shell.append(nav);target.append(shell);
- function activate(origin,scroll=false){
-  if(!groupByOrigin.has(origin))return;state.selected=origin;
-  for(const [key,tab] of tabByOrigin){tab.setAttribute('aria-pressed',String(key===origin));}
-  if(scroll)groupByOrigin.get(origin).scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
- }
- for(const origin of categoryNavigationOrder){
-  const items=itemsByOrigin.get(origin)||[],tab=$('button','','plan-category-tab');tab.type='button';tab.dataset.origin=origin;tab.disabled=!items.length;tab.setAttribute('aria-pressed',String(origin===state.selected));tab.setAttribute('aria-label',undatedOriginLabels[origin]+': '+items.length+' tareas');if(items.length)tab.setAttribute('aria-controls','plan-category-'+serial+'-'+origin);
-  const icon=originIcon(origin);icon.setAttribute('aria-hidden','true');tab.append(icon,$('span',undatedOriginLabels[origin],'plan-category-tab-label'),$('span',String(items.length),'plan-category-tab-count'));tab.onclick=()=>activate(origin,true);tabByOrigin.set(origin,tab);nav.append(tab);
- }
+ const shell=$('div','','plan-category-navigator'),serial=++categoryNavigationSerial;
+ target.append(shell);
  for(const origin of nonempty){
   const items=itemsByOrigin.get(origin),group=$('section','','plan-origin-group plan-category-group'),header=$('h3','','plan-origin-group-heading'),icon=originIcon(origin),label=$('span',undatedOriginLabels[origin],'plan-category-heading-label'),count=$('span',String(items.length)+(items.length===1?' tarea':' tareas'),'plan-origin-group-count'),body=$('div','','plan-origin-group-rows');
-  group.dataset.origin=origin;group.id='plan-category-'+serial+'-'+origin;icon.setAttribute('aria-hidden','true');header.append(icon,label,count);groupByOrigin.set(origin,group);
+  group.dataset.origin=origin;group.id='plan-category-'+serial+'-'+origin;icon.setAttribute('aria-hidden','true');header.append(icon,label,count);
   const taskNodes=[];for(const t of items){const row=inlineTask(t);if(row){taskNodes.push(row);body.append(row);}}
   if(!taskNodes.length)continue;
   const more=$('button','','plan-category-more');more.type='button';more.hidden=taskNodes.length<=4;more.setAttribute('aria-controls',group.id+'-rows');body.id=group.id+'-rows';
   function paint(){const expanded=state.expanded.has(origin);taskNodes.forEach((node,index)=>{node.hidden=!expanded&&index>=4;});more.setAttribute('aria-expanded',String(expanded));more.textContent=more.hidden?'':expanded?'− Mostrar menos':'+ Ver '+(taskNodes.length-4)+' '+(taskNodes.length-4===1?'tarea':'tareas')+' más de '+undatedOriginLabels[origin];}
-  more.onclick=()=>{if(state.expanded.has(origin))state.expanded.delete(origin);else state.expanded.add(origin);activate(origin);paint();};
-  const jump=$('button','Ir a categoría ↓','plan-category-jump');jump.type='button';jump.setAttribute('aria-label','Ir a las tareas de '+undatedOriginLabels[origin]);jump.onclick=()=>{activate(origin,true);taskNodes[0].querySelector('.plan-quick-task-open')?.focus({preventScroll:true});};header.append(jump);
+  more.onclick=()=>{if(state.expanded.has(origin))state.expanded.delete(origin);else state.expanded.add(origin);paint();};
+  const jump=$('button','Ir a categoría ↓','plan-category-jump');jump.type='button';jump.setAttribute('aria-label','Ir a las tareas de '+undatedOriginLabels[origin]);jump.onclick=()=>{group.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});taskNodes[0].querySelector('.plan-quick-task-open')?.focus({preventScroll:true});};header.append(jump);
   group.append(header,body,more);shell.append(group);paint();
  }
- activate(state.selected);
 }
 function appendTaskRows(target,rows,empty,groupByOrigin=false){if(groupByOrigin){appendCategoryNavigator(target,rows,empty);return;}for(const t of rows){const row=inlineTask(t);if(row)target.append(row);}if(!rows.length)target.append($('p',empty,'plan-drop-empty'));}
 function appendUpcomingRows(target,rows,empty){
