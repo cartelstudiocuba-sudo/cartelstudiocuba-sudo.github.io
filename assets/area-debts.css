@@ -97,3 +97,17 @@
 .debt-task-host .debt-task-loading{margin:12px 0;color:#c8d8e8;font-size:14px;line-height:1.6}
 .debt-task-host #detail-body>.debt-primary{justify-self:start}
 .debt-task-host dialog{margin:auto}
+
+/* Touch-friendly amount decrement/increment controls; decimals remain directly editable. */
+.debt-payment-stepper{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;gap:5px;align-items:stretch;min-width:0}
+.area-debts .debt-payment-step{display:grid;place-items:center;min-width:0;min-height:40px;padding:0;border:1px solid #7191ad;border-radius:7px;background:linear-gradient(145deg,#30485c,#182b3b);color:#ffda03;font:800 23px/1 system-ui;touch-action:manipulation;transition:background .16s,border-color .16s,transform .16s}
+.area-debts .debt-payment-step:not(:disabled):hover{background:#3d5262;border-color:#ffda03}
+.area-debts .debt-payment-step:not(:disabled):active{transform:scale(.94)}
+.area-debts .debt-payment-step:disabled{color:#8192a0;opacity:.55}
+.area-debts .debt-payment-step:focus-visible{outline:2px solid #ffda03;outline-offset:1px}
+.debt-payment-stepper .debt-payment-amount-field input{flex:1;min-width:0;appearance:textfield;-moz-appearance:textfield}
+.debt-payment-stepper .debt-payment-amount-field input::-webkit-inner-spin-button,.debt-payment-stepper .debt-payment-amount-field input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.debt-payment-stepper .debt-payment-amount-field>span{padding:0 5px;font-size:10px}
+@media(max-width:600px){.debt-payment-stepper{grid-template-columns:29px minmax(0,1fr) 29px;gap:3px}.area-debts .debt-payment-step{min-height:40px}.debt-payment-stepper .debt-payment-amount-field input{font-size:16px;padding:8px 4px}}
+@media(max-width:380px){.debt-payment-entry{grid-template-columns:1fr}.debt-payment-stepper{grid-template-columns:38px minmax(0,1fr) 38px;gap:6px}}
+@media(prefers-reduced-motion:reduce){.area-debts .debt-payment-step{transition:none}}

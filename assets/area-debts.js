@@ -70,7 +70,8 @@ function sign(r,stage){
  const partial=button('Pago parcial',()=>chooseMode('partial'),'debt-payment-mode'),full=button('Pagar saldo completo',()=>chooseMode('full'),'debt-payment-mode');modeGroup.append(partial,full);
  if(isCollect){const hint=el('small',null,'debt-payment-hint');hint.append(debtIcon('info'),el('span','Puedes cobrar en varias entregas.'));modes.append(modeGroup,hint);row.append(modes);}
  else{const hint=el('div',null,'debt-payment-hint');hint.append(debtIcon('info'),el('span','Entrega íntegra del efectivo cobrado.'));modes.append(hint);row.append(modes);}
- const amountBlock=el('div',null,'debt-payment-amount-block'),label=el('label',isCollect?'Cobrar ahora':'Importe recibido');label.htmlFor=amount.id;const field=el('div',null,'debt-payment-amount-field');field.append(amount,el('span',r.currency));amountBlock.append(label,field);row.append(amountBlock);
+ const amountBlock=el('div',null,'debt-payment-amount-block'),label=el('label',isCollect?'Cobrar ahora':'Importe recibido');label.htmlFor=amount.id;const field=el('div',null,'debt-payment-amount-field');field.append(amount,el('span',r.currency));const minus=button('−',()=>stepAmount(-1),'debt-payment-step'),plus=button('+',()=>stepAmount(1),'debt-payment-step');minus.setAttribute('aria-label','Reducir importe en 1 '+r.currency);plus.setAttribute('aria-label','Aumentar importe en 1 '+r.currency);minus.title='Reducir 1 '+r.currency;plus.title='Aumentar 1 '+r.currency;
+ if(isCollect){const stepper=el('div',null,'debt-payment-stepper');stepper.append(minus,field,plus);amountBlock.append(label,stepper);}else amountBlock.append(label,field);row.append(amountBlock);
  const projected=el('div',null,'debt-payment-projected'),remainingLabel=el('small',isCollect?'Quedará pendiente':'Quedará por entregar'),remaining=el('strong',money(0,r.currency));projected.setAttribute('aria-live','polite');projected.append(remainingLabel,remaining);row.append(projected);form.append(row);
  const amountError=el('p','','debt-payment-error');amountError.setAttribute('role','status');amountError.hidden=true;form.append(amountError);
  const signature=el('section',null,'debt-payment-signature'),instruction=el('p',isCollect?(r.payer||'El trabajador')+' debe firmar al entregar este importe, como constancia del pago recibido.':'Firma del Manager General: confirma únicamente cuando hayas recibido el importe completo. No se registra un nuevo cobro.','debt-payment-sign-instruction');
@@ -99,6 +100,8 @@ function sign(r,stage){
   partial.setAttribute('aria-pressed',String(mode==='partial'));full.setAttribute('aria-pressed',String(mode==='full'));
   amountError.hidden=valid||amount.value==='';amountError.textContent=valid||amount.value===''?'':'Introduce un importe de 0,01 a '+money(max,r.currency)+' con un máximo de dos decimales.';
   amount.setAttribute('aria-invalid',String(!valid&&amount.value!==''));
+  minus.disabled=!isCollect||saving||!!attempt||amount.value===''||!Number.isFinite(cents)||cents<=1;
+  plus.disabled=!isCollect||saving||!!attempt||cents>=Math.round(max*100);
   action.disabled=saving||!ink||(!attempt&&!valid);
  }
  function amountChanged(){
@@ -107,6 +110,13 @@ function sign(r,stage){
   if(isCollect){mode=cents===Math.round(max*100)?'full':'partial';if(mode==='partial'&&cents!==null)partialAmount=amount.value;}
   if(ink&&cents!==amountCents){reset();msg.textContent='El importe cambió. El trabajador debe volver a firmar.';}
   amountCents=cents;validate();
+ }
+ function stepAmount(direction){
+  if(!isCollect||saving||attempt)return;
+  const limit=Math.round(max*100);if(limit<1)return;
+  const raw=Number(amount.value),cents=Number.isFinite(raw)?Math.max(0,Math.min(limit,Math.round(raw*100))):0;
+  amount.value=(Math.max(1,Math.min(limit,cents+direction*100))/100).toFixed(2);
+  amountChanged();
  }
  function chooseMode(next){
   if(!isCollect||attempt||saving)return;
