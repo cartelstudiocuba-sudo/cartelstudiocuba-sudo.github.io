@@ -6,11 +6,7 @@
 .sites-hero .toolbar{margin:0;flex:0 1 460px;max-width:100%;min-width:0;display:flex;gap:7px}
 .sites-hero #add{white-space:nowrap;width:auto}
 #refresh{min-width:37px;padding:7px 9px;font-size:18px}
-.filters{margin:13px 0 10px}
-#groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch;min-width:0}
-#groups[data-filtered=true]{grid-template-columns:repeat(4,minmax(0,1fr))}
-#groups[data-filtered=true] .site-group{grid-column:1/-1}
-#groups[data-filtered=true] .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+#groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch;min-width:0;margin-top:13px}
 #groups>.empty{grid-column:1/-1}
 .site-group{margin:0;border:1px solid color-mix(in srgb,var(--accent) 48%,#293545);border-radius:14px;min-width:0;overflow:hidden;padding:11px;background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 20%,#1b2530) 0%,#15212ddc 58%,color-mix(in srgb,var(--accent) 9%,#16212c));box-shadow:0 8px 18px #0002;backdrop-filter:blur(12px)}
 .cartel{--accent:#efbf36}.shopping{--accent:#64b9ff}.support{--accent:#62de9d}.tools{--accent:#c391f9}
@@ -33,6 +29,6 @@
 .site-card .edit{flex:0 0 28px;min-width:28px;min-height:30px;border:0;background:transparent;color:#c7d8e8;box-shadow:none;padding:3px;font-size:16px}
 .site-card .edit:hover{color:#ffda03;background:#ffffff10;transform:none}
 .empty-panel{padding:18px 7px;color:var(--muted);font-size:12px;text-align:center}
-@media(max-width:1150px){#groups,#groups[data-filtered=true]{grid-template-columns:repeat(2,minmax(0,1fr))}.group-copy h2{font-size:15px}}
-@media(max-width:660px){.sites-hero{flex-wrap:wrap;padding:14px}.sites-hero .toolbar{flex:1 1 100%;width:100%}.sites-hero #add{width:auto}.site-card p{min-height:0}#groups,#groups[data-filtered=true]{grid-template-columns:1fr}.site-group{padding:10px}.group-head{min-height:0}.site-card{padding:5px}.site-icon{width:36px;height:36px}.site-copy h3{font-size:13px}}
+@media(max-width:1150px){#groups{grid-template-columns:repeat(2,minmax(0,1fr))}.group-copy h2{font-size:15px}}
+@media(max-width:660px){.sites-hero{flex-wrap:wrap;padding:14px}.sites-hero .toolbar{flex:1 1 100%;width:100%}.sites-hero #add{width:auto}.site-card p{min-height:0}#groups{grid-template-columns:1fr}.site-group{padding:10px}.group-head{min-height:0}.site-card{padding:5px}.site-icon{width:36px;height:36px}.site-copy h3{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.site-card:hover{transform:none}}
