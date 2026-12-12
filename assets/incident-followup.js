@@ -492,6 +492,7 @@ function incidentV2Action(i,o,action,destination=null){
   if(retirementReceipt){
    dialog.classList.add('incident-retirement-receipt-dialog');
    const status=actionHero.querySelector('.equipment-incident-badge');if(status){status.className='badge equipment-incident-badge retirement-receipt-approved';status.replaceChildren(recordIcon('check'),n('span','Baja autorizada'));}
+   const guidance=n('section',null,'wide retirement-receipt-guidance'),guidanceCopy=n('div');guidanceCopy.append(n('strong','Entrega presencial del equipo'),n('p','En esta fase, debes entregar físicamente el equipo a la persona que se identifica a continuación, quien deberá dejar constancia de su recepción mediante su firma.'));guidance.append(recordIcon('transfer'),guidanceCopy);root.append(guidance);
    const identity=n('section',null,'wide retirement-receipt-identity');
    function editableIdentity(label,key,value){
     const input=field(identity,label,key,value,'text',{required:true,readonly:true}),cell=input.parentElement;
@@ -528,7 +529,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=260-narrow-receipt';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=263-receipt-guidance';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
