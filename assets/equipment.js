@@ -2556,6 +2556,26 @@ function equipmentRecordTable(headers,records,cells,open,label){
 function equipmentStatusCell(p){const cell=n('span',null,'equipment-incident-equipment'),picture=n('span',null,'equipment-incident-thumbnail'),copy=n('span');picture.append(photo(p,true,true));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'));cell.append(picture,copy);return cell;}
 function equipmentRecordDateField(label,value,onChange){const wrap=n('label',null,'equipment-incident-date'),input=n('input');input.type='date';input.value=value;input.setAttribute('aria-label',label);input.onchange=()=>onChange(input.value);wrap.append(n('span',label),input);return wrap;}
 function incidentRecordProjection(i){const p=item(i.item_id);return {id:i.id,name:p?.name,code:p?.code,created:i.created_at||i.detected_on,modified:i.updated_at||i.detected_on};}
+// Follow-up cards project the real pending obligation, never a fabricated action.
+function incidentFollowupCardInfo(i,preferred=''){
+ const open=(i.obligations||[]).filter(isObOpen),o=open.find(x=>preferred==='repair'?['repair','repairing','preventive','limitations'].includes(x.kind):preferred==='overdue'?overdueOb(x):x.kind===preferred)||open[0];
+ const labels={diagnosis:'Diagnóstico',repair:'Reparación',repairing:'Reparación',preventive:'Reparación preventiva',limitations:'Limitaciones',spare:'Adquirir repuesto',accessory:'Reponer accesorio',replacement:'Reposición de equipo',economic:'Reposición económica',retirement:'Solicitud de baja'};
+ const icons={diagnosis:'search',repair:'tool',repairing:'tool',preventive:'tool',limitations:'warning',spare:'container',accessory:'container',replacement:'transfer',economic:'value',retirement:'retire'};
+ const kind=o?.kind||i.resulting_state||'',label=labels[kind]||'En seguimiento';
+ let action=o?.description||i.solution||'Sin acción pendiente registrada';
+ if(o?.kind==='economic')action=incidentEconomicNames[o.status]||action;
+ if(o?.kind==='retirement')action=({requested:'Pendiente de autorización del Jefe de Área',approved:'Entrega física y firma del receptor',handed_over:'Pendiente de recepción firmada'}[o.retirement_stage||'requested'])||action;
+ return {label,kind,icon:icons[kind]||'tool',action,additional:Math.max(0,open.length-1)};
+}
+function incidentCardDate(value){if(!value)return '—';const day=String(value).slice(0,10),date=new Date(day+'T12:00:00Z');return Number.isNaN(+date)?day:new Intl.DateTimeFormat('es-CU',{day:'2-digit',month:'short',year:'numeric',timeZone:'America/Havana'}).format(date);}
+function followupSummaryCard(i,preferred){
+ const p=item(i.item_id),data=incidentFollowupCardInfo(i,preferred),card=b('','equipment-incident-summary-card incident-followup-visual-card',()=>incidentDetail(i)),head=n('div',null,'incident-followup-card-head'),picture=n('span',null,'incident-followup-card-photo'),copy=n('span',null,'incident-followup-card-identity'),state=n('span',data.label,'incident-followup-card-state');
+ picture.append(photo(p,true,true));state.dataset.kind=data.kind;if(data.additional)state.append(n('small',' +'+data.additional,'incident-followup-extra'));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'),state);head.append(picture,copy,recordIcon('chevron-right'));
+ const problem=n('div',null,'incident-followup-card-problem');problem.append(n('small','Problema detectado'),n('p',i.problem||'—'));problem.title=i.problem||'';
+ const action=n('div',null,'incident-followup-card-action'),actionCopy=n('span');actionCopy.append(n('small','Acción pendiente'),n('p',data.action));action.append(recordIcon(data.icon),actionCopy);action.title=data.action;
+ const meta=n('div',null,'incident-followup-card-dates');for(const [icon,label,value] of [['calendar','Detectada',incidentCardDate(i.detected_on)],['clock','Actualizada',incidentCardDate(i.updated_at?localDay(i.updated_at):null)]]){const cell=n('span',null,'incident-followup-card-date'),text=n('span');text.append(n('small',label),n('strong',value));cell.append(recordIcon(icon),text);meta.append(cell);}
+ card.append(head,problem,action,meta);card.setAttribute('aria-label','Ver seguimiento de incidencia · '+(p?.name||'Equipo'));return card;
+}
 function incidentV2List(){
  const nav=n('div',null,'equipment-incident-metrics incident-guide-nav'),result=n('section',null,'equipment-incident-panel'),rows=data.incidents||[];
  const economic=rows.flatMap(i=>(i.obligations||[]).filter(o=>o.kind==='economic').map(o=>({i,o})));
@@ -2573,7 +2593,7 @@ function incidentV2List(){
  const results=n('div',null,'equipment-incident-results single-panel');results.append(result);content.append(nav,filters,results);
  function inRange(date){return (!incidentFrom||date>=incidentFrom)&&(!incidentTo||date<=incidentTo);}
  function draw(){
-  nav.replaceChildren();result.replaceChildren();result.classList.toggle('incident-economic-list-panel',incidentV2Mode==='economic');selectFilter.hidden=incidentV2Mode!=='repair';sortFilter.value=incidentV2Mode==='economic'?incidentEconomicSort:incidentRecordSort;viewFilter.value=incidentV2Mode==='economic'?incidentEconomicView:incidentRecordView;sortFilter.querySelector('option[value=state]').hidden=incidentV2Mode!=='economic';
+  nav.replaceChildren();result.replaceChildren();result.classList.toggle('incident-economic-list-panel',incidentV2Mode==='economic');result.classList.toggle('incident-followup-open-grid',incidentV2Mode==='repair'&&incidentRecordView==='cards');selectFilter.hidden=incidentV2Mode!=='repair';sortFilter.value=incidentV2Mode==='economic'?incidentEconomicSort:incidentRecordSort;viewFilter.value=incidentV2Mode==='economic'?incidentEconomicView:incidentRecordView;sortFilter.querySelector('option[value=state]').hidden=incidentV2Mode!=='economic';
   for(const [key,label,icon,count,description,unit] of navigation){
    const button=b('','equipment-incident-metric incident-guide-tile',()=>{incidentV2Mode=key;status=key;incidentV2Filter='';selectFilter.value='';draw();});button.dataset.tone=key;button.title=description;button.setAttribute('aria-pressed',String(incidentV2Mode===key));
    const top=n('span',null,'incident-guide-top'),glyph=n('span',null,'incident-guide-icon'),number=n('span',null,'incident-guide-count');glyph.append(recordIcon(icon));number.append(n('strong',String(count)),n('small',unit));top.append(glyph,number);
@@ -2591,10 +2611,11 @@ function incidentV2List(){
   }
   const list=rows.filter(i=>incidentListGroup(i.status)===incidentV2Mode&&match(i)&&(!incidentV2Filter||(i.obligations||[]).some(o=>isObOpen(o)&&(incidentV2Filter==='overdue'?overdueOb(o):incidentV2Filter==='repair'?['repair','repairing','preventive','limitations'].includes(o.kind):o.kind===incidentV2Filter))));
   list.sort((a,b)=>compareEquipmentRecords(a,b,incidentRecordSort,incidentRecordProjection));
-  result.append(n('h2','Incidencias ('+list.length+')'));
+  if(incidentV2Mode==='repair'&&incidentRecordView==='cards'){const title=n('header',null,'incident-followup-grid-title');title.append(n('h2','En seguimiento'),n('span',list.length+' '+(list.length===1?'incidencia':'incidencias'),'incident-list-count'));result.append(title);}else result.append(n('h2','Incidencias ('+list.length+')'));
   const stateLabel=i=>i.archived_at?'Archivada':i.status==='repair'&&i.workflow_version===2?'En seguimiento':i.status==='review'?'En evaluación':i.status==='resolved'?'Cerrada':incidentNames[i.status]||i.status;
   if(!list.length)result.append(sectionEmpty('No hay incidencias en esta selección.'));
   else if(incidentRecordView==='list')result.append(equipmentRecordTable(['Equipo','Descripción de la incidencia','Detectada','Última actualización','Estado'],list,i=>[equipmentStatusCell(item(i.item_id)),i.problem||'—',i.detected_on,i.updated_at?localDay(i.updated_at):'—',badge(stateLabel(i),'equipment-incident-badge '+i.status)],incidentDetail,'Ver detalle de incidencia'));
+  else if(incidentV2Mode==='repair'){const grid=n('div',null,'equipment-incident-card-grid incident-followup-visual-grid');for(const i of list)grid.append(followupSummaryCard(i,incidentV2Filter));result.append(grid);}
   else{const grid=n('div',null,'equipment-incident-card-grid');for(const i of list){const p=item(i.item_id),card=b('','equipment-incident-summary-card',()=>incidentDetail(i)),head=n('div',null,'equipment-incident-summary-head'),meta=n('div',null,'equipment-incident-summary-meta');head.append(equipmentStatusCell(p),recordIcon('chevron-right'));meta.append(n('small','Detectada: '+(i.detected_on||'—')),n('small','Actualizada: '+(i.updated_at?localDay(i.updated_at):'—')));card.append(head,badge(stateLabel(i),'equipment-incident-badge '+i.status),n('p',i.problem||'—'),meta);card.setAttribute('aria-label','Ver detalle de incidencia · '+(p?.name||'Equipo'));grid.append(card);}result.append(grid);}
 
  }
