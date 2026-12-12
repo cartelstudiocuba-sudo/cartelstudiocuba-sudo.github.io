@@ -2599,6 +2599,13 @@ function economicDetail(i,o){return incidentFollowup().economicDetail(i,o);}
 function incidentV2Action(i,o,action,destination=null){return incidentFollowup().incidentV2Action(i,o,action,destination);}
 function economicPanel(o,compact=false){return incidentFollowup().economicPanel(o,compact);}
 function incidentEvidenceThumbnail(f){return incidentFollowup().incidentEvidenceThumbnail(f);}
+// An outstanding approval takes precedence over a pre-recorded retirement movement for the same physical unit.
+// Multi-unit catalog entries may legitimately contain both pending and previously retired units.
+function retirementStages(incidents,movements,lookup){
+ const pending=incidents.filter(i=>!i.archived_at).flatMap(i=>(i.obligations||[]).filter(o=>(o.kind==='retirement'&&isObOpen(o))||(o.kind==='economic'&&o.status==='destination_pending'&&!o.destination&&o.destination_plan&&['proposed','approved'].includes(o.destination_plan.stage))).map(o=>({i,o})));
+ const pendingSingleUnits=new Set(pending.filter(({i})=>Number(lookup(i.item_id)?.quantity)===1).map(({i})=>i.item_id));
+ return {pending,completed:movements.filter(m=>m.kind==='retire'&&!pendingSingleUnits.has(m.item_id))};
+}
 function retirementsView(){
  const intro=n('header',null,'equipment-section-intro equipment-retirement-intro'),introCopy=n('div');introCopy.append(n('small','CONTROL DE INVENTARIO'),n('h2','Bajas de equipamiento'),n('p','Consulta las solicitudes, las entregas pendientes y el historial de equipos retirados del inventario.'));intro.append(recordIcon('retire'),introCopy);
  const controls=toolbar(searchInput('Buscar equipo, código, receptor o motivo…',draw));controls.classList.add('equipment-catalog-toolbar','grouping-toolbar','retirement-search');
@@ -2611,10 +2618,11 @@ function retirementsView(){
  }
  function draw(){
   root.replaceChildren();const match=fields=>normalize(fields.filter(Boolean).join(' ')).includes(normalize(search));
-  const pending=(data.incidents||[]).flatMap(i=>(i.obligations||[]).filter(o=>(o.kind==='retirement'&&isObOpen(o))||(o.kind==='economic'&&o.status==='destination_pending'&&!o.destination&&o.destination_plan&&['proposed','approved'].includes(o.destination_plan.stage))).map(o=>({i,o}))).filter(({i,o})=>match([item(i.item_id)?.name,item(i.item_id)?.code,o.payer,o.destination_plan?.note,o.description]));
+  const stages=retirementStages(data.incidents||[],allRetired||data.movements||[],item);
+  const pending=stages.pending.filter(({i,o})=>match([item(i.item_id)?.name,item(i.item_id)?.code,o.payer,o.destination_plan?.note,o.description]));
   const toAuthorise=({o})=>o.kind==='retirement'||o.destination_plan.stage==='proposed';
   const authorise=pending.filter(toAuthorise),deliver=pending.filter(x=>!toAuthorise(x));
-  const completed=(allRetired||data.movements||[]).filter(m=>m.kind==='retire'&&match([item(m.item_id)?.name,item(m.item_id)?.code,m.notes,m.responsible,m.received_by])).sort((a,b)=>String(b.occurred_at).localeCompare(String(a.occurred_at)));
+  const completed=stages.completed.filter(m=>match([item(m.item_id)?.name,item(m.item_id)?.code,m.notes,m.responsible,m.received_by])).sort((a,b)=>String(b.occurred_at).localeCompare(String(a.occurred_at)));
   const nav=n('div',null,'retirement-status-nav');nav.setAttribute('aria-label','Estados de baja');for(const [key,label,description,value,icon,tone] of [['authorise','Por autorizar','Pendientes de aprobación',String(authorise.length),'shield-check','authorise'],['deliver','Por entregar','Pendientes de recepción física',String(deliver.length),'transfer','deliver'],['complete','Bajas definitivas','Equipos retirados del inventario',loading||loadError?'…':String(completed.length),'retire','complete']]){
    const tile=b('','retirement-status-tile',()=>{filter=key;draw();});tile.dataset.tone=tone;tile.setAttribute('aria-pressed',String(filter===key));const top=n('span',null,'retirement-status-top');top.append(recordIcon(icon),n('strong',value));const copy=n('span',null,'retirement-status-copy');copy.append(n('strong',label),n('small',description));tile.append(top,copy);nav.append(tile);
   }root.append(nav);
