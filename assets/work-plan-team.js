@@ -1,15 +1,30 @@
 (()=>{'use strict';
 const el=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
-const metrics=[['this_week','Esta semana','▦'],['late','Atrasadas','!'],['undated','Por distribuir','◷'],['recurring','Recurrentes','↻'],['done','Completadas','✓']];
+const metrics=[['this_week','Esta semana','▦'],['late','Atrasadas','!'],['upcoming','Próximas','▦'],['undated','Por distribuir','◷'],['recurring','Recurrentes','↻'],['done','Completadas','✓']];
 const today=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-')};
 const shift=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const monday=date=>shift(date,-((new Date(date+'T12:00:00Z').getUTCDay()+6)%7));
 const activeTask=t=>['pending','in_progress'].includes(t.status);
 const isOverdue=(t,date=today())=>activeTask(t)&&!!t.scheduled_on&&t.scheduled_on<date;
 const isUndated=t=>activeTask(t)&&!t.scheduled_on;
+const isUpcoming=(t,date=today())=>activeTask(t)&&!!t.scheduled_on&&t.scheduled_on>shift(monday(date),6);
+// Exclusive date buckets based on the actual scheduled day, not the task's original week.
+function upcomingGroups(tasks,date=today()){
+ const first=shift(monday(date),7),second=shift(first,7),after=shift(second,7),month=date.slice(0,7),groups=new Map();
+ const priority={urgent:0,high:1,normal:2,low:3,none:4};
+ const sorted=tasks.filter(t=>isUpcoming(t,date)).slice().sort((a,b)=>a.scheduled_on.localeCompare(b.scheduled_on)||(priority[a.priority]??5)-(priority[b.priority]??5)||String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.id||'').localeCompare(String(b.id||'')));
+ for(const t of sorted){
+  const day=t.scheduled_on;let key,label,from,to;
+  if(day<second){key='next_week';label='Próxima semana';from=first;to=shift(second,-1);}
+  else if(day<after){key='two_weeks';label='Dentro de dos semanas';from=second;to=shift(after,-1);}
+  else if(day.slice(0,7)===month){key='rest_month';label='Resto del mes';from=after;const d=new Date(month+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);to=shift(d.toISOString().slice(0,10),-1);}
+  else{const m=day.slice(0,7);key='later-'+m;label='Meses posteriores · '+new Intl.DateTimeFormat('es-CU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-01T12:00:00Z'));from=m+'-01';const d=new Date(from+'T12:00:00Z');if(from<after)from=after;d.setUTCMonth(d.getUTCMonth()+1);to=shift(d.toISOString().slice(0,10),-1);}
+  if(!groups.has(key))groups.set(key,{key,label,from,to,tasks:[]});groups.get(key).tasks.push(t);
+ }return [...groups.values()];
+}
 function counts(data,worker,date=today()){
  const global=(data.global||[]).filter(t=>t.worker_id===worker),rows=(data.tasks||[]).filter(t=>t.worker_id===worker),end=shift(monday(date),6);
- return {this_week:global.filter(t=>activeTask(t)&&t.scheduled_on&&t.scheduled_on>=date&&t.scheduled_on<=end).length,late:global.filter(t=>isOverdue(t,date)).length,undated:global.filter(isUndated).length,recurring:(data.recurring||[]).filter(t=>t.worker_id===worker).length,done:rows.filter(t=>t.status==='done').length};
+ return {this_week:global.filter(t=>activeTask(t)&&t.scheduled_on&&t.scheduled_on>=date&&t.scheduled_on<=end).length,late:global.filter(t=>isOverdue(t,date)).length,upcoming:global.filter(t=>isUpcoming(t,date)).length,undated:global.filter(isUndated).length,recurring:(data.recurring||[]).filter(t=>t.worker_id===worker).length,done:rows.filter(t=>t.status==='done').length};
 }
 const indirectRoles=['gestor_tecnico','gestor_operativo_audiovisual','gestor_comercial_grafica'];
 function indirectPeople(data){return (data.people||[]).filter(p=>indirectRoles.includes(p.role_code)&&!p.can_manage&&!p.is_self);}
@@ -49,5 +64,5 @@ function mount(home,client,openPlan,mode='area'){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
  window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===document.getElementById('frame')?.contentWindow&&event.data?.type==='work-plan-changed')void refresh()});
 }
-window.CartelPlanTeam={counts,isOverdue,isUndated,activeTask,renderGroups,mount,managerView,directPeople,visiblePeople};
+window.CartelPlanTeam={counts,isOverdue,isUndated,isUpcoming,upcomingGroups,activeTask,renderGroups,mount,managerView,directPeople,visiblePeople};
 })();
