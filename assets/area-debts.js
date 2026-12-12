@@ -27,7 +27,8 @@ const executiveIcons={
  wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 10h-6a3 3 0 0 0 0 6h6M15 13h1"/>',
  receipt:'<path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3zM8 8h8M8 12h8M8 16h5"/>',
  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
- history:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8"/>'
+ history:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8"/>',
+ trash:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>'
 };
 function debtIcon(key){const icon=el('span',null,'debt-executive-icon');icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+executiveIcons[key]+'</svg>';return icon;}
 function debtValue(r){return r.status==='approval'?['Por aprobar',r.amount]:handover(r)?['Por entregar',custody(r)]:collecting(r)?['Por cobrar',balance(r)]:['Saldo pendiente',0];}
@@ -50,17 +51,71 @@ function open(r){selected=r.id;$('detail').dataset.view='executive';const body=$
  const info=executiveDisclosure('Información de la incidencia','info');info.append(section('Responsable del pago',r.payer),section('Fecha de detección y fecha límite',date(r.date)+' · '+date(r.due)),section('Proyecto',r.project),section('Problema detectado',r.problem),section('Medida adoptada',r.solution),section('Acuerdo de reposición',r.agreement));body.append(info);
  footer(collecting(r)&&canCollect?'＋ Registrar cobro':handover(r)&&canReceive?'Confirmar recepción':null,()=>sign(r,handover(r)?'handover':'collect'));if(!$('detail').open)$('detail').showModal();
 }
-function sign(r,stage){$('detail').dataset.view='signature';const body=$('detail-body'),isCollect=stage==='collect',max=isCollect?balance(r):custody(r);body.replaceChildren(header(r),stages(r));$('detail').querySelector('h2').textContent=isCollect?'Registrar cobro':'Confirmar recepción';$('back-plan').hidden=true;$('close-footer').textContent='Volver';$('close-footer').onclick=()=>open(r);
- const summary=el('section',null,'debt-current');summary.append(el('h3',isCollect?'Firma de quien entrega el pago':'Firma del Manager General'),el('p',isCollect?'Trabajador: '+(r.payer||'Sin responsable'):'Confirma que recibiste el importe en su totalidad. Esta confirmación no registra otro cobro.'));body.append(summary);
- const form=el('div',null,'debt-sign-form'),label=el('label',isCollect?'Importe a cobrar · '+r.currency:'Importe recibido · '+r.currency),amount=el('input');amount.id='debt-amount';amount.type='number';amount.step='0.01';amount.min='0.01';amount.max=String(max);amount.value=max.toFixed(2);amount.readOnly=!isCollect;label.append(amount);form.append(label,el('small',(isCollect?'Saldo pendiente: ':'Efectivo por entregar: ')+money(max,r.currency)));
- const canvas=el('canvas');canvas.width=640;canvas.height=220;canvas.setAttribute('aria-label',isCollect?'Área de firma manuscrita del trabajador':'Área de firma manuscrita del Manager General');canvas.tabIndex=0;const ctx=canvas.getContext('2d');let ink=false,drawing=false,last=null,attempt=null;
- function reset(){if(attempt)return;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ink=false;validate();}const position=e=>{const q=canvas.getBoundingClientRect();return{x:(e.clientX-q.left)*canvas.width/q.width,y:(e.clientY-q.top)*canvas.height/q.height};};
- canvas.addEventListener('pointerdown',e=>{if(saving||attempt||e.button>0)return;drawing=true;last=position(e);canvas.setPointerCapture?.(e.pointerId);e.preventDefault();});canvas.addEventListener('pointermove',e=>{if(!drawing||!last||saving)return;const p=position(e);if(Math.hypot(p.x-last.x,p.y-last.y)<1)return;ctx.strokeStyle='#17212d';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;ink=true;validate();e.preventDefault();});for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{drawing=false;last=null;});
- const controls=el('div',null,'debt-sign-controls'),clear=button('Limpiar firma',reset);controls.append(el('small','Firma con el dedo o el ratón.'),clear);const msg=el('p','','debt-message');msg.setAttribute('role','status');form.append(canvas,controls,msg);body.append(form);
- const action=$('debt-action');footer(isCollect?'Registrar cobro firmado':'Confirmar recepción firmada',async()=>{if(saving||!ink)return;const n=Number(amount.value);if(!attempt&&(!Number.isFinite(n)||n<=0||n>max||Math.abs(n*100-Math.round(n*100))>1e-6))return;if(!attempt)attempt={p_incident:r.incident_id,p_obligation:r.id,p_operation:crypto.randomUUID(),p_stage:stage,p_amount:n,p_signature:canvas.toDataURL('image/png')};lock(true);amount.disabled=true;msg.textContent='Guardando constancia…';try{await rpc('area_debt_record',attempt);await refresh();attempt=null;const fresh=rows.find(x=>x.id===r.id);if(fresh)open(fresh);else $('detail').close();}catch(e){msg.textContent=(e.message||'No se pudo confirmar la operación.')+' · Reintenta el mismo envío para evitar duplicados.';action.textContent='Reintentar envío';}finally{lock(false);amount.disabled=!!attempt;clear.disabled=!!attempt;validate();}});
- function validate(){const n=Number(amount.value);action.disabled=saving||!ink||(!attempt&&(!Number.isFinite(n)||n<=0||n>max||Math.abs(n*100-Math.round(n*100))>1e-6));}
- amount.addEventListener('input',validate);reset();
+// Payment option A: a compact summary, editable amount, projected balance and horizontal signature.
+function sign(r,stage){
+ $('detail').dataset.view='signature';
+ const body=$('detail-body'),isCollect=stage==='collect',max=isCollect?balance(r):custody(r);
+ $('detail').dataset.signStage=stage;
+ $('detail').querySelector('h2').textContent=isCollect?'Registrar cobro':'Confirmar recepción';$('back-plan').hidden=true;$('close-footer').textContent='Volver';$('close-footer').onclick=()=>open(r);
+ const top=el('section',null,'debt-payment-top'),product=header(r),copy=product.lastChild,payer=el('div',null,'debt-payment-payer');payer.append(debtIcon('user'),el('span','Pagador: '+(r.payer||'Sin responsable')));copy.append(payer);top.append(product,executiveStages(r));body.replaceChildren(top);
+ const form=el('section',null,'debt-sign-form debt-payment-form'),stats=el('div',null,'debt-payment-stats');
+ for(const [key,title,value,kind] of [['amount','Deuda total',r.amount,'total'],['check','Cobrado',r.paid,'paid'],['calendar',isCollect?'Pendiente':'Por entregar',max,'pending']]){
+  const tile=el('div',null,'debt-payment-stat'),info=el('div');tile.dataset.kind=kind;info.append(el('small',title),el('strong',money(value,r.currency)));tile.append(debtIcon(key),info);stats.append(tile);
+ }
+ form.append(stats);
+ const amount=el('input');amount.id='debt-amount';amount.type='number';amount.inputMode='decimal';amount.step='0.01';amount.min='0.01';amount.max=String(max);amount.value=max.toFixed(2);amount.readOnly=!isCollect;amount.setAttribute('aria-label',isCollect?'Cobrar ahora':'Importe recibido');
+ const row=el('div',null,'debt-payment-entry'),modes=el('div',null,'debt-payment-modes'),modeGroup=el('div',null,'debt-payment-mode-group');modeGroup.setAttribute('role','group');modeGroup.setAttribute('aria-label','Modalidad de pago');
+ let partialAmount='',mode='full',amountCents=Math.round(max*100);
+ const partial=button('Pago parcial',()=>chooseMode('partial'),'debt-payment-mode'),full=button('Pagar saldo completo',()=>chooseMode('full'),'debt-payment-mode');modeGroup.append(partial,full);
+ if(isCollect){const hint=el('small',null,'debt-payment-hint');hint.append(debtIcon('info'),el('span','Puedes cobrar en varias entregas.'));modes.append(modeGroup,hint);row.append(modes);}
+ else{const hint=el('div',null,'debt-payment-hint');hint.append(debtIcon('info'),el('span','Entrega íntegra del efectivo cobrado.'));modes.append(hint);row.append(modes);}
+ const amountBlock=el('div',null,'debt-payment-amount-block'),label=el('label',isCollect?'Cobrar ahora':'Importe recibido');label.htmlFor=amount.id;const field=el('div',null,'debt-payment-amount-field');field.append(amount,el('span',r.currency));amountBlock.append(label,field);row.append(amountBlock);
+ const projected=el('div',null,'debt-payment-projected'),remainingLabel=el('small',isCollect?'Quedará pendiente':'Quedará por entregar'),remaining=el('strong',money(0,r.currency));projected.setAttribute('aria-live','polite');projected.append(remainingLabel,remaining);row.append(projected);form.append(row);
+ const amountError=el('p','','debt-payment-error');amountError.setAttribute('role','status');amountError.hidden=true;form.append(amountError);
+ const signature=el('section',null,'debt-payment-signature'),instruction=el('p',isCollect?(r.payer||'El trabajador')+' debe firmar al entregar este importe, como constancia del pago recibido.':'Firma del Manager General: confirma únicamente cuando hayas recibido el importe completo. No se registra un nuevo cobro.','debt-payment-sign-instruction');
+ const signatureRow=el('div',null,'debt-payment-sign-row'),signatureTitle=el('div',null,'debt-payment-sign-title');signatureTitle.append(el('strong',isCollect?'Firma del trabajador':'Firma del Manager General'),el('small','Con el dedo o el ratón.'));const pad=el('div',null,'debt-payment-pad'),canvas=el('canvas');
+ canvas.width=640;canvas.height=220;canvas.setAttribute('aria-label',isCollect?'Área de firma manuscrita del trabajador':'Área de firma manuscrita del Manager General');canvas.tabIndex=0;pad.append(canvas,el('span',null,'debt-payment-sign-baseline'));const ctx=canvas.getContext('2d');let ink=false,drawing=false,last=null,attempt=null;
+ function reset(){if(attempt)return;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ink=false;validate();}
+ const position=e=>{const q=canvas.getBoundingClientRect();return{x:(e.clientX-q.left)*canvas.width/q.width,y:(e.clientY-q.top)*canvas.height/q.height};};
+ canvas.addEventListener('pointerdown',e=>{if(saving||attempt||e.button>0||!validAmount())return;drawing=true;last=position(e);canvas.setPointerCapture?.(e.pointerId);e.preventDefault();});
+ canvas.addEventListener('pointermove',e=>{if(!drawing||!last||saving||attempt)return;const p=position(e);if(Math.hypot(p.x-last.x,p.y-last.y)<1)return;ctx.strokeStyle='#17212d';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;ink=true;validate();e.preventDefault();});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{drawing=false;last=null;});
+ const clear=button('Limpiar firma',()=>{reset();msg.textContent='';},'debt-payment-clear');clear.prepend(debtIcon('trash'));
+ signatureRow.append(signatureTitle,pad,clear);signature.append(instruction,signatureRow);form.append(signature);const msg=el('p','','debt-message');msg.setAttribute('role','status');form.append(msg);body.append(form);
+ const action=$('debt-action');footer(isCollect?'Registrar cobro firmado':'Confirmar recepción firmada',async()=>{
+  if(saving||!ink||(!attempt&&!validAmount()))return;
+  if(!attempt)attempt={p_incident:r.incident_id,p_obligation:r.id,p_operation:crypto.randomUUID(),p_stage:stage,p_amount:Number(amount.value),p_signature:canvas.toDataURL('image/png')};
+  lock(true);amount.disabled=true;msg.textContent='Guardando constancia…';
+  try{await rpc('area_debt_record',attempt);await refresh();attempt=null;const fresh=rows.find(x=>x.id===r.id);if(fresh)open(fresh);else $('detail').close();}
+  catch(e){msg.textContent=(e.message||'No se pudo confirmar la operación.')+' · Reintenta el mismo envío para evitar duplicados.';action.textContent='Reintentar envío';}
+  finally{lock(false);amount.disabled=!!attempt;clear.disabled=!!attempt;partial.disabled=full.disabled=!!attempt;if($('detail').dataset.view==='signature')validate();}
+ });
+ function validAmount(){const n=Number(amount.value),cents=Math.round(n*100);return amount.value!==''&&Number.isFinite(n)&&cents>0&&cents<=Math.round(max*100)&&Math.abs(n*100-cents)<=1e-6;}
+ function validate(){
+  const valid=validAmount(),cents=Math.round(Number(amount.value)*100);
+  remaining.textContent=valid?money((Math.round(max*100)-cents)/100,r.currency):'—';
+  projected.dataset.zero=String(valid&&cents===Math.round(max*100));
+  partial.setAttribute('aria-pressed',String(mode==='partial'));full.setAttribute('aria-pressed',String(mode==='full'));
+  amountError.hidden=valid||amount.value==='';amountError.textContent=valid||amount.value===''?'':'Introduce un importe de 0,01 a '+money(max,r.currency)+' con un máximo de dos decimales.';
+  amount.setAttribute('aria-invalid',String(!valid&&amount.value!==''));
+  action.disabled=saving||!ink||(!attempt&&!valid);
+ }
+ function amountChanged(){
+  if(attempt)return;
+  const n=Number(amount.value),cents=validAmount()?Math.round(n*100):null;
+  if(isCollect){mode=cents===Math.round(max*100)?'full':'partial';if(mode==='partial'&&cents!==null)partialAmount=amount.value;}
+  if(ink&&cents!==amountCents){reset();msg.textContent='El importe cambió. El trabajador debe volver a firmar.';}
+  amountCents=cents;validate();
+ }
+ function chooseMode(next){
+  if(!isCollect||attempt||saving)return;
+  if(next==='full'){if(mode==='partial'&&validAmount())partialAmount=amount.value;amount.value=max.toFixed(2);}
+  else if(mode!=='partial'){amount.value=partialAmount&&Number(partialAmount)<max?partialAmount:'';}
+  amountChanged();if(next==='partial')amount.focus();
+ }
+ amount.addEventListener('input',amountChanged);reset();
 }
+
 function render(){const totals=$('totals');totals.replaceChildren();for(const cur of new Set(rows.map(r=>r.currency))){const subset=rows.filter(r=>r.currency===cur),b=el('div',null,'debt-total');for(const [title,value,cls] of [['Por cobrar',subset.reduce((s,r)=>s+balance(r),0),'collect'],['En custodia del área',subset.reduce((s,r)=>s+custody(r),0),'handover'],['Cobrado',subset.reduce((s,r)=>s+Number(r.paid||0),0),'paid'],['Por aprobar',subset.filter(r=>r.status==='approval').reduce((s,r)=>s+Number(r.amount),0),'approval']]){const tile=el('div',null,'debt-stat');tile.dataset.kind=cls;tile.append(el('small',title+' · '+cur),el('strong',money(value,cur)));b.append(tile);}totals.append(b);}
  const q=$('search').value.trim().toLocaleLowerCase('es'),list=rows.filter(r=>(filter==='all'||filter==='active'&&(collecting(r)||handover(r)||r.status==='approval')||filter==='handover'&&handover(r)||filter==='approval'&&r.status==='approval'||filter==='closed'&&closed(r))&&[r.title,r.code,r.payer,r.project,r.area].join(' ').toLocaleLowerCase('es').includes(q));$('cards').replaceChildren(...list.map(r=>{const b=el('button',null,'debt-card');b.type='button';b.dataset.stage=handover(r)?'handover':collecting(r)?'collect':r.status;b.append(header(r),el('small','Reposición económica · '+(r.payer||'Sin responsable')),stages(r),figures(r),progress(r),el('small',handover(r)?'Pendiente de entrega al Manager General ›':'Fecha límite: '+date(r.due)+' · Ver detalle ›'));b.onclick=()=>open(r);return b;}));$('status').textContent=list.length?list.length+' '+(list.length===1?'registro':'registros')+' · Reposiciones económicas':'No hay deudas en esta vista.';
 }
