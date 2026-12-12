@@ -108,10 +108,10 @@ function categoryGallery(){
  if(!grid)grid=n('div',null,'categories equipment-category-strip equipment-section-strip');
  const entries=[
   ['summary','','Dashboard','Resumen y acciones','detail'],
+  ['orders','','Pedidos','Solicitudes y entregas','detail'],
   ['items','__kits','Kits',(data.kits||[]).length+' kits','stock'],
   ['items','__maletas','Maletas',data.containers.filter(c=>['maleta','guacal'].includes(c.kind)).length+' maletas / guacales','container'],
   ['items','','Inventario',data.items.filter(p=>p.retired<p.quantity).length+' referencias','detail'],
-  ['orders','','Pedidos','Solicitudes y entregas','detail'],
   ['incidents','','Incidencias','Estado del equipo','warning'],
   ['retirements','','Bajas','Autorizaciones, recepciones y bajas definitivas','retire'],
   ['map','','Mapa 3D','Almacén tecnológico','warehouse'],
@@ -120,7 +120,7 @@ function categoryGallery(){
  for(const [index,[target,key,label,description,iconName]] of entries.entries()){
   const active=target==='items'?(tab==='items'&&(key?category===key:!['__kits','__maletas'].includes(category)))||(tab==='containers'&&key==='__maletas'):tab===target;
   let el=grid.querySelector('[data-section-index="'+index+'"]');
-  if(!el){el=b('','category',()=>{});el.dataset.sectionIndex=index;const img=n('span',null,'category-photo equipment-menu-thumb');img.setAttribute('aria-hidden','true');img.style.setProperty('--menu-pos',([0,1,2,3,4,6,6,7,5][index]/7*100)+'%');const caption=n('span',null,'category-caption'),icon=n('span',null,'category-icon'),copy=n('span',null,'category-copy');icon.append(recordIcon(iconName));copy.append(n('strong',label));caption.append(icon,copy);el.append(img,caption);grid.append(el);}
+  if(!el){el=b('','category',()=>{});el.dataset.sectionIndex=index;const img=n('span',null,'category-photo equipment-menu-thumb');img.setAttribute('aria-hidden','true');img.style.setProperty('--menu-pos',([0,4,1,2,3,6,6,7,5][index]/7*100)+'%');const caption=n('span',null,'category-caption'),icon=n('span',null,'category-icon'),copy=n('span',null,'category-copy');icon.append(recordIcon(iconName));copy.append(n('strong',label));caption.append(icon,copy);el.append(img,caption);grid.append(el);}
   el.disabled=!ready;el.onclick=()=>{if(!ready)return;category=key;search='';status='';selectedKit=null;selectedContainer=null;setTab(target,true);};
   el.setAttribute('aria-pressed',String(active));el.title=description;
  }

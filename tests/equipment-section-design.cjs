@@ -17,6 +17,6 @@ vm.createContext(c);const incidents=source.slice(source.indexOf('function incide
  content.replaceChildren();c.retires();await new Promise(r=>setTimeout(r,0));assert.equal(content.all('retirement-status-tile').length,4);assert.equal(content.all('retirement-designed-card').length,3);assert.match(content.textContent,/Manager General/);assert.match(content.textContent,/Bajas registradas/);
  content.all('retirement-status-tile')[2].onclick();assert.equal(content.all('retirement-designed-card').length,1);content.all('retirement-designed-card')[0].onclick();assert.deepEqual(records,['e']);
  content.all('retirement-status-tile')[3].onclick();assert.equal(content.all('retirement-designed-card').length,2);content.all('retirement-designed-card')[1].onclick();assert.deepEqual(records,['e','historic']);
- assert(css.includes('repeat(2,minmax(0,1fr))'));assert(css.includes('prefers-reduced-motion'));assert(html.includes('equipment-section-design.css?v=1'));assert(html.includes('243-section-design'));
+ assert(css.includes('repeat(2,minmax(0,1fr))'));assert(css.includes('prefers-reduced-motion'));assert(html.includes('equipment-section-design.css?v=1'));assert(html.includes('244-orders-menu'));
  console.log('Section guides, independent per-currency summary, filters, history loading and existing detail routing OK');
 })().catch(e=>{console.error(e);process.exit(1)});
