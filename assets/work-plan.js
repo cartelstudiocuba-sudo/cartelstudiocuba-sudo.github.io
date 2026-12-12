@@ -23,7 +23,7 @@ function chiefPlan(){return managerPlan()||data.people.some(p=>p.is_self&&chiefR
 function selectedWorker(t){return person?t.worker_id===person:window.CartelPlanTeam.directPeople(data).some(p=>p.user_id===t.worker_id);}
 function canConfigureTask(p){return schedulingRoles.includes(p.role_code)&&(p.can_manage||(p.is_self&&selfPlanRoles.includes(p.role_code)));}
 function canCreateTask(p){return p.can_manage||(p.is_self&&selfPlanRoles.includes(p.role_code));}
-function canEditTask(p,t){return p.can_manage||(p.is_self&&selfPlanRoles.includes(p.role_code)&&t.created_by===p.user_id&&!['done','cancelled','deleted'].includes(t.status));}
+function canEditTask(p,t){return !t.area_debt_id&&(p.can_manage||(p.is_self&&selfPlanRoles.includes(p.role_code)&&t.created_by===p.user_id&&!['done','cancelled','deleted'].includes(t.status)));}
 function technicalPilot(){return managerPlan()||data.people.some(p=>p.is_self&&(selfPlanRoles.includes(p.role_code)||p.role_code==='gestor_operativo_audiovisual'));}
 function globalTasks(){return (data.global||[]).filter(selectedWorker);}
 function overdueTask(t){return window.CartelPlanTeam.isOverdue(t,today());}
@@ -181,7 +181,7 @@ const taskOrigins={
 };
 function taskOrigin(t){
  if(t.bar_restock===true)return 'bar';
- if(t.task_source==='finance'||(t.equipment_incident_id&&/^Gestionar recuperación del importe(?: ·|$)/i.test(t.title||'')))return 'finance';
+ if(t.area_debt_id||t.task_source==='finance'||(t.equipment_incident_id&&/^Gestionar recuperación del importe(?: ·|$)/i.test(t.title||'')))return 'finance';
  if(t.equipment_incident_id||t.equipment_item_id)return 'equipment';
  return 'manual';
 }
@@ -199,9 +199,9 @@ function inlineTask(t){
  const quick=$('div','','plan-quick-actions'),editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
  const flag=btn('','plan-quick-flag',()=>editTaskPriority(t));flag.dataset.priority=t.priority;flag.append($('span',t.priority==='none'?'⚐':'⚑','plan-priority-flag'),$('span',priorities[t.priority]));flag.setAttribute('aria-label','Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
  const date=btn('','plan-quick-date',()=>editTaskDate(t));date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
- if(assignmentPeople(t).length>1){const assigned=btn('','plan-quick-assignment',()=>editTaskAssignee(t));assigned.setAttribute('aria-label','Asignado a '+assignmentRole(p)+'. Cambiar responsable');assigned.setAttribute('aria-haspopup','dialog');assigned.append(assignmentIcon(),$('span',assignmentRole(p)),$('span','⌄','plan-state-chevron'));quick.append(assigned);}
+ if(!t.area_debt_id&&assignmentPeople(t).length>1){const assigned=btn('','plan-quick-assignment',()=>editTaskAssignee(t));assigned.setAttribute('aria-label','Asignado a '+assignmentRole(p)+'. Cambiar responsable');assigned.setAttribute('aria-haspopup','dialog');assigned.append(assignmentIcon(),$('span',assignmentRole(p)),$('span','⌄','plan-state-chevron'));quick.append(assigned);}
  quick.append(flag,date);
- const state=btn('','plan-quick-state',()=>editTaskStatus(t));state.dataset.status=t.status;state.setAttribute('aria-label','Cambiar estado de '+t.title);state.setAttribute('aria-haspopup','dialog');state.disabled=!(p.is_self||p.can_manage)||['cancelled','deleted'].includes(t.status);state.append($('span',statusIcons[t.status]||'×','plan-state-menu-icon'),$('span',statusNames[t.status]||labels[t.status]),$('span','⌄','plan-state-chevron'));
+ const state=btn('','plan-quick-state',()=>editTaskStatus(t));state.dataset.status=t.status;state.setAttribute('aria-label','Cambiar estado de '+t.title);state.setAttribute('aria-haspopup','dialog');state.disabled=!!t.area_debt_id||!(p.is_self||p.can_manage)||['cancelled','deleted'].includes(t.status);state.append($('span',statusIcons[t.status]||'×','plan-state-menu-icon'),$('span',statusNames[t.status]||labels[t.status]),$('span','⌄','plan-state-chevron'));
  quick.append(state);row.append(quick);return row;
 }
 // Use exactly the same origin classification and icons as the individual rows.
@@ -486,8 +486,9 @@ function renderRecurringTaskHeader(body,t,p,canEditText){
 function renderTaskMenu(dialog,body,t,p){
  dialog.dataset.taskId=t.id;dialog.dataset.taskWeek=t.week_start;body.replaceChildren();
  const unified=dialog.dataset.recurringView==='1';
- const canEditText=!t.bar_restock&&(p.can_manage||(p.is_self&&selfPlanRoles.includes(p.role_code)))&&!['done','cancelled','deleted'].includes(t.status);
- if(t.equipment_incident_id){renderIncidentTask(body,t,p,canEditText);}
+ const canEditText=!t.area_debt_id&&!t.bar_restock&&(p.can_manage||(p.is_self&&selfPlanRoles.includes(p.role_code)))&&!['done','cancelled','deleted'].includes(t.status);
+ if(t.area_debt_id){const debt=$('div','','plan-incident-block');debt.append(taskOriginIcon(t),$('h3',t.title,'plan-task-menu-title'),$('p',t.description||'','plan-task-description'),btn('Abrir deuda del área','plan-primary',()=>{location.href='/deudas-area.html?embedded=1&from=plan&debt='+encodeURIComponent(t.area_debt_id)}));body.append(debt);}
+ else if(t.equipment_incident_id){renderIncidentTask(body,t,p,canEditText);}
  else if(unified){renderRecurringTaskHeader(body,t,p,canEditText);}
  else{
   const textHeader=$('div','','plan-task-text-heading');textHeader.append(taskOriginIcon(t),$('h3',t.title,'plan-task-menu-title'));
@@ -507,18 +508,18 @@ function renderTaskMenu(dialog,body,t,p){
 
  const menu=$('div','','plan-task-menu');const action=(icon,title,value,fn)=>{const b=btn('','plan-task-menu-item',()=>{if(!busy)fn();});const copy=$('span');copy.append($('strong',title),$('small',value));b.append($('span',icon,'plan-task-menu-icon'),copy,$('span','›','plan-card-chevron'));menu.append(b);};
  const editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
- if(!t.bar_restock&&!t.equipment_incident_id&&assignmentPeople(t).length>1)action('♙','Asignado a',assignmentRole(p),()=>editTaskAssignee(t));
+ if(!t.area_debt_id&&!t.bar_restock&&!t.equipment_incident_id&&assignmentPeople(t).length>1)action('♙','Asignado a',assignmentRole(p),()=>editTaskAssignee(t));
  if(editable&&(p.can_manage||selfPlanRoles.includes(p.role_code)))action('⚑','Prioridad',priorities[t.priority],()=>editTaskPriority(t));
  if(editable)action('▦','Fecha',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'long',year:'numeric'}):'Por distribuir',()=>editTaskDate(t));
- if(!['cancelled','deleted'].includes(t.status)&&(p.is_self||p.can_manage))action('✓','Estado y observación',labels[t.status],()=>progress(t,p));
- if(!t.bar_restock&&!t.equipment_incident_id&&editable&&canConfigureTask(p)){
+ if(!t.area_debt_id&&!['cancelled','deleted'].includes(t.status)&&(p.is_self||p.can_manage))action('✓','Estado y observación',labels[t.status],()=>progress(t,p));
+ if(!t.area_debt_id&&!t.bar_restock&&!t.equipment_incident_id&&editable&&canConfigureTask(p)){
   const schedule=[t.start_time?t.start_time.slice(0,5)+(t.end_time?' – '+t.end_time.slice(0,5):''):'Sin horario',t.reminder_minutes==null?'Sin aviso':t.reminder_minutes===0?'A la hora de inicio':t.reminder_minutes+' min antes'];
   if(!unified)schedule.push(repeatRuleLabel(t.repeat_kind||'none',t.repeat_interval,t.repeat_anchor||t.scheduled_on));
   action('◷',unified?'Horario y avisos':'Horario, alarma y repetición',schedule.join(' · '),()=>configure(t,unified));
  }
  if(unified&&editable&&repeatAllowed(t)){action('↻','Repetición','Editar frecuencia',()=>editTaskDate(t,true));menu.lastElementChild.classList.add('plan-recurring-repeat-action');}
  if(!unified&&!t.bar_restock&&canEditTask(p,t)&&!['cancelled','deleted'].includes(t.status))action('✎','Editar tarea','Título, prioridad e indicaciones',()=>edit(t));
- if((t.equipment_incident_id||unified)&&menu.childElementCount)body.append($('h3','Gestión de tarea','plan-task-management-heading'));body.append(menu);if(editable&&t.equipment_incident_id){body.append($('p','Completa esta tarea resolviendo su obligación en Incidencias.','plan-note'));}else if(editable){const result=$('p','','plan-message');result.setAttribute('role','status');const done=btn('✓ Completar tarea','plan-primary plan-complete-task',async()=>{if(busy)return;busy=true;done.disabled=true;result.textContent='Guardando…';try{await rpc('work_plan_status',{p_id:t.id,p_status:'done',p_note:t.progress_note||'',p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;done.disabled=false;}});body.append(done,result);}
+ if((t.area_debt_id||t.equipment_incident_id||unified)&&menu.childElementCount)body.append($('h3','Gestión de tarea','plan-task-management-heading'));body.append(menu);if(editable&&t.area_debt_id){body.append($('p','La tarea se completa automáticamente al registrar el cobro total o la recepción firmada en Deudas del área.','plan-note'));}else if(editable&&t.equipment_incident_id){body.append($('p','Completa esta tarea resolviendo su obligación en Incidencias.','plan-note'));}else if(editable){const result=$('p','','plan-message');result.setAttribute('role','status');const done=btn('✓ Completar tarea','plan-primary plan-complete-task',async()=>{if(busy)return;busy=true;done.disabled=true;result.textContent='Guardando…';try{await rpc('work_plan_status',{p_id:t.id,p_status:'done',p_note:t.progress_note||'',p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;done.disabled=false;}});body.append(done,result);}
 }
 async function refreshOpenTaskMenus(){
  for(const dialog of document.querySelectorAll('.plan-task-menu-dialog[open]')){
@@ -576,7 +577,7 @@ function repeatRuleLabel(kind,interval=1,date=''){
  if(kind==='yearly')return (n===1?'Cada año':'Cada '+n+' años')+(date?' · '+human(date,{day:'numeric',month:'short'}):'');
  return repeats[kind]||repeats.none;
 }
-function repeatAllowed(t){const p=data.people.find(x=>x.user_id===t.worker_id);return !!p&&canConfigureTask(p)&&!t.bar_restock&&!t.equipment_incident_id&&(!t.repeat_kind||t.repeat_kind==='none'||(data.recurring||[]).some(x=>x.id===t.id));}
+function repeatAllowed(t){const p=data.people.find(x=>x.user_id===t.worker_id);return !!p&&canConfigureTask(p)&&!t.area_debt_id&&!t.bar_restock&&!t.equipment_incident_id&&(!t.repeat_kind||t.repeat_kind==='none'||(data.recurring||[]).some(x=>x.id===t.id));}
 // Small calendar illustrations explain the repetition without changing the underlying rule.
 function repeatGraphic(key,date){
  const visual=$('span','','plan-repeat-graphic');visual.setAttribute('aria-hidden','true');visual.dataset.kind=key;
@@ -759,7 +760,7 @@ function taskCard(t,p,global=false){
   grip.onpointermove=e=>{if(!grip.hasPointerCapture(e.pointerId))return;document.querySelectorAll('.drop-target').forEach(n=>n.classList.remove('drop-target'));document.elementFromPoint(e.clientX,e.clientY)?.closest('.plan-lane')?.classList.add('drop-target');};
   grip.onpointerup=e=>{if(!grip.hasPointerCapture(e.pointerId))return;const lane=document.elementFromPoint(e.clientX,e.clientY)?.closest('.plan-lane');grip.releasePointerCapture(e.pointerId);card.classList.remove('dragging');document.querySelectorAll('.drop-target').forEach(n=>n.classList.remove('drop-target'));if(lane)void schedule(t,lane.dataset.day||null);};grip.onpointercancel=()=>{card.classList.remove('dragging');document.querySelectorAll('.drop-target').forEach(n=>n.classList.remove('drop-target'));};
  }
- if(!['cancelled','deleted'].includes(t.status)){const actions=$('div','','plan-board-actions');if(t.status!=='done'){actions.append(btn(t.status==='in_progress'?'✓ Completar':'▶ En proceso','plan-board-action',()=>void setStatus(t,t.status==='in_progress'?'done':'in_progress')));if(t.status==='pending')actions.append(btn('✓ Completar','plan-board-action',()=>void setStatus(t,'done')));}actions.append(btn('Detalles','plan-board-action',()=>openTaskMenu(t,p)));if(canConfigureTask(p)&&t.status!=='done')actions.append(btn('◷ Horario y avisos','plan-board-action',()=>configure(t)));if(canEditTask(p,t))actions.append(btn('Editar','plan-board-action',()=>edit(t)));details.append(actions);}
+ if(!t.area_debt_id&&!['cancelled','deleted'].includes(t.status)){const actions=$('div','','plan-board-actions');if(t.status!=='done'){actions.append(btn(t.status==='in_progress'?'✓ Completar':'▶ En proceso','plan-board-action',()=>void setStatus(t,t.status==='in_progress'?'done':'in_progress')));if(t.status==='pending')actions.append(btn('✓ Completar','plan-board-action',()=>void setStatus(t,'done')));}actions.append(btn('Detalles','plan-board-action',()=>openTaskMenu(t,p)));if(canConfigureTask(p)&&t.status!=='done')actions.append(btn('◷ Horario y avisos','plan-board-action',()=>configure(t)));if(canEditTask(p,t))actions.append(btn('Editar','plan-board-action',()=>edit(t)));details.append(actions);}
  return card;
 }
 async function mutate(action){if(busy)return;busy=true;message.textContent='Guardando…';try{await action();await load();}catch(e){await load();message.textContent=e.message;}finally{busy=false;}}
