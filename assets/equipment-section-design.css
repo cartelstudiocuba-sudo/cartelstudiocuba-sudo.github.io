@@ -321,11 +321,14 @@ dialog#editor.equipment-retirement-detail-dialog footer .retirement-detail-foote
 }
 
 /* Override the shared cinematic glass class with explicit status gradients. */
-html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=detected][aria-pressed=false]{background:linear-gradient(112deg,#408ed0,#415a9b) !important}
-html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=repair][aria-pressed=false]{background:linear-gradient(112deg,#d78558,#a45b71) !important}
-html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=economic][aria-pressed=false]{background:linear-gradient(112deg,#d5ae49,#a77b36) !important}
-html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=resolved][aria-pressed=false]{background:linear-gradient(112deg,#48ac90,#427e89) !important}
+html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=detected][aria-pressed=false]{background:linear-gradient(112deg,#408ed0d9,#415a9bd9) !important}
+html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=repair][aria-pressed=false]{background:linear-gradient(112deg,#d78558d9,#a45b71d9) !important}
+html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=economic][aria-pressed=false]{background:linear-gradient(112deg,#d5ae49d9,#a77b36d9) !important}
+html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=resolved][aria-pressed=false]{background:linear-gradient(112deg,#48ac90d9,#427e89d9) !important}
 html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[aria-pressed=false]{border-color:color-mix(in srgb,var(--fill-end) 75%,var(--accent)) !important;box-shadow:0 3px 9px #0003 !important}
 #content.equipment-view-enter:has(>.incident-guide-nav),
 #content .incident-guide-nav,
 #content .equipment-incident-results{animation:none !important}
+
+/* Gentle spacing from the primary equipment menu; preserve the existing button dimensions. */
+#content > .incident-guide-nav{margin-top:10px}
