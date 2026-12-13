@@ -49,7 +49,7 @@
   // Animate only cards as they first enter the viewport, including dynamically rendered lists.
   if ('IntersectionObserver' in root && 'MutationObserver' in root && !root.matchMedia('(prefers-reduced-motion: reduce)').matches) {
    const candidates = '.card,[class*="-card"],[class*="-tile"],.stat,.module,.worker-metric,.worker-chart,.operational-shortcut,.equipment-dashboard-metric,.equipment-dashboard-recent,.equipment-widget,.area-chief-metric,.role-condition,.role-module,.knowledge-category,.knowledge-visual-card,.knowledge-policy-card';
-   const excluded = 'dialog,[role="dialog"],[role="alertdialog"],.global-modal,.promo-overlay,.report-overlay,.modal-backdrop,.cartel-assistant,[popover],nav,aside,.incident-guide-nav,.equipment-incident-results';
+   const excluded = 'dialog,[role="dialog"],[role="alertdialog"],.global-modal,.promo-overlay,.report-overlay,.modal-backdrop,.cartel-assistant,[popover],nav,aside,.incident-guide-nav,.equipment-incident-results,.retirement-status-nav,.equipment-retirement-view';
    const seen = new WeakSet();
    const isCard = el => el.matches('.card,.stat,.module,.worker-metric,.worker-chart,.operational-shortcut,.equipment-dashboard-metric,.equipment-dashboard-recent,.equipment-widget,.area-chief-metric,.role-condition,.role-module,.knowledge-category') || [...el.classList].some(s => /(?:-card|-tile)$/.test(s) && !/(?:modal|dialog|popup|preview|print|editor)-/.test(s));
    const observer = new IntersectionObserver(items => {
