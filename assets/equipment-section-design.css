@@ -275,3 +275,25 @@ dialog#editor.equipment-retirement-detail-dialog footer .retirement-detail-foote
   .incident-guide-nav .incident-guide-count strong{font-size:17px}
 }
 @media(prefers-reduced-motion:reduce){.incident-guide-nav .incident-guide-tile:hover{transform:none}}
+
+/* B refinement: full-strength color on ALL four buttons, including inactive tabs.
+   Opaque gradient stops intentionally override the general glass button treatment. */
+.incident-guide-nav button.incident-guide-tile[data-tone=detected]{--fill-start:#087dca;--fill-end:#15378e;--accent:#61d9ff}
+.incident-guide-nav button.incident-guide-tile[data-tone=repair]{--fill-start:#e06a26;--fill-end:#90304d;--accent:#ffb070}
+.incident-guide-nav button.incident-guide-tile[data-tone=economic]{--fill-start:#d5a000;--fill-end:#865100;--accent:#ffe33b}
+.incident-guide-nav button.incident-guide-tile[data-tone=resolved]{--fill-start:#129b77;--fill-end:#07505d;--accent:#52e9bc}
+.incident-guide-nav button.incident-guide-tile,
+.incident-guide-nav button.incident-guide-tile[aria-pressed=true]{
+  background:linear-gradient(112deg,var(--fill-start) 0%,var(--fill-end) 96%) !important;
+  opacity:1!important;
+  border-color:color-mix(in srgb,var(--accent) 70%,var(--fill-end));
+}
+.incident-guide-nav button.incident-guide-tile[aria-pressed=true]{
+  border-color:var(--accent);
+  box-shadow:inset 0 0 0 1px var(--accent),0 0 12px color-mix(in srgb,var(--accent) 30%,transparent);
+}
+.incident-guide-nav button.incident-guide-tile::before{opacity:1}
+.incident-guide-nav button.incident-guide-tile:hover{filter:saturate(1.12) brightness(1.09)}
+.incident-guide-nav button.incident-guide-tile .incident-guide-icon{background:#0004;border-color:#ffffff59}
+.incident-guide-nav button.incident-guide-tile .incident-guide-copy strong,
+.incident-guide-nav button.incident-guide-tile .incident-guide-count strong{color:#fff;text-shadow:0 1px 3px #0009}
