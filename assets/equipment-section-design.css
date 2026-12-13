@@ -223,3 +223,7 @@ dialog#editor.equipment-retirement-detail-dialog footer .retirement-detail-foote
 @media(max-width:1150px){.equipment-incident-card-grid.incident-followup-visual-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:850px){.equipment-incident-card-grid.incident-followup-visual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.equipment-incident-card-grid.incident-followup-visual-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Current technical stage in the follow-up list. */
+.equipment-status-record-list .incident-followup-list-stage{max-width:210px;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.35;padding:4px 7px;font-size:11px}
+.equipment-incident-panel .equipment-status-record-list td:has(.incident-followup-list-stage){min-width:125px;white-space:normal}
