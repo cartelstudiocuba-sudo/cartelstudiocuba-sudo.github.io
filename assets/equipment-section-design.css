@@ -332,3 +332,42 @@ html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[ar
 
 /* Gentle spacing from the primary equipment menu; preserve the existing button dimensions. */
 #content > .incident-guide-nav{margin-top:10px}
+
+/* Retirement status navigation matches the approved incident navigation. */
+#content > .retirement-status-nav{margin-top:10px}
+#content .retirement-status-nav button.retirement-status-tile{
+  position:relative;overflow:hidden;min-height:62px;padding:9px 12px 12px;gap:9px;
+  grid-template-columns:30px minmax(0,1fr) auto;
+  opacity:1!important;
+  border-color:color-mix(in srgb,var(--fill-end) 75%,var(--accent))!important;
+  box-shadow:0 3px 9px #0003!important;filter:none;
+}
+#content .retirement-status-nav button.retirement-status-tile[data-tone=authorise]{--accent:#ffe33b;--fill-start:#e1aa00;--fill-end:#995600}
+#content .retirement-status-nav button.retirement-status-tile[data-tone=deliver]{--accent:#61d9ff;--fill-start:#0089d8;--fill-end:#153593}
+#content .retirement-status-nav button.retirement-status-tile[data-tone=complete]{--accent:#ff8888;--fill-start:#e84957;--fill-end:#8c2847}
+#content .retirement-status-nav button.retirement-status-tile[aria-pressed=false]{
+  background:linear-gradient(to top,color-mix(in srgb,var(--fill-start) 65%,transparent) 0%,color-mix(in srgb,var(--fill-start) 28%,transparent) 42%,color-mix(in srgb,var(--fill-start) 9%,transparent) 100%)!important;
+}
+#content .retirement-status-nav button.retirement-status-tile[aria-pressed=true]{
+  background:linear-gradient(112deg,color-mix(in srgb,var(--fill-start) 90%,var(--accent)),var(--fill-end) 96%)!important;
+}
+#content .retirement-status-nav button.retirement-status-tile::before{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--accent);pointer-events:none;
+}
+#content .retirement-status-nav .retirement-status-top>.equipment-record-svg{
+  box-sizing:border-box;width:30px;height:30px;padding:5px;border-radius:7px;
+  background:#0004;border:1px solid #ffffff59;color:var(--accent);
+}
+#content .retirement-status-nav .retirement-status-copy strong,
+#content .retirement-status-nav .retirement-status-top>strong{color:#fff;text-shadow:0 1px 3px #0009}
+#content .retirement-status-nav .retirement-status-top>strong{font-size:22px}
+#content .retirement-status-nav button.retirement-status-tile:focus:not(:focus-visible){outline:none}
+#content.equipment-view-enter:has(>.retirement-status-nav),
+#content .retirement-status-nav,
+#content .equipment-retirement-view{animation:none!important}
+@media(max-width:520px){
+  #content .retirement-status-nav button.retirement-status-tile{grid-template-columns:22px minmax(0,1fr) auto;min-height:53px;padding:7px 6px 10px;gap:5px}
+  #content .retirement-status-nav .retirement-status-top>.equipment-record-svg{width:22px;height:22px;padding:3px}
+  #content .retirement-status-nav .retirement-status-top>strong{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){#content .retirement-status-nav button.retirement-status-tile:hover{transform:none}}
