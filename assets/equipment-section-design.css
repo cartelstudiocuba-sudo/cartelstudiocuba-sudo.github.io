@@ -321,10 +321,10 @@ dialog#editor.equipment-retirement-detail-dialog footer .retirement-detail-foote
 }
 
 /* Override the shared cinematic glass class with explicit status gradients. */
-html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=detected][aria-pressed=false]{background:linear-gradient(112deg,#408ed0d9,#415a9bd9) !important}
-html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=repair][aria-pressed=false]{background:linear-gradient(112deg,#d78558d9,#a45b71d9) !important}
-html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=economic][aria-pressed=false]{background:linear-gradient(112deg,#d5ae49d9,#a77b36d9) !important}
-html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=resolved][aria-pressed=false]{background:linear-gradient(112deg,#48ac90d9,#427e89d9) !important}
+html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=detected][aria-pressed=false]{background:linear-gradient(to top,#0089d8a6 0%,#087dca48 42%,#087dca16 100%) !important}
+html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=repair][aria-pressed=false]{background:linear-gradient(to top,#ed7521a6 0%,#e06a2648 42%,#e06a2616 100%) !important}
+html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=economic][aria-pressed=false]{background:linear-gradient(to top,#e1aa00a6 0%,#d5a00048 42%,#d5a00016 100%) !important}
+html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[data-tone=resolved][aria-pressed=false]{background:linear-gradient(to top,#08ad80a6 0%,#129b7748 42%,#129b7716 100%) !important}
 html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[aria-pressed=false]{border-color:color-mix(in srgb,var(--fill-end) 75%,var(--accent)) !important;box-shadow:0 3px 9px #0003 !important}
 #content.equipment-view-enter:has(>.incident-guide-nav),
 #content .incident-guide-nav,
