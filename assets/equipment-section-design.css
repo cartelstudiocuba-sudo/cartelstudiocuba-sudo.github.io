@@ -229,5 +229,12 @@ dialog#editor.equipment-retirement-detail-dialog footer .retirement-detail-foote
 .equipment-incident-panel .equipment-status-record-list td:has(.incident-followup-list-stage){width:1%;min-width:max-content;white-space:nowrap;overflow-wrap:normal}
 
 /* The description follows the stage and can wrap; date and stage columns remain single-line. */
-.equipment-incident-panel .equipment-status-record-list:has(.incident-followup-list-stage) td:nth-child(3){white-space:normal;overflow-wrap:anywhere;min-width:140px}
-.equipment-incident-panel .equipment-status-record-list:has(.incident-followup-list-stage) td:nth-child(5){white-space:nowrap}
+.equipment-incident-panel .equipment-status-record-list:has(.incident-followup-list-stage) td:nth-child(4){white-space:normal;overflow-wrap:anywhere;min-width:140px}
+.equipment-incident-panel .equipment-status-record-list:has(.incident-followup-list-stage) td:nth-child(5),.equipment-incident-panel .equipment-status-record-list:has(.incident-followup-list-stage) td:nth-child(6){white-space:nowrap}
+
+/* Operational state is independent of the technical follow-up stage. */
+.incident-operating-table-badge{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:max-content;white-space:nowrap;border:1px solid #a4b8c350;border-radius:12px;padding:4px 7px;font-size:11px;line-height:1.35;font-weight:650;color:#c4d4df;background:#778b9c20}
+.incident-operating-table-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.incident-operating-table-badge[data-operating=active]{color:#8ceab0;background:#4bc77920;border-color:#69d99b65}
+.incident-operating-table-badge[data-operating=inactive]{color:#ffb6ad;background:#dd69551f;border-color:#e9817965}
+.equipment-incident-panel .equipment-status-record-list td:has(.incident-operating-table-badge){width:1%;white-space:nowrap}
