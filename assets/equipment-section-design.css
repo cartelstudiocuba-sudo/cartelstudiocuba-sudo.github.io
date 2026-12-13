@@ -297,3 +297,20 @@ dialog#editor.equipment-retirement-detail-dialog footer .retirement-detail-foote
 .incident-guide-nav button.incident-guide-tile .incident-guide-icon{background:#0004;border-color:#ffffff59}
 .incident-guide-nav button.incident-guide-tile .incident-guide-copy strong,
 .incident-guide-nav button.incident-guide-tile .incident-guide-count strong{color:#fff;text-shadow:0 1px 3px #0009}
+
+/* Selection is indicated by the gradient alone; no perimeter highlight. */
+.incident-guide-nav button.incident-guide-tile[data-tone=detected]{--fill-start:#0089d8;--fill-end:#153593}
+.incident-guide-nav button.incident-guide-tile[data-tone=repair]{--fill-start:#ed7521;--fill-end:#a12b49}
+.incident-guide-nav button.incident-guide-tile[data-tone=economic]{--fill-start:#e1aa00;--fill-end:#995600}
+.incident-guide-nav button.incident-guide-tile[data-tone=resolved]{--fill-start:#08ad80;--fill-end:#005363}
+.incident-guide-nav button.incident-guide-tile,
+.incident-guide-nav button.incident-guide-tile:hover,
+.incident-guide-nav button.incident-guide-tile[aria-pressed=true]{
+  border-color:color-mix(in srgb,var(--fill-end) 75%,var(--accent)) !important;
+  box-shadow:0 3px 9px #0003 !important;
+  filter:none;
+}
+.incident-guide-nav button.incident-guide-tile[aria-pressed=true]{
+  background:linear-gradient(112deg,color-mix(in srgb,var(--fill-start) 90%,var(--accent)),var(--fill-end) 96%) !important;
+}
+.incident-guide-nav button.incident-guide-tile:focus:not(:focus-visible){outline:none}
