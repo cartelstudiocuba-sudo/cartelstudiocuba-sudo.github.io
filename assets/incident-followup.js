@@ -339,8 +339,9 @@ async function incidentV2Detail(i){
  function contextNode(icon,label,value){const card=n('div',null,'incident-route-card');card.append(n('small',label),n('p',value||'—'));return routeNode(icon,card);}
  const obligations=n('div',null,'incident-control-obligations'),updates=n('div',null,'incident-route-updates');
  route.append(contextNode('warning','Problema',i.problem),contextNode('tool','Medida',i.solution),obligations,updates);actionCard.append(route);
- for(const [index,h] of postRegistration.entries()){
-  const card=n('article',null,'incident-route-card incident-route-event'),head=n('div',null,'incident-route-event-heading'),latest=index===postRegistration.length-1;
+ const routeUpdates=postRegistration.filter(h=>!(h.action==='retirement_authorise'&&list.some(o=>o.kind==='retirement'&&o.id===h.obligation_id&&['approved','handed_over','received'].includes(o.retirement_stage))));
+ for(const [index,h] of routeUpdates.entries()){
+  const card=n('article',null,'incident-route-card incident-route-event'),head=n('div',null,'incident-route-event-heading'),latest=index===routeUpdates.length-1;
   head.append(n('strong',eventNames[h.action]||'Actualización'));
   if(latest)head.append(n('span','Última actualización','incident-route-latest-label'));
   card.append(head);
@@ -387,7 +388,12 @@ async function incidentV2Detail(i){
   if(!list.length){obligations.append(contextNode('check','Estado resultante',obligationNames[i.resulting_state]||i.resulting_state),n('p','Sin acciones de seguimiento registradas.','muted'));updateRouteTail();return;}
   if(open.length>1&&!taskIncidentMode&&!env.getObligationId?.()){const picker=n('label','Seleccionar acción de seguimiento','incident-control-selector');picker.append(select(open.map(o=>[o.id,obligationNames[o.kind]||o.kind]),selected?.id||'',v=>{selected=open.find(o=>o.id===v);drawObligations();drawPlanning();drawActions();}));obligations.append(picker);}
   for(const o of (taskIncidentMode&&requestedTask&&selected?[selected]:list)){const panel=o.kind==='economic'?economicPanel(o):n('section',null,'incident-control-obligation');panel.dataset.selected=String(o===selected);if(o.kind!=='economic'){
-   const title=n('div',null,'incident-control-obligation-title');title.append(n('strong',o.kind==='retirement'?'Solicitud de baja':obligationNames[o.kind]||o.kind),badge(isObOpen(o)?'Pendiente':'Resuelta','incident-control-obligation-state'));panel.append(title);if(o.kind==='retirement'){const stage=o.retirement_stage||(isObOpen(o)?'requested':'received'),steps=[['requested','Pendiente de autorización','Jefe de Área'],['approved','Entrega física y firma','Gestor Técnico → Manager General'],['received','Baja definitiva','Inventario actualizado']],current=Math.max(0,steps.findIndex(x=>x[0]===(stage==='handed_over'?'approved':stage))),route=n('div',null,'retirement-followup-steps');for(const [index,[key,label,who]] of steps.entries()){const row=n('div',null,'retirement-followup-step');row.dataset.phase=index<current||stage==='received'?'done':index===current?'current':'future';row.append(recordIcon(index<current||stage==='received'?'check':index===2?'retire':index===1?'transfer':'shield-check'),n('div',null,'retirement-followup-copy'),recordIcon('chevron-right'));row.children[1].append(n('strong',label),n('small',who));route.append(row);}panel.append(route);}
+   const title=n('div',null,'incident-control-obligation-title');title.append(n('strong',o.kind==='retirement'?'Solicitud de baja':obligationNames[o.kind]||o.kind),badge(isObOpen(o)?'Pendiente':'Resuelta','incident-control-obligation-state'));panel.append(title);if(o.kind==='retirement'){const stage=o.retirement_stage||(isObOpen(o)?'requested':'received'),steps=[['requested','Pendiente de autorización','Jefe de Área'],['approved','Entrega física y firma','Gestor Técnico → Manager General'],['received','Baja definitiva','Inventario actualizado']],current=Math.max(0,steps.findIndex(x=>x[0]===(stage==='handed_over'?'approved':stage))),route=n('div',null,'retirement-followup-steps');for(const [index,[key,label,who]] of steps.entries()){const row=n('div',null,'retirement-followup-step');row.dataset.phase=index<current||stage==='received'?'done':index===current?'current':'future';row.append(recordIcon(index<current||stage==='received'?'check':index===2?'retire':index===1?'transfer':'shield-check'),n('div',null,'retirement-followup-copy'),recordIcon('chevron-right'));const stepCopy=row.children[1];
+   if(key==='requested'&&row.dataset.phase==='done'){
+    const auth=o.retirement_authorisation||[...events].reverse().find(h=>h.action==='retirement_authorise'&&h.obligation_id===o.id)||{};
+    const date=new Date(auth.at),when=Number.isFinite(date.getTime())?localDay(auth.at)+' · '+new Intl.DateTimeFormat('es-CU',{timeZone:'America/Havana',hour:'2-digit',minute:'2-digit'}).format(date):'';
+    stepCopy.append(n('strong','Baja autorizada'),n('small',[when,auth.actor_name||'Jefe de Área'].filter(Boolean).join(' · '),'retirement-step-auth-meta'));if(auth.note)stepCopy.append(n('small',auth.note,'retirement-step-auth-note'));
+   }else stepCopy.append(n('strong',label),n('small',who));route.append(row);}panel.append(route);}
    if(o.kind==='retirement'&&o.resolution?.receipt_signed)panel.append(infoRow('person','Recibido por',o.resolution.recipient+' · '+(o.resolution.recipient_role||'Manager General')));
    if(o.description&&o.description!==(obligationNames[o.kind]||o.kind))panel.append(infoRow('check','Tarea',o.description));
   }
@@ -529,7 +535,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=263-receipt-guidance';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=269-authorised-step';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
