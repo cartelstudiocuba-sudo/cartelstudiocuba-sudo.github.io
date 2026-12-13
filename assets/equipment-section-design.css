@@ -314,3 +314,8 @@ dialog#editor.equipment-retirement-detail-dialog footer .retirement-detail-foote
   background:linear-gradient(112deg,color-mix(in srgb,var(--fill-start) 90%,var(--accent)),var(--fill-end) 96%) !important;
 }
 .incident-guide-nav button.incident-guide-tile:focus:not(:focus-visible){outline:none}
+
+/* Inactive tabs retain their hue and gradient, with a softer, lighter fill. */
+.incident-guide-nav button.incident-guide-tile[aria-pressed=false]{
+  background:linear-gradient(112deg,color-mix(in srgb,var(--fill-start) 72%,#c0c7d3) 0%,color-mix(in srgb,var(--fill-end) 72%,#c0c7d3) 96%) !important;
+}
