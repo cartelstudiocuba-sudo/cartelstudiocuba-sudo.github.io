@@ -371,3 +371,15 @@ html.cartel-cinematic #content .incident-guide-nav button.incident-guide-tile[ar
   #content .retirement-status-nav .retirement-status-top>strong{font-size:17px}
 }
 @media(prefers-reduced-motion:reduce){#content .retirement-status-nav button.retirement-status-tile:hover{transform:none}}
+
+/* Final outcome, distinct from the generic closed workflow status. */
+.equipment-status-record-list .incident-closed-list-stage{
+  display:inline-flex;align-items:center;white-space:nowrap;width:max-content;
+  font-size:11px;line-height:1.35;font-weight:700;padding:4px 7px;border-radius:12px;
+  color:#9bf2c0;border:1px solid #70d49f75;background:#24644650;
+}
+.equipment-status-record-list .incident-closed-list-stage[data-kind=cosmetic]{color:#ffe4a0;border-color:#f7bf5c75;background:#b77b2b35}
+.equipment-status-record-list .incident-closed-list-stage[data-kind=retired]{color:#ffc4c4;border-color:#f18b8b75;background:#a5414938}
+.equipment-status-record-list .incident-closed-list-stage[data-kind=""]{color:#c4d4df;border-color:#a4b8c350;background:#778b9c20}
+.equipment-incident-panel .equipment-status-record-list td:has(.incident-closed-list-stage){width:1%;white-space:nowrap}
+.equipment-incident-panel .equipment-status-record-list:has(.incident-closed-list-stage) td:nth-child(3){white-space:normal;overflow-wrap:anywhere;min-width:140px}
