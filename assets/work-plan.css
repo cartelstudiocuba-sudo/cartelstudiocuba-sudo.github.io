@@ -1206,3 +1206,22 @@ html,body{min-width:0;overflow-x:hidden}
 }
 @media(prefers-reduced-motion:reduce){.plan-priority-bubble-morph,.plan-priority-bubble-retract,.plan-priority-bubble-morph .plan-priority-bubble-options,.plan-priority-bubble-retract .plan-priority-bubble-options{animation:none}}
 @media(prefers-reduced-transparency:reduce){.plan-priority-liquid-surface{background:#25323e;backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* Travelling glass: one physical surface leaves its control, with no duplicate
+   hover shell and no panel-scale distortion of the optical highlights. */
+#work-plan .plan-inline-list .plan-quick-flag[data-priority-liquid-origin],
+.plan-quick-flag[data-priority-liquid-origin],
+.plan-priority-trigger[data-priority-liquid-origin],
+.plan-task-readout[data-priority-liquid-origin],
+.plan-task-menu-item[data-priority-liquid-origin]{
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+ transition:none!important;
+}
+.plan-priority-bubble{overflow:visible;transform:none;clip-path:none;animation:none}
+.plan-priority-liquid-surface{animation:none;transform:none;will-change:left,top,width,height,border-radius;box-shadow:inset 0 1px 4px -2px #ffffff73,inset 0 -2px 5px -3px #d4e4ff3d,0 9px 24px #0003}
+.plan-priority-liquid-neck{display:none}
+.plan-priority-bubble-options{animation:none;transform:none;filter:none}
+#work-plan .plan-inline-list .plan-quick-flag[data-priority-liquid-origin][aria-haspopup=menu]:hover:not(:disabled),
+[data-priority-liquid-origin][aria-haspopup=menu]:is(.plan-quick-flag,.plan-priority-trigger,.plan-task-readout,.plan-task-menu-item):not(:disabled):is(:hover,:not(:hover)){
+ background:transparent!important;box-shadow:none!important;border-color:transparent!important;transition:none!important;
+}
