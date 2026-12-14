@@ -621,12 +621,26 @@ function editTaskStatus(t,anchor){
  showPriorityBubble(anchor,t.status,key=>rpc('work_plan_status',{p_id:t.id,p_status:key,p_note:t.progress_note||'',p_expected:t.revision}),true,'status');
 }
 // Compact priority picker: anchored to the invoking control, including in task dialogs.
-let priorityBubble=null,closingPriorityBubble=null,priorityLensSerial=0;
-function priorityBubbleGeometry(rect,width,height,viewportWidth,viewportHeight){
- const margin=8,gap=7,spaceBelow=viewportHeight-rect.bottom-gap-margin,spaceAbove=rect.top-gap-margin,above=spaceBelow<height&&spaceAbove>spaceBelow;
- const left=Math.max(margin,Math.min(viewportWidth-width-margin,rect.right-width));
- const top=Math.max(margin,Math.min(viewportHeight-height-margin,above?rect.top-height-gap:rect.bottom+gap));
- return {left,top,above};
+let priorityBubble=null,closingPriorityBubble=null,priorityLensSerial=0,priorityLastDirection=null;
+function priorityBubbleGeometry(rect,width,height,viewportWidth,viewportHeight,preferred=null,previous=null){
+ const margin=8,gap=7,order=['down','left','up','right'];
+ const clamp=(value,size,limit)=>Math.max(margin,Math.min(limit-size-margin,value));
+ const alignX=rect.right-width,alignY=(rect.top+rect.bottom-height)/2;
+ const candidates={
+  down:{left:alignX,top:rect.bottom+gap,free:viewportHeight-rect.bottom-gap-margin,need:height},
+  left:{left:rect.left-width-gap,top:alignY,free:rect.left-gap-margin,need:width},
+  up:{left:alignX,top:rect.top-height-gap,free:rect.top-gap-margin,need:height},
+  right:{left:rect.right+gap,top:alignY,free:viewportWidth-rect.right-gap-margin,need:width}
+ };
+ const fits=order.filter(key=>candidates[key].free>=candidates[key].need);
+ // Cycle among the directions that can fully fit. A currently open menu keeps
+ // its direction on resize/scroll unless it would no longer fit.
+ const start=(order.indexOf(previous)+1)%order.length;
+ const rotated=order.slice(start).concat(order.slice(0,start));
+ const direction=fits.includes(preferred)?preferred:rotated.find(key=>fits.includes(key))||
+  order.slice().sort((a,b)=>candidates[b].free/candidates[b].need-candidates[a].free/candidates[a].need)[0];
+ const p=candidates[direction];
+ return {left:clamp(p.left,width,viewportWidth),top:clamp(p.top,height,viewportHeight),above:direction==='up',direction};
 }
 // Animate a single travelling glass surface in real pixel dimensions. The button
 // lends its surface to the menu; the menu's content is revealed inside that surface.
@@ -651,15 +665,21 @@ function priorityLiquidPath(w,h,nodes,ox=0,oy=0,radius=23){
 function priorityTravelFrames(rect,width,height,pos){
  const w=Math.max(24,rect.width),h=Math.max(22,rect.height);
  const x=rect.left+(rect.width-w)/2-pos.left,y=rect.top+(rect.height-h)/2-pos.top;
- const ax=x+w/2,ay=y+h/2,cx=width/2,cy=height/2,dx=cx-ax,dy=cy-ay,sign=dy<0?-1:1;
+ const ax=x+w/2,ay=y+h/2,cx=width/2,cy=height/2,dx=cx-ax,dy=cy-ay;
+ const direction=pos.direction||(dy<0?'up':'down'),side=direction==='left'||direction==='right';
  const drop=Math.min(width*.63,Math.max(58,w*.73));
- const directional=nodes=>sign>0?nodes:[5,4,3,2,1,0,7,6].map(i=>[nodes[i][0],1-nodes[i][1]]);
+ const directional=nodes=>{
+  if(direction==='up')return [5,4,3,2,1,0,7,6].map(i=>[nodes[i][0],1-nodes[i][1]]);
+  if(direction==='right')return [2,3,4,5,6,7,0,1].map(i=>[nodes[i][1],1-nodes[i][0]]);
+  if(direction==='left')return [6,7,0,1,2,3,4,5].map(i=>[1-nodes[i][1],nodes[i][0]]);
+  return nodes;
+ };
  const stage=(offset,progress,bw,bh,nodes)=>({offset,x:ax+dx*progress-bw/2,y:ay+dy*progress-bh/2,w:bw,h:bh,nodes:directional(nodes)});
  const points=[
   {offset:0,x,y,w,h,radius:Math.min(w,h)/2},
-  stage(.12,.06,Math.max(32,w*.87),h*1.52,[[.30,.04],[.63,.02],[.72,.22],[.98,.59],[.80,.95],[.30,.97],[.03,.68],[.24,.27]]),
-  stage(.25,.21,drop*.72,drop*1.32,[[.39,.015],[.57,.045],[.59,.31],[.96,.59],[.78,.97],[.27,.96],[.04,.67],[.24,.30]]),
-  stage(.40,.42,drop*.98,drop*1.13,[[.34,.02],[.61,.07],[.78,.24],[.98,.64],[.73,.96],[.29,.98],[.03,.69],[.14,.29]]),
+  stage(.12,.06,side?Math.max(w*1.04,h*1.65):Math.max(32,w*.87),side?Math.max(30,h*.87):h*1.52,[[.30,.04],[.63,.02],[.72,.22],[.98,.59],[.80,.95],[.30,.97],[.03,.68],[.24,.27]]),
+  stage(.25,.21,side?drop*1.32:drop*.72,side?drop*.72:drop*1.32,[[.39,.015],[.57,.045],[.59,.31],[.96,.59],[.78,.97],[.27,.96],[.04,.67],[.24,.30]]),
+  stage(.40,.42,side?drop*1.13:drop*.98,side?drop*.98:drop*1.13,[[.34,.02],[.61,.07],[.78,.24],[.98,.64],[.73,.96],[.29,.98],[.03,.69],[.14,.29]]),
   stage(.56,.65,drop*1.32,Math.min(height*.82,drop*1.42),[[.22,.06],[.64,.02],[.93,.23],[.97,.67],[.77,.94],[.31,.98],[.04,.72],[.07,.33]]),
   stage(.73,.87,width*.94,height*.88,[[.18,.04],[.72,.02],[.95,.19],[.99,.70],[.85,.96],[.24,.99],[.02,.77],[.04,.24]]),
   stage(.89,1,width+2,height+2,[[.14,.02],[.85,.01],[.99,.15],[.98,.85],[.86,.99],[.13,.98],[.01,.84],[.02,.16]]),
@@ -709,11 +729,11 @@ function positionPriorityBubble(){
  if(!p.anchor.isConnected||!p.anchor.getClientRects().length){closePriorityBubble(false,p,true);return;}
  const rect=p.anchor.getBoundingClientRect(),panel=p.panel;
  if(rect.bottom<0||rect.top>window.innerHeight||rect.right<0||rect.left>window.innerWidth){closePriorityBubble(false,p,true);return;}
- const width=panel.offsetWidth,height=panel.offsetHeight,pos=priorityBubbleGeometry(rect,width,height,window.innerWidth,window.innerHeight);
- panel.style.left=pos.left+'px';panel.style.top=pos.top+'px';panel.dataset.above=String(pos.above);
+ const width=panel.offsetWidth,height=panel.offsetHeight,pos=priorityBubbleGeometry(rect,width,height,window.innerWidth,window.innerHeight,p.direction,priorityLastDirection);
+ p.direction=pos.direction;panel.style.left=pos.left+'px';panel.style.top=pos.top+'px';panel.dataset.above=String(pos.above);panel.dataset.direction=pos.direction;
  p.frames=priorityTravelFrames(rect,width,height,pos);
  if(!p.opened){
-  p.opened=true;p.anchor.setAttribute('data-priority-liquid-origin','');playPriorityTravel(p,false);
+  p.opened=true;priorityLastDirection=pos.direction;p.anchor.setAttribute('data-priority-liquid-origin','');playPriorityTravel(p,false);
  }
 }
 function animatePriorityRefraction(state,closing){
