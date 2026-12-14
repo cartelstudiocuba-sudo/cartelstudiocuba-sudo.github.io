@@ -247,15 +247,9 @@ function appendCategoryNavigator(target,rows,empty){
 }
 function appendTaskRows(target,rows,empty,groupByOrigin=false){if(groupByOrigin){appendCategoryNavigator(target,rows,empty);return;}for(const t of rows){const row=inlineTask(t);if(row)target.append(row);}if(!rows.length)target.append($('p',empty,'plan-drop-empty'));}
 function appendUpcomingRows(target,rows,empty){
- const groups=window.CartelPlanTeam.upcomingGroups(rows,today());
- if(!groups.length){target.append($('p',empty,'plan-drop-empty'));return;}
- for(const group of groups){
-  const section=$('section','','plan-upcoming-group'),head=$('header','','plan-upcoming-heading'),icon=$('span','▦','plan-upcoming-icon'),copy=$('div');
-  section.dataset.group=group.key;icon.setAttribute('aria-hidden','true');
-  copy.append($('strong',group.label),$('small',human(group.from,{day:'numeric',month:'short'})+' – '+human(group.to,{day:'numeric',month:'short',year:'numeric'})));
-  head.append(icon,copy,$('span',String(group.tasks.length)+(group.tasks.length===1?' tarea':' tareas'),'plan-upcoming-count'));
-  section.append(head);appendTaskRows(section,group.tasks,empty);target.append(section);
- }
+ // Keep the chronological ordering and all upcoming tasks, without week/month headers.
+ const ordered=window.CartelPlanTeam.upcomingGroups(rows,today()).flatMap(group=>group.tasks);
+ appendTaskRows(target,ordered,empty);
 }
 function startMetricIcon(key){
  const icons={this_week:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 10h18M8 14h1m6 0h1m-8 3h1m6 0h1"/>',late:'<path d="M10.3 4.8 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.8a2 2 0 0 0-3.4 0ZM12 9v4m0 4h.01"/>',upcoming:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 10h18m-12 5h7m-3-3 3 3-3 3"/>',undated:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',recurring:'<path d="M20 7h-9a5 5 0 0 0-5 5m14-5-4-4m4 4-4 4M4 17h9a5 5 0 0 0 5-5M4 17l4 4m-4-4 4-4"/>',done:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'};
