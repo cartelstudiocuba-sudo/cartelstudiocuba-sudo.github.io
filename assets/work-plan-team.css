@@ -3,3 +3,34 @@
 .plan-team-indirect{grid-column:1/-1;border:1px solid #516579;border-radius:12px;background:#172733;color:#edf4fb;min-width:0}.plan-team-indirect summary{padding:14px;cursor:pointer;font-weight:700;color:#ffda03}.plan-team-indirect-content{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;padding:0 14px 14px}.plan-team-indirect-group{display:grid;gap:7px;align-content:start;min-width:0}.plan-team-indirect-group>strong{font-size:13px;color:#b9c9d6}.plan-team-indirect-person{display:grid;gap:4px;text-align:left;color:#eff5fb;background:#263b4b;border:1px solid #516579;border-radius:8px;padding:9px;cursor:pointer;font:inherit;white-space:normal;overflow-wrap:anywhere}.plan-team-indirect-person small{color:#b9c9d6;font-size:11px}.plan-team-indirect-person:focus-visible,.plan-team-indirect summary:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
 .plan-team-metric[data-kind=recurring]{--team-color:#d0b0ff}
 .plan-team-metric[data-kind=upcoming]{--team-color:#8ecaff}
+
+
+/* Approved concept A — one clean row, transparent cards and unboxed metrics. */
+.plan-team-grid.plan-team-grid-a{grid-template-columns:repeat(var(--team-columns,4),minmax(0,1fr));gap:10px;align-items:stretch}
+.plan-team-grid-a .plan-team-card{display:flex;flex-direction:column;min-width:0;padding:11px 10px 9px;border:1px solid #7891aa66;border-radius:13px;background:linear-gradient(145deg,#30435888 0%,#17293a8c 55%,#142331a1 100%);box-shadow:inset 0 1px 0 #ffffff13,0 4px 13px #0002}
+.plan-team-grid-a .plan-team-head{display:flex;gap:7px;min-height:53px;padding:0 0 9px;margin:0 0 6px;border-bottom:1px solid #b6c9df36;align-items:center}
+.plan-team-grid-a .plan-team-avatar{flex:0 0 25px;width:25px;height:27px;border-radius:0;background:none;color:#ffda03}
+.plan-team-grid-a .plan-team-avatar svg{width:25px;height:25px}
+.plan-team-grid-a [data-role=administrador] .plan-team-avatar{color:#63caff}
+.plan-team-grid-a [data-role=jefe_grafica] .plan-team-avatar{color:#65e8dc}
+.plan-team-grid-a [data-role=jefe_audiovisuales] .plan-team-avatar{color:#c4a5ff}
+.plan-team-grid-a .plan-team-person{flex:1;min-width:0}
+.plan-team-grid-a .plan-team-person strong{font-size:clamp(11px,1.12vw,15px);font-weight:750;line-height:1.2;overflow-wrap:normal}
+.plan-team-grid-a .plan-team-person small{font-size:clamp(10px,.95vw,12px);line-height:1.25;color:#c0cfe0;margin-top:3px;overflow-wrap:normal}
+.plan-team-grid-a .plan-team-card-open{display:grid;place-items:center;flex:0 0 22px;width:22px;height:36px;min-width:0;padding:0;color:#e5edf7;background:transparent;border:0;border-radius:7px}
+.plan-team-grid-a .plan-team-chevron{display:grid;place-items:center}
+.plan-team-grid-a .plan-team-chevron svg{width:17px;height:17px}
+.plan-team-grid-a .plan-team-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 3px;flex:1}
+.plan-team-grid-a .plan-team-metric{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-height:56px;padding:6px 2px;border:0;border-radius:7px;background:none;box-shadow:none;color:#edf4fb}
+.plan-team-grid-a .plan-team-metric-value{display:flex;align-items:center;gap:5px;min-width:0}
+.plan-team-grid-a .plan-team-symbol{display:grid;place-items:center;width:19px;height:19px;flex:0 0 19px;color:var(--team-color,#ffda03)}
+.plan-team-grid-a .plan-team-symbol svg{width:19px;height:19px}
+.plan-team-grid-a .plan-team-metric strong{color:#f4f8fc;font-size:clamp(17px,1.6vw,23px);font-weight:750;line-height:1.1}
+.plan-team-grid-a .plan-team-label{font-size:clamp(9px,.92vw,12px);line-height:1.23;white-space:normal;overflow-wrap:normal;text-align:left}
+.plan-team-grid-a .plan-team-metric[data-kind=undated]{--team-color:#63e4dc}
+.plan-team-grid-a .plan-team-metric[data-kind=done]{--team-color:#77e7df}
+.plan-team-grid-a .plan-team-metric[aria-pressed=true]{background:#7898b520;box-shadow:inset 0 -2px var(--team-color,#ffda03)}
+@media(hover:hover) and (pointer:fine){.plan-team-grid-a .plan-team-metric:hover,.plan-team-grid-a .plan-team-card-open:hover{background:#a4c0df1b;color:#fff}}
+@media(min-width:721px) and (max-width:950px){.plan-team-grid.plan-team-grid-a{gap:8px}.plan-team-grid-a .plan-team-card{padding:9px 7px 7px}.plan-team-grid-a .plan-team-head{gap:5px;min-height:62px}.plan-team-grid-a .plan-team-avatar{width:22px;flex-basis:22px}.plan-team-grid-a .plan-team-avatar svg{width:22px;height:22px}.plan-team-grid-a .plan-team-card-open{flex-basis:17px;width:17px}.plan-team-grid-a .plan-team-metric-value{gap:3px}.plan-team-grid-a .plan-team-symbol,.plan-team-grid-a .plan-team-symbol svg{width:16px;height:16px}.plan-team-grid-a .plan-team-symbol{flex-basis:16px}.plan-team-grid-a .plan-team-label{font-size:9px}}
+@media(max-width:720px){.plan-team-grid.plan-team-grid-a{grid-template-columns:repeat(var(--team-mobile-columns,2),minmax(0,1fr))}.plan-team-grid-a .plan-team-person strong{font-size:13px}.plan-team-grid-a .plan-team-label{font-size:10px}}
+@media(max-width:440px){.plan-team-grid.plan-team-grid-a{grid-template-columns:1fr}.plan-team-grid-a .plan-team-person strong{font-size:14px}.plan-team-grid-a .plan-team-label{font-size:12px}.plan-team-grid-a .plan-team-head{min-height:44px}.plan-team-grid-a .plan-team-metric{min-height:52px}}

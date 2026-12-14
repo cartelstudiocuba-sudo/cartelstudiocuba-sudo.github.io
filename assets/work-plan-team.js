@@ -1,6 +1,26 @@
 (()=>{'use strict';
 const el=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
-const metrics=[['this_week','Esta semana','▦'],['late','Atrasadas','!'],['upcoming','Próximas','▦'],['undated','Por distribuir','◷'],['recurring','Recurrentes','↻'],['done','Completadas','✓']];
+const metrics=[['this_week','Esta semana'],['late','Atrasadas'],['upcoming','Próximas'],['undated','Por distribuir'],['recurring','Recurrentes'],['done','Completadas']];
+const roleIcons={
+ manager_general:'<path d="m3 7 4.5 5L12 4l4.5 8L21 7l-2 12H5L3 7zM5 22h14"/>',
+ administrador:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/>',
+ jefe_grafica:'<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.7 1.7 0 0 1 1-3.3h2.5C21 14 22 5 12 3Z"/><path d="M7 10h.01M10 6.5h.01M15 7h.01"/>',
+ jefe_audiovisuales:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+ gestor_tecnico:'<path d="M14 6a5 5 0 0 0-6 6L3 17a2.8 2.8 0 0 0 4 4l5-5a5 5 0 0 0 6-6l-3 3-4-4 3-3z"/>',
+ gestor_operativo_audiovisual:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10h8m-8 4h8m-8 4h5"/>',
+ gestor_comercial_grafica:'<path d="M4 10h16l-2 11H6L4 10zm3 0V7a5 5 0 0 1 10 0v3"/>',
+ person:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>'
+};
+const metricIcons={
+ this_week:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+ late:'<path d="M10.3 4.8 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.8a2 2 0 0 0-3.4 0ZM12 9v4m0 4h.01"/>',
+ upcoming:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M10 15h5m-2-2 2 2-2 2"/>',
+ undated:'<path d="m12 3 10 5-10 5L2 8l10-5zm-10 9 10 5 10-5M2 16l10 5 10-5"/>',
+ recurring:'<path d="M20 7h-9a5 5 0 0 0-5 5m14-5-4-4m4 4-4 4M4 17h9a5 5 0 0 0 5-5M4 17l4 4m-4-4 4-4"/>',
+ done:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'
+};
+function iconNode(path,cls){const node=el('span','',cls);node.setAttribute('aria-hidden','true');node.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';return node;}
+function compactRole(p){return (p.role_title||'Trabajador').replace(/\s*\(Dpto\.\s*([^)]*)\)/i,' · $1');}
 const today=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-')};
 const shift=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const monday=date=>shift(date,-((new Date(date+'T12:00:00Z').getUTCDay()+6)%7));
@@ -32,14 +52,19 @@ function managerView(data){return data.viewer_role==='manager_general'||(indirec
 function directPeople(data){const people=data.people||[];if(!managerView(data))return people;return people.filter(p=>p.can_manage||p.is_self).sort((a,b)=>['administrador','jefe_grafica','jefe_audiovisuales'].indexOf(a.role_code)-['administrador','jefe_grafica','jefe_audiovisuales'].indexOf(b.role_code));}
 function visiblePeople(data,selectedPerson=''){if(managerView(data)&&selectedPerson){const selected=indirectPeople(data).find(p=>p.user_id===selectedPerson);if(selected)return [selected];}return directPeople(data);}
 function renderGroups(container,data,{onSelect,onOpen,selectedPerson='',selectedFilter='',date=today()}){
+ const workers=visiblePeople(data,selectedPerson);
  container.replaceChildren();
- for(const p of visiblePeople(data,selectedPerson)){
-  const values=counts(data,p.user_id,date),card=el('section','','plan-team-card'),head=el('div','','plan-team-head'),avatar=el('span',p.is_self?'★':p.full_name.split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase(),'plan-team-avatar'),copy=el('div');
-  copy.append(el('strong',p.is_self?'Mi plan':p.full_name),el('small',p.is_self?p.full_name+' · '+p.role_title:p.role_title+(!p.can_manage?' · Consulta':'')));head.append(avatar,copy);
-  if(onOpen){const open=el('button','Ver plan ›','plan-team-open');open.type='button';open.onclick=()=>onOpen(p.user_id);head.append(open);}
+ container.classList.add('plan-team-grid-a');
+ container.style.setProperty('--team-columns',String(Math.max(1,Math.min(workers.length,4))));
+ container.style.setProperty('--team-mobile-columns',String(Math.max(1,Math.min(workers.length,2))));
+ for(const p of workers){
+  const values=counts(data,p.user_id,date),card=el('section','','plan-team-card'),head=el('div','','plan-team-head'),avatar=iconNode(roleIcons[p.role_code]||roleIcons.person,'plan-team-avatar'),copy=el('div','','plan-team-person');
+  card.dataset.role=p.role_code||'person';
+  copy.append(el('strong',compactRole(p)),el('small',p.full_name+(!p.is_self&&!p.can_manage?' · Consulta':'')));head.append(avatar,copy);
+  if(onOpen){const open=el('button','','plan-team-open plan-team-card-open');open.type='button';open.setAttribute('aria-label','Ver plan de '+p.full_name);open.title='Ver plan de '+p.full_name;open.append(iconNode('<path d="m9 5 7 7-7 7"/>','plan-team-chevron'));open.onclick=()=>onOpen(p.user_id);head.append(open);}
   card.append(head);
   const grid=el('div','','plan-team-metrics');
-  for(const [key,label,icon] of metrics){const b=el('button','','plan-team-metric');b.type='button';b.dataset.kind=key;b.setAttribute('aria-pressed',String(selectedPerson===p.user_id&&selectedFilter===key));b.append(el('span',icon,'plan-team-symbol'),el('span',label,'plan-team-label'),el('strong',String(values[key])));b.onclick=()=>onSelect(p.user_id,key);grid.append(b);}
+  for(const [key,label] of metrics){const b=el('button','','plan-team-metric'),value=el('span','','plan-team-metric-value');b.type='button';b.dataset.kind=key;b.setAttribute('aria-pressed',String(selectedPerson===p.user_id&&selectedFilter===key));b.setAttribute('aria-label',label+': '+values[key]+' · '+p.full_name);value.append(iconNode(metricIcons[key],'plan-team-symbol'),el('strong',String(values[key])));b.append(value,el('span',label,'plan-team-label'));b.onclick=()=>onSelect(p.user_id,key);grid.append(b);}
   card.append(grid);container.append(card);
  }
  if(managerView(data)&&indirectPeople(data).length){

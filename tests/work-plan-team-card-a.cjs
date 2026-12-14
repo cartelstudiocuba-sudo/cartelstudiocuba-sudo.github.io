@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'../assets/work-plan-team.js'),'utf8');
+const css=fs.readFileSync(path.join(__dirname,'../assets/work-plan-team.css'),'utf8');
+function node(tag){const n={tag,children:[],dataset:{},attrs:{},css:{},classes:new Set(),append(...kids){this.children.push(...kids)},replaceChildren(){this.children=[]},setAttribute(k,v){this.attrs[k]=v}};n.style={setProperty(k,v){n.css[k]=v}};n.classList={add(k){n.classes.add(k)}};return n}
+const ctx={window:{},document:{createElement:node},Intl,Date};vm.runInNewContext(src,ctx);
+const api=ctx.window.CartelPlanTeam,root=node('div'),date='2026-12-14';
+const people=[
+ {user_id:'mg',role_code:'manager_general',role_title:'Manager General',full_name:'Arantxa prueba',is_self:true},
+ {user_id:'admin',role_code:'administrador',role_title:'Administrador',full_name:'Emmanuel prueba',can_manage:true},
+ {user_id:'graphics',role_code:'jefe_grafica',role_title:'Jefe de Área (Dpto. Gráfica)',full_name:'Daniela prueba',can_manage:true},
+ {user_id:'av',role_code:'jefe_audiovisuales',role_title:'Jefe de Área (Dpto. Audiovisual)',full_name:'Alejandro prueba',can_manage:true},
+ {user_id:'tech',role_code:'gestor_tecnico',role_title:'Gestor Técnico',full_name:'Técnico prueba',can_manage:false}
+];
+const all=people.flatMap(p=>[date,'2026-12-13','2026-12-24',null].map((scheduled_on,i)=>({id:p.user_id+i,worker_id:p.user_id,scheduled_on,status:'pending'})));
+const data={viewer_role:'manager_general',people,global:all,tasks:[],recurring:[]},calls=[];
+api.renderGroups(root,data,{date,onSelect:(id,key)=>calls.push([id,key]),onOpen:id=>calls.push([id,'open'])});
+assert.equal(root.css['--team-columns'],'4');assert.equal(root.css['--team-mobile-columns'],'2');
+assert.equal(root.children.filter(n=>n.className==='plan-team-card').length,4);
+for(const [i,card] of root.children.slice(0,4).entries()){
+ const [head,grid]=card.children;
+ assert.match(head.children[0].innerHTML,/<svg/);assert.equal(head.children[1].children[1].textContent,people[i].full_name);
+ assert.equal(grid.children.length,6);assert.deepEqual(grid.children.map(b=>b.children[0].children[1].textContent),['1','1','1','1','0','0']);
+ for(const b of grid.children){assert.match(b.children[0].children[0].innerHTML,/<svg/);b.onclick();}
+ head.children[2].onclick();
+ assert.deepEqual(calls.slice(-7).map(x=>x[1]),['this_week','late','upcoming','undated','recurring','done','open']);
+ assert.ok(calls.slice(-7).every(x=>x[0]===people[i].user_id));
+}
+assert.equal(root.children[4].className,'plan-team-indirect');
+assert.match(css,/grid-template-columns:repeat\(var\(--team-columns,4\),minmax\(0,1fr\)\)/);
+assert.match(css,/\.plan-team-grid-a \.plan-team-metrics\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);
+assert.match(css,/\.plan-team-grid-a \.plan-team-metric\{[^}]*border:0[^}]*background:none/);
+console.log('Concept A: four role cards, six unboxed clickable metrics per worker, intact direct/indirect scope and open-plan action.');
