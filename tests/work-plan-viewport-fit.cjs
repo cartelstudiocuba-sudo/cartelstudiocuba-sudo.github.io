@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../dashboard.html'),'utf8');
+const source=html.slice(html.indexOf('function fitWorkPlanFrame(){'),html.indexOf("window.addEventListener('resize',fitWorkPlanFrame);"));
+let height,active=true,visible=false,top=0;
+const dock={getBoundingClientRect:()=>({height:76,top:510})};
+const ctx={ws:{classList:{contains:()=>active},hasAttribute:()=>active,style:{setProperty:(k,v)=>{assert.equal(k,'--work-plan-frame-height');height=v}}},frame:{getBoundingClientRect:()=>({top})},window:{innerHeight:600,visualViewport:{height:580,offsetTop:0}},document:{getElementById:()=>dock},getComputedStyle:()=>({display:visible?'flex':'none'})};
+vm.createContext(ctx);vm.runInContext(source,ctx);
+ctx.fitWorkPlanFrame();assert.equal(height,'580px');visible=true;ctx.fitWorkPlanFrame();assert.equal(height,'504px');top=40;ctx.fitWorkPlanFrame();assert.equal(height,'464px');active=false;ctx.window.visualViewport.height=420;ctx.fitWorkPlanFrame();assert.equal(height,'464px');
+const plan=fs.readFileSync(path.join(__dirname,'../assets/work-plan.js'),'utf8');assert.match(plan,/if\(!person\)\{const go=btn\(managerPlan\(\)\?'▦ Ver calendario'/);
+const css=fs.readFileSync(path.join(__dirname,'../assets/work-plan.css'),'utf8');assert.match(css,/plan-team-grid-b-daily \.plan-team-day-list\{max-height:none;overflow:visible/);
+console.log('Plan viewport fills actual available space, reserves only visible navigation, cards expand, individual footer buttons suppressed.');

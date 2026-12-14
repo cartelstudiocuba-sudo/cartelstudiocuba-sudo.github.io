@@ -1072,3 +1072,9 @@ dialog.plan-repeat-custom-dialog[open]{display:flex;flex-direction:column;width:
  #work-plan .plan-inline-list .plan-quick-actions{flex-wrap:wrap;max-width:100%;margin-left:13px;margin-right:auto;gap:3px}
  #work-plan .plan-inline-list .plan-quick-actions button{min-height:30px;padding:4px 5px}
 }
+
+/* The overview cards grow with their daily task rows; the page owns the scroll. */
+#work-plan .plan-team-grid-b-daily .plan-team-day-list{max-height:none;overflow:visible;overscroll-behavior:auto;flex-shrink:0}
+#work-plan .plan-team-grid-b-daily .plan-team-day-task{flex-shrink:0}
+html,body{min-width:0;overflow-x:hidden}
+#work-plan.plan-pilot-tabs{padding-bottom:max(40px,env(safe-area-inset-bottom,0px))}
