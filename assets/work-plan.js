@@ -31,7 +31,7 @@ function undatedTask(t){return window.CartelPlanTeam.isUndated(t);}
 function upcomingTask(t){return window.CartelPlanTeam.isUpcoming(t,today());}
 function tasksForKey(key){const global=globalTasks();if(key==='this_week'){const first=today(),last=shift(monday(first),6);return filteredTasks(global.filter(t=>t.scheduled_on&&t.scheduled_on>=first&&t.scheduled_on<=last),'all');}if(key==='late')return filteredTasks(global.filter(overdueTask),'all');if(key==='upcoming')return filteredTasks(global.filter(upcomingTask),'all');if(key==='undated')return filteredTasks(global.filter(undatedTask),'all');if(key==='global')return filteredTasks(global,'all');return filteredTasks(visibleTasks(),key);}
 function render(){
- closePriorityBubble(false);
+ closePriorityBubble(false,priorityBubble,true);
  period.textContent=human(week,{day:'numeric',month:'short'})+' – '+human(shift(week,6),{day:'numeric',month:'short',year:'numeric'});
  closePeoplePopover(false);people.hidden=technicalPilot()&&data.people.length===1;people.classList.toggle('plan-people-visual',chiefPlan());people.replaceChildren();if(data.people.length>1)people.append(personButton(managerPlan()?'Subordinados directos':'Todos los planes','',null));const direct=window.CartelPlanTeam.directPeople(data);for(const p of direct)people.append(managerPlan()&&reportManagerRoles.includes(p.role_code)?personTab(p):personButton(p.is_self?'Mi plan':p.full_name,p.user_id,p));const indirect=managerPlan()&&person&&!direct.some(p=>p.user_id===person)?data.people.find(p=>p.user_id===person):null;workerContext.hidden=!indirect;workerContext.replaceChildren();if(indirect)workerContext.append(dropdownIcon('person'),$('span','Plan de '+indirect.full_name+' · '+indirect.role_title));
  const rows=visibleTasks(),active=rows.filter(t=>!['cancelled','deleted'].includes(t.status)),done=active.filter(t=>t.status==='done').length;
@@ -627,7 +627,7 @@ function editTaskStatus(t){
  body.append(choices,result);dialog.showModal();
 }
 // Compact priority picker: anchored to the invoking control, including in task dialogs.
-let priorityBubble=null;
+let priorityBubble=null,closingPriorityBubble=null,priorityLensSerial=0;
 function priorityBubbleGeometry(rect,width,height,viewportWidth,viewportHeight){
  const margin=8,gap=7,spaceBelow=viewportHeight-rect.bottom-gap-margin,spaceAbove=rect.top-gap-margin,above=spaceBelow<height&&spaceAbove>spaceBelow;
  const left=Math.max(margin,Math.min(viewportWidth-width-margin,rect.right-width));
@@ -640,9 +640,9 @@ function priorityBubbleMorph(rect,width,height,pos){
 }
 function positionPriorityBubble(){
  const p=priorityBubble;if(!p)return;
- if(!p.anchor.isConnected||!p.anchor.getClientRects().length){closePriorityBubble(false,p);return;}
+ if(!p.anchor.isConnected||!p.anchor.getClientRects().length){closePriorityBubble(false,p,true);return;}
  const rect=p.anchor.getBoundingClientRect(),panel=p.panel;
- if(rect.bottom<0||rect.top>window.innerHeight||rect.right<0||rect.left>window.innerWidth){closePriorityBubble(false,p);return;}
+ if(rect.bottom<0||rect.top>window.innerHeight||rect.right<0||rect.left>window.innerWidth){closePriorityBubble(false,p,true);return;}
  const width=panel.offsetWidth,height=panel.offsetHeight,pos=priorityBubbleGeometry(rect,width,height,window.innerWidth,window.innerHeight);
  panel.style.left=pos.left+'px';panel.style.top=pos.top+'px';panel.dataset.above=String(pos.above);
  if(!p.opened){
@@ -650,27 +650,47 @@ function positionPriorityBubble(){
   panel.style.setProperty('--priority-morph-x',morph.x+'px');panel.style.setProperty('--priority-morph-y',morph.y+'px');
   panel.style.setProperty('--priority-morph-sx',String(morph.sx));panel.style.setProperty('--priority-morph-sy',String(morph.sy));
   // The liquid surface starts at the button and spreads toward the final menu.
-  panel.style.setProperty('--priority-morph-mid-x',morph.x*.68+'px');panel.style.setProperty('--priority-morph-mid-y',morph.y*.68+'px');
-  panel.style.setProperty('--priority-morph-mid-sx',String(Math.min(1.08,morph.sx+.20)));panel.style.setProperty('--priority-morph-mid-sy',String(Math.min(1,morph.sy+.17)));
+  const bubbleW=Math.min(width,Math.max(52,Math.min(rect.width,width)*.82,width*.46)),bubbleH=Math.min(height,Math.max(52,bubbleW*.92));
+  const midX=(rect.left+rect.width/2-pos.left)*.66+width*.5*.34-bubbleW/2,midY=(rect.top+rect.height/2-pos.top)*.66+height*.5*.34-bubbleH/2;
+  panel.style.setProperty('--priority-morph-mid-x',midX+'px');panel.style.setProperty('--priority-morph-mid-y',midY+'px');
+  panel.style.setProperty('--priority-morph-mid-sx',String(bubbleW/Math.max(width,1)));panel.style.setProperty('--priority-morph-mid-sy',String(bubbleH/Math.max(height,1)));
   const bridgeX=Math.max(15,Math.min(width-15,rect.left+rect.width/2-pos.left)),gap=Math.max(0,pos.above?rect.top-(pos.top+height):pos.top-rect.bottom);
   panel.style.setProperty('--priority-bridge-x',bridgeX+'px');panel.style.setProperty('--priority-bridge-gap',gap+'px');
   panel.style.setProperty('--priority-bridge-width',Math.max(26,Math.min(62,rect.width*.72))+'px');
-  p.opened=true;panel.classList.add('plan-priority-bubble-morph');
+  p.opened=true;panel.classList.add('plan-priority-bubble-morph');animatePriorityRefraction(p,false);
  }
 }
-function closePriorityBubble(restoreFocus=false,target=priorityBubble){
- if(!target||priorityBubble!==target)return;priorityBubble=null;
+function animatePriorityRefraction(state,closing){
+ if(!state.displacement||window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const token=++state.refractionToken,duration=closing?290:460,start=performance.now();
+ function tick(now){
+  if(token!==state.refractionToken||!state.panel.isConnected)return;
+  const t=Math.max(0,Math.min(1,(now-start)/duration)),strength=closing?12*t*t:12*(1-t)*(1-t);
+  state.displacement.setAttribute('scale',strength.toFixed(2));if(t<1)requestAnimationFrame(tick);
+ }
+ state.displacement.setAttribute('scale',closing?'0':'12');requestAnimationFrame(tick);
+}
+function finishClosingPriorityBubble(){
+ const old=closingPriorityBubble;if(!old)return;closingPriorityBubble=null;clearTimeout(old.closeTimer);old.refractionToken++;
+ if(typeof old.panel.hidePopover==='function'&&old.panel.matches(':popover-open')){try{old.panel.hidePopover();}catch(_){}}
+ old.panel.remove();
+}
+function closePriorityBubble(restoreFocus=false,target=priorityBubble,immediate=false){
+ if(!target||priorityBubble!==target)return;priorityBubble=null;finishClosingPriorityBubble();
  target.anchor.setAttribute('aria-expanded','false');target.anchor.removeAttribute('aria-controls');
- if(typeof target.panel.hidePopover==='function'&&target.panel.matches(':popover-open'))target.panel.hidePopover();
- target.panel.remove();if(restoreFocus&&target.anchor.isConnected)target.anchor.focus({preventScroll:true});
+ if(restoreFocus&&target.anchor.isConnected)target.anchor.focus({preventScroll:true});
+ closingPriorityBubble=target;target.panel.removeAttribute('id');target.panel.setAttribute('aria-hidden','true');target.panel.style.pointerEvents='none';
+ if(immediate||!target.panel.isConnected||!target.anchor.isConnected||window.matchMedia('(prefers-reduced-motion:reduce)').matches||target.panel.classList.contains('plan-priority-bubble-morph')){finishClosingPriorityBubble();return;}
+ target.panel.classList.add('plan-priority-bubble-retract');animatePriorityRefraction(target,true);
+ target.closeTimer=setTimeout(()=>{if(closingPriorityBubble===target)finishClosingPriorityBubble();},325);
 }
 function showPriorityBubble(anchor,current,apply,refresh=false){
  if(busy||!anchor)return;
  if(priorityBubble?.anchor===anchor){closePriorityBubble(true);return;}
- closePriorityBubble(false);
+ closePriorityBubble(false);finishClosingPriorityBubble();
  const panel=$('div','','plan-priority-bubble');panel.setAttribute('role','menu');panel.setAttribute('aria-label','Prioridad');panel.id='plan-priority-bubble';
  const choices=$('div','','plan-priority-bubble-options'),result=$('p','','plan-priority-bubble-result');result.setAttribute('role','status');result.hidden=true;
- const state={anchor,panel,pending:false};priorityBubble=state;anchor.setAttribute('aria-expanded','true');anchor.setAttribute('aria-controls',panel.id);
+ const state={anchor,panel,pending:false,refractionToken:0};priorityBubble=state;anchor.setAttribute('aria-expanded','true');anchor.setAttribute('aria-controls',panel.id);
  for(const key of ['urgent','high','normal','low','none']){
   const selected=key===current;
   const option=btn('','plan-priority-bubble-option',async()=>{
@@ -684,7 +704,11 @@ function showPriorityBubble(anchor,current,apply,refresh=false){
   option.dataset.priority=key;option.setAttribute('role','menuitemradio');option.setAttribute('aria-checked',String(selected));const flag=priorityFlagIcon(key,'plan-priority-bubble-flag');option.append(flag,$('span',priorities[key]),$('span',selected?'✓':'','plan-priority-bubble-check'));choices.append(option);
  }
  const bridge=$('span','','plan-priority-liquid-neck'),surface=$('span','','plan-priority-liquid-surface');bridge.setAttribute('aria-hidden','true');surface.setAttribute('aria-hidden','true');
- panel.append(bridge,surface,choices,result);const host=anchor.closest('dialog')||document.body;host.append(panel);
+ const lensId='plan-priority-lens-'+(++priorityLensSerial),lens=document.createElementNS('http://www.w3.org/2000/svg','svg');lens.setAttribute('aria-hidden','true');lens.setAttribute('width','0');lens.setAttribute('height','0');lens.style.cssText='position:absolute;width:0;height:0;pointer-events:none';
+ lens.innerHTML='<defs><filter id="'+lensId+'" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".018 .027" numOctaves="1" seed="7" result="ripple"/><feDisplacementMap in="SourceGraphic" in2="ripple" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></defs>';
+ state.displacement=lens.querySelector('feDisplacementMap');panel.style.setProperty('--priority-lens-filter','url(#'+lensId+')');
+ panel.append(bridge,surface,choices,result,lens);const host=anchor.closest('dialog')||document.body;host.append(panel);
+ panel.addEventListener('animationend',e=>{if(e.target!==panel)return;if(e.animationName==='plan-priority-lens-emit')panel.classList.remove('plan-priority-bubble-morph');if(e.animationName==='plan-priority-lens-return'&&closingPriorityBubble===state)finishClosingPriorityBubble();});
  if(typeof panel.showPopover==='function'){panel.setAttribute('popover','manual');try{panel.showPopover();}catch(_){panel.removeAttribute('popover');}}
  positionPriorityBubble();
  const first=choices.querySelector('[aria-checked="true"]')||choices.querySelector('button');first?.focus({preventScroll:true});
