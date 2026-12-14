@@ -1335,3 +1335,16 @@ html,body{min-width:0;overflow-x:hidden}
 #work-plan .plan-inline-list .plan-popup-task.plan-quick-task{padding-right:8px}
 #work-plan .plan-inline-list .plan-quick-task-open .plan-card-chevron{display:none}
 @media(max-width:700px){#work-plan .plan-inline-list .plan-popup-task.plan-quick-task{padding-right:6px}}
+
+/* Opt this particular menu out of the shared cinematic popover / role=menu
+   background and second zoom animation. Its SVG and settled glass are separate. */
+html.cartel-cinematic .plan-priority-bubble[data-kind][role="menu"],
+html.cartel-cinematic .plan-priority-bubble[data-kind][role="menu"]:popover-open{
+ background:transparent!important;background-image:none!important;border:0!important;outline:0!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;
+ animation:none!important;transition:none!important;scale:1!important;transform:none!important;translate:none!important;opacity:1!important;
+}
+html.cartel-cinematic .plan-priority-bubble[data-kind][role="menu"]::backdrop{
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ animation:none!important;transition:none!important;opacity:0!important;pointer-events:none!important;
+}
