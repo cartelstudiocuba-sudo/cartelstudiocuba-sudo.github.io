@@ -201,7 +201,7 @@ function inlineTask(t){
  const open=btn('','plan-quick-task-open',()=>openTaskMenu(t,p)),text=$('span','','plan-popup-task-copy');text.append($('strong',t.title));
  const meta=$('span','','plan-card-tags');if(t.start_time)meta.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)meta.append($('span',p.full_name,'plan-card-date'));if(meta.childElementCount)text.append(meta);open.append(taskOriginIcon(t),text,$('span','›','plan-card-chevron'));row.append(open);
  const quick=$('div','','plan-quick-actions'),editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
- const flag=btn('','plan-quick-flag',e=>editTaskPriority(t,e.currentTarget));flag.setAttribute('aria-haspopup','menu');flag.dataset.priority=t.priority;flag.append($('span',t.priority==='none'?'⚐':'⚑','plan-priority-flag'),$('span',priorities[t.priority]));flag.setAttribute('aria-label','Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
+ const flag=btn('','plan-quick-flag',e=>editTaskPriority(t,e.currentTarget));flag.setAttribute('aria-haspopup','menu');flag.dataset.priority=t.priority;flag.append(priorityFlagIcon(t.priority),$('span',priorities[t.priority]));flag.setAttribute('aria-label','Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
  const date=btn('','plan-quick-date',()=>editTaskDate(t));date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
  if(!t.area_debt_id&&assignmentPeople(t).length>1){const assigned=btn('','plan-quick-assignment',()=>editTaskAssignee(t));assigned.setAttribute('aria-label','Asignado a '+assignmentRole(p)+'. Cambiar responsable');assigned.setAttribute('aria-haspopup','dialog');assigned.append(assignmentIcon(),$('span',assignmentRole(p)),$('span','⌄','plan-state-chevron'));quick.append(assigned);}
  quick.append(flag,date);
@@ -601,8 +601,13 @@ async function refreshOpenTaskMenus(){
   else{const body=dialog.querySelector('.plan-popup-body');body.replaceChildren($('p','La tarea ya no está disponible en este plan.','plan-muted'));}
  }
 }
+function priorityFlagIcon(key,cls='plan-priority-flag'){
+ const flag=$('span','',cls+' plan-priority-vector');flag.setAttribute('aria-hidden','true');
+ const shape=key==='none'?'<path d="M5 4h14l-3.4 4.8 3.4 4.7H5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>':'<path d="M5 3.7h13.7c.8 0 1.1.6.7 1.2l-3.2 4 3.2 4c.4.6.1 1.2-.7 1.2H5Z" fill="currentColor"/>';
+ flag.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3.5V21" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'+shape+'</svg>';return flag;
+}
 function paintPriorityOption(option,key,selected){
- option.dataset.priority=key;option.setAttribute('aria-pressed',String(selected));const flag=$('span',key==='none'?'⚐':'⚑','plan-priority-flag');flag.setAttribute('aria-hidden','true');option.append(flag,$('span',key==='urgent'||key==='none'?priorities[key]:'Prioridad '+priorities[key].toLowerCase()),$('span',selected?'✓':'','plan-priority-check'));
+ option.dataset.priority=key;option.setAttribute('aria-pressed',String(selected));const flag=priorityFlagIcon(key);option.append(flag,$('span',key==='urgent'||key==='none'?priorities[key]:'Prioridad '+priorities[key].toLowerCase()),$('span',selected?'✓':'','plan-priority-check'));
 }
 function priorityField(form,initial){
  const fieldWrapper=$('div','','plan-priority-field'),value=$('input');value.type='hidden';value.value=initial;
@@ -629,6 +634,10 @@ function priorityBubbleGeometry(rect,width,height,viewportWidth,viewportHeight){
  const top=Math.max(margin,Math.min(viewportHeight-height-margin,above?rect.top-height-gap:rect.bottom+gap));
  return {left,top,above};
 }
+function priorityBubbleMorph(rect,width,height,pos){
+ const w=Math.max(24,Math.min(width,rect.width||24)),h=Math.max(22,Math.min(height,rect.height||22));
+ return {x:rect.left+(rect.width-w)/2-pos.left,y:rect.top+(rect.height-h)/2-pos.top,sx:w/Math.max(width,1),sy:h/Math.max(height,1)};
+}
 function positionPriorityBubble(){
  const p=priorityBubble;if(!p)return;
  if(!p.anchor.isConnected||!p.anchor.getClientRects().length){closePriorityBubble(false,p);return;}
@@ -636,6 +645,12 @@ function positionPriorityBubble(){
  if(rect.bottom<0||rect.top>window.innerHeight||rect.right<0||rect.left>window.innerWidth){closePriorityBubble(false,p);return;}
  const width=panel.offsetWidth,height=panel.offsetHeight,pos=priorityBubbleGeometry(rect,width,height,window.innerWidth,window.innerHeight);
  panel.style.left=pos.left+'px';panel.style.top=pos.top+'px';panel.dataset.above=String(pos.above);
+ if(!p.opened){
+  const morph=priorityBubbleMorph(rect,width,height,pos);
+  panel.style.setProperty('--priority-morph-x',morph.x+'px');panel.style.setProperty('--priority-morph-y',morph.y+'px');
+  panel.style.setProperty('--priority-morph-sx',String(morph.sx));panel.style.setProperty('--priority-morph-sy',String(morph.sy));
+  p.opened=true;panel.classList.add('plan-priority-bubble-morph');
+ }
 }
 function closePriorityBubble(restoreFocus=false,target=priorityBubble){
  if(!target||priorityBubble!==target)return;priorityBubble=null;
@@ -660,7 +675,7 @@ function showPriorityBubble(anchor,current,apply,refresh=false){
    catch(e){if(priorityBubble===state){result.textContent=e.message||'No se pudo guardar.';result.hidden=false;positionPriorityBubble();}else message.textContent=e.message||'No se pudo guardar la prioridad.';}
    finally{state.pending=false;if(refresh)busy=false;choices.querySelectorAll('button').forEach(b=>b.disabled=false);}
   });
-  option.dataset.priority=key;option.setAttribute('role','menuitemradio');option.setAttribute('aria-checked',String(selected));const flag=$('span',key==='none'?'⚐':'⚑','plan-priority-bubble-flag');flag.setAttribute('aria-hidden','true');option.append(flag,$('span',priorities[key]),$('span',selected?'✓':'','plan-priority-bubble-check'));choices.append(option);
+  option.dataset.priority=key;option.setAttribute('role','menuitemradio');option.setAttribute('aria-checked',String(selected));const flag=priorityFlagIcon(key,'plan-priority-bubble-flag');option.append(flag,$('span',priorities[key]),$('span',selected?'✓':'','plan-priority-bubble-check'));choices.append(option);
  }
  panel.append(choices,result);const host=anchor.closest('dialog')||document.body;host.append(panel);
  if(typeof panel.showPopover==='function'){panel.setAttribute('popover','manual');try{panel.showPopover();}catch(_){panel.removeAttribute('popover');}}
