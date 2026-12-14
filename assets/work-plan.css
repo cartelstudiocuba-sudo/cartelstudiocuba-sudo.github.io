@@ -952,3 +952,42 @@ dialog.plan-repeat-custom-dialog[open]{display:flex;flex-direction:column;width:
  #work-plan.plan-pilot-tabs .plan-hero-actions .plan-hero-calendar{background:#245e98}
  #work-plan.plan-pilot-tabs .plan-hero-actions .plan-hero-history{background:#624389}
 }
+
+/* Approved concept C — floating contracted-workers menu. */
+.plan-people-visual .plan-person-tab{position:relative;display:flex;flex:1 1 138px;min-width:0;align-items:stretch}
+.plan-people-visual .plan-person-tab>.plan-person{flex:1 1 100%;width:100%;padding-right:30px}
+.plan-person-dropdown-toggle{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:26px;height:34px;display:grid;place-items:center;background:none;border:0;border-left:1px solid #c2d4e638;color:#c9d9e9;cursor:pointer;padding:2px;border-radius:5px}
+.plan-person-dropdown-toggle:hover,.plan-person-dropdown-toggle[aria-expanded=true]{color:#ffda03;background:#ffda0314}
+.plan-person-dropdown-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+.plan-person-dropdown-toggle:focus-visible,.plan-report-own:focus-visible,.plan-report-worker:focus-visible,.plan-report-search input:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+#work-plan.plan-pilot-tabs .plan-person-tab.plan-person-popover-open>.plan-person,#work-plan.plan-pilot-tabs .plan-person-tab[data-child-selected=true]>.plan-person{border-color:#ffda03}
+.plan-report-icon{display:grid;place-items:center;flex:0 0 auto;width:20px;height:20px;color:inherit}.plan-report-icon svg{width:100%;height:100%}
+.plan-person-dropdown-toggle .plan-report-icon{width:16px;height:16px}
+.plan-worker-context{display:flex;align-items:center;gap:7px;margin:10px 0 0;padding:9px 12px;border:1px solid #8196ac44;border-radius:9px;background:var(--cartel-glass,rgba(24,29,35,.38));color:#e9f2fc;font-size:12px}
+.plan-worker-context .plan-report-icon{color:#ffda03}
+.plan-reports-popover{position:fixed;z-index:3500;isolation:isolate;display:flex;flex-direction:column;min-height:0;padding:10px;border:1px solid #b6c6d16b;border-radius:14px;background:linear-gradient(150deg,rgba(42,48,55,.96),rgba(18,24,31,.96));color:#f4f6f8;box-shadow:0 10px 28px #0008;overflow:auto;animation:plan-report-in .16s ease-out}
+.plan-reports-popover:before{content:'';position:absolute;pointer-events:none;top:0;left:var(--report-arrow,50%);width:10px;height:10px;background:#343a40;border-left:1px solid #b6c6d16b;border-top:1px solid #b6c6d16b;transform:translate(-50%,-55%) rotate(45deg);z-index:-1}
+.plan-reports-popover.plan-report-above:before{top:auto;bottom:0;transform:translate(-50%,55%) rotate(225deg)}
+@keyframes plan-report-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.plan-report-top{flex:0 0 auto;padding:2px 0 9px}
+.plan-report-own{display:grid;grid-template-columns:23px minmax(0,1fr) 18px;align-items:center;gap:9px;width:100%;padding:10px 9px;border:1px solid #b9c6d32f;border-radius:10px;background:linear-gradient(145deg,#ffffff14,#ffffff09);color:#f4f6f8;font:650 13px/1.25 system-ui;text-align:left;cursor:pointer}
+.plan-report-own>.plan-report-icon:last-child,.plan-report-worker>.plan-report-icon:last-child{color:#ffda03;width:17px;height:17px}
+.plan-report-title{display:flex;align-items:center;gap:9px;color:#fff8dc;padding:10px 9px;border-radius:9px 9px 0 0;background:linear-gradient(180deg,rgba(180,131,10,.77),rgba(110,81,7,.36));font-size:13px}
+.plan-report-title .plan-report-icon{color:#ffda03}
+.plan-report-search{display:flex;align-items:center;gap:8px;border:1px solid #a2acba5c;border-radius:10px;padding:7px 9px;margin:0 0 6px;background:#ffffff09;color:#ffda03}
+.plan-report-search input{width:100%;min-width:0;background:transparent;border:0;color:#f4f6f8;font:13px system-ui;padding:3px 0;outline:none}
+.plan-report-search input::placeholder{color:#c6d0db}
+.plan-report-workers{overflow:auto;min-height:45px;flex:1 1 auto;overscroll-behavior:contain}
+.plan-report-worker{display:grid;grid-template-columns:36px minmax(0,1fr) 18px;align-items:center;gap:9px;width:100%;padding:8px 4px;border:0;border-radius:9px;background:none;color:#fff;text-align:left;cursor:pointer}
+.plan-report-avatar{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#586c83,#344454);color:#f0f5fb}
+.plan-report-worker[data-role=gestor_tecnico] .plan-report-avatar,.plan-report-worker[data-role=administrador] .plan-report-avatar{background:linear-gradient(145deg,#aa872b,#584414)}
+.plan-report-worker[data-role=jefe_grafica] .plan-report-avatar,.plan-report-worker[data-role=gestor_comercial_grafica] .plan-report-avatar{background:linear-gradient(145deg,#3c9293,#255455)}
+.plan-report-worker[data-role=jefe_audiovisuales] .plan-report-avatar,.plan-report-worker[data-role=gestor_operativo_audiovisual] .plan-report-avatar{background:linear-gradient(145deg,#886db6,#4a3869)}
+.plan-report-avatar .plan-report-icon{width:23px;height:23px}
+.plan-report-worker-copy{display:grid;gap:3px;min-width:0}
+.plan-report-worker-copy strong{font:700 13px/1.25 system-ui;overflow-wrap:anywhere}
+.plan-report-worker-copy small{font:11px/1.25 system-ui;color:#c4ced8;overflow-wrap:anywhere}
+.plan-report-empty{font:12px/1.5 system-ui;color:#c7d1dd;margin:8px;padding:8px 1px}
+@media(hover:hover) and (pointer:fine){.plan-report-worker:hover,.plan-report-own:hover{background:#ffffff15}}
+@media(max-width:600px){.plan-people-visual .plan-person-tab{flex:1 1 calc(50% - 7px)}.plan-people-visual .plan-person-tab>.plan-person{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.plan-reports-popover{animation:none}}
