@@ -16,7 +16,7 @@ function move(n){week=shift(week,n);selectedDay='';void load();}
 function visibleTasks(){return data.tasks.filter(selectedWorker);}
 const rank={urgent:0,high:1,normal:2,low:3,none:4};let initialPlanFilter=true;let taskListDialog=null,sectionPopup=null,section=incomingWeek?'calendar':'start',startFilter=['this_week','late','upcoming','undated','recurring','done'].includes(incoming.get('filter'))?incoming.get('filter'):'this_week',historyFilter='all',historyQuery='';
 const chiefRoles=['jefe_audiovisuales','jefe_grafica'];
-const selfPlanRoles=['gestor_tecnico','administrador',...chiefRoles];
+const selfPlanRoles=['manager_general','gestor_tecnico','administrador',...chiefRoles];
 const schedulingRoles=[...selfPlanRoles,'gestor_operativo_audiovisual','gestor_comercial_grafica'];
 function managerPlan(){return window.CartelPlanTeam.managerView(data);}
 function chiefPlan(){return managerPlan()||data.people.some(p=>p.is_self&&chiefRoles.includes(p.role_code));}
