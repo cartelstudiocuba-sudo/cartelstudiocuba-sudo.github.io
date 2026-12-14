@@ -634,9 +634,44 @@ function priorityBubbleGeometry(rect,width,height,viewportWidth,viewportHeight){
  const top=Math.max(margin,Math.min(viewportHeight-height-margin,above?rect.top-height-gap:rect.bottom+gap));
  return {left,top,above};
 }
-function priorityBubbleMorph(rect,width,height,pos){
- const w=Math.max(24,Math.min(width,rect.width||24)),h=Math.max(22,Math.min(height,rect.height||22));
- return {x:rect.left+(rect.width-w)/2-pos.left,y:rect.top+(rect.height-h)/2-pos.top,sx:w/Math.max(width,1),sy:h/Math.max(height,1)};
+// Animate a single travelling glass surface in real pixel dimensions. The button
+// lends its surface to the menu; the menu's content is revealed inside that surface.
+function priorityTravelFrames(rect,width,height,pos){
+ const w=Math.max(24,rect.width),h=Math.max(22,rect.height);
+ const x=rect.left+(rect.width-w)/2-pos.left,y=rect.top+(rect.height-h)/2-pos.top;
+ const ax=x+w/2,ay=y+h/2,cx=width/2,cy=height/2;
+ const dx=cx-ax,dy=cy-ay,sign=dy<0?-1:1;
+ const drop=Math.min(width*.64,Math.max(48,w*.87)),stretchW=Math.min(width*.8,Math.max(w*.8,44));
+ const points=[
+  {offset:0,x,y,w,h,r:'12px'},
+  {offset:.17,x:ax+dx*.14-stretchW/2,y:ay+dy*.12+sign*h*.33-h*.79,w:stretchW,h:h*1.58,r:sign<0?'46% 42% 36% 49% / 53% 48% 37% 43%':'37% 48% 45% 40% / 39% 40% 54% 52%'},
+  {offset:.37,x:ax+dx*.48-drop/2,y:ay+dy*.48-drop*.47,w:drop,h:drop*.94,r:sign<0?'48% 48% 38% 46% / 50% 48% 45% 43%':'38% 46% 48% 48% / 43% 45% 50% 48%'},
+  {offset:.62,x:ax+dx*.82-width*.42,y:ay+dy*.82-height*.40,w:width*.84,h:height*.80,r:'38% 32% 33% 29% / 32% 36% 30% 33%'},
+  {offset:.86,x:-1,y:-1,w:width+2,h:height+2,r:'25px'},
+  {offset:1,x:0,y:0,w:width,h:height,r:'23px'}
+ ];
+ const px=n=>n.toFixed(2)+'px';
+ const surface=points.map(p=>({offset:p.offset,left:px(p.x),top:px(p.y),width:px(p.w),height:px(p.h),borderRadius:p.r}));
+ const content=points.map((p,i)=>({offset:p.offset,clipPath:'inset('+[p.y,width-p.x-p.w,height-p.y-p.h,p.x].map(px).join(' ')+' round '+p.r+')',opacity:[0,0,.28,.82,1,1][i],filter:i<2?'blur(4px)':i===2?'var(--priority-lens-filter) blur(2px)':i===3?'var(--priority-lens-filter) blur(.8px)':'blur(0px)'}));
+ return {surface,content};
+}
+function playPriorityTravel(p,closing){
+ if(!p.frames||!p.surface.animate||window.matchMedia('(prefers-reduced-motion:reduce)').matches)return false;
+ const previous=p.travelAnimations||[];
+ if(closing&&previous.length&&previous[0].playState==='running'){
+  for(const a of previous){a.reverse();a.playbackRate=-1.45;}
+  previous[0].onfinish=()=>{if(closingPriorityBubble===p)finishClosingPriorityBubble();};
+  animatePriorityRefraction(p,true);return true;
+ }
+ previous.forEach(a=>a.cancel());
+ const frames=closing?Object.fromEntries(Object.entries(p.frames).map(([k,v])=>[k,v.slice().reverse().map(f=>({...f,offset:1-f.offset}))])):p.frames;
+ const timing={duration:closing?340:540,easing:closing?'cubic-bezier(.42,0,.68,.8)':'cubic-bezier(.28,.43,.28,1)',fill:'both'};
+ const a=p.surface.animate(frames.surface,timing),b=p.choices.animate(frames.content,timing);
+ p.travelAnimations=[a,b];a.onfinish=()=>{
+  if(closing){if(closingPriorityBubble===p)finishClosingPriorityBubble();}
+  else if(priorityBubble===p){a.cancel();b.cancel();p.travelAnimations=[];}
+ };
+ animatePriorityRefraction(p,closing);return true;
 }
 function positionPriorityBubble(){
  const p=priorityBubble;if(!p)return;
@@ -645,24 +680,14 @@ function positionPriorityBubble(){
  if(rect.bottom<0||rect.top>window.innerHeight||rect.right<0||rect.left>window.innerWidth){closePriorityBubble(false,p,true);return;}
  const width=panel.offsetWidth,height=panel.offsetHeight,pos=priorityBubbleGeometry(rect,width,height,window.innerWidth,window.innerHeight);
  panel.style.left=pos.left+'px';panel.style.top=pos.top+'px';panel.dataset.above=String(pos.above);
+ p.frames=priorityTravelFrames(rect,width,height,pos);
  if(!p.opened){
-  const morph=priorityBubbleMorph(rect,width,height,pos);
-  panel.style.setProperty('--priority-morph-x',morph.x+'px');panel.style.setProperty('--priority-morph-y',morph.y+'px');
-  panel.style.setProperty('--priority-morph-sx',String(morph.sx));panel.style.setProperty('--priority-morph-sy',String(morph.sy));
-  // The liquid surface starts at the button and spreads toward the final menu.
-  const bubbleW=Math.min(width,Math.max(52,Math.min(rect.width,width)*.82,width*.46)),bubbleH=Math.min(height,Math.max(52,bubbleW*.92));
-  const midX=(rect.left+rect.width/2-pos.left)*.66+width*.5*.34-bubbleW/2,midY=(rect.top+rect.height/2-pos.top)*.66+height*.5*.34-bubbleH/2;
-  panel.style.setProperty('--priority-morph-mid-x',midX+'px');panel.style.setProperty('--priority-morph-mid-y',midY+'px');
-  panel.style.setProperty('--priority-morph-mid-sx',String(bubbleW/Math.max(width,1)));panel.style.setProperty('--priority-morph-mid-sy',String(bubbleH/Math.max(height,1)));
-  const bridgeX=Math.max(15,Math.min(width-15,rect.left+rect.width/2-pos.left)),gap=Math.max(0,pos.above?rect.top-(pos.top+height):pos.top-rect.bottom);
-  panel.style.setProperty('--priority-bridge-x',bridgeX+'px');panel.style.setProperty('--priority-bridge-gap',gap+'px');
-  panel.style.setProperty('--priority-bridge-width',Math.max(26,Math.min(62,rect.width*.72))+'px');
-  p.opened=true;panel.classList.add('plan-priority-bubble-morph');animatePriorityRefraction(p,false);
+  p.opened=true;p.anchor.setAttribute('data-priority-liquid-origin','');playPriorityTravel(p,false);
  }
 }
 function animatePriorityRefraction(state,closing){
  if(!state.displacement||window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const token=++state.refractionToken,duration=closing?290:460,start=performance.now();
+ const token=++state.refractionToken,duration=closing?340:540,start=performance.now();
  function tick(now){
   if(token!==state.refractionToken||!state.panel.isConnected)return;
   const t=Math.max(0,Math.min(1,(now-start)/duration)),strength=closing?12*t*t:12*(1-t)*(1-t);
@@ -671,7 +696,7 @@ function animatePriorityRefraction(state,closing){
  state.displacement.setAttribute('scale',closing?'0':'12');requestAnimationFrame(tick);
 }
 function finishClosingPriorityBubble(){
- const old=closingPriorityBubble;if(!old)return;closingPriorityBubble=null;clearTimeout(old.closeTimer);old.refractionToken++;
+ const old=closingPriorityBubble;if(!old)return;closingPriorityBubble=null;clearTimeout(old.closeTimer);old.refractionToken++;(old.travelAnimations||[]).forEach(a=>a.cancel());old.anchor.removeAttribute('data-priority-liquid-origin');
  if(typeof old.panel.hidePopover==='function'&&old.panel.matches(':popover-open')){try{old.panel.hidePopover();}catch(_){}}
  old.panel.remove();
 }
@@ -680,9 +705,9 @@ function closePriorityBubble(restoreFocus=false,target=priorityBubble,immediate=
  target.anchor.setAttribute('aria-expanded','false');target.anchor.removeAttribute('aria-controls');
  if(restoreFocus&&target.anchor.isConnected)target.anchor.focus({preventScroll:true});
  closingPriorityBubble=target;target.panel.removeAttribute('id');target.panel.setAttribute('aria-hidden','true');target.panel.style.pointerEvents='none';
- if(immediate||!target.panel.isConnected||!target.anchor.isConnected||window.matchMedia('(prefers-reduced-motion:reduce)').matches||target.panel.classList.contains('plan-priority-bubble-morph')){finishClosingPriorityBubble();return;}
- target.panel.classList.add('plan-priority-bubble-retract');animatePriorityRefraction(target,true);
- target.closeTimer=setTimeout(()=>{if(closingPriorityBubble===target)finishClosingPriorityBubble();},325);
+ if(immediate||!target.panel.isConnected||!target.anchor.isConnected||window.matchMedia('(prefers-reduced-motion:reduce)').matches){finishClosingPriorityBubble();return;}
+ if(!playPriorityTravel(target,true)){finishClosingPriorityBubble();return;}
+ target.closeTimer=setTimeout(()=>{if(closingPriorityBubble===target)finishClosingPriorityBubble();},420);
 }
 function showPriorityBubble(anchor,current,apply,refresh=false){
  if(busy||!anchor)return;
@@ -690,7 +715,7 @@ function showPriorityBubble(anchor,current,apply,refresh=false){
  closePriorityBubble(false);finishClosingPriorityBubble();
  const panel=$('div','','plan-priority-bubble');panel.setAttribute('role','menu');panel.setAttribute('aria-label','Prioridad');panel.id='plan-priority-bubble';
  const choices=$('div','','plan-priority-bubble-options'),result=$('p','','plan-priority-bubble-result');result.setAttribute('role','status');result.hidden=true;
- const state={anchor,panel,pending:false,refractionToken:0};priorityBubble=state;anchor.setAttribute('aria-expanded','true');anchor.setAttribute('aria-controls',panel.id);
+ const state={anchor,panel,choices,pending:false,refractionToken:0};priorityBubble=state;anchor.setAttribute('aria-expanded','true');anchor.setAttribute('aria-controls',panel.id);
  for(const key of ['urgent','high','normal','low','none']){
   const selected=key===current;
   const option=btn('','plan-priority-bubble-option',async()=>{
@@ -703,12 +728,11 @@ function showPriorityBubble(anchor,current,apply,refresh=false){
   });
   option.dataset.priority=key;option.setAttribute('role','menuitemradio');option.setAttribute('aria-checked',String(selected));const flag=priorityFlagIcon(key,'plan-priority-bubble-flag');option.append(flag,$('span',priorities[key]),$('span',selected?'✓':'','plan-priority-bubble-check'));choices.append(option);
  }
- const bridge=$('span','','plan-priority-liquid-neck'),surface=$('span','','plan-priority-liquid-surface');bridge.setAttribute('aria-hidden','true');surface.setAttribute('aria-hidden','true');
+ const bridge=$('span','','plan-priority-liquid-neck'),surface=$('span','','plan-priority-liquid-surface');bridge.setAttribute('aria-hidden','true');surface.setAttribute('aria-hidden','true');state.surface=surface;
  const lensId='plan-priority-lens-'+(++priorityLensSerial),lens=document.createElementNS('http://www.w3.org/2000/svg','svg');lens.setAttribute('aria-hidden','true');lens.setAttribute('width','0');lens.setAttribute('height','0');lens.style.cssText='position:absolute;width:0;height:0;pointer-events:none';
  lens.innerHTML='<defs><filter id="'+lensId+'" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".018 .027" numOctaves="1" seed="7" result="ripple"/><feDisplacementMap in="SourceGraphic" in2="ripple" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></defs>';
  state.displacement=lens.querySelector('feDisplacementMap');panel.style.setProperty('--priority-lens-filter','url(#'+lensId+')');
  panel.append(bridge,surface,choices,result,lens);const host=anchor.closest('dialog')||document.body;host.append(panel);
- panel.addEventListener('animationend',e=>{if(e.target!==panel)return;if(e.animationName==='plan-priority-lens-emit')panel.classList.remove('plan-priority-bubble-morph');if(e.animationName==='plan-priority-lens-return'&&closingPriorityBubble===state)finishClosingPriorityBubble();});
  if(typeof panel.showPopover==='function'){panel.setAttribute('popover','manual');try{panel.showPopover();}catch(_){panel.removeAttribute('popover');}}
  positionPriorityBubble();
  const first=choices.querySelector('[aria-checked="true"]')||choices.querySelector('button');first?.focus({preventScroll:true});
