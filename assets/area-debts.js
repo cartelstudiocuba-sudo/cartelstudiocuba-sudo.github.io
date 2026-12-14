@@ -1,8 +1,8 @@
 (()=>{'use strict';
-function createController({root=document,client:providedClient=null,debtId=null,onChanged=null,onClosed=null}={}){
-const taskMode=!!debtId,$=id=>root.querySelector('#'+id),api=window.CartelRequestsCenter,client=providedClient||CartelLoad.createClient('https://jhumvctocphyiwhszeaz.supabase.co','sb_publishable_ZHV-5dlsjfamQpfUOsgumg_G-vN84Gn',{auth:{persistSession:true,autoRefreshToken:true,storage:localStorage}});
+function createController({root=document,client:providedClient=null,debtId=null,incidentTask=null,onTechnical=null,onChanged=null,onClosed=null}={}){
+const taskMode=!!(debtId||incidentTask),$=id=>root.querySelector('#'+id),api=window.CartelRequestsCenter,client=providedClient||CartelLoad.createClient('https://jhumvctocphyiwhszeaz.supabase.co','sb_publishable_ZHV-5dlsjfamQpfUOsgumg_G-vN84Gn',{auth:{persistSession:true,autoRefreshToken:true,storage:localStorage}});
 let rows=[],filter='active',busy=false,loaded=false,canCollect=false,canReceive=false,selected=null,saving=false,autoOpened=false;
-const requested=debtId||new URLSearchParams(location.search).get('debt'),fromPlan=!taskMode&&new URLSearchParams(location.search).get('from')==='plan';
+let requested=debtId||new URLSearchParams(location.search).get('debt');const fromPlan=!taskMode&&new URLSearchParams(location.search).get('from')==='plan';
 const el=(tag,t,c)=>{const x=document.createElement(tag);if(t!=null)x.textContent=t;if(c)x.className=c;return x;};
 const statuses={approval:'Pendiente de aprobación',pending:'Pendiente de pago',partial:'Pago parcial',destination_pending:'Liquidada · destino del equipo pendiente',paid:'Liquidada',exempt:'Exonerada',rejected:'Rechazada',resolved:'Cerrada'};
 const collecting=r=>['pending','partial'].includes(r.status),custody=r=>Math.max(0,Number(r.cash_in_custody)||0),handover=r=>r.status==='destination_pending'&&custody(r)>0;
@@ -74,7 +74,7 @@ function paymentTimeline(r){
   actor.append(debtIcon('user'),el('span',name),...(role&&name!==role?[el('span','· '+role,'debt-timeline-role')]:[]));actor.title=name+(role&&name!==role?' · '+role:'');
   const source=el('span',isReceipt?'Recepción del Manager General':isChief?'Cobro del área':'Pago registrado','debt-timeline-source');source.title=source.textContent;line.append(el('time',date(p.date||ev?.at),'debt-timeline-date'),source,actor);
   if(ev){const box=el('div',null,'debt-timeline-evidence');box.hidden=true;line.append(signatureControl(ev,box));item.append(box);}
-  else line.append(el('span','Sin firma','debt-timeline-no-sign'));
+  else line.append(el('span',r.task_readonly&&p.source==='area_chief'?'Constancia no disponible en este perfil':'Sin firma','debt-timeline-no-sign'));
   line.append(el('strong',money(p.amount,r.currency),'debt-timeline-amount'));list.append(item);
  }
  for(const {p,ev} of payments)add(p,ev);
@@ -83,13 +83,13 @@ function paymentTimeline(r){
 }
 function open(r){selected=r.id;$('detail').dataset.view='executive';const body=$('detail-body');body.replaceChildren(executiveHero(r),executiveStages(r),executiveFacts(r));$('detail').querySelector('h2').textContent='Seguimiento de deuda';$('close-footer').textContent=taskMode?'Volver al plan':'Cerrar';$('close-footer').onclick=()=>$('detail').close();returnButton();
  const panel=el('section',null,'debt-current debt-executive-current');panel.append(el('h3',handover(r)?'Entrega al Manager General':collecting(r)?'Cobro al trabajador':r.status==='approval'?'Pendiente de aprobación':closed(r)?'Compromiso liquidado':'Seguimiento'));
- panel.append(el('p',handover(r)?(canReceive?'Confirma únicamente cuando hayas recibido el efectivo completo. Firma como constancia de recepción.':'El efectivo está en custodia del área. El Manager General debe confirmar la recepción con su firma desde su perfil.'):collecting(r)?'Cada cobro requiere la firma del trabajador. Al completar el saldo se habilita la entrega al Manager General.':r.status==='approval'?'Primero se debe aprobar el compromiso económico.':r.status==='destination_pending'?'El compromiso económico ha finalizado. La decisión sobre el destino del equipo se mantiene en Incidencias.':'Consulta las constancias y los pagos registrados.'));
+ panel.append(el('p',handover(r)?(canReceive?'Confirma únicamente cuando hayas recibido el efectivo completo. Firma como constancia de recepción.':'El efectivo está en custodia del área. El Manager General debe confirmar la recepción con su firma desde su perfil.'):collecting(r)?(canCollect?'Cada cobro requiere la firma del trabajador. Al completar el saldo se habilita la entrega al Manager General.':'Consulta el saldo y el historial de cobros. El responsable autorizado registra los pagos.'):r.status==='approval'?'Primero se debe aprobar el compromiso económico.':r.status==='destination_pending'?'El compromiso económico ha finalizado. La decisión sobre el destino del equipo se mantiene en Incidencias.':'Consulta las constancias y los pagos registrados.'));
  if(custody(r)>0)panel.append(el('strong','En custodia del área: '+money(custody(r),r.currency),'debt-custody'));
  if(r.handover)panel.append(el('strong','Recibido por '+(r.handover.actor_name||'Manager General')+' · '+money(r.handover.amount,r.currency),'debt-received'));
  body.append(panel);
  const history=executiveDisclosure('Cobros y constancias','history');history.open=true;const count=(r.payments||[]).length;const summary=history.querySelector('summary');summary.insertBefore(el('span',count+' '+(count===1?'cobro':'cobros'),'debt-timeline-count'),summary.lastChild);const timeline=paymentTimeline(r);if(timeline.children.length){const scroll=el('div',null,'debt-timeline-scroll');scroll.append(timeline);history.append(scroll);}if(!count)history.append(el('p','Sin cobros registrados','debt-history-empty'));body.append(history);
  const info=executiveDisclosure('Información de la incidencia','info');info.append(section('Responsable del pago',r.payer),section('Fecha de detección y fecha límite',date(r.date)+' · '+date(r.due)),section('Proyecto',r.project),section('Problema detectado',r.problem),section('Medida adoptada',r.solution),section('Acuerdo de reposición',r.agreement));body.append(info);
- footer(collecting(r)&&canCollect?'＋ Registrar cobro':handover(r)&&canReceive?'Confirmar recepción':null,()=>sign(r,handover(r)?'handover':'collect'));if(!$('detail').open)$('detail').showModal();
+ footer(collecting(r)&&canCollect?'＋ Registrar cobro':handover(r)&&canReceive?'Confirmar recepción':incidentTask&&onTechnical&&r.status==='destination_pending'?'Seguimiento técnico':null,()=>{if(collecting(r)&&canCollect||handover(r)&&canReceive)sign(r,handover(r)?'handover':'collect');else if(incidentTask&&onTechnical&&r.status==='destination_pending'){const d=$('detail');d.addEventListener('close',onTechnical,{once:true});d.close();}});if(!$('detail').open)$('detail').showModal();
 }
 // Payment option A: a compact summary, editable amount, projected balance and horizontal signature.
 function sign(r,stage){
@@ -181,7 +181,24 @@ async function refresh(){
  if(busy){if(saving)throw Error('La consulta todavía está en curso. Reintenta el mismo envío.');return;}
  busy=true;if(!taskMode)$('refresh').disabled=true;
  try{
-  const data=await rpc('area_debts');if(taskMode&&!root.isConnected)return;
+  let data;
+  if(incidentTask){
+   // The technical task is already authorized by the incident follow-up RPC.
+   // Prefer the unmodified Finance row and real role permissions wherever available.
+   const [snapResult,debtResult]=await Promise.allSettled([rpc('incident_task_followup',{p_incident:incidentTask.equipment_incident_id,p_task:incidentTask.id}),rpc('area_debts')]);
+   if(snapResult.status!=='fulfilled')throw snapResult.reason;
+   const snap=snapResult.value,i=snap?.incident,p=snap?.equipment,o=i?.obligations?.find(x=>x.task_id===incidentTask.id&&x.kind==='economic');
+   if(!o||!p)throw Error('No se encontró la reposición económica vinculada.');
+   requested=o.id;
+   if(debtResult.status==='fulfilled'&&debtResult.value?.rows?.some(r=>r.id===requested))data=debtResult.value;
+   else{
+    // A technical profile may consult its incident but cannot collect/receive money.
+    // Use only fields returned by that existing authorized RPC; never expose signatures or grant finance actions.
+    if(debtResult.status==='rejected'&&debtResult.reason?.code!=='42501')throw debtResult.reason;
+    data={areas:['Audiovisual'],can_collect:false,can_receive:false,rows:[{id:o.id,item_id:p.id,incident_id:i.id,title:p.name,code:p.code,area:'Audiovisual',payer:o.payer,currency:o.currency,amount:o.amount,paid:o.recovered||0,status:o.status,cash_in_custody:Math.max(0,Number(o.area_collected||0)-Number(o.area_handover?.amount||0)),handover:o.area_handover,date:i.detected_on,due:o.due_on,project:i.project,problem:i.problem,solution:i.solution,agreement:o.description,evidence:[],payments:o.payments||[],task_readonly:true}]};
+   }
+  }else data=await rpc('area_debts');
+  if(taskMode&&!root.isConnected)return;
   rows=(data.rows||[]).filter(r=>!taskMode||r.id===requested).map(r=>({...r,itemId:r.item_id}));
   canCollect=data.can_collect===true;canReceive=data.can_receive===true;loaded=true;
   if(!taskMode){$('areas').textContent='Seguimiento de compromisos económicos · '+data.areas.join(' / ');render();}
@@ -205,13 +222,13 @@ if(taskMode){
 void refresh();
 }
 let taskHost=null;
-function openTask({debtId,client,onChanged,onClosed}){
- if(!debtId)return false;
+function openTask({debtId,incidentTask,client,onChanged,onClosed,onTechnical}){
+ if(!debtId&&!incidentTask?.equipment_incident_id)return false;
  if(taskHost?.isConnected){taskHost.querySelector('dialog')?.focus();return true;}
  const host=document.createElement('div');host.className='area-debts debt-task-host';
  host.innerHTML='<dialog id="detail" aria-label="Seguimiento de deuda"><header><span class="debt-executive-brand" aria-hidden="true"><b>EL CARTEL</b><small>STUDIO</small></span><h2>Seguimiento de deuda</h2><button type="button" id="close" aria-label="Cerrar">×</button></header><div id="detail-body"></div><footer><button type="button" id="back-plan" hidden>Volver al plan</button><button type="button" id="close-footer">Volver al plan</button><button type="button" id="debt-action" class="debt-primary" hidden></button></footer></dialog>';
  document.body.append(host);taskHost=host;
- createController({root:host,client,debtId,onChanged,onClosed:()=>{if(taskHost===host)taskHost=null;onClosed?.();}});
+ createController({root:host,client,debtId,incidentTask,onTechnical,onChanged,onClosed:()=>{if(taskHost===host)taskHost=null;onClosed?.();}});
  return true;
 }
 window.CartelAreaDebts={openTask};
