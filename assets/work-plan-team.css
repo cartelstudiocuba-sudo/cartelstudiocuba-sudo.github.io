@@ -34,3 +34,28 @@
 @media(min-width:721px) and (max-width:950px){.plan-team-grid.plan-team-grid-a{gap:8px}.plan-team-grid-a .plan-team-card{padding:9px 7px 7px}.plan-team-grid-a .plan-team-head{gap:5px;min-height:62px}.plan-team-grid-a .plan-team-avatar{width:22px;flex-basis:22px}.plan-team-grid-a .plan-team-avatar svg{width:22px;height:22px}.plan-team-grid-a .plan-team-card-open{flex-basis:17px;width:17px}.plan-team-grid-a .plan-team-metric-value{gap:3px}.plan-team-grid-a .plan-team-symbol,.plan-team-grid-a .plan-team-symbol svg{width:16px;height:16px}.plan-team-grid-a .plan-team-symbol{flex-basis:16px}.plan-team-grid-a .plan-team-label{font-size:9px}}
 @media(max-width:720px){.plan-team-grid.plan-team-grid-a{grid-template-columns:repeat(var(--team-mobile-columns,2),minmax(0,1fr))}.plan-team-grid-a .plan-team-person strong{font-size:13px}.plan-team-grid-a .plan-team-label{font-size:10px}}
 @media(max-width:440px){.plan-team-grid.plan-team-grid-a{grid-template-columns:1fr}.plan-team-grid-a .plan-team-person strong{font-size:14px}.plan-team-grid-a .plan-team-label{font-size:12px}.plan-team-grid-a .plan-team-head{min-height:44px}.plan-team-grid-a .plan-team-metric{min-height:52px}}
+
+/* Approved B — compact daily task capsules for the global management plan. */
+.plan-team-grid-a.plan-team-grid-b-daily .plan-team-head{position:relative;align-items:flex-start;min-height:57px;padding-bottom:18px;margin-bottom:5px;gap:6px}
+.plan-team-grid-b-daily .plan-team-person strong{color:#ffda03}
+.plan-team-grid-b-daily .plan-team-avatar{margin-top:2px}
+.plan-team-grid-b-daily .plan-team-card-open{margin-top:0;height:28px}
+.plan-team-day-count{position:absolute;right:0;bottom:3px;padding:2px 5px;border:1px solid #c1d0e044;border-radius:6px;background:#cad9ea12;color:#edf3fc;font:650 10px/1.2 system-ui;white-space:nowrap}
+.plan-team-day-list{display:flex;flex-direction:column;gap:4px;min-width:0;max-height:222px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b1c0d33b transparent;padding:1px 0}
+.plan-team-day-task{display:grid;grid-template-columns:14px minmax(0,1fr) 8px;align-items:center;gap:5px;width:100%;min-height:25px;padding:4px 6px;border:1px solid #a4b9cb3e;border-radius:8px;background:linear-gradient(145deg,#a4b9cc16,#a4b9cc08);color:#edf4fb;cursor:pointer;text-align:left;font:500 11px/1.25 system-ui}
+.plan-team-day-title{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.plan-team-day-status{width:14px;height:14px;display:grid;place-items:center;color:#c3d1e1}
+.plan-team-day-status svg{width:14px;height:14px}
+.plan-team-day-priority{width:7px;height:7px;border-radius:50%;background:#98a6b4}
+.plan-team-day-task[data-priority=urgent] .plan-team-day-priority{background:#ff738f}
+.plan-team-day-task[data-priority=high] .plan-team-day-priority{background:#ffda03}
+.plan-team-day-task[data-priority=normal] .plan-team-day-priority{background:#65b9ff}
+.plan-team-day-task[data-priority=low] .plan-team-day-priority{background:#6ad9a1}
+.plan-team-day-task[data-status=in_progress] .plan-team-day-status{color:#8dcaff}
+.plan-team-day-task[data-status=done] .plan-team-day-status{color:#65e2a5}
+.plan-team-day-task[data-status=done] .plan-team-day-title{color:#a7bac6;text-decoration:line-through}
+.plan-team-day-empty{margin:8px 2px;color:#b1c4d6;font:11px/1.4 system-ui;text-align:left}
+.plan-team-day-task:focus-visible{outline:2px solid #ffda03;outline-offset:1px}
+@media(hover:hover) and (pointer:fine){.plan-team-day-task:hover{background:#97adca25;border-color:#9fb5c999}}
+@media(min-width:721px) and (max-width:950px){.plan-team-day-task{grid-template-columns:12px minmax(0,1fr) 7px;gap:4px;padding:4px;font-size:10px}.plan-team-day-status,.plan-team-day-status svg{width:12px;height:12px}.plan-team-day-count{font-size:9px}}
+@media(max-width:440px){.plan-team-day-task{font-size:12px}}

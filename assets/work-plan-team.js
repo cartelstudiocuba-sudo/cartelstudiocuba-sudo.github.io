@@ -51,18 +51,32 @@ function indirectPeople(data){return (data.people||[]).filter(p=>indirectRoles.i
 function managerView(data){return data.viewer_role==='manager_general'||(indirectPeople(data).length>0&&(data.people||[]).some(p=>p.can_manage&&['administrador','jefe_audiovisuales','jefe_grafica'].includes(p.role_code)));}
 function directPeople(data){const people=data.people||[];if(!managerView(data))return people;return people.filter(p=>p.can_manage||p.is_self).sort((a,b)=>['administrador','jefe_grafica','jefe_audiovisuales'].indexOf(a.role_code)-['administrador','jefe_grafica','jefe_audiovisuales'].indexOf(b.role_code));}
 function visiblePeople(data,selectedPerson=''){if(managerView(data)&&selectedPerson){const selected=indirectPeople(data).find(p=>p.user_id===selectedPerson);if(selected)return [selected];}return directPeople(data);}
-function renderGroups(container,data,{onSelect,onOpen,selectedPerson='',selectedFilter='',date=today()}){
+function dailyTasks(data,worker,date=today()){
+ const unique=new Map();for(const t of [...(data.global||[]),...(data.tasks||[])])if(t.worker_id===worker&&t.scheduled_on===date&&!['deleted','cancelled'].includes(t.status))unique.set(t.id,t);
+ const priority={urgent:0,high:1,normal:2,low:3,none:4},status={in_progress:0,pending:1,done:2};
+ return [...unique.values()].sort((a,b)=>(status[a.status]??3)-(status[b.status]??3)||(priority[a.priority]??4)-(priority[b.priority]??4)||String(a.start_time||'99:99').localeCompare(String(b.start_time||'99:99'))||String(a.title||'').localeCompare(String(b.title||''),'es'));
+}
+function dailyTaskNode(task,person,onTask){
+ const status={pending:'Pendiente',in_progress:'En curso',done:'Completada'},priority={urgent:'Urgente',high:'Alta',normal:'Normal',low:'Baja',none:'Sin prioridad'};
+ const row=el('button','','plan-team-day-task');row.type='button';row.dataset.status=task.status;row.dataset.priority=task.priority||'none';
+ const name=el('span',task.title,'plan-team-day-title'),mark=el('span','','plan-team-day-priority');
+ const statusIcon=task.status==='done'?'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>':task.status==='in_progress'?'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>':'<circle cx="12" cy="12" r="9"/>';
+ mark.setAttribute('aria-hidden','true');row.append(iconNode(statusIcon,'plan-team-day-status'),name,mark);
+ row.title=task.title+' · '+(status[task.status]||task.status)+' · '+(priority[task.priority]||'Sin prioridad');row.setAttribute('aria-label',row.title);row.onclick=()=>onTask?.(task,person);return row;
+}
+function renderGroups(container,data,{onSelect,onOpen,onTask,daily=false,selectedPerson='',selectedFilter='',date=today()}){
  const workers=visiblePeople(data,selectedPerson);
  container.replaceChildren();
- container.classList.add('plan-team-grid-a');
+ container.classList.add('plan-team-grid-a');container.classList.toggle('plan-team-grid-b-daily',daily);
  container.style.setProperty('--team-columns',String(Math.max(1,Math.min(workers.length,4))));
  container.style.setProperty('--team-mobile-columns',String(Math.max(1,Math.min(workers.length,2))));
  for(const p of workers){
-  const values=counts(data,p.user_id,date),card=el('section','','plan-team-card'),head=el('div','','plan-team-head'),avatar=iconNode(roleIcons[p.role_code]||roleIcons.person,'plan-team-avatar'),copy=el('div','','plan-team-person');
+  const tasks=daily?dailyTasks(data,p.user_id,date):[],values=daily?null:counts(data,p.user_id,date),card=el('section','','plan-team-card'),head=el('div','','plan-team-head'),avatar=iconNode(roleIcons[p.role_code]||roleIcons.person,'plan-team-avatar'),copy=el('div','','plan-team-person');
   card.dataset.role=p.role_code||'person';
-  copy.append(el('strong',compactRole(p)),el('small',p.full_name+(!p.is_self&&!p.can_manage?' · Consulta':'')));head.append(avatar,copy);
+  copy.append(el('strong',compactRole(p)),el('small',p.full_name+(!p.is_self&&!p.can_manage?' · Consulta':'')));head.append(avatar,copy);if(daily){const count=el('span','Hoy · '+tasks.length,'plan-team-day-count');count.setAttribute('aria-label',tasks.length+' tareas para hoy');head.append(count);}
   if(onOpen){const open=el('button','','plan-team-open plan-team-card-open');open.type='button';open.setAttribute('aria-label','Ver plan de '+p.full_name);open.title='Ver plan de '+p.full_name;open.append(iconNode('<path d="m9 5 7 7-7 7"/>','plan-team-chevron'));open.onclick=()=>onOpen(p.user_id);head.append(open);}
   card.append(head);
+  if(daily){const list=el('div','','plan-team-day-list');list.setAttribute('aria-label','Tareas de hoy de '+p.full_name);for(const task of tasks)list.append(dailyTaskNode(task,p,onTask));if(!tasks.length)list.append(el('p','Sin tareas programadas para hoy','plan-team-day-empty'));card.append(list);container.append(card);continue;}
   const grid=el('div','','plan-team-metrics');
   for(const [key,label] of metrics){const b=el('button','','plan-team-metric'),value=el('span','','plan-team-metric-value');b.type='button';b.dataset.kind=key;b.setAttribute('aria-pressed',String(selectedPerson===p.user_id&&selectedFilter===key));b.setAttribute('aria-label',label+': '+values[key]+' · '+p.full_name);value.append(iconNode(metricIcons[key],'plan-team-symbol'),el('strong',String(values[key])));b.append(value,el('span',label,'plan-team-label'));b.onclick=()=>onSelect(p.user_id,key);grid.append(b);}
   card.append(grid);container.append(card);
@@ -79,5 +93,5 @@ function mount(home,client,openPlan,mode='area'){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
  window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===document.getElementById('frame')?.contentWindow&&event.data?.type==='work-plan-changed')void refresh()});
 }
-window.CartelPlanTeam={counts,isOverdue,isUndated,isUpcoming,upcomingGroups,activeTask,renderGroups,mount,managerView,directPeople,visiblePeople};
+window.CartelPlanTeam={counts,dailyTasks,isOverdue,isUndated,isUpcoming,upcomingGroups,activeTask,renderGroups,mount,managerView,directPeople,visiblePeople};
 })();
