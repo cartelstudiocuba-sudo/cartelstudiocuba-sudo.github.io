@@ -907,3 +907,6 @@ dialog.plan-repeat-custom-dialog[open]{display:flex;flex-direction:column;width:
 .plan-task-header-c .plan-task-source{margin-left:auto;align-self:center;white-space:normal;line-height:1.25;padding-left:8px;border-left:1px solid #a3c5df45;color:#66e3ef;font-size:11px;font-weight:650;text-decoration:none}
 .plan-task-header-c .plan-task-source:hover{text-decoration:underline}
 @media(max-width:400px){.plan-task-header-c .plan-task-text-heading{gap:8px}.plan-task-header-c .plan-task-menu-title{font-size:16px;padding-left:8px}.plan-task-detail-b2 .plan-task-header-c .plan-card-tags{margin-left:44px}.plan-task-header-c .plan-task-source{margin-left:0}}
+
+.plan-completion-badge[data-tone=undefined]{color:#d7dfe7;background:#728aa133;border:1px dashed #a8b8c568}
+.plan-completion-badge[data-tone=none]{color:#9ce8c6;background:#388d6230}
