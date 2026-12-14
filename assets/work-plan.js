@@ -205,7 +205,7 @@ function inlineTask(t){
  const date=btn('','plan-quick-date',()=>editTaskDate(t));date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
  if(!t.area_debt_id&&assignmentPeople(t).length>1){const assigned=btn('','plan-quick-assignment',()=>editTaskAssignee(t));assigned.setAttribute('aria-label','Asignado a '+assignmentRole(p)+'. Cambiar responsable');assigned.setAttribute('aria-haspopup','dialog');assigned.append(assignmentIcon(),$('span',assignmentRole(p)),$('span','⌄','plan-state-chevron'));quick.append(assigned);}
  quick.append(flag,date);
- const state=btn('','plan-quick-state',()=>editTaskStatus(t));state.dataset.status=t.status;state.setAttribute('aria-label','Cambiar estado de '+t.title);state.setAttribute('aria-haspopup','dialog');state.disabled=!!t.area_debt_id||!(p.is_self||p.can_manage)||['cancelled','deleted'].includes(t.status);state.append($('span',statusIcons[t.status]||'×','plan-state-menu-icon'),$('span',statusNames[t.status]||labels[t.status]),$('span','⌄','plan-state-chevron'));
+ const state=btn('','plan-quick-state',e=>editTaskStatus(t,e.currentTarget));state.dataset.status=t.status;state.setAttribute('aria-label','Estado: '+(statusNames[t.status]||labels[t.status])+'. Cambiar estado de '+t.title);state.setAttribute('aria-haspopup','menu');state.disabled=!!t.area_debt_id||!(p.is_self||p.can_manage)||['cancelled','deleted'].includes(t.status);const stateIcon=$('span',statusIcons[t.status]||'×','plan-state-menu-icon');stateIcon.setAttribute('aria-hidden','true');state.append(stateIcon);
  quick.append(state);row.append(quick);return row;
 }
 // Use exactly the same origin classification and icons as the individual rows.
@@ -617,14 +617,8 @@ function priorityField(form,initial){
  paint();fieldWrapper.append(trigger);form.append(fieldWrapper);return value;
 }
 const statusIcons={pending:'◷',in_progress:'↻',done:'✓',cancelled:'×',deleted:'🗑︎'},statusNames={pending:'Pendiente',in_progress:'En proceso',done:'Completada',cancelled:'Cancelada',deleted:'Eliminada'};
-function editTaskStatus(t){
- const {dialog,body}=taskDialog('Cambiar estado','plan-priority-dialog plan-status-dialog');
- const choices=$('div','','plan-priority-choices'),result=$('p','','plan-message');result.setAttribute('role','status');
- for(const key of ['pending','in_progress','done','deleted']){
-  const selected=key===t.status;const option=btn('','plan-priority-choice plan-state-choice',async()=>{if(busy)return;if(selected){dialog.close();return;}busy=true;choices.querySelectorAll('button').forEach(b=>b.disabled=true);result.textContent='Guardando…';try{await rpc('work_plan_status',{p_id:t.id,p_status:key,p_note:t.progress_note||'',p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;choices.querySelectorAll('button').forEach(b=>b.disabled=false);}});
-  option.dataset.status=key;option.setAttribute('aria-pressed',String(selected));const mark=$('span',statusIcons[key],'plan-state-menu-icon');mark.setAttribute('aria-hidden','true');option.append(mark,$('span',key==='deleted'?'Eliminar':statusNames[key]),$('span',selected?'✓':'','plan-priority-check'));choices.append(option);
- }
- body.append(choices,result);dialog.showModal();
+function editTaskStatus(t,anchor){
+ showPriorityBubble(anchor,t.status,key=>rpc('work_plan_status',{p_id:t.id,p_status:key,p_note:t.progress_note||'',p_expected:t.revision}),true,'status');
 }
 // Compact priority picker: anchored to the invoking control, including in task dialogs.
 let priorityBubble=null,closingPriorityBubble=null,priorityLensSerial=0;
@@ -730,24 +724,27 @@ function closePriorityBubble(restoreFocus=false,target=priorityBubble,immediate=
  if(!playPriorityTravel(target,true)){finishClosingPriorityBubble();return;}
  target.closeTimer=setTimeout(()=>{if(closingPriorityBubble===target)finishClosingPriorityBubble();},445);
 }
-function showPriorityBubble(anchor,current,apply,refresh=false){
+function showPriorityBubble(anchor,current,apply,refresh=false,kind='priority'){
  if(busy||!anchor)return;
  if(priorityBubble?.anchor===anchor){closePriorityBubble(true);return;}
  closePriorityBubble(false);finishClosingPriorityBubble();
- const panel=$('div','','plan-priority-bubble');panel.setAttribute('role','menu');panel.setAttribute('aria-label','Prioridad');panel.id='plan-priority-bubble';panel.style.visibility='hidden';
+ const isStatus=kind==='status',keys=isStatus?['pending','in_progress','done','deleted']:['urgent','high','normal','low','none'];
+ const panel=$('div','','plan-priority-bubble');panel.dataset.kind=kind;panel.setAttribute('role','menu');panel.setAttribute('aria-label',isStatus?'Estado':'Prioridad');panel.id='plan-priority-bubble';panel.style.visibility='hidden';
  const choices=$('div','','plan-priority-bubble-options'),result=$('p','','plan-priority-bubble-result');result.setAttribute('role','status');result.hidden=true;
  const state={anchor,panel,choices,pending:false,refractionToken:0};priorityBubble=state;anchor.setAttribute('aria-expanded','true');anchor.setAttribute('aria-controls',panel.id);
- for(const key of ['urgent','high','normal','low','none']){
+ for(const key of keys){
   const selected=key===current;
   const option=btn('','plan-priority-bubble-option',async()=>{
    if(state.pending||busy)return;
    if(selected){closePriorityBubble(true,state);return;}
    state.pending=true;if(refresh)busy=true;choices.querySelectorAll('button').forEach(b=>b.disabled=true);
    try{await apply(key);closePriorityBubble(true,state);if(refresh)await load();}
-   catch(e){if(priorityBubble===state){result.textContent=e.message||'No se pudo guardar.';result.hidden=false;positionPriorityBubble();}else message.textContent=e.message||'No se pudo guardar la prioridad.';}
+   catch(e){if(priorityBubble===state){result.textContent=e.message||'No se pudo guardar.';result.hidden=false;positionPriorityBubble();}else message.textContent=e.message||(isStatus?'No se pudo guardar el estado.':'No se pudo guardar la prioridad.');}
    finally{state.pending=false;if(refresh)busy=false;choices.querySelectorAll('button').forEach(b=>b.disabled=false);}
   });
-  option.dataset.priority=key;option.setAttribute('role','menuitemradio');option.setAttribute('aria-checked',String(selected));const flag=priorityFlagIcon(key,'plan-priority-bubble-flag');option.append(flag,$('span',priorities[key]),$('span',selected?'✓':'','plan-priority-bubble-check'));choices.append(option);
+  option.dataset[isStatus?'status':'priority']=key;option.setAttribute('role','menuitemradio');option.setAttribute('aria-checked',String(selected));
+  const icon=isStatus?$('span',statusIcons[key],'plan-state-menu-icon plan-state-bubble-icon'):priorityFlagIcon(key,'plan-priority-bubble-flag');icon.setAttribute('aria-hidden','true');if(isStatus)option.classList.add('plan-state-choice');
+  const label=isStatus?(key==='deleted'?'Eliminar':statusNames[key]):priorities[key];option.append(icon,$('span',label),$('span',selected?'✓':'','plan-priority-bubble-check'));choices.append(option);
  }
  const bridge=$('span','','plan-priority-liquid-neck'),surface=$('span','','plan-priority-liquid-surface');bridge.setAttribute('aria-hidden','true');surface.setAttribute('aria-hidden','true');state.surface=surface;
  const lensId='plan-priority-lens-'+(++priorityLensSerial),lens=document.createElementNS('http://www.w3.org/2000/svg','svg');lens.setAttribute('aria-hidden','true');lens.setAttribute('width','0');lens.setAttribute('height','0');lens.style.cssText='position:absolute;width:0;height:0;pointer-events:none';
