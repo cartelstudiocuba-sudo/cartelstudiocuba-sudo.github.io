@@ -712,7 +712,7 @@ function playPriorityTravel(p,closing){
  // First frame painted before exposing the travelling layer; never reveal the
  // already-sized menu at its destination during the motion.
  paintPriorityTravel(p,from);p.panel.setAttribute('data-priority-motion','');
- const duration=Math.max(100,(closing?380:450)*Math.abs(to-from)),start=performance.now();
+ const duration=Math.max(100,(closing?380:390)*Math.abs(to-from)),start=performance.now();
  function tick(now){
   if(!p.panel.isConnected)return;
   const t=Math.min(1,Math.max(0,(now-start)/duration)),eased=closing?t*t*(3-2*t):t<.55?t*.95:t*.95+.05*((t-.55)/.45);
@@ -738,7 +738,7 @@ function positionPriorityBubble(){
 }
 function animatePriorityRefraction(state,closing){
  if(!state.displacement||window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const token=++state.refractionToken,duration=closing?380:450,start=performance.now();
+ const token=++state.refractionToken,duration=closing?380:390,start=performance.now();
  function tick(now){
   if(token!==state.refractionToken||!state.panel.isConnected)return;
   const t=Math.max(0,Math.min(1,(now-start)/duration)),strength=closing?12*t*t:12*(1-t)*(1-t);
@@ -1125,7 +1125,7 @@ function openLiquidDateDialog(dialog,anchor){
   style('display','none');baseClose(...args);
  }
  function animate(to,args=[]){
-  cancelAnimationFrame(raf);const from=progress,duration=Math.max(90,(to===1?450:380)*Math.abs(to-from)),started=performance.now();
+  cancelAnimationFrame(raf);const from=progress,duration=Math.max(90,(to===1?390:380)*Math.abs(to-from)),started=performance.now();
   function tick(now){
    if(!dialog.isConnected||!dialog.open)return;
    const t=Math.min(1,Math.max(0,(now-started)/duration)),e=to===0?t*t*(3-2*t):t<.55?t*.95:t*.95+.05*((t-.55)/.45);
