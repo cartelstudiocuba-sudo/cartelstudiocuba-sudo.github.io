@@ -1171,3 +1171,38 @@ html,body{min-width:0;overflow-x:hidden}
 @keyframes plan-priority-glass-reveal{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.plan-priority-bubble-morph .plan-priority-liquid-surface,.plan-priority-bubble-morph .plan-priority-liquid-neck,.plan-priority-bubble-morph .plan-priority-bubble-options{animation:none}.plan-priority-liquid-neck{display:none}}
 @media(prefers-reduced-transparency:reduce){.plan-priority-liquid-surface{background:#25323e;backdrop-filter:none;-webkit-backdrop-filter:none}.plan-priority-liquid-neck{background:#394755;backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* Optical lens motion: the content is seen through the forming droplet, then resolves sharply. */
+.plan-priority-bubble{transform-origin:top left}
+.plan-priority-liquid-surface{background:radial-gradient(ellipse at 17% 0%,#ffffff24,transparent 50%),radial-gradient(ellipse at 90% 98%,#dcecff16,transparent 48%),linear-gradient(150deg,rgba(67,76,89,.48),rgba(24,31,42,.45) 70%,rgba(52,62,76,.50));backdrop-filter:blur(9px) saturate(148%) contrast(110%);-webkit-backdrop-filter:blur(9px) saturate(148%) contrast(110%)}
+.plan-priority-bubble-morph{animation:plan-priority-lens-emit .48s cubic-bezier(.19,.78,.25,1) both}
+.plan-priority-bubble-morph .plan-priority-liquid-surface{animation:none}
+.plan-priority-bubble-morph .plan-priority-liquid-neck{animation:none;opacity:0}
+.plan-priority-bubble-morph .plan-priority-bubble-options{animation:plan-priority-lens-content-in .46s ease-out both}
+.plan-priority-bubble-retract{animation:plan-priority-lens-return .29s cubic-bezier(.45,0,.75,.4) both}
+.plan-priority-bubble-retract .plan-priority-liquid-surface,.plan-priority-bubble-retract .plan-priority-liquid-neck{animation:none}
+.plan-priority-bubble-retract .plan-priority-bubble-options{animation:plan-priority-lens-content-out .29s ease-in both}
+@keyframes plan-priority-lens-emit{
+ 0%{opacity:.72;transform:translate(var(--priority-morph-x,0px),var(--priority-morph-y,0px)) scale(var(--priority-morph-sx,.48),var(--priority-morph-sy,.15));clip-path:inset(0 round 44% 52% 48% 43% / 49% 57% 49% 51%)}
+ 30%{opacity:1;transform:translate(var(--priority-morph-mid-x,0px),var(--priority-morph-mid-y,0px)) scale(var(--priority-morph-mid-sx,.5),var(--priority-morph-mid-sy,.45));clip-path:inset(0 round 48% 46% 44% 49% / 49% 50% 44% 47%)}
+ 66%{opacity:1;transform:translate(-1px,-1px) scale(1.015,1.008);clip-path:inset(0 round 30px 27px 33px 29px)}
+ 100%{opacity:1;transform:translate(0,0) scale(1);clip-path:inset(0 round 23px)}
+}
+@keyframes plan-priority-lens-return{
+ 0%{opacity:1;transform:translate(0,0) scale(1);clip-path:inset(0 round 23px)}
+ 52%{opacity:.92;transform:translate(var(--priority-morph-mid-x,0px),var(--priority-morph-mid-y,0px)) scale(var(--priority-morph-mid-sx,.5),var(--priority-morph-mid-sy,.45));clip-path:inset(0 round 46% 49% 43% 48% / 48% 46% 51% 48%)}
+ 100%{opacity:0;transform:translate(var(--priority-morph-x,0px),var(--priority-morph-y,0px)) scale(var(--priority-morph-sx,.48),var(--priority-morph-sy,.15));clip-path:inset(0 round 46% 53% 48% 43% / 51% 48% 54% 49%)}
+}
+@keyframes plan-priority-lens-content-in{
+ 0%{opacity:.32;filter:blur(3.2px);filter:var(--priority-lens-filter) blur(3.2px);transform:scale(1.1,1.25)}
+ 36%{opacity:.73;filter:blur(1.8px);filter:var(--priority-lens-filter) blur(1.8px);transform:scale(1.035,1.1)}
+ 73%{opacity:1;filter:blur(.3px);filter:var(--priority-lens-filter) blur(.3px);transform:scale(1,1)}
+ 100%{opacity:1;filter:blur(0);filter:var(--priority-lens-filter) blur(0);transform:scale(1)}
+}
+@keyframes plan-priority-lens-content-out{
+ 0%{opacity:1;filter:blur(0);filter:var(--priority-lens-filter) blur(0);transform:scale(1)}
+ 60%{opacity:.55;filter:blur(1.7px);filter:var(--priority-lens-filter) blur(1.7px);transform:scale(1.04,1.13)}
+ 100%{opacity:0;filter:blur(3px);filter:var(--priority-lens-filter) blur(3px);transform:scale(1.12,1.28)}
+}
+@media(prefers-reduced-motion:reduce){.plan-priority-bubble-morph,.plan-priority-bubble-retract,.plan-priority-bubble-morph .plan-priority-bubble-options,.plan-priority-bubble-retract .plan-priority-bubble-options{animation:none}}
+@media(prefers-reduced-transparency:reduce){.plan-priority-liquid-surface{background:#25323e;backdrop-filter:none;-webkit-backdrop-filter:none}}
