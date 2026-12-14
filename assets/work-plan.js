@@ -746,6 +746,14 @@ function showPriorityBubble(anchor,current,apply,refresh=false,kind='priority'){
  closePriorityBubble(false);finishClosingPriorityBubble();
  const isStatus=kind==='status',keys=isStatus?['pending','in_progress','done','deleted']:['urgent','high','normal','low','none'];
  const panel=$('div','','plan-priority-bubble');panel.dataset.kind=kind;panel.setAttribute('role','menu');panel.setAttribute('aria-label',isStatus?'Estado':'Prioridad');panel.id='plan-priority-bubble';panel.style.visibility='hidden';
+ // The site-wide cinematic theme also styles native popovers AND role=menu
+ // with an opaque fill, blur and its own zoom. This shell is only a position/
+ // accessibility container: enforce a paint-free shell before entering top layer.
+ for(const [property,value] of Object.entries({
+  background:'transparent','background-image':'none','box-shadow':'none','border':'0','outline':'0',
+  'backdrop-filter':'none','-webkit-backdrop-filter':'none',filter:'none',
+  animation:'none',transition:'none',scale:'1',translate:'none',transform:'none',opacity:'1'
+ }))panel.style.setProperty(property,value,'important');
  const choices=$('div','','plan-priority-bubble-options'),result=$('p','','plan-priority-bubble-result');result.setAttribute('role','status');result.hidden=true;
  const state={anchor,panel,choices,pending:false,refractionToken:0};priorityBubble=state;anchor.setAttribute('aria-expanded','true');anchor.setAttribute('aria-controls',panel.id);
  for(const key of keys){
