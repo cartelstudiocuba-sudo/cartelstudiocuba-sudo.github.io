@@ -692,7 +692,7 @@ function playPriorityTravel(p,closing){
  // First frame painted before exposing the travelling layer; never reveal the
  // already-sized menu at its destination during the motion.
  paintPriorityTravel(p,from);p.panel.setAttribute('data-priority-motion','');
- const duration=Math.max(100,(closing?380:570)*Math.abs(to-from)),start=performance.now();
+ const duration=Math.max(100,(closing?380:450)*Math.abs(to-from)),start=performance.now();
  function tick(now){
   if(!p.panel.isConnected)return;
   const t=Math.min(1,Math.max(0,(now-start)/duration)),eased=closing?t*t*(3-2*t):t<.55?t*.95:t*.95+.05*((t-.55)/.45);
@@ -718,7 +718,7 @@ function positionPriorityBubble(){
 }
 function animatePriorityRefraction(state,closing){
  if(!state.displacement||window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const token=++state.refractionToken,duration=closing?380:570,start=performance.now();
+ const token=++state.refractionToken,duration=closing?380:450,start=performance.now();
  function tick(now){
   if(token!==state.refractionToken||!state.panel.isConnected)return;
   const t=Math.max(0,Math.min(1,(now-start)/duration)),strength=closing?12*t*t:12*(1-t)*(1-t);
@@ -775,7 +775,7 @@ function showPriorityBubble(anchor,current,apply,refresh=false,kind='priority'){
  lens.innerHTML='<defs><filter id="'+lensId+'" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".018 .027" numOctaves="1" seed="7" result="ripple"/><feDisplacementMap in="SourceGraphic" in2="ripple" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></defs>';
  state.displacement=lens.querySelector('feDisplacementMap');panel.style.setProperty('--priority-lens-filter','url(#'+lensId+')');
  const travel=document.createElementNS('http://www.w3.org/2000/svg','svg');travel.setAttribute('class','plan-priority-travel-glass');travel.setAttribute('aria-hidden','true');
- travel.innerHTML='<defs><linearGradient id="'+lensId+'-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5e6e80" stop-opacity=".23"/><stop offset=".46" stop-color="#18222d" stop-opacity=".22"/><stop offset="1" stop-color="#485a6b" stop-opacity=".24"/></linearGradient><linearGradient id="'+lensId+'-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".33"/><stop offset=".45" stop-color="#fff" stop-opacity=".025"/><stop offset="1" stop-color="#d7eaff" stop-opacity=".12"/></linearGradient></defs><path fill="url(#'+lensId+'-fill)" stroke="url(#'+lensId+'-light)" stroke-width=".8" stroke-linejoin="round"/>';
+ travel.innerHTML='<defs><linearGradient id="'+lensId+'-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#333d49" stop-opacity=".54"/><stop offset=".46" stop-color="#151c25" stop-opacity=".60"/><stop offset="1" stop-color="#293542" stop-opacity=".55"/></linearGradient><linearGradient id="'+lensId+'-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".33"/><stop offset=".45" stop-color="#fff" stop-opacity=".025"/><stop offset="1" stop-color="#d7eaff" stop-opacity=".12"/></linearGradient></defs><path fill="url(#'+lensId+'-fill)" stroke="url(#'+lensId+'-light)" stroke-width=".8" stroke-linejoin="round"/>';
  state.travelShape=travel.querySelector('path');
  panel.append(bridge,surface,travel,choices,result,lens);const host=anchor.closest('dialog')||document.body;host.append(panel);
  if(typeof panel.showPopover==='function'){panel.setAttribute('popover','manual');try{panel.showPopover();}catch(_){panel.removeAttribute('popover');}}
