@@ -1243,3 +1243,23 @@ html,body{min-width:0;overflow-x:hidden}
 }
 .plan-priority-bubble-options{background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}
 .plan-priority-bubble[data-priority-motion] .plan-priority-bubble-option>span{filter:var(--priority-lens-filter) blur(.5px)}
+
+/* Flag-only quick control; preserve the category icon at the start of each row. */
+#work-plan .plan-inline-list .plan-quick-actions .plan-quick-flag,
+#work-plan .plan-quick-actions .plan-quick-flag{
+ width:34px;min-width:34px;max-width:34px;height:34px;min-height:34px;
+ padding:0;justify-content:center;gap:0;border:0;border-radius:50%;background:transparent;
+}
+#work-plan .plan-quick-actions .plan-quick-flag .plan-priority-vector{width:19px;height:19px}
+#work-plan .plan-inline-list .plan-quick-flag[aria-haspopup=menu]:hover:not(:disabled):not([data-priority-liquid-origin]),
+#work-plan .plan-quick-flag[aria-haspopup=menu]:hover:not(:disabled):not([data-priority-liquid-origin]){
+ background:linear-gradient(145deg,#d6e2f31c,#a7b5c20c)!important;
+ border-color:transparent!important;border-radius:50%;box-shadow:inset 0 1px 1px #ffffff10;
+}
+.plan-priority-liquid-surface{
+ background:radial-gradient(ellipse at 17% 0%,#ffffff1c,transparent 50%),radial-gradient(ellipse at 90% 98%,#dcecff12,transparent 48%),linear-gradient(150deg,rgba(67,76,89,.38),rgba(24,31,42,.33) 70%,rgba(52,62,76,.39));
+ border-radius:23px;overflow:hidden;
+}
+/* A path clips the real moving glass, not its rectangular destination. */
+.plan-priority-bubble[data-priority-motion] .plan-priority-liquid-surface{border-radius:0}
+@media(prefers-reduced-transparency:reduce){.plan-priority-liquid-surface{background:#25323e}}
