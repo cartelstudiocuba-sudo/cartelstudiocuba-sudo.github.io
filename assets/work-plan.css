@@ -1080,7 +1080,7 @@ html,body{min-width:0;overflow-x:hidden}
 #work-plan.plan-pilot-tabs{padding-bottom:max(40px,env(safe-area-inset-bottom,0px))}
 
 /* Small polished-glass priority picker: no title or separate dialog. */
-.plan-priority-bubble{position:fixed;inset:auto;margin:0;z-index:8500;box-sizing:border-box;width:156px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:5px;border:1px solid rgba(221,239,255,.25);border-radius:14px;background:linear-gradient(150deg,rgba(54,64,76,.90),rgba(18,26,35,.87));color:#edf5fc;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px #0006;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);overflow:auto;animation:plan-priority-bubble-in .13s ease-out}
+.plan-priority-bubble{position:fixed;inset:auto;margin:0;z-index:8500;box-sizing:border-box;width:156px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:5px;border:1px solid rgba(221,239,255,.25);border-radius:14px;background:linear-gradient(150deg,rgba(54,64,76,.90),rgba(18,26,35,.87));color:#edf5fc;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px #0006;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);overflow:auto;transform-origin:top left}
 .plan-priority-bubble-options{display:grid;gap:1px}
 .plan-priority-bubble-option{display:grid;grid-template-columns:17px minmax(0,1fr) 14px;align-items:center;gap:7px;width:100%;min-height:30px;padding:5px 7px;border:1px solid transparent;border-radius:8px;background:transparent;color:#eef5ff;text-align:left;font:600 12px/1.2 system-ui;cursor:pointer}
 .plan-priority-bubble-option[aria-checked=true]{background:rgba(174,202,231,.13);border-color:#c9e2ff26}
@@ -1096,4 +1096,24 @@ html,body{min-width:0;overflow-x:hidden}
 .plan-priority-bubble-result{margin:4px 6px;color:#ff9ea9;font:11px/1.3 system-ui}
 @keyframes plan-priority-bubble-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.plan-priority-bubble{animation:none}}
+@media(prefers-reduced-transparency:reduce){.plan-priority-bubble{background:#25323e;backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* Liquid-glass expansion from the actual trigger, with original Cartel priority colors. */
+.plan-priority-vector{display:inline-grid;place-items:center;width:18px;height:18px;flex:none}
+.plan-priority-vector svg{display:block;width:100%;height:100%}
+.plan-priority-bubble{width:170px;padding:6px;border-radius:19px;background:linear-gradient(152deg,rgba(62,72,84,.82),rgba(25,33,44,.79) 62%,rgba(47,57,69,.83));border:1px solid rgba(226,240,255,.27);box-shadow:inset 0 1px 0 #ffffff30,inset 0 -1px 0 #d0e6ff13,0 10px 32px #0007;backdrop-filter:blur(28px) saturate(155%);-webkit-backdrop-filter:blur(28px) saturate(155%)}
+.plan-priority-bubble-option{grid-template-columns:23px minmax(0,1fr) 16px;gap:8px;min-height:34px;padding:5px 7px;font-size:13px;font-weight:550;border-radius:10px}
+.plan-priority-bubble-option[aria-checked=true]{background:#d3e8ff0b;border-color:transparent}
+.plan-priority-bubble-flag.plan-priority-vector{width:23px;height:23px}
+.plan-priority-bubble-check{color:#f3f8ff;font-size:15px}
+.plan-priority-bubble-morph{animation:plan-priority-liquid-open .39s cubic-bezier(.2,.78,.24,1) both}
+.plan-priority-bubble-morph .plan-priority-bubble-options{animation:plan-priority-liquid-content .29s .065s ease-out both}
+@keyframes plan-priority-liquid-open{
+ 0%{opacity:.52;transform:translate(var(--priority-morph-x,0px),var(--priority-morph-y,0px)) scale(var(--priority-morph-sx,.48),var(--priority-morph-sy,.14));border-radius:32px}
+ 63%{opacity:1;transform:translate(-1px,-1px) scale(1.025,.985);border-radius:22px}
+ 82%{transform:translate(0,0) scale(.995,1.008);border-radius:19px}
+ 100%{opacity:1;transform:translate(0,0) scale(1);border-radius:19px}
+}
+@keyframes plan-priority-liquid-content{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.plan-priority-bubble-morph,.plan-priority-bubble-morph .plan-priority-bubble-options{animation:none}}
 @media(prefers-reduced-transparency:reduce){.plan-priority-bubble{background:#25323e;backdrop-filter:none;-webkit-backdrop-filter:none}}
