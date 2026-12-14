@@ -191,3 +191,12 @@
  .debt-task-host #detail[data-view=executive] .debt-executive-facts{grid-template-columns:1fr}
  .debt-task-host #detail[data-view=executive] .debt-executive-hero .debt-head h3{font-size:13px}
 }
+
+/* Native modal dialogs with height:auto and opposing insets can stretch to the viewport.
+   Use intrinsic sizing so the footer immediately follows the last information block. */
+.area-debts.debt-task-host #detail[data-view=executive][open]{
+ height:fit-content!important;min-height:0!important;max-height:calc(100dvh - 16px);
+}
+.area-debts.debt-task-host #detail[data-view=executive]>header,
+.area-debts.debt-task-host #detail[data-view=executive]>footer{flex:0 0 auto}
+.area-debts.debt-task-host #detail[data-view=executive] #detail-body{flex:0 1 auto;min-height:0;height:auto}
