@@ -199,14 +199,14 @@ function inlineTask(t){
  const p=data.people.find(x=>x.user_id===t.worker_id);if(!p)return null;
  const row=$('article','','plan-popup-task plan-quick-task');row.dataset.priority=t.priority;
  const open=btn('','plan-quick-task-open',()=>openTaskMenu(t,p)),text=$('span','','plan-popup-task-copy');text.append($('strong',t.title));
- const meta=$('span','','plan-card-tags');if(t.start_time)meta.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)meta.append($('span',p.full_name,'plan-card-date'));if(meta.childElementCount)text.append(meta);open.append(taskOriginIcon(t),text,$('span','›','plan-card-chevron'));row.append(open);
+ const meta=$('span','','plan-card-tags');if(t.start_time)meta.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)meta.append($('span',p.full_name,'plan-card-date'));if(meta.childElementCount)text.append(meta);open.append(taskOriginIcon(t),text);row.append(open);
  const quick=$('div','','plan-quick-actions'),editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
  const flag=btn('','plan-quick-flag',e=>editTaskPriority(t,e.currentTarget));flag.setAttribute('aria-haspopup','menu');flag.dataset.priority=t.priority;flag.append(priorityFlagIcon(t.priority));flag.setAttribute('aria-label','Prioridad: '+priorities[t.priority]+'. Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
  const date=btn('','plan-quick-date',()=>editTaskDate(t));date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
  if(!t.area_debt_id&&assignmentPeople(t).length>1){const assigned=btn('','plan-quick-assignment',()=>editTaskAssignee(t));assigned.setAttribute('aria-label','Asignado a '+assignmentRole(p)+'. Cambiar responsable');assigned.setAttribute('aria-haspopup','dialog');assigned.append(assignmentIcon(),$('span',assignmentRole(p)),$('span','⌄','plan-state-chevron'));quick.append(assigned);}
- quick.append(flag,date);
+ quick.append(flag);
  const state=btn('','plan-quick-state',e=>editTaskStatus(t,e.currentTarget));state.dataset.status=t.status;state.setAttribute('aria-label','Estado: '+(statusNames[t.status]||labels[t.status])+'. Cambiar estado de '+t.title);state.setAttribute('aria-haspopup','menu');state.disabled=!!t.area_debt_id||!(p.is_self||p.can_manage)||['cancelled','deleted'].includes(t.status);const stateIcon=$('span',statusIcons[t.status]||'×','plan-state-menu-icon');stateIcon.setAttribute('aria-hidden','true');state.append(stateIcon,$('span',statusNames[t.status]||labels[t.status],'plan-state-quick-label'));
- quick.append(state);row.append(quick);return row;
+ quick.append(state,date);row.append(quick);return row;
 }
 // Use exactly the same origin classification and icons as the individual rows.
 const undatedOriginLabels={manual:'Tareas manuales',bar:'Abastecimiento del bar',equipment:'Equipamiento e incidencias',finance:'Finanzas · reposiciones económicas'};
@@ -692,7 +692,7 @@ function playPriorityTravel(p,closing){
  // First frame painted before exposing the travelling layer; never reveal the
  // already-sized menu at its destination during the motion.
  paintPriorityTravel(p,from);p.panel.setAttribute('data-priority-motion','');
- const duration=Math.max(100,(closing?380:680)*Math.abs(to-from)),start=performance.now();
+ const duration=Math.max(100,(closing?380:570)*Math.abs(to-from)),start=performance.now();
  function tick(now){
   if(!p.panel.isConnected)return;
   const t=Math.min(1,Math.max(0,(now-start)/duration)),eased=closing?t*t*(3-2*t):t<.55?t*.95:t*.95+.05*((t-.55)/.45);
@@ -718,7 +718,7 @@ function positionPriorityBubble(){
 }
 function animatePriorityRefraction(state,closing){
  if(!state.displacement||window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const token=++state.refractionToken,duration=closing?380:680,start=performance.now();
+ const token=++state.refractionToken,duration=closing?380:570,start=performance.now();
  function tick(now){
   if(token!==state.refractionToken||!state.panel.isConnected)return;
   const t=Math.max(0,Math.min(1,(now-start)/duration)),strength=closing?12*t*t:12*(1-t)*(1-t);
