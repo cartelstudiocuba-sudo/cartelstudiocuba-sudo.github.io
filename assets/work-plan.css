@@ -1036,10 +1036,10 @@ dialog.plan-repeat-custom-dialog[open]{display:flex;flex-direction:column;width:
 #work-plan .plan-inline-list .plan-quick-task[data-priority=low]{--task-priority:#6ed8aa}
 #work-plan .plan-inline-list .plan-quick-task[data-priority=none]{--task-priority:#a2b2c1}
 #work-plan .plan-inline-list .plan-quick-task-open{gap:9px;min-height:28px}
-#work-plan .plan-inline-list .plan-quick-task-open::before{content:'';flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:var(--task-priority)}
-#work-plan .plan-inline-list .plan-quick-task-open .plan-task-origin{width:19px;height:19px;border:0;border-radius:0;background:transparent;margin:0}
+/* Category icon carries the priority color instead of a separate dot. */
+#work-plan .plan-inline-list .plan-quick-task-open .plan-task-origin{display:inline-grid;flex:0 0 19px;width:19px;height:19px;border:0;border-radius:0;background:transparent;margin:0;color:var(--task-priority,#75a6ff)}
 #work-plan .plan-inline-list .plan-quick-task-open .plan-task-origin svg{width:17px;height:17px}
-#work-plan .plan-inline-list .plan-quick-task-open .plan-task-origin[data-origin=manual]{display:none}
+
 #work-plan .plan-inline-list .plan-quick-task-open .plan-card-chevron{display:block;position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:21px;line-height:1;color:#c8d6e2}
 #work-plan .plan-inline-list .plan-popup-task-copy strong{font-size:13px;line-height:1.35;font-weight:600}
 #work-plan .plan-inline-list .plan-quick-actions{gap:5px}
