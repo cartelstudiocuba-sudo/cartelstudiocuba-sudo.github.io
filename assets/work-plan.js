@@ -69,14 +69,14 @@ function agendaTask(t,p){
  const movable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
  const open=btn('','plan-agenda-task-open',()=>openTaskMenu(t,p));const copy=$('span','','plan-agenda-task-copy');copy.append($('strong',t.title));if(!person)copy.append($('small',p.full_name));open.append(taskOriginIcon(t),copy);open.title=t.title;open.setAttribute('aria-label','Ver tarea: '+t.title);
  if(movable){
-  const grip=btn('⠿','plan-agenda-grip',()=>editTaskDate(t));grip.setAttribute('aria-label','Distribuir '+t.title);grip.title='Arrastra a un día o toca para elegir fecha';card.append(grip);
+  const grip=btn('⠿','plan-agenda-grip',e=>editTaskDate(t,false,e.currentTarget));grip.setAttribute('aria-label','Distribuir '+t.title);grip.title='Arrastra a un día o toca para elegir fecha';card.append(grip);
   card.draggable=true;card.ondragstart=e=>{if(busy){e.preventDefault();return;}dragged=t.id;e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');};card.ondragend=()=>{dragged=null;card.classList.remove('dragging');clearTargets();};
   let origin=null,ghost=null;
   function clearTargets(){document.querySelectorAll('.plan-agenda-day.drop-target').forEach(n=>n.classList.remove('drop-target'));}
   function cleanup(){origin=null;ghost?.remove();ghost=null;card.classList.remove('dragging');clearTargets();}
   grip.onpointerdown=e=>{if(e.pointerType==='mouse'||busy)return;origin={x:e.clientX,y:e.clientY};grip.setPointerCapture(e.pointerId);};
   grip.onpointermove=e=>{if(!origin||!grip.hasPointerCapture(e.pointerId))return;if(!ghost&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)<7)return;if(!ghost){ghost=card.cloneNode(true);ghost.classList.add('plan-calendar-ghost');ghost.setAttribute('aria-hidden','true');ghost.style.width=Math.min(220,Math.max(120,card.offsetWidth))+'px';(card.closest('dialog')||document.body).append(ghost);card.classList.add('dragging');}ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';clearTargets();document.elementFromPoint(e.clientX,e.clientY)?.closest('.plan-agenda-day')?.classList.add('drop-target');};
-  grip.onpointerup=e=>{if(!origin)return;const moved=!!ghost,target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.plan-agenda-day');cleanup();if(grip.hasPointerCapture(e.pointerId))grip.releasePointerCapture(e.pointerId);if(moved){e.preventDefault();grip.onclick=()=>{};setTimeout(()=>{grip.onclick=()=>editTaskDate(t)},350);if(target&&calendarReady)void schedule(t,target.dataset.day);}};
+  grip.onpointerup=e=>{if(!origin)return;const moved=!!ghost,target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.plan-agenda-day');cleanup();if(grip.hasPointerCapture(e.pointerId))grip.releasePointerCapture(e.pointerId);if(moved){e.preventDefault();grip.onclick=()=>{};setTimeout(()=>{grip.onclick=e=>editTaskDate(t,false,e.currentTarget)},350);if(target&&calendarReady)void schedule(t,target.dataset.day);}};
   grip.onpointercancel=cleanup;grip.onlostpointercapture=cleanup;
  }
  card.append(open);return card;
@@ -202,7 +202,7 @@ function inlineTask(t){
  const meta=$('span','','plan-card-tags');if(t.start_time)meta.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)meta.append($('span',p.full_name,'plan-card-date'));if(meta.childElementCount)text.append(meta);open.append(taskOriginIcon(t),text);row.append(open);
  const quick=$('div','','plan-quick-actions'),editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
  const flag=btn('','plan-quick-flag',e=>editTaskPriority(t,e.currentTarget));flag.setAttribute('aria-haspopup','menu');flag.dataset.priority=t.priority;flag.append(priorityFlagIcon(t.priority));flag.setAttribute('aria-label','Prioridad: '+priorities[t.priority]+'. Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
- const date=btn('','plan-quick-date',()=>editTaskDate(t));date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
+ const date=btn('','plan-quick-date',e=>editTaskDate(t,false,e.currentTarget));date.setAttribute('aria-haspopup','dialog');date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
  if(!t.area_debt_id&&assignmentPeople(t).length>1){const assigned=btn('','plan-quick-assignment',()=>editTaskAssignee(t));assigned.setAttribute('aria-label','Asignado a '+assignmentRole(p)+'. Cambiar responsable');assigned.setAttribute('aria-haspopup','dialog');assigned.append(assignmentIcon(),$('span',assignmentRole(p)),$('span','⌄','plan-state-chevron'));quick.append(assigned);}
  quick.append(flag);
  const state=btn('','plan-quick-state',e=>editTaskStatus(t,e.currentTarget));state.dataset.status=t.status;state.setAttribute('aria-label','Estado: '+(statusNames[t.status]||labels[t.status])+'. Cambiar estado de '+t.title);state.setAttribute('aria-haspopup','menu');state.disabled=!!t.area_debt_id||!(p.is_self||p.can_manage)||['cancelled','deleted'].includes(t.status);const stateIcon=$('span',statusIcons[t.status]||'×','plan-state-menu-icon');stateIcon.setAttribute('aria-hidden','true');state.append(stateIcon,$('span',statusNames[t.status]||labels[t.status],'plan-state-quick-label'));
@@ -580,14 +580,14 @@ function renderTaskMenu(dialog,body,t,p){
  const editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
  if(!t.area_debt_id&&!t.bar_restock&&!t.equipment_incident_id&&assignmentPeople(t).length>1)action('♙','Asignado a',assignmentRole(p),()=>editTaskAssignee(t));
  if(redesigned||editable&&(p.can_manage||selfPlanRoles.includes(p.role_code))){action('⚑','Prioridad',priorities[t.priority],anchor=>editTaskPriority(t,anchor));if(!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code)))menu.lastElementChild.disabled=true;}
- if(editable||redesigned){action('▦','Fecha',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short',year:'numeric'}):'Por distribuir',()=>editTaskDate(t));if(!editable)menu.lastElementChild.disabled=true;}
+ if(editable||redesigned){action('▦','Fecha',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short',year:'numeric'}):'Por distribuir',anchor=>editTaskDate(t,false,anchor));if(!editable)menu.lastElementChild.disabled=true;}
  if(redesigned||!t.area_debt_id&&!['cancelled','deleted'].includes(t.status)&&(p.is_self||p.can_manage)){action('✓',redesigned?'Estado':'Estado y observación',labels[t.status],()=>progress(t,p));if(!(p.is_self||p.can_manage)||['cancelled','deleted'].includes(t.status))menu.lastElementChild.disabled=true;}
  if(redesigned||!t.area_debt_id&&!t.bar_restock&&!t.equipment_incident_id&&editable&&canConfigureTask(p)){
   const schedule=[t.start_time?t.start_time.slice(0,5)+(t.end_time?' – '+t.end_time.slice(0,5):''):'Sin horario',t.reminder_minutes==null?'Sin aviso':t.reminder_minutes===0?'A la hora de inicio':t.reminder_minutes+' min antes'];
   if(!unified)schedule.push(repeatRuleLabel(t.repeat_kind||'none',t.repeat_interval,t.repeat_anchor||t.scheduled_on));
   action('◷',redesigned?'Horario':unified?'Horario y avisos':'Horario, alarma y repetición',schedule.join(' · '),()=>configure(t,unified));if(!editable||!canConfigureTask(p))menu.lastElementChild.disabled=true;
  }
- if(unified&&editable&&repeatAllowed(t)){action('↻','Repetición','Editar frecuencia',()=>editTaskDate(t,true));menu.lastElementChild.classList.add('plan-recurring-repeat-action');}
+ if(unified&&editable&&repeatAllowed(t)){action('↻','Repetición','Editar frecuencia',anchor=>editTaskDate(t,true,anchor));menu.lastElementChild.classList.add('plan-recurring-repeat-action');}
  if(!unified&&!t.bar_restock&&canEditTask(p,t)&&!['cancelled','deleted'].includes(t.status))action('✎','Editar tarea','Título, prioridad e indicaciones',()=>edit(t));
  if((t.area_debt_id||t.equipment_incident_id||unified)&&menu.childElementCount)body.append($('h3','Gestión de tarea','plan-task-management-heading'));body.append(menu);if(redesigned){if(extras.childElementCount)body.append(extras);const obs=$('details','','plan-task-observations');obs.append($('summary','Observaciones y avances'));const desc=(t.description||'').replace(/(?:Origen:\s*)?https?:\/\/(?:app\.)?notion\.(?:com|so)\/[^\s]+/i,'').trim();if(desc)obs.append($('p',desc,'plan-task-description'));if(t.progress_note)obs.append($('p',t.progress_note,'plan-note'));if(!desc&&!t.progress_note)obs.append($('p','Sin observaciones','plan-muted'));body.append(obs);mountTaskCompletion(body,t,p);}else if(!t.area_debt_id&&!t.equipment_incident_id&&!t.bar_restock)mountTaskCompletion(body,t,p);if(editable&&t.area_debt_id){body.append($('p','La tarea se completa automáticamente al registrar el cobro total o la recepción firmada en Deudas del área.','plan-note'));}else if(editable&&t.equipment_incident_id){body.append($('p','Completa esta tarea resolviendo su obligación en Incidencias.','plan-note'));}else if(editable){const result=$('p','','plan-message');result.setAttribute('role','status');const done=btn('✓ Completar tarea','plan-primary plan-complete-task',async()=>{if(busy)return;busy=true;done.disabled=true;result.textContent='Guardando…';try{await rpc('work_plan_status',{p_id:t.id,p_status:'done',p_note:t.progress_note||'',p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;done.disabled=false;}});body.append(done,result);}
 }
@@ -680,10 +680,10 @@ function priorityTravelFrames(rect,width,height,pos){
   stage(.12,.06,side?Math.max(w*1.04,h*1.65):Math.max(32,w*.87),side?Math.max(30,h*.87):h*1.52,[[.30,.04],[.63,.02],[.72,.22],[.98,.59],[.80,.95],[.30,.97],[.03,.68],[.24,.27]]),
   stage(.25,.21,side?drop*1.32:drop*.72,side?drop*.72:drop*1.32,[[.39,.015],[.57,.045],[.59,.31],[.96,.59],[.78,.97],[.27,.96],[.04,.67],[.24,.30]]),
   stage(.40,.42,side?drop*1.13:drop*.98,side?drop*.98:drop*1.13,[[.34,.02],[.61,.07],[.78,.24],[.98,.64],[.73,.96],[.29,.98],[.03,.69],[.14,.29]]),
-  stage(.56,.65,drop*1.32,Math.min(height*.82,drop*1.42),[[.22,.06],[.64,.02],[.93,.23],[.97,.67],[.77,.94],[.31,.98],[.04,.72],[.07,.33]]),
+  stage(.56,.65,pos.large?Math.max(drop*1.32,width*.48):drop*1.32,pos.large?Math.max(drop*1.42,height*.46):Math.min(height*.82,drop*1.42),[[.22,.06],[.64,.02],[.93,.23],[.97,.67],[.77,.94],[.31,.98],[.04,.72],[.07,.33]]),
   stage(.73,.87,width*.94,height*.88,[[.18,.04],[.72,.02],[.95,.19],[.99,.70],[.85,.96],[.24,.99],[.02,.77],[.04,.24]]),
   stage(.89,1,width+2,height+2,[[.14,.02],[.85,.01],[.99,.15],[.98,.85],[.86,.99],[.13,.98],[.01,.84],[.02,.16]]),
-  {offset:1,x:0,y:0,w:width,h:height,radius:23}
+  {offset:1,x:0,y:0,w:width,h:height,radius:pos.radius||23}
  ];
  return points.map((p,i)=>({offset:p.offset,
   shape:priorityLiquidPath(p.w,p.h,p.nodes,p.x,p.y,p.radius).slice(6,-2),
@@ -929,7 +929,7 @@ function editRecurring(){
  });
 }
 
-function editTaskDate(t,openRepeat=false){
+function editTaskDate(t,openRepeat=false,anchor=null){
  modal('Cambiar fecha',(form,dialog)=>{dialog.classList.add('plan-date-dialog','plan-date-concept-c');
   const minimum=t.original_week||t.week_start,monthOf=date=>date.slice(0,7)+'-01',moveMonth=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,10);};
   let repeatControl=null;
@@ -989,7 +989,7 @@ function editTaskDate(t,openRepeat=false){
   async function fetchMonth(){const token=++request;items=[];loaded=false;feedback.textContent='Consultando carga de trabajo…';draw();try{const response=await rpc('work_plan_week',{p_from:monday(viewMonth),p_to:monday(shift(moveMonth(viewMonth,1),-1))});if(token!==request)return;items=(response.tasks||[]).filter(x=>x.worker_id===t.worker_id);loaded=true;feedback.textContent='';draw();}catch(e){if(token!==request)return;feedback.textContent='No se pudo consultar la carga. '+e.message;}}
   void fetchMonth();void recommend('this',false);
   return ()=>{if(autoPending)throw Error('Espera a que termine el cálculo de la fecha.');if(!chosen&&quickMode!=='none')throw Error('Selecciona una fecha.');if(repeatControl){const r=repeatControl.read();if(r.dirty)return rpc('work_plan_set_date_repeat',{p_id:t.id,p_expected:t.revision,p_date:r.date||null,p_repeat:r.kind,p_interval:r.interval,p_until:r.until,p_reset:r.reset});}return rpc('work_plan_distribute',{p_id:t.id,p_week:chosen?monday(chosen):t.week_start,p_date:chosen||null,p_expected:t.revision});};
- });
+ },{liquidDateAnchor:anchor});
 }
 function taskCard(t,p,global=false){
  const card=$('article','','plan-board-card');card.dataset.priority=t.priority;card.dataset.status=t.status;
@@ -1079,7 +1079,74 @@ function personButton(label,id,p){
 async function load(){const token=++serial;if(section==='calendar')calendarReady=false;message.textContent='Cargando plan…';try{const next=await rpc('work_plan_global',{p_week:week});if(token!==serial)return;data=next;if(section==='calendar'&&technicalPilot()){calendarReady=false;const {first,last}=calendarRange();const monthly=await rpc('work_plan_week',{p_from:monday(first),p_to:monday(last)});if(token!==serial)return;calendarTasks=monthly.tasks||[];calendarReady=true;}else{calendarTasks=[];calendarReady=false;}if(window.parent!==window)window.parent.postMessage({type:'work-plan-changed'},location.origin);if(person&&!data.people.some(p=>p.user_id===person))person='';if(!person&&data.people.length===1)person=data.people[0].user_id;if(initialPlanFilter){initialPlanFilter=false;if(data.viewer_role==='gestor_operativo_audiovisual'&&!incoming.has('filter')&&section==='start'&&!tasksForKey('this_week').length){if(tasksForKey('undated').length)startFilter='undated';else if(tasksForKey('late').length)startFilter='late';else if(tasksForKey('upcoming').length)startFilter='upcoming';}}message.textContent=data.people.length?'':'Tu cuenta no tiene planes asignados.';render();await refreshOpenTaskMenus();if(token!==serial)return;if(requestedNew){requestedNew=false;if(data.people.some(canCreateTask))edit(null);}if(requestedTask){const task=[...data.tasks,...calendarTasks,...(data.global||[])].find(t=>t.id===requestedTask),p=data.people.find(p=>p.user_id===task?.worker_id);requestedTask=null;if(task&&p)openTaskMenu(task,p);}}catch(e){if(token===serial)message.textContent=e.message||'No se pudo cargar el plan.';}}
 function field(form,label,n){const l=$('label',label);l.append(n);form.append(l);return n;}
 function select(options,value){const s=$('select');for(const [v,t] of options){const o=$('option',t);o.value=v;s.append(o);}s.value=value;return s;}
-function modal(title,setup){const dialog=$('dialog','','plan-dialog');dialog.setAttribute('aria-label',title);const head=$('header','','plan-dialog-head');head.append($('h2',title),btn('×','plan-icon',()=>{if(!busy)dialog.close()}));const form=$('form','','plan-form'),error=$('p','','plan-message');error.setAttribute('role','status');const submit=$('button','Guardar','plan-primary');submit.type='submit';const action=setup(form,dialog);form.append(error,submit);dialog.append(head,form);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;submit.disabled=true;error.textContent='Guardando…';try{await action();dialog.close();await load();}catch(e){error.textContent=e.message;}finally{busy=false;submit.disabled=false;}};dialog.showModal();}
+function modal(title,setup,options={}){const dialog=$('dialog','','plan-dialog');dialog.setAttribute('aria-label',title);const head=$('header','','plan-dialog-head');head.append($('h2',title),btn('×','plan-icon',()=>{if(!busy)dialog.close()}));const form=$('form','','plan-form'),error=$('p','','plan-message');error.setAttribute('role','status');const submit=$('button','Guardar','plan-primary');submit.type='submit';const action=setup(form,dialog);form.append(error,submit);dialog.append(head,form);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;submit.disabled=true;error.textContent='Guardando…';try{await action();dialog.close();await load();}catch(e){error.textContent=e.message;}finally{busy=false;submit.disabled=false;}};if(options.liquidDateAnchor)openLiquidDateDialog(dialog,options.liquidDateAnchor);else dialog.showModal();}
+// Full-sized date dialog: native modal semantics and original dimensions, with
+// its own transparent SVG flight layer rather than the shared popup zoom.
+function openLiquidDateDialog(dialog,anchor){
+ const origin=anchor.getBoundingClientRect(),baseClose=dialog.close.bind(dialog);
+ let raf=0,progress=0,closing=false,frames=null,overlay=null,path=null,group=null;
+ dialog.classList.add('plan-date-liquid');
+ const style=(name,value)=>dialog.style.setProperty(name,value,'important');
+ for(const [name,value] of Object.entries({animation:'none',transition:'none',scale:'1',translate:'none',transform:'none',opacity:'1'}))style(name,value);
+ function appearance(moving){
+  dialog.toggleAttribute('data-date-motion',moving);
+  style('background',moving?'transparent':'linear-gradient(145deg,rgba(51,61,73,.54),rgba(21,28,37,.60) 53%,rgba(41,53,66,.55))');
+  style('backdrop-filter',moving?'none':'blur(5px) saturate(112%)');
+  style('-webkit-backdrop-filter',moving?'none':'blur(5px) saturate(112%)');
+  style('box-shadow',moving?'none':'inset 0 1px 5px -3px #ffffff8c,inset 0 -2px 6px -4px #d4e4ff66');
+  style('border-color',moving?'transparent':'#dbe7f32a');
+ }
+ const reduced=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+ if(reduced||typeof HTMLElement.prototype.showPopover!=='function'||origin.width<1){appearance(false);dialog.showModal();return;}
+ appearance(true);dialog.style.visibility='hidden';dialog.showModal();
+ const id='plan-date-flight-'+(++priorityLensSerial);
+ overlay=$('div','','plan-date-flight');overlay.setAttribute('popover','manual');overlay.setAttribute('aria-hidden','true');
+ for(const [name,value] of Object.entries({position:'fixed',inset:'0',margin:'0',width:'100vw',height:'100dvh','max-width':'none','max-height':'none',padding:'0',border:'0',outline:'0',background:'transparent','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none',filter:'none',animation:'none',transition:'none',scale:'1',translate:'none',transform:'none',opacity:'1',overflow:'visible','pointer-events':'none'}))overlay.style.setProperty(name,value,'important');
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','plan-date-flight-svg');
+ svg.innerHTML='<defs><linearGradient id="'+id+'-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#333d49" stop-opacity=".54"/><stop offset=".46" stop-color="#151c25" stop-opacity=".60"/><stop offset="1" stop-color="#293542" stop-opacity=".55"/></linearGradient><linearGradient id="'+id+'-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".33"/><stop offset=".45" stop-color="#fff" stop-opacity=".025"/><stop offset="1" stop-color="#d7eaff" stop-opacity=".12"/></linearGradient></defs><g><path fill="url(#'+id+'-fill)" stroke="url(#'+id+'-light)" stroke-width=".8" stroke-linejoin="round"/></g>';
+ group=svg.querySelector('g');path=svg.querySelector('path');overlay.append(svg);dialog.append(overlay);
+ function updateFrames(){
+  const r=dialog.getBoundingClientRect(),a=anchor.isConnected&&anchor.getClientRects().length?anchor.getBoundingClientRect():origin;
+  const dx=r.left+r.width/2-(a.left+a.width/2),dy=r.top+r.height/2-(a.top+a.height/2);
+  const direction=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+  frames=priorityTravelFrames(a,r.width,r.height,{left:r.left,top:r.top,direction,large:true,radius:18});
+  group.setAttribute('transform','translate('+r.left+' '+r.top+')');
+ }
+ function paint(value){
+  progress=value;let i=0;while(i<frames.length-2&&value>frames[i+1].offset)i++;
+  const a=frames[i],b=frames[i+1],t=Math.max(0,Math.min(1,(value-a.offset)/(b.offset-a.offset)));
+  path.setAttribute('d',priorityInterpolatePath(a.shape,b.shape,t));
+ }
+ function hideFlight(){if(overlay.matches(':popover-open'))overlay.hidePopover();}
+ function finishClose(args){
+  cancelAnimationFrame(raf);hideFlight();anchor.removeAttribute('data-priority-liquid-origin');
+  // Bypass the shared native-dialog shrink, because this dialog already
+  // completed its own reverse flight.
+  style('display','none');baseClose(...args);
+ }
+ function animate(to,args=[]){
+  cancelAnimationFrame(raf);const from=progress,duration=Math.max(90,(to===1?450:380)*Math.abs(to-from)),started=performance.now();
+  function tick(now){
+   if(!dialog.isConnected||!dialog.open)return;
+   const t=Math.min(1,Math.max(0,(now-started)/duration)),e=to===0?t*t*(3-2*t):t<.55?t*.95:t*.95+.05*((t-.55)/.45);
+   paint(from+(to-from)*e);
+   if(t<1){raf=requestAnimationFrame(tick);return;}
+   raf=0;if(to===0)finishClose(args);else{hideFlight();appearance(false);anchor.removeAttribute('data-priority-liquid-origin');dialog.querySelector('.plan-dialog-head button')?.focus({preventScroll:true});}
+  }
+  raf=requestAnimationFrame(tick);
+ }
+ updateFrames();paint(0);
+ try{overlay.showPopover();}catch(_){overlay.remove();appearance(false);dialog.style.visibility='visible';return;}
+ anchor.setAttribute('data-priority-liquid-origin','');dialog.style.visibility='visible';animate(1);
+ dialog.close=function(...args){
+  if(closing||!dialog.open)return;closing=true;cancelAnimationFrame(raf);
+  updateFrames();paint(progress);appearance(true);anchor.setAttribute('data-priority-liquid-origin','');
+  try{if(!overlay.matches(':popover-open'))overlay.showPopover();}catch(_){finishClose(args);return;}
+  animate(0,args);
+ };
+ dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)dialog.close();});
+ dialog.addEventListener('close',()=>{cancelAnimationFrame(raf);anchor.removeAttribute('data-priority-liquid-origin');hideFlight();},{once:true});
+}
 function enableTaskDictation(form,dialog,input,label){
  const container=$('div','','plan-dictation-field'),parent=input.parentElement;parent.insertBefore(container,input);container.append(input);
  const micIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>';
