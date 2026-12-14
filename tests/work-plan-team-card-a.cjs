@@ -25,8 +25,8 @@ for(const [i,card] of root.children.slice(0,4).entries()){
  assert.deepEqual(calls.slice(-7).map(x=>x[1]),['this_week','late','upcoming','undated','recurring','done','open']);
  assert.ok(calls.slice(-7).every(x=>x[0]===people[i].user_id));
 }
-assert.equal(root.children[4].className,'plan-team-indirect');
+assert.equal(root.children.length,4);assert.equal(root.children.some(n=>n.className==='plan-team-indirect'),false);
 assert.match(css,/grid-template-columns:repeat\(var\(--team-columns,4\),minmax\(0,1fr\)\)/);
 assert.match(css,/\.plan-team-grid-a \.plan-team-metrics\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);
 assert.match(css,/\.plan-team-grid-a \.plan-team-metric\{[^}]*border:0[^}]*background:none/);
-console.log('Concept A: four role cards, six unboxed clickable metrics per worker, intact direct/indirect scope and open-plan action.');
+console.log('Concept A: four role cards, six unboxed clickable metrics per worker, no redundant team consultation block and open-plan action.');

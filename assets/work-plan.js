@@ -285,8 +285,9 @@ function undistributedProgress(count){
  row.append(icon,body,$('strong',String(count),'plan-progress-d-count'));return row;
 }
 function weeklyProgressD(rows){
- const {total,done,urgent,remaining,pct,undated}=weeklyProgressCounts(rows,globalTasks(),week);
- const panel=$('section','','plan-progress plan-progress-d'),left=$('div','','plan-progress-d-left');left.append($('h2','Avance semanal'),$('p',done+' de '+total+' completadas','plan-progress-d-summary'));
+ const overview=managerPlan()&&!person;
+ const {total,done,urgent,remaining,pct,undated}=weeklyProgressCounts(overview?(data.tasks||[]):rows,overview?(data.global||[]):globalTasks(),week);
+ const panel=$('section','','plan-progress plan-progress-d'),left=$('div','','plan-progress-d-left');left.append($('h2',overview?'Avance global del plan de trabajo':'Avance semanal'),$('p',(overview?'Todas las áreas y sus subordinados · ':'')+done+' de '+total+' completadas','plan-progress-d-summary'));
  const metrics=$('div','','plan-progress-d-metrics');
  for(const [kind,label,count,icon] of [['urgent','Urgentes pendientes',urgent,'ϟ'],['pending','Resto por completar',remaining,'◷'],['done','Completadas',done,'✓']]){
   const row=$('div','','plan-progress-d-row');row.dataset.kind=kind;const mark=$('span',icon,'plan-progress-d-icon');mark.setAttribute('aria-hidden','true');const body=$('div','','plan-progress-d-body'),track=$('div','','plan-progress-d-track'),fill=$('span');fill.style.width=(total?count/total*100:0)+'%';track.append(fill);body.append($('strong',label),track);const number=$('strong',String(count),'plan-progress-d-count');row.append(mark,body,number);metrics.append(row);animateMetricCount(number,count,100);
@@ -834,7 +835,7 @@ function taskCard(t,p,global=false){
 async function mutate(action){if(busy)return;busy=true;message.textContent='Guardando…';try{await action();await load();}catch(e){await load();message.textContent=e.message;}finally{busy=false;}}
 async function schedule(t,date){const targetWeek=date?monday(date):week;if(targetWeek===t.week_start&&(t.scheduled_on||null)===date)return;if(date&&date<(t.original_week||t.week_start)){message.textContent='Selecciona una fecha desde la semana original de la tarea.';return;}await mutate(()=>rpc('work_plan_distribute',{p_id:t.id,p_week:targetWeek,p_date:date,p_expected:t.revision}));}
 async function setStatus(t,status){await mutate(()=>rpc('work_plan_status',{p_id:t.id,p_status:status,p_note:t.progress_note||'',p_expected:t.revision}));}
-const reportManagerRoles=['manager_general','administrador','jefe_grafica','jefe_audiovisuales'];
+const reportManagerRoles=['administrador','jefe_grafica','jefe_audiovisuales'];
 const reportParents={administrador:'manager_general',jefe_grafica:'manager_general',jefe_audiovisuales:'manager_general',gestor_tecnico:'jefe_audiovisuales',gestor_operativo_audiovisual:'jefe_audiovisuales',gestor_comercial_grafica:'jefe_grafica'};
 let peoplePopover=null;
 function dropdownIcon(kind){
@@ -859,26 +860,23 @@ function positionPeoplePopover(){
  panel.style.width=width+'px';panel.style.left=left+'px';panel.style.maxHeight=Math.max(145,flip?above:below)+'px';panel.style.setProperty('--report-arrow',Math.min(width-19,Math.max(19,rect.left+rect.width/2-left))+'px');
  panel.classList.toggle('plan-report-above',flip);panel.style.top=flip?'auto':Math.max(9,rect.bottom+9)+'px';panel.style.bottom=flip?Math.max(9,window.innerHeight-rect.top+9)+'px':'auto';
 }
-function reportSearch(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
 function chooseReportPerson(id){closePeoplePopover(false);person=id;selectedDay='';startFilter='this_week';render();}
 async function togglePeoplePopover(p,shell,toggle){
  if(peoplePopover?.toggle===toggle){closePeoplePopover(true);return;}
  closePeoplePopover(false);
- const panel=$('section','','plan-reports-popover');panel.id='plan-contracted-reports';panel.setAttribute('role','region');panel.setAttribute('aria-label','Trabajadores contratados de '+p.role_title);
+ const panel=$('section','','plan-reports-popover');panel.id='plan-contracted-reports';panel.setAttribute('role','region');panel.setAttribute('aria-label','Planes de '+p.role_title);
  const header=$('div','','plan-report-top'),plan=btn('','plan-report-own',()=>chooseReportPerson(p.user_id));plan.append(dropdownIcon('plan'),$('span','Ver plan de '+p.role_title),dropdownIcon('chevron'));header.append(plan);
- const label=$('div','','plan-report-title');label.append(dropdownIcon('team'),$('strong','Trabajadores contratados'));
- const searchWrap=$('label','','plan-report-search'),search=$('input');search.type='search';search.placeholder='Buscar trabajador…';search.setAttribute('aria-label','Buscar trabajador');searchWrap.append(dropdownIcon('search'),search);
  const rows=$('div','','plan-report-workers'),status=$('p','Consultando trabajadores…','plan-report-empty');status.setAttribute('role','status');rows.append(status);
- panel.append(header,label,searchWrap,rows);document.body.append(panel);peoplePopover={panel,shell,toggle};toggle.setAttribute('aria-expanded','true');shell.classList.add('plan-person-popover-open');positionPeoplePopover();
+ panel.append(header,rows);document.body.append(panel);peoplePopover={panel,shell,toggle};toggle.setAttribute('aria-expanded','true');shell.classList.add('plan-person-popover-open');positionPeoplePopover();
  try{
   const reports=await rpc('work_plan_contracted_reports',{p_manager:p.user_id});
   if(peoplePopover?.panel!==panel)return;
   const available=(Array.isArray(reports)?reports:[]).filter(w=>data.people.some(x=>x.user_id===w.user_id));
-  const draw=()=>{const filter=reportSearch(search.value),matches=available.filter(w=>reportSearch(w.full_name+' '+w.role_title).includes(filter));rows.replaceChildren();
-   if(!matches.length){rows.append($('p',available.length?'No hay coincidencias.':'No hay trabajadores contratados con plan vinculados a este cargo.','plan-report-empty'));return;}
-   for(const w of matches){const row=btn('','plan-report-worker',()=>chooseReportPerson(w.user_id)),avatar=$('span','','plan-report-avatar'),text=$('span','','plan-report-worker-copy');avatar.append(dropdownIcon('person'));row.dataset.role=w.role_code;row.setAttribute('aria-label','Ver plan de '+w.full_name);text.append($('strong',w.full_name),$('small',w.role_title));row.append(avatar,text,dropdownIcon('chevron'));rows.append(row);}
+  const draw=()=>{rows.replaceChildren();
+   if(!available.length){rows.append($('p','No hay trabajadores con plan vinculados a este cargo.','plan-report-empty'));return;}
+   for(const w of available){const row=btn('','plan-report-worker',()=>chooseReportPerson(w.user_id)),avatar=$('span','','plan-report-avatar'),text=$('span','','plan-report-worker-copy');avatar.append(dropdownIcon('person'));row.dataset.role=w.role_code;row.setAttribute('aria-label','Ver plan de '+w.full_name);text.append($('strong',w.full_name),$('small',w.role_title));row.append(avatar,text,dropdownIcon('chevron'));rows.append(row);}
   };
-  search.oninput=draw;draw();positionPeoplePopover();
+  draw();positionPeoplePopover();
  }catch(e){if(peoplePopover?.panel===panel){status.textContent='No se pudieron consultar los trabajadores. Cierra y vuelve a abrir el menú.';}}
 }
 document.addEventListener('pointerdown',e=>{if(peoplePopover&&!peoplePopover.panel.contains(e.target)&&!peoplePopover.shell.contains(e.target))closePeoplePopover(false);});

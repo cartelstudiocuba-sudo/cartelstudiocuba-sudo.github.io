@@ -67,17 +67,7 @@ function renderGroups(container,data,{onSelect,onOpen,selectedPerson='',selected
   for(const [key,label] of metrics){const b=el('button','','plan-team-metric'),value=el('span','','plan-team-metric-value');b.type='button';b.dataset.kind=key;b.setAttribute('aria-pressed',String(selectedPerson===p.user_id&&selectedFilter===key));b.setAttribute('aria-label',label+': '+values[key]+' · '+p.full_name);value.append(iconNode(metricIcons[key],'plan-team-symbol'),el('strong',String(values[key])));b.append(value,el('span',label,'plan-team-label'));b.onclick=()=>onSelect(p.user_id,key);grid.append(b);}
   card.append(grid);container.append(card);
  }
- if(managerView(data)&&indirectPeople(data).length){
-  const details=el('details','','plan-team-indirect');details.append(el('summary','Consultar planes de los equipos ›'));
-  const content=el('div','','plan-team-indirect-content');
-  for(const [name,roles] of [['Producciones gráficas',['gestor_comercial_grafica']],['Audiovisuales',['gestor_tecnico','gestor_operativo_audiovisual']]]){
-   const members=indirectPeople(data).filter(p=>roles.includes(p.role_code));if(!members.length)continue;
-   const group=el('section','','plan-team-indirect-group');group.append(el('strong',name));
-   for(const p of members){const b=el('button','','plan-team-indirect-person');b.type='button';b.append(el('span',p.full_name),el('small',p.role_title+' · Consulta ›'));b.onclick=()=>onSelect(p.user_id,'this_week');group.append(b);}
-   content.append(group);
-  }
-  details.append(content);container.append(details);
- }
+
 }
 function mount(home,client,openPlan,mode='area'){
  if(home.querySelector('.plan-team-home'))return;

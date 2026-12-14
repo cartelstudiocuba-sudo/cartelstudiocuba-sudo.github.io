@@ -970,13 +970,9 @@ dialog.plan-repeat-custom-dialog[open]{display:flex;flex-direction:column;width:
 .plan-reports-popover.plan-report-above:before{top:auto;bottom:0;transform:translate(-50%,55%) rotate(225deg)}
 @keyframes plan-report-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 .plan-report-top{flex:0 0 auto;padding:2px 0 9px}
-.plan-report-own{display:grid;grid-template-columns:23px minmax(0,1fr) 18px;align-items:center;gap:9px;width:100%;padding:10px 9px;border:1px solid #b9c6d32f;border-radius:10px;background:linear-gradient(145deg,#ffffff14,#ffffff09);color:#f4f6f8;font:650 13px/1.25 system-ui;text-align:left;cursor:pointer}
+.plan-report-own{display:grid;grid-template-columns:23px minmax(0,1fr) 18px;align-items:center;gap:9px;width:100%;padding:10px 9px;border:1px solid #b9c6d32f;border-radius:10px;background:linear-gradient(145deg,rgba(157,113,12,.56),rgba(98,72,9,.24));color:#f4f6f8;font:650 13px/1.25 system-ui;text-align:left;cursor:pointer}
+.plan-report-own>.plan-report-icon:first-child{color:#ffda03}
 .plan-report-own>.plan-report-icon:last-child,.plan-report-worker>.plan-report-icon:last-child{color:#ffda03;width:17px;height:17px}
-.plan-report-title{display:flex;align-items:center;gap:9px;color:#fff8dc;padding:10px 9px;border-radius:9px 9px 0 0;background:linear-gradient(180deg,rgba(180,131,10,.77),rgba(110,81,7,.36));font-size:13px}
-.plan-report-title .plan-report-icon{color:#ffda03}
-.plan-report-search{display:flex;align-items:center;gap:8px;border:1px solid #a2acba5c;border-radius:10px;padding:7px 9px;margin:0 0 6px;background:#ffffff09;color:#ffda03}
-.plan-report-search input{width:100%;min-width:0;background:transparent;border:0;color:#f4f6f8;font:13px system-ui;padding:3px 0;outline:none}
-.plan-report-search input::placeholder{color:#c6d0db}
 .plan-report-workers{overflow:auto;min-height:45px;flex:1 1 auto;overscroll-behavior:contain}
 .plan-report-worker{display:grid;grid-template-columns:36px minmax(0,1fr) 18px;align-items:center;gap:9px;width:100%;padding:8px 4px;border:0;border-radius:9px;background:none;color:#fff;text-align:left;cursor:pointer}
 .plan-report-avatar{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#586c83,#344454);color:#f0f5fb}
@@ -991,3 +987,10 @@ dialog.plan-repeat-custom-dialog[open]{display:flex;flex-direction:column;width:
 @media(hover:hover) and (pointer:fine){.plan-report-worker:hover,.plan-report-own:hover{background:#ffffff15}}
 @media(max-width:600px){.plan-people-visual .plan-person-tab{flex:1 1 calc(50% - 7px)}.plan-people-visual .plan-person-tab>.plan-person{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.plan-reports-popover{animation:none}}
+
+/* Preserve each KPI's hue while allowing the cinematic wallpaper through. */
+#work-plan.plan-pilot-tabs .plan-kpi-color{
+ background:linear-gradient(145deg,var(--kpi-light),var(--kpi-dark));
+ background:linear-gradient(145deg,color-mix(in srgb,var(--kpi-light) 74%,transparent),color-mix(in srgb,var(--kpi-dark) 46%,transparent));
+}
+@media(prefers-reduced-transparency:reduce){#work-plan.plan-pilot-tabs .plan-kpi-color{background:linear-gradient(145deg,var(--kpi-light),var(--kpi-dark))}}
