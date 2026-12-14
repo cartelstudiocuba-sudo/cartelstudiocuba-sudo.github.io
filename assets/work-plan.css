@@ -1289,3 +1289,44 @@ html,body{min-width:0;overflow-x:hidden}
  display:grid;place-items:center;line-height:1;font-size:21px;width:23px;height:23px;
 }
 @media(prefers-reduced-transparency:reduce){.plan-priority-liquid-surface{background:#25323e}}
+
+/* Quick status includes its name; both icon and text communicate the same state. */
+#work-plan .plan-inline-list .plan-quick-actions .plan-quick-state,
+#work-plan .plan-quick-actions .plan-quick-state{
+ width:auto;min-width:100px;max-width:none;gap:5px;padding:0 7px;
+ justify-content:flex-start;border-radius:18px;color:var(--plan-state-color,#ffda03);
+}
+#work-plan .plan-quick-actions .plan-quick-state[data-status=pending],
+.plan-priority-bubble[data-kind=status] .plan-state-choice[data-status=pending]{--plan-state-color:#ffda03}
+#work-plan .plan-quick-actions .plan-quick-state[data-status=in_progress],
+.plan-priority-bubble[data-kind=status] .plan-state-choice[data-status=in_progress]{--plan-state-color:#79c8ff}
+#work-plan .plan-quick-actions .plan-quick-state[data-status=done],
+.plan-priority-bubble[data-kind=status] .plan-state-choice[data-status=done]{--plan-state-color:#65e49a}
+#work-plan .plan-quick-actions .plan-quick-state[data-status=cancelled],
+#work-plan .plan-quick-actions .plan-quick-state[data-status=deleted],
+.plan-priority-bubble[data-kind=status] .plan-state-choice[data-status=deleted]{--plan-state-color:#ff8496}
+#work-plan .plan-inline-list .plan-quick-actions .plan-quick-state[data-status],
+#work-plan .plan-quick-actions .plan-quick-state[data-status],
+.plan-priority-bubble[data-kind=status] .plan-state-choice[data-status]{
+ color:var(--plan-state-color,#ffda03)!important;
+}
+#work-plan .plan-inline-list .plan-quick-actions .plan-quick-state[data-status] .plan-state-menu-icon,
+#work-plan .plan-quick-actions .plan-quick-state[data-status] .plan-state-menu-icon,
+.plan-priority-bubble[data-kind=status] .plan-state-choice[data-status] .plan-state-menu-icon{color:inherit!important}
+#work-plan .plan-quick-actions .plan-state-quick-label{color:inherit;font:inherit;white-space:nowrap}
+#work-plan .plan-inline-list .plan-quick-actions .plan-quick-state[aria-haspopup=menu]:hover:not(:disabled):not([data-priority-liquid-origin]),
+#work-plan .plan-quick-actions .plan-quick-state[aria-haspopup=menu]:hover:not(:disabled):not([data-priority-liquid-origin]){border-radius:18px}
+/* Clearer, almost untinted glass; keep the background details visible. */
+.plan-priority-liquid-surface{
+ background:linear-gradient(145deg,rgba(154,169,183,.14),rgba(22,27,34,.13) 53%,rgba(95,110,125,.16));
+ backdrop-filter:blur(2.5px) saturate(112%);-webkit-backdrop-filter:blur(2.5px) saturate(112%);
+ box-shadow:inset 0 1px 5px -3px #ffffff8c,inset 0 -2px 6px -4px #d4e4ff66!important;
+}
+/* Only the actual curved SVG path paints while the liquid is travelling. */
+.plan-priority-travel-glass{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:0;pointer-events:none;display:none;background:none!important;filter:none!important;box-shadow:none!important}
+.plan-priority-bubble[data-priority-motion] .plan-priority-travel-glass{display:block}
+.plan-priority-bubble[data-priority-motion] .plan-priority-liquid-surface{display:none!important;visibility:hidden!important;background:none!important;box-shadow:none!important}
+.plan-priority-bubble-option[aria-checked=true]{background:rgba(220,235,255,.035)}
+@media(prefers-reduced-transparency:reduce){.plan-priority-liquid-surface{background:#25323e;backdrop-filter:none;-webkit-backdrop-filter:none}}
+.plan-priority-bubble-option{text-shadow:0 1px 3px #0009}
+@media(prefers-reduced-transparency:reduce){.plan-priority-travel-glass path{fill:#25323e}}
