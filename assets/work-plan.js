@@ -201,7 +201,7 @@ function inlineTask(t){
  const open=btn('','plan-quick-task-open',()=>openTaskMenu(t,p)),text=$('span','','plan-popup-task-copy');text.append($('strong',t.title));
  const meta=$('span','','plan-card-tags');if(t.start_time)meta.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)meta.append($('span',p.full_name,'plan-card-date'));if(meta.childElementCount)text.append(meta);open.append(taskOriginIcon(t),text,$('span','›','plan-card-chevron'));row.append(open);
  const quick=$('div','','plan-quick-actions'),editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
- const flag=btn('','plan-quick-flag',e=>editTaskPriority(t,e.currentTarget));flag.setAttribute('aria-haspopup','menu');flag.dataset.priority=t.priority;flag.append(priorityFlagIcon(t.priority),$('span',priorities[t.priority]));flag.setAttribute('aria-label','Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
+ const flag=btn('','plan-quick-flag',e=>editTaskPriority(t,e.currentTarget));flag.setAttribute('aria-haspopup','menu');flag.dataset.priority=t.priority;flag.append(priorityFlagIcon(t.priority));flag.setAttribute('aria-label','Prioridad: '+priorities[t.priority]+'. Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
  const date=btn('','plan-quick-date',()=>editTaskDate(t));date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
  if(!t.area_debt_id&&assignmentPeople(t).length>1){const assigned=btn('','plan-quick-assignment',()=>editTaskAssignee(t));assigned.setAttribute('aria-label','Asignado a '+assignmentRole(p)+'. Cambiar responsable');assigned.setAttribute('aria-haspopup','dialog');assigned.append(assignmentIcon(),$('span',assignmentRole(p)),$('span','⌄','plan-state-chevron'));quick.append(assigned);}
  quick.append(flag,date);
@@ -636,23 +636,43 @@ function priorityBubbleGeometry(rect,width,height,viewportWidth,viewportHeight){
 }
 // Animate a single travelling glass surface in real pixel dimensions. The button
 // lends its surface to the menu; the menu's content is revealed inside that surface.
+// Eight cubic segments keep the silhouette continuous while its neck stretches,
+// releases, swells into a drop and finally settles into a rounded menu.
+function priorityLiquidPath(w,h,nodes,ox=0,oy=0,radius=23){
+ const clamp=n=>Math.max(0,Math.min(1,n));
+ const coord=(x,y)=>(ox+x*w).toFixed(2)+' '+(oy+y*h).toFixed(2);
+ if(!nodes){
+  const rx=Math.min(.5,radius/w),ry=Math.min(.5,radius/h),k=.55228475;
+  const c=(a,b,d)=>' C '+coord(...a)+' '+coord(...b)+' '+coord(...d);
+  const n=[[rx,0],[1-rx,0],[1,ry],[1,1-ry],[1-rx,1],[rx,1],[0,1-ry],[0,ry]];
+  return 'path("M '+coord(...n[0])+c(n[0],n[1],n[1])+c([1-rx+k*rx,0],[1,ry-k*ry],n[2])+c(n[2],n[3],n[3])+c([1,1-ry+k*ry],[1-rx+k*rx,1],n[4])+c(n[4],n[5],n[5])+c([rx-k*rx,1],[0,1-ry+k*ry],n[6])+c(n[6],n[7],n[7])+c([0,ry-k*ry],[rx-k*rx,0],n[0])+' Z")';
+ }
+ const m=nodes.length;let d='M '+coord(...nodes[0]);
+ for(let i=0;i<m;i++){
+  const prev=nodes[(i+m-1)%m],p=nodes[i],q=nodes[(i+1)%m],next=nodes[(i+2)%m],t=.18;
+  d+=' C '+coord(clamp(p[0]+(q[0]-prev[0])*t),clamp(p[1]+(q[1]-prev[1])*t))+' '+coord(clamp(q[0]-(next[0]-p[0])*t),clamp(q[1]-(next[1]-p[1])*t))+' '+coord(...q);
+ }
+ return 'path("'+d+' Z")';
+}
 function priorityTravelFrames(rect,width,height,pos){
  const w=Math.max(24,rect.width),h=Math.max(22,rect.height);
  const x=rect.left+(rect.width-w)/2-pos.left,y=rect.top+(rect.height-h)/2-pos.top;
- const ax=x+w/2,ay=y+h/2,cx=width/2,cy=height/2;
- const dx=cx-ax,dy=cy-ay,sign=dy<0?-1:1;
- const drop=Math.min(width*.64,Math.max(48,w*.87)),stretchW=Math.min(width*.8,Math.max(w*.8,44));
+ const ax=x+w/2,ay=y+h/2,cx=width/2,cy=height/2,dx=cx-ax,dy=cy-ay,sign=dy<0?-1:1;
+ const drop=Math.min(width*.56,Math.max(53,w*.96)),stretchW=Math.min(width*.66,Math.max(w*.78,32));
+ const directional=nodes=>sign>0?nodes:[5,4,3,2,1,0,7,6].map(i=>[nodes[i][0],1-nodes[i][1]]);
+ const stage=(offset,progress,bw,bh,nodes,r)=>({offset,x:ax+dx*progress-bw/2,y:ay+dy*progress-bh/2,w:bw,h:bh,nodes:directional(nodes),r});
  const points=[
-  {offset:0,x,y,w,h,r:'12px'},
-  {offset:.17,x:ax+dx*.14-stretchW/2,y:ay+dy*.12+sign*h*.33-h*.79,w:stretchW,h:h*1.58,r:sign<0?'46% 42% 36% 49% / 53% 48% 37% 43%':'37% 48% 45% 40% / 39% 40% 54% 52%'},
-  {offset:.37,x:ax+dx*.48-drop/2,y:ay+dy*.48-drop*.47,w:drop,h:drop*.94,r:sign<0?'48% 48% 38% 46% / 50% 48% 45% 43%':'38% 46% 48% 48% / 43% 45% 50% 48%'},
-  {offset:.62,x:ax+dx*.82-width*.42,y:ay+dy*.82-height*.40,w:width*.84,h:height*.80,r:'38% 32% 33% 29% / 32% 36% 30% 33%'},
-  {offset:.86,x:-1,y:-1,w:width+2,h:height+2,r:'25px'},
-  {offset:1,x:0,y:0,w:width,h:height,r:'23px'}
+  {offset:0,x,y,w,h,r:Math.min(w,h)/2+'px',radius:Math.min(w,h)/2},
+  stage(.13,.10,stretchW,h*1.66,[[.31,.04],[.63,.03],[.76,.23],[.96,.59],[.76,.93],[.30,.98],[.04,.68],[.22,.30]],'44% 42% 37% 47%'),
+  stage(.28,.29,drop*.80,drop*1.25,[[.38,.01],[.61,.09],[.65,.32],[.97,.58],[.79,.93],[.30,.98],[.04,.67],[.21,.35]],'49% 43% 36% 43%'),
+  stage(.46,.52,drop*1.08,drop*1.03,[[.25,.06],[.64,.03],[.92,.24],[.96,.65],[.78,.93],[.35,.97],[.05,.72],[.09,.34]],'43% 49% 42% 46%'),
+  stage(.65,.80,width*.83,height*.78,[[.19,.04],[.68,.02],[.94,.18],[.98,.72],[.83,.96],[.23,.98],[.02,.75],[.04,.24]],'34% 39% 31% 36%'),
+  stage(.85,1,width+2,height+2,[[.14,.02],[.85,.01],[.99,.15],[.98,.85],[.86,.99],[.13,.98],[.01,.84],[.02,.16]],'25px'),
+  {offset:1,x:0,y:0,w:width,h:height,r:'23px',radius:23}
  ];
- const px=n=>n.toFixed(2)+'px';
- const surface=points.map(p=>({offset:p.offset,left:px(p.x),top:px(p.y),width:px(p.w),height:px(p.h),borderRadius:p.r,clipPath:'inset(0 round '+p.r+')'}));
- const content=points.map((p,i)=>({offset:p.offset,clipPath:'inset('+[p.y,width-p.x-p.w,height-p.y-p.h,p.x].map(px).join(' ')+' round '+p.r+')',opacity:[0,0,.12,.75,1,1][i]}));
+ const px=n=>n.toFixed(2)+'px',supported=typeof CSS!=='undefined'&&CSS.supports('clip-path','path("M 0 0 L 1 1 Z")');
+ const surface=points.map(p=>({offset:p.offset,left:px(p.x),top:px(p.y),width:px(p.w),height:px(p.h),borderRadius:supported?'0px':p.r,clipPath:supported?priorityLiquidPath(p.w,p.h,p.nodes,0,0,p.radius):'inset(0 round '+p.r+')'}));
+ const content=points.map((p,i)=>({offset:p.offset,clipPath:supported?priorityLiquidPath(p.w,p.h,p.nodes,p.x-6,p.y-6,p.radius):'inset('+[p.y,width-p.x-p.w,height-p.y-p.h,p.x].map(px).join(' ')+' round '+p.r+')',opacity:[0,0,0,.24,.82,1,1][i]}));
  return {surface,content};
 }
 function playPriorityTravel(p,closing){
@@ -666,7 +686,7 @@ function playPriorityTravel(p,closing){
  }
  previous.forEach(a=>a.cancel());
  const frames=closing?Object.fromEntries(Object.entries(p.frames).map(([k,v])=>[k,v.slice().reverse().map(f=>({...f,offset:1-f.offset}))])):p.frames;
- const timing={duration:closing?340:540,easing:closing?'cubic-bezier(.42,0,.68,.8)':'cubic-bezier(.28,.43,.28,1)',fill:'both'};
+ const timing={duration:closing?360:620,easing:closing?'cubic-bezier(.42,0,.68,.8)':'cubic-bezier(.28,.43,.28,1)',fill:'both'};
  const a=p.surface.animate(frames.surface,timing),b=p.choices.animate(frames.content,timing);
  p.travelAnimations=[a,b];a.onfinish=()=>{
   if(closing){if(closingPriorityBubble===p)finishClosingPriorityBubble();}
@@ -688,7 +708,7 @@ function positionPriorityBubble(){
 }
 function animatePriorityRefraction(state,closing){
  if(!state.displacement||window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const token=++state.refractionToken,duration=closing?340:540,start=performance.now();
+ const token=++state.refractionToken,duration=closing?360:620,start=performance.now();
  function tick(now){
   if(token!==state.refractionToken||!state.panel.isConnected)return;
   const t=Math.max(0,Math.min(1,(now-start)/duration)),strength=closing?12*t*t:12*(1-t)*(1-t);
@@ -708,7 +728,7 @@ function closePriorityBubble(restoreFocus=false,target=priorityBubble,immediate=
  closingPriorityBubble=target;target.panel.removeAttribute('id');target.panel.setAttribute('aria-hidden','true');target.panel.style.pointerEvents='none';
  if(immediate||!target.panel.isConnected||!target.anchor.isConnected||window.matchMedia('(prefers-reduced-motion:reduce)').matches){finishClosingPriorityBubble();return;}
  if(!playPriorityTravel(target,true)){finishClosingPriorityBubble();return;}
- target.closeTimer=setTimeout(()=>{if(closingPriorityBubble===target)finishClosingPriorityBubble();},420);
+ target.closeTimer=setTimeout(()=>{if(closingPriorityBubble===target)finishClosingPriorityBubble();},445);
 }
 function showPriorityBubble(anchor,current,apply,refresh=false){
  if(busy||!anchor)return;
