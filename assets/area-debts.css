@@ -200,3 +200,15 @@
 .area-debts.debt-task-host #detail[data-view=executive]>header,
 .area-debts.debt-task-host #detail[data-view=executive]>footer{flex:0 0 auto}
 .area-debts.debt-task-host #detail[data-view=executive] #detail-body{flex:0 1 auto;min-height:0;height:auto}
+
+/* Feedback for the two navigation controls in the compact debt task popup. */
+.area-debts.debt-task-host #detail[data-view=executive] :is(#close,#close-footer){
+ transition:transform .18s ease,background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease
+}
+@media(hover:hover) and (pointer:fine){
+ .area-debts.debt-task-host #detail[data-view=executive] #close-footer:not(:disabled):hover{transform:translateY(-1px);background:#25475c;border-color:#88d6ed;color:#fff;box-shadow:0 3px 9px #0004}
+ .area-debts.debt-task-host #detail[data-view=executive] #close:not(:disabled):hover{transform:rotate(8deg) scale(1.08);background:#35485b;color:#ffda03;border-radius:7px}
+}
+.area-debts.debt-task-host #detail[data-view=executive] :is(#close,#close-footer):focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+.area-debts.debt-task-host #detail[data-view=executive] :is(#close,#close-footer):not(:disabled):active{transform:scale(.98)}
+@media(prefers-reduced-motion:reduce){.area-debts.debt-task-host #detail[data-view=executive] :is(#close,#close-footer){transition:none;transform:none!important}}
