@@ -1225,3 +1225,21 @@ html,body{min-width:0;overflow-x:hidden}
 [data-priority-liquid-origin][aria-haspopup=menu]:is(.plan-quick-flag,.plan-priority-trigger,.plan-task-readout,.plan-task-menu-item):not(:disabled):is(:hover,:not(:hover)){
  background:transparent!important;box-shadow:none!important;border-color:transparent!important;transition:none!important;
 }
+
+/* The destination is an invisible layout/hit-test box, never a second glass layer.
+   Clip the travelling surface itself and avoid rectangular backdrop compositing
+   during the movement; the settled surface restores the optical blur. */
+.plan-priority-bubble,.plan-priority-bubble::before,.plan-priority-bubble::after,.plan-priority-bubble::backdrop{
+ background:transparent!important;box-shadow:none!important;outline:0!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;
+}
+.plan-priority-bubble::before,.plan-priority-bubble::after{content:none!important}
+.plan-priority-liquid-surface{
+ clip-path:inset(0 round 23px);overflow:hidden;will-change:auto;
+ box-shadow:inset 0 1px 4px -2px #ffffff73,inset 0 -2px 5px -3px #d4e4ff3d!important;
+}
+.plan-priority-bubble[data-priority-motion] .plan-priority-liquid-surface{
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+.plan-priority-bubble-options{background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}
+.plan-priority-bubble[data-priority-motion] .plan-priority-bubble-option>span{filter:var(--priority-lens-filter) blur(.5px)}
