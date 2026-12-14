@@ -1348,3 +1348,17 @@ html.cartel-cinematic .plan-priority-bubble[data-kind][role="menu"]::backdrop{
  background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  animation:none!important;transition:none!important;opacity:0!important;pointer-events:none!important;
 }
+
+/* Full-size date editor, using the same liquid material and custom flight. */
+html.cartel-cinematic dialog.plan-date-liquid[open]::backdrop{background:rgba(0,0,0,.14)!important;animation:none!important;transition:none!important;backdrop-filter:none!important}
+html.cartel-cinematic dialog.plan-date-liquid[data-date-motion]::backdrop{background:transparent!important;opacity:0!important}
+.plan-date-liquid[data-date-motion]>.plan-dialog-head,.plan-date-liquid[data-date-motion]>.plan-form{visibility:hidden;pointer-events:none}
+.plan-date-liquid .plan-dialog-head{background:rgba(22,30,39,.60)}
+.plan-date-liquid .plan-date-calendar-panel{background:rgba(16,23,32,.52)}
+.plan-date-liquid .plan-month-calendar .plan-date-cell,.plan-date-liquid .plan-month-calendar .plan-month-empty{background:linear-gradient(145deg,rgba(27,35,44,.68),rgba(20,26,33,.64))}
+.plan-date-liquid .plan-date-shortcut{background:linear-gradient(145deg,rgba(32,41,50,.68),rgba(20,26,34,.64))}
+.plan-date-liquid .plan-month-calendar .plan-date-cell[aria-pressed=true]{background:#51451e}
+.plan-date-liquid .plan-date-shortcut[aria-pressed=true]{background:linear-gradient(#ffe14b,#ffce00)}
+.plan-date-flight-svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;background:transparent!important}
+html.cartel-cinematic .plan-date-flight[popover]::backdrop{background:transparent!important;opacity:0!important;pointer-events:none!important;animation:none!important;transition:none!important}
+#work-plan .plan-inline-list .plan-quick-date[data-priority-liquid-origin],.plan-quick-date[data-priority-liquid-origin]{background:transparent!important;box-shadow:none!important;border-color:transparent!important;transition:none!important}
