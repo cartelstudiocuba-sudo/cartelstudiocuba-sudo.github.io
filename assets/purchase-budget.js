@@ -11,6 +11,7 @@
  };
  let rateGeneration=0,rateSource='manual',rateDate=null,proposalContext=null,restockContext=null;
  const restockTask=new URLSearchParams(location.search).get('bar_task');
+ const planTask=new URLSearchParams(location.search).get('plan_task');const planEmbedded=!!planTask&&window.parent!==window;const returnPlan=(submitted=false)=>{if(planEmbedded)window.parent.postMessage({type:'plan-budget-return',task:planTask,submitted},location.origin);};
  const restockEmbedded=!!restockTask&&window.parent!==window;
  const returnRestock=(submitted=false)=>{if(restockEmbedded)window.parent.postMessage({type:'bar-budget-return',task:restockTask,submitted},location.origin);};
  let caps, user, requests=[], filter='all', limit=25, step=0, unlocked=0, busy=false, attempt=null, catalog=null;
@@ -423,7 +424,7 @@
  const discard=$('budget-discard');
  function cancel(){if(busy||discard.open)return;discard.showModal();}
  $('discard-keep').onclick=()=>discard.close();
- $('discard-confirm').onclick=()=>{discard.close();dialog.close();returnRestock();};
+ $('discard-confirm').onclick=()=>{discard.close();dialog.close();returnRestock();returnPlan();};
  discard.addEventListener('cancel',event=>{event.preventDefault();discard.close();});
  $('budget-new').onclick=openForm;$('budget-close').onclick=cancel;dialog.addEventListener('cancel',event=>{event.preventDefault();cancel();});
  $('budget-back').onclick=()=>step?move(step-1):cancel();
@@ -438,7 +439,7 @@
   const values=payload(),fingerprint=JSON.stringify(values);
   if(attempt?.fingerprint!==fingerprint)attempt={fingerprint,id:crypto.randomUUID()};
   $('budget-send').disabled=true;
-  try{if(proposalContext){await rpc('investment_proposal_action',{p_action:'budget',p_id:proposalContext.id,p_data:{request_id:attempt.id,form:values}});}else if(restockContext){await rpc('bar_restock_submit',{p_task:restockContext,p_id:attempt.id,p_form:values});}else await rpc('purchase_budget_submit_form',{p_id:attempt.id,p_form:values});attempt=null;proposalContext=null;dialog.close();if(restockContext&&restockEmbedded){returnRestock(true);return;}await load();report('Solicitud enviada al '+recipient()+'.');}
+  try{if(proposalContext){await rpc('investment_proposal_action',{p_action:'budget',p_id:proposalContext.id,p_data:{request_id:attempt.id,form:values}});}else if(restockContext){await rpc('bar_restock_submit',{p_task:restockContext,p_id:attempt.id,p_form:values});}else if(planTask)await rpc('work_plan_budget_submit',{p_task:planTask,p_id:attempt.id,p_form:values});else await rpc('purchase_budget_submit_form',{p_id:attempt.id,p_form:values});attempt=null;proposalContext=null;dialog.close();if(restockContext&&restockEmbedded){returnRestock(true);return;}if(planEmbedded){returnPlan(true);return;}await load();report('Solicitud enviada al '+recipient()+'.');}
   finally{$('budget-send').disabled=false;}
  });};
  $('budget-detail-close').onclick=()=>{if(!busy)detailDialog.close();};detailDialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
@@ -465,6 +466,7 @@
    updateTotals();report('Productos y cantidades sugeridas precargados. Revisa los datos e introduce los precios de compra.');
    return;
   }
+  if(planTask){const detail=await rpc('work_plan_completion_detail',{p_task:planTask});if(!canSubmit()||!detail.budget_required){report('No hay autorización o requisito de presupuesto para esta tarea.');return;}if(detail.budgets.some(b=>['chief_pending','manager_pending','approved'].includes(b.status))){report('Ya existe una solicitud pendiente o aprobada para esta tarea.');return;}openForm();field('reason').value=('Presupuesto para la tarea: '+detail.title).slice(0,1500);report('Solicitud vinculada al Plan de Trabajo. Completa los datos y confirma el envío.');return;}
   const proposalId=new URLSearchParams(location.search).get('proposal');
   if(proposalId){
    const back=node('a','← Propuestas de inversión','secondary');back.href='/propuestas-inversion.html';$('budget-message').before(back);
