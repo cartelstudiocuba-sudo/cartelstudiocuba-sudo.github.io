@@ -649,6 +649,12 @@ function positionPriorityBubble(){
   const morph=priorityBubbleMorph(rect,width,height,pos);
   panel.style.setProperty('--priority-morph-x',morph.x+'px');panel.style.setProperty('--priority-morph-y',morph.y+'px');
   panel.style.setProperty('--priority-morph-sx',String(morph.sx));panel.style.setProperty('--priority-morph-sy',String(morph.sy));
+  // The liquid surface starts at the button and spreads toward the final menu.
+  panel.style.setProperty('--priority-morph-mid-x',morph.x*.68+'px');panel.style.setProperty('--priority-morph-mid-y',morph.y*.68+'px');
+  panel.style.setProperty('--priority-morph-mid-sx',String(Math.min(1.08,morph.sx+.20)));panel.style.setProperty('--priority-morph-mid-sy',String(Math.min(1,morph.sy+.17)));
+  const bridgeX=Math.max(15,Math.min(width-15,rect.left+rect.width/2-pos.left)),gap=Math.max(0,pos.above?rect.top-(pos.top+height):pos.top-rect.bottom);
+  panel.style.setProperty('--priority-bridge-x',bridgeX+'px');panel.style.setProperty('--priority-bridge-gap',gap+'px');
+  panel.style.setProperty('--priority-bridge-width',Math.max(26,Math.min(62,rect.width*.72))+'px');
   p.opened=true;panel.classList.add('plan-priority-bubble-morph');
  }
 }
@@ -677,7 +683,8 @@ function showPriorityBubble(anchor,current,apply,refresh=false){
   });
   option.dataset.priority=key;option.setAttribute('role','menuitemradio');option.setAttribute('aria-checked',String(selected));const flag=priorityFlagIcon(key,'plan-priority-bubble-flag');option.append(flag,$('span',priorities[key]),$('span',selected?'✓':'','plan-priority-bubble-check'));choices.append(option);
  }
- panel.append(choices,result);const host=anchor.closest('dialog')||document.body;host.append(panel);
+ const bridge=$('span','','plan-priority-liquid-neck'),surface=$('span','','plan-priority-liquid-surface');bridge.setAttribute('aria-hidden','true');surface.setAttribute('aria-hidden','true');
+ panel.append(bridge,surface,choices,result);const host=anchor.closest('dialog')||document.body;host.append(panel);
  if(typeof panel.showPopover==='function'){panel.setAttribute('popover','manual');try{panel.showPopover();}catch(_){panel.removeAttribute('popover');}}
  positionPriorityBubble();
  const first=choices.querySelector('[aria-checked="true"]')||choices.querySelector('button');first?.focus({preventScroll:true});
