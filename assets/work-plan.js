@@ -151,11 +151,12 @@ function renderSectionPopup(){
  if(section==='calendar')renderAgenda(target);else renderHistory(target);
  sectionPopup.body.scrollTop=scroll;
 }
-const reassignmentRoles={jefe_audiovisuales:['gestor_tecnico','gestor_operativo_audiovisual'],jefe_grafica:['gestor_comercial_grafica']};
-function assignmentRole(p){return chiefRoles.includes(p.role_code)?'Jefe de área':({gestor_tecnico:'Gestor técnico',gestor_operativo_audiovisual:'Gestor operativo',gestor_comercial_grafica:'Gestor comercial'})[p.role_code]||p.role_title;}
+const reassignmentRoles={manager_general:['administrador','jefe_grafica','jefe_audiovisuales'],jefe_audiovisuales:['gestor_tecnico','gestor_operativo_audiovisual'],jefe_grafica:['gestor_comercial_grafica']};
+function assignmentRole(p){return data.viewer_role==='manager_general'&&chiefRoles.includes(p.role_code)?(p.role_title||({jefe_grafica:'Jefe de Área · Gráfica',jefe_audiovisuales:'Jefe de Área · Audiovisual'})[p.role_code]):chiefRoles.includes(p.role_code)?'Jefe de área':({gestor_tecnico:'Gestor técnico',gestor_operativo_audiovisual:'Gestor operativo',gestor_comercial_grafica:'Gestor comercial'})[p.role_code]||p.role_title;}
 function assignmentPeople(t){
- const me=data.people.find(p=>p.is_self&&chiefRoles.includes(p.role_code));
+ const me=data.people.find(p=>p.is_self&&Object.hasOwn(reassignmentRoles,p.role_code));
  if(!me||!['pending','in_progress'].includes(t.status))return [];
+ if(me.role_code==='manager_general'&&(t.area_debt_id||t.bar_restock||t.equipment_incident_id))return [];
  const eligible=data.people.filter(p=>p.is_self||p.can_manage&&reassignmentRoles[me.role_code].includes(p.role_code));
  return eligible.some(p=>p.user_id===t.worker_id)?eligible:[];
 }
@@ -169,7 +170,7 @@ function editTaskAssignee(t){
  for(const p of eligible){
   const selected=p.user_id===t.worker_id;
   const choice=btn('','plan-priority-choice plan-assignment-choice',async()=>{if(busy)return;if(selected){dialog.close();return;}busy=true;choices.querySelectorAll('button').forEach(b=>b.disabled=true);result.textContent='Guardando…';try{await rpc('work_plan_reassign',{p_id:t.id,p_worker:p.user_id,p_expected:t.revision});dialog.close();await load();}catch(e){result.textContent=e.message;}finally{busy=false;choices.querySelectorAll('button').forEach(b=>b.disabled=false);}});
-  choice.setAttribute('aria-pressed',String(selected));choice.append(assignmentIcon(),$('span',assignmentRole(p)),$('span',selected?'✓':'','plan-priority-check'));choices.append(choice);
+  choice.setAttribute('aria-pressed',String(selected));const label=$('span','','plan-assignment-choice-copy');label.append($('strong',assignmentRole(p)));if(data.viewer_role==='manager_general')label.append($('small',p.full_name));choice.append(assignmentIcon(),label,$('span',selected?'✓':'','plan-priority-check'));choices.append(choice);
  }
  body.append(choices,result);dialog.showModal();
 }
