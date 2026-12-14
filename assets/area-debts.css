@@ -212,3 +212,16 @@
 .area-debts.debt-task-host #detail[data-view=executive] :is(#close,#close-footer):focus-visible{outline:2px solid #ffda03;outline-offset:2px}
 .area-debts.debt-task-host #detail[data-view=executive] :is(#close,#close-footer):not(:disabled):active{transform:scale(.98)}
 @media(prefers-reduced-motion:reduce){.area-debts.debt-task-host #detail[data-view=executive] :is(#close,#close-footer){transition:none;transform:none!important}}
+
+/* Approved alert A: graphic warning icon, separator and warm glass fill. */
+.debt-task-host #detail[data-view=executive] .debt-technical-alert{
+ display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:9px;
+ border:1px solid #ffda036b;border-radius:9px;padding:9px 10px;
+ background:linear-gradient(115deg,#78601455 0%,#453b1d45 38%,#242b2c36 100%)
+}
+.debt-technical-alert-icon{display:grid;place-items:center;align-self:stretch;min-width:0;color:#ffda03;border-right:1px solid #ffda03a6;padding-right:8px}
+.debt-technical-alert-icon svg{width:28px;height:28px;display:block}
+.debt-technical-alert-copy{min-width:0;display:grid;gap:3px}
+.debt-task-host #detail[data-view=executive] .debt-technical-alert h3{color:#ffda03;font-size:13px;margin:0;font-weight:800}
+.debt-task-host #detail[data-view=executive] .debt-technical-alert p{color:#eef2f6;line-height:1.38;margin:0;font-size:12px;overflow-wrap:anywhere}
+@media(max-width:400px){.debt-task-host #detail[data-view=executive] .debt-technical-alert{grid-template-columns:30px minmax(0,1fr);gap:7px;padding:8px}.debt-technical-alert-icon{padding-right:5px}.debt-technical-alert-icon svg{width:23px;height:23px}}
