@@ -894,3 +894,16 @@ dialog.plan-repeat-custom-dialog[open]{display:flex;flex-direction:column;width:
 .plan-task-detail-b2:not(.plan-task-incident-mode) .plan-popup-body{padding-bottom:10px}
 .plan-task-detail-b2 .plan-popup-body>.plan-complete-task+.plan-message:empty{display:none}
 .plan-task-detail-b2 .plan-popup-body>.plan-complete-task+.plan-message:not(:empty){margin:0;min-height:0}
+
+/* Option C — integrated task identity, compact status/origin strip. */
+.plan-task-detail-b2 .plan-task-header-c{margin:-16px -16px 0;padding:14px 16px 11px;min-width:0;display:grid;gap:9px;background:radial-gradient(ellipse at 52% 0%,#2c71874d,transparent 75%),linear-gradient(120deg,#28485f45,#12263d22);position:relative}
+.plan-task-detail-b2 .plan-task-header-c::after{content:"";position:absolute;bottom:0;left:16px;right:16px;height:1px;background:linear-gradient(90deg,#5bdded,#5bdded80)}
+.plan-task-header-c .plan-task-text-heading{align-items:center;gap:12px}
+.plan-task-header-c .plan-task-text-heading>.plan-task-origin{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:8px;background:#284b6288;color:#d0e7fa;display:grid;place-items:center;margin:0}
+.plan-task-header-c .plan-task-text-heading>.plan-task-origin svg{width:23px;height:23px}
+.plan-task-header-c .plan-task-menu-title{font-size:17px;line-height:1.25;font-weight:750;border-left:1px solid #a3c5df63;padding-left:12px}
+.plan-task-header-c .plan-task-text-heading>.plan-task-text-edit{flex:0 0 34px;height:34px;border-radius:8px;border-color:#ffc82f48;background:#182c3599;font-size:21px;box-shadow:none}
+.plan-task-detail-b2 .plan-task-header-c .plan-card-tags{margin-left:49px;gap:6px;flex-wrap:wrap;min-width:0}
+.plan-task-header-c .plan-task-source{margin-left:auto;align-self:center;white-space:normal;line-height:1.25;padding-left:8px;border-left:1px solid #a3c5df45;color:#66e3ef;font-size:11px;font-weight:650;text-decoration:none}
+.plan-task-header-c .plan-task-source:hover{text-decoration:underline}
+@media(max-width:400px){.plan-task-header-c .plan-task-text-heading{gap:8px}.plan-task-header-c .plan-task-menu-title{font-size:16px;padding-left:8px}.plan-task-detail-b2 .plan-task-header-c .plan-card-tags{margin-left:44px}.plan-task-header-c .plan-task-source{margin-left:0}}
