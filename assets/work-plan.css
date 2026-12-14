@@ -1330,3 +1330,8 @@ html,body{min-width:0;overflow-x:hidden}
 @media(prefers-reduced-transparency:reduce){.plan-priority-liquid-surface{background:#25323e;backdrop-filter:none;-webkit-backdrop-filter:none}}
 .plan-priority-bubble-option{text-shadow:0 1px 3px #0009}
 @media(prefers-reduced-transparency:reduce){.plan-priority-travel-glass path{fill:#25323e}}
+
+/* No trailing chevron in task rows: the date is the final quick control. */
+#work-plan .plan-inline-list .plan-popup-task.plan-quick-task{padding-right:8px}
+#work-plan .plan-inline-list .plan-quick-task-open .plan-card-chevron{display:none}
+@media(max-width:700px){#work-plan .plan-inline-list .plan-popup-task.plan-quick-task{padding-right:6px}}
