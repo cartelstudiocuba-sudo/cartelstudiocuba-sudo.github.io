@@ -1362,3 +1362,78 @@ html.cartel-cinematic dialog.plan-date-liquid[data-date-motion]::backdrop{backgr
 .plan-date-flight-svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;background:transparent!important}
 html.cartel-cinematic .plan-date-flight[popover]::backdrop{background:transparent!important;opacity:0!important;pointer-events:none!important;animation:none!important;transition:none!important}
 #work-plan .plan-inline-list .plan-quick-date[data-priority-liquid-origin],.plan-quick-date[data-priority-liquid-origin]{background:transparent!important;box-shadow:none!important;border-color:transparent!important;transition:none!important}
+
+
+/* Por distribuir: tarjetas de categorías en columnas con cabeceras neutras. */
+.plan-category-navigator {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  align-items: stretch;
+}
+.plan-category-navigator .plan-category-group {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #b9c9e243;
+  border-radius: 13px;
+  background: #101827ab;
+  box-shadow: inset 0 1px #e0ecff0e;
+}
+.plan-category-navigator .plan-origin-group-heading {
+  min-height: 49px;
+  padding: 10px 12px;
+  background: transparent;
+  border-bottom: 1px solid #b9c9e226;
+  color: #f5f8fb;
+  font-size: 15px;
+}
+.plan-category-navigator .plan-origin-group-heading > .plan-task-origin {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+}
+.plan-category-navigator .plan-category-heading-label {
+  min-width: 0;
+  line-height: 1.2;
+}
+.plan-category-navigator .plan-origin-group-count {
+  margin-inline-start: auto;
+  color: #dce7f3;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+#work-plan .plan-category-group .plan-popup-task.plan-quick-task,
+.plan-task-list-dialog .plan-category-group .plan-popup-task.plan-quick-task {
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  min-height: 38px;
+  padding: 3px 9px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #b9c9e21f;
+}
+#work-plan .plan-category-group .plan-popup-task.plan-quick-task:hover,
+.plan-task-list-dialog .plan-category-group .plan-popup-task.plan-quick-task:hover {
+  background: #a9c4ed10;
+}
+.plan-category-group .plan-quick-task-open {
+  flex: 1 1 125px;
+  min-width: 0;
+}
+#work-plan .plan-category-group .plan-quick-actions,
+.plan-task-list-dialog .plan-category-group .plan-quick-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+  margin-inline: auto 0;
+  gap: 2px;
+}
+#work-plan .plan-category-group .plan-quick-actions .plan-quick-state,
+.plan-task-list-dialog .plan-category-group .plan-quick-actions .plan-quick-state {
+  min-width: 0;
+}
+#work-plan .plan-category-group .plan-quick-actions .plan-quick-date {
+  min-width: 0;
+}
+.plan-category-navigator .plan-category-more {
+  margin-top: auto;
+  align-self: stretch;
+}
