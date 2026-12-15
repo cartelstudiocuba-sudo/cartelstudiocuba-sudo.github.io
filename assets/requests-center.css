@@ -285,3 +285,16 @@ dialog.request-retirement-direct .request-review-loading{padding:12px}
 #warehouse-actions button{font:inherit;font-weight:750;padding:9px 14px;border-radius:9px;border:1px solid #f6e9a35c;background:#1b2431;color:#fff;cursor:pointer}
 #warehouse-actions #warehouse-new{background:#ffda03;color:#161411;border-color:#ffda03}
 @media(min-width:650px){#warehouse-actions:not([hidden]){position:absolute;right:clamp(24px,4vw,64px);top:24px;margin-top:0}}
+
+/* The warehouse form and its loading view share a single translucent dialog. */
+html.cartel-cinematic body.request-center-page dialog#request-review.request-review-modal.request-warehouse-modal[open],
+dialog#request-review.request-warehouse-modal[open]{
+ background:linear-gradient(145deg,rgba(40,51,66,.56),rgba(17,25,37,.62))!important;
+ backdrop-filter:blur(9px) saturate(112%)!important;
+ -webkit-backdrop-filter:blur(9px) saturate(112%)!important;
+ border-color:#c9daef40!important;
+ box-shadow:inset 0 1px 1px #ffffff35,inset 0 -1px 1px #d9eaff30,0 18px 55px #0005!important;
+}
+dialog#request-review.request-warehouse-modal[open]::backdrop{background:#080e172b!important}
+.request-warehouse-modal #request-review-frame-wrap #request-frame{background:transparent}
+.request-warehouse-modal #request-frame-loading{margin:auto;text-align:center}
