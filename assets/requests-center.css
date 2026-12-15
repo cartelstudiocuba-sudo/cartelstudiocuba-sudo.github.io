@@ -280,3 +280,8 @@ dialog.request-retirement-direct .request-review-loading{padding:12px}
 .request-center-page #request-cards[data-view=list] .request-center-card.request-center-direct{grid-template-columns:60px minmax(0,1fr)}
 .request-center-page #request-cards[data-view=cards] .request-center-card.request-center-direct{grid-template-columns:82px minmax(0,1fr)}
 @media(max-width:600px){.request-center-page #request-cards[data-view=list] .request-center-card.request-center-direct{grid-template-columns:48px minmax(0,1fr)}}
+
+#warehouse-actions:not([hidden]){display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#warehouse-actions button{font:inherit;font-weight:750;padding:9px 14px;border-radius:9px;border:1px solid #f6e9a35c;background:#1b2431;color:#fff;cursor:pointer}
+#warehouse-actions #warehouse-new{background:#ffda03;color:#161411;border-color:#ffda03}
+@media(min-width:650px){#warehouse-actions:not([hidden]){position:absolute;right:clamp(24px,4vw,64px);top:24px;margin-top:0}}
