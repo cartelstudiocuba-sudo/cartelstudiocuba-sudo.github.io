@@ -11,7 +11,7 @@ const route=(path,params)=>path+'?'+new URLSearchParams(params).toString();
 async function rpc(client,name,args){const r=await client.rpc(name,args||{});if(r.error)throw r.error;return r.data;}
 async function pages(query){const out=[];for(let start=0;;start+=500){const r=await query().range(start,start+499);if(r.error)throw r.error;out.push(...(r.data||[]));if((r.data||[]).length<500)return out;}}
 function row(type,id,title,person,date,amount,stage,url){return {type,id,title,person,date,amount,stage,url,key:type+':'+id};}
-async function collect(client,userId,navigation){
+async function collect(client,userId,navigation,onProgress){
  const jobs={
   budget:async()=>{const c=await rpc(client,'purchase_budget_capabilities');if(!c?.audiovisual&&!c?.graphics&&!c?.manager)return [];
    const rows=await pages(()=>client.from('purchase_budget_requests').select('id,product,kind,requester_name,requester,area,status,chief_by,chief_at,direct_to_manager,created_at,amount,currency,totals').in('status',['chief_pending','manager_pending']).neq('requester',userId).order('created_at',{ascending:false}).order('id'));
@@ -28,9 +28,17 @@ async function collect(client,userId,navigation){
    return (state.reports||[]).filter(r=>r.status==='pending').map(r=>row('fridge',r.id,'Cuadre #'+String(r.number||'').padStart(3,'0'),r.created_by_name,r.created_at,'','Confirmar recibido',route('/cuadre-nevera.html',{request:r.id})));},
   investment:async()=>{const c=await rpc(client,'investment_proposal_caps');if(!c?.review)return[];const state=await rpc(client,'investment_proposal_list');return (state.proposals||[]).filter(r=>r.status==='review').map(r=>({...row('investment',r.id,r.equipment,r.created_by_name||r.proposer_name||'',r.proposed_on,money(Number(r.quantity)*Number(r.unit_price),r.currency),'Revisar propuesta',route('/propuestas-inversion.html',{proposal:r.id})),photo:safePhoto(r.photo)?r.photo:null}));},
  };
- const result=await Promise.allSettled(Object.values(jobs).map(fn=>fn()));const errors=[],rows=[];Object.keys(jobs).forEach((key,i)=>{if(result[i].status==='fulfilled')rows.push(...result[i].value);else errors.push(types[key]);});
- const unique=[...new Map(rows.map(r=>[r.key,r])).values()].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||a.title.localeCompare(b.title,'es'));
- return {rows:unique,errors};
+ const errors=[],rows=[];
+ const snapshot=()=>({
+  rows:[...new Map(rows.map(r=>[r.key,r])).values()].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||a.title.localeCompare(b.title,'es')),
+  errors:[...errors]
+ });
+ await Promise.all(Object.entries(jobs).map(async ([key,job])=>{
+  try{rows.push(...await CartelLoad.deadline(job,10000));}
+  catch{errors.push(types[key]);}
+  onProgress?.(snapshot());
+ }));
+ return snapshot();
 }
 function dateLabel(date){if(!date)return '—';const d=new Date(String(date).length===10?date+'T12:00:00':date);return Number.isNaN(+d)?String(date):new Intl.DateTimeFormat('es-CU',{day:'2-digit',month:'short',year:'numeric',timeZone:'America/Havana'}).format(d);}
 function card(r,open){const button=make('button',null,'request-center-card');button.type='button';button.dataset.type=r.type;button.dataset.requestKey=r.key;const picture=make('span',null,'request-center-icon'),copy=make('span',null,'request-center-copy'),meta=make('span',null,'request-center-meta'),details=make('span',null,'request-center-details');picture.append(icon(r.type));if(safePhoto(r.photo)){const img=make('img');img.src=r.photo;img.alt='';img.loading='lazy';picture.replaceChildren(img);}
