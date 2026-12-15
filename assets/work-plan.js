@@ -239,9 +239,8 @@ function appendCategoryNavigator(target,rows,empty){
   const taskNodes=[];for(const t of items){const row=inlineTask(t);if(row){taskNodes.push(row);body.append(row);}}
   if(!taskNodes.length)continue;
   const more=$('button','','plan-category-more');more.type='button';more.hidden=taskNodes.length<=4;more.setAttribute('aria-controls',group.id+'-rows');body.id=group.id+'-rows';
-  function paint(){const expanded=state.expanded.has(origin);taskNodes.forEach((node,index)=>{node.hidden=!expanded&&index>=4;});more.setAttribute('aria-expanded',String(expanded));more.textContent=more.hidden?'':expanded?'− Mostrar menos':'+ Ver '+(taskNodes.length-4)+' '+(taskNodes.length-4===1?'tarea':'tareas')+' más de '+undatedOriginLabels[origin];}
+  function paint(){const expanded=state.expanded.has(origin);taskNodes.forEach((node,index)=>{node.hidden=!expanded&&index>=4;});more.setAttribute('aria-expanded',String(expanded));more.textContent=more.hidden?'':expanded?'− Mostrar menos':'+ Ver '+(taskNodes.length-4)+' '+(taskNodes.length-4===1?'tarea':'tareas')+' más';}
   more.onclick=()=>{if(state.expanded.has(origin))state.expanded.delete(origin);else state.expanded.add(origin);paint();};
-  const jump=$('button','Ir a categoría ↓','plan-category-jump');jump.type='button';jump.setAttribute('aria-label','Ir a las tareas de '+undatedOriginLabels[origin]);jump.onclick=()=>{group.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});taskNodes[0].querySelector('.plan-quick-task-open')?.focus({preventScroll:true});};header.append(jump);
   group.append(header,body,more);shell.append(group);paint();
  }
 }
