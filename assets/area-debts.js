@@ -72,11 +72,23 @@ function paymentTimeline(r){
   node.append(debtIcon('check'));item.append(node,line);
   const isChief=p.source==='area_chief',name=p.actor_name||ev?.actor||'Sin identificar',role=isReceipt?'Manager General':isChief?'Jefe de Área':'';
   actor.append(debtIcon('user'),el('span',name),...(role&&name!==role?[el('span','· '+role,'debt-timeline-role')]:[]));actor.title=name+(role&&name!==role?' · '+role:'');
-  const source=el('span',isReceipt?'Recepción del Manager General':isChief?'Cobro del área':'Pago registrado','debt-timeline-source');source.title=source.textContent;line.append(el('time',date(p.date||ev?.at),'debt-timeline-date'),source,actor);
-  if(isReceipt&&r.handover?.receiver_name)item.append(el('small','Entregó '+r.handover.actor_name+' · '+new Date(ev.at).toLocaleString('es-CU',{timeZone:'America/Havana'})));
+  const source=el('span',isReceipt?'Recepción del Manager General':isChief?'Cobro del área':'Pago registrado','debt-timeline-source');source.title=source.textContent;
+  const when=el('time',date(p.date||ev?.at),'debt-timeline-date');
+  const at=ev?.at||(isReceipt?r.handover?.at:p.at);
+  if(at&&Number.isFinite(Date.parse(at))){
+   when.setAttribute('datetime',at);
+   when.append(el('span',' · '+new Date(at).toLocaleTimeString('es-CU',{timeZone:'America/Havana',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})));
+  }
+  line.append(when,source,actor);
   if(ev){const box=el('div',null,'debt-timeline-evidence');box.hidden=true;line.append(signatureControl(ev,box));item.append(box);}
   else line.append(el('span',r.task_readonly&&p.source==='area_chief'?'Constancia no disponible en este perfil':'Sin firma','debt-timeline-no-sign'));
-  line.append(el('strong',money(p.amount,r.currency),'debt-timeline-amount'));list.append(item);
+  line.append(el('strong',money(p.amount,r.currency),'debt-timeline-amount'));
+  if(isReceipt&&r.handover?.receiver_name&&r.handover.actor_name){
+   const sender=el('small',null,'debt-timeline-sender');
+   sender.append(debtIcon('user'),el('span','Entregó '+r.handover.actor_name));
+   line.append(sender);
+  }
+  list.append(item);
  }
  for(const {p,ev} of payments)add(p,ev);
  if(receipt)add({date:r.handover?.date,amount:receipt.amount??r.handover?.amount,actor_name:r.handover?.receiver_name||receipt.signer||r.handover?.actor_name},receipt,true);

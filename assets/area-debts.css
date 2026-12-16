@@ -175,16 +175,30 @@
 .debt-task-host #detail[data-view=executive] .debt-executive-current p{font-size:12px;line-height:1.36;margin:0}
 .area-debts.debt-task-host #detail[data-view=executive]>footer{padding:7px 10px}
 .area-debts.debt-task-host #detail[data-view=executive]>footer button{min-height:35px;padding:6px 8px}
-/* Keep history readable at the reduced width, rather than using a horizontal scrollbar. */
-.debt-task-host #detail[data-view=executive] .debt-timeline-scroll{overflow-x:visible;padding:6px}
-.debt-task-host #detail[data-view=executive] .debt-timeline{min-width:0}
-.debt-task-host #detail[data-view=executive] .debt-timeline-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:5px;padding:5px 7px;font-size:11px;white-space:normal;min-height:0}
-.debt-task-host #detail[data-view=executive] .debt-timeline-row>span,.debt-task-host #detail[data-view=executive] .debt-timeline-actor>span:not(.debt-executive-icon){overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
-.debt-task-host #detail[data-view=executive] .debt-timeline-actor{flex-wrap:wrap}
-.debt-task-host #detail[data-view=executive] .debt-timeline-date{grid-column:1}
-.debt-task-host #detail[data-view=executive] .debt-timeline-source{grid-column:2/4}
-.debt-task-host #detail[data-view=executive] .debt-timeline-no-sign{font-size:10px}
-.debt-task-host #detail[data-view=executive] .debt-timeline-amount{font-size:12px}
+/* El cobro y la entrega mantienen todos sus datos dentro de la misma ficha. */
+.area-debts .debt-timeline-scroll{padding:6px;container-type:inline-size}
+.area-debts .debt-timeline{min-width:0}
+.area-debts .debt-timeline-row{
+ grid-template-columns:minmax(0,1fr) auto auto;
+ grid-template-areas:"source date amount" "actor actor sign";
+ gap:4px 12px;padding:7px 10px;font-size:12px;white-space:normal;min-height:0;
+}
+.area-debts .debt-timeline-row:has(.debt-timeline-sender){
+ grid-template-areas:"source date amount" "actor actor sign" "sender sender sign";
+}
+.area-debts .debt-timeline-row>span,.area-debts .debt-timeline-actor>span:not(.debt-executive-icon){overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.area-debts .debt-timeline-actor{grid-area:actor;flex-wrap:wrap;row-gap:2px}
+.debt-timeline-sender{grid-area:sender;display:flex;align-items:center;gap:4px;font-size:11px;color:#bad0df;overflow-wrap:anywhere}
+.debt-timeline-sender .debt-executive-icon{flex:none;width:14px;height:14px}
+.area-debts .debt-timeline-date{grid-area:date;font-size:11px;white-space:nowrap}
+.area-debts .debt-timeline-source{grid-area:source}
+.area-debts .debt-timeline-amount{grid-area:amount;font-size:13px;white-space:nowrap}
+.area-debts :is(.debt-timeline-sign,.debt-timeline-no-sign){grid-area:sign;min-width:94px}
+@container (max-width:500px){
+ .area-debts .debt-timeline-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"source amount" "date date" "actor actor" "sign sign";gap:5px;padding:7px}
+ .area-debts .debt-timeline-row:has(.debt-timeline-sender){grid-template-areas:"source amount" "date date" "actor actor" "sender sender" "sign sign"}
+ .area-debts .debt-timeline-actor .debt-timeline-role{flex-shrink:1}
+}
 @media(max-width:520px){
  .debt-task-host #detail[data-view=executive] .debt-executive-hero .debt-icon{width:38px;height:38px}
  .debt-task-host #detail[data-view=executive] .debt-executive-step{font-size:10px;gap:3px}
