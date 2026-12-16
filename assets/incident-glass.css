@@ -21,3 +21,24 @@ dialog[open]:is(.plan-task-incident-mode,.request-retirement-direct):has(.compac
  flex:0 1 auto!important;height:auto!important;min-height:0!important;max-height:calc(100dvh - 26px)!important;
  padding:0!important;margin:0!important;background:transparent!important;
 }
+
+/* Until the form and its stylesheet are ready, paint only the loading text.
+   Failed loads keep their normal retry/back controls. */
+dialog[open]:is(.plan-task-incident-mode:has(.plan-incident-loading + .plan-incident-native-host[hidden]),.request-retirement-direct:has(.request-review-loading:last-child)){
+ width:min(448px,calc(100vw - 20px))!important;height:fit-content!important;min-height:0!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important;
+ transition:none!important;padding:0!important;inset:0!important;margin:auto!important;
+}
+.plan-task-incident-mode:has(.plan-incident-loading + .plan-incident-native-host[hidden]) .plan-dialog-head,
+.request-retirement-direct:has(.request-review-loading:last-child) .request-retirement-host{display:none!important}
+.plan-task-incident-mode .plan-popup-body:has(.plan-incident-loading + .plan-incident-native-host[hidden]),
+.request-retirement-direct .request-review-content:has(.request-review-loading:last-child){
+ background:transparent!important;border:0!important;flex:none!important;padding:0!important;
+}
+.plan-incident-loading:has(+ .plan-incident-native-host[hidden]),.request-retirement-direct .request-review-loading:last-child{
+ margin:0 auto;color:white;text-align:center;font-size:13px;text-shadow:0 1px 5px #000;
+ animation:incident-load-hint .15s .25s both;
+}
+@keyframes incident-load-hint{from{opacity:0}to{opacity:1}}
+dialog[open]:is(.plan-task-incident-mode,.request-retirement-direct):has(.compact-disposition){transition:none!important;animation:none!important}

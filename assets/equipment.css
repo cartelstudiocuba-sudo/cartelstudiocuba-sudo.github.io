@@ -3650,10 +3650,13 @@ dialog#editor.incident-economic-dialog:has(.compact-review) footer{border:0;marg
 dialog#editor.incident-economic-dialog:has(.compact-review) footer #cancel{grid-column:auto;grid-row:auto}
 dialog#editor.incident-economic-dialog:has(.compact-review) footer button{font-size:clamp(11px,3vw,12px);line-height:1.2;border-radius:10px;height:auto}
 dialog#editor.incident-economic-dialog:has(.compact-review) footer .destination-secondary button{background:#ff727215;border:1px solid #ff97974a;color:#ffb7bc}
-dialog#editor.incident-economic-dialog:has(.compact-review) footer #save{background:#ffda03;color:#191919}
+dialog#editor.incident-economic-dialog:has(.compact-review) footer #save{background:linear-gradient(160deg,#63ecad,#31ce89)!important;color:#072d20!important;border:1px solid #96ffd05c;box-shadow:inset 0 1px 0 #ffffff48,0 3px 12px #0fbd6730}
 @media(max-width:370px){dialog#editor.incident-economic-dialog:has(.destination-task) .equipment-incident-badge{grid-column:1;grid-row:auto;justify-self:start;padding:2px 6px}}
 dialog#editor.incident-economic-dialog:has(.compact-review) #form{padding:0!important;margin:0!important;gap:0}
 dialog#editor.incident-economic-dialog:has(.compact-review) footer{min-height:0!important;height:auto!important;padding:8px 0 0!important}
 dialog#editor.incident-economic-dialog:has(.compact-review) .incident-workflow-photo .equipment-record-photo-open{inset:0!important;width:100%!important;height:100%!important;background:transparent!important;box-shadow:none;border:0;cursor:zoom-in}
 dialog#editor.incident-economic-dialog:has(.compact-review) .equipment-record-photo-open svg{opacity:0}
 dialog#editor.incident-economic-dialog:has(.compact-review) .equipment-record-photo-open:is(:hover,:focus-visible) svg{opacity:1;background:#172132;border-radius:6px}
+dialog#editor.incident-economic-dialog:has(.compact-review .destination-reason):has(.review-note:not([hidden])) footer #save{background:#a52c40!important;color:white!important;border-color:#ff919c;box-shadow:none}
+dialog#editor.incident-economic-dialog:has(.compact-review) .equipment-record-photo-open .guided-photo-zoom-icon{opacity:0}
+dialog#editor.incident-economic-dialog:has(.compact-review) .equipment-record-photo-open:is(:hover,:focus-visible) .guided-photo-zoom-icon{opacity:1}
