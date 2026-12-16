@@ -72,7 +72,15 @@ function mountDashboard({home,client,userId,navigation,open}){
  async function refresh(){if(running){queued=true;return;}running=true;try{const {rows,errors}=await collect(client,userId,navigation);dashboardCount=rows.length;decorate();count.textContent=String(rows.length)+(errors.length?'+':'');list.replaceChildren();if(errors.length)list.append(make('p','Consulta parcial: '+errors.join(', ')+'.','request-center-warning'));if(!rows.length&&!errors.length)list.append(make('p','No tienes solicitudes pendientes.','request-center-empty'));for(const r of rows.slice(0,6))list.append(card(r,record=>open(route('/solicitudes.html',{review:record.key}))));if(rows.length>6)list.append(make('p','Y '+(rows.length-6)+' más.','request-center-empty'));}catch{list.replaceChildren(make('p','No se pudieron consultar las solicitudes.','request-center-warning'));count.textContent='—';}finally{running=false;if(queued){queued=false;void refresh();}}}
  list.append(make('p','Consultando solicitudes…','request-center-empty'));void refresh();
  window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===document.getElementById('frame')?.contentWindow&&changed.has(e.data?.type))void refresh();});
- window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});window.addEventListener('cartel-navigation-ready',decorate);document.querySelectorAll('[data-home]').forEach(t=>t.addEventListener('click',refresh));setInterval(()=>{if(!document.hidden)void refresh();},30000);
+ let resumeTimer;
+ function resume(){
+  clearTimeout(resumeTimer);
+  if(!document.hidden)resumeTimer=setTimeout(()=>{if(!document.hidden&&!running)void refresh();},100);
+ }
+ window.addEventListener('focus',resume);
+ window.addEventListener('online',resume);
+ document.addEventListener('visibilitychange',resume);
+ window.addEventListener('cartel-navigation-ready',decorate);document.querySelectorAll('[data-home]').forEach(t=>t.addEventListener('click',refresh));setInterval(()=>{if(!document.hidden&&!running)void refresh();},30000);
 }
 window.CartelRequestsCenter={collect,card,icon,loadThumbnails,types,decorate,mountDashboard,changed,canAccess};
 })();

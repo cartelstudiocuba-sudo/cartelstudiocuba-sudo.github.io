@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('jsdom');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../assets/technical-home.js'),'utf8');
 (async()=>{
-const dom=new JSDOM('<main></main><nav><a href="/plan-trabajo.html"></a><a href="/nevera-audiovisual.html"></a><a href="/inventario-presupuesto.html"></a></nav>',{url:'https://example.test/dashboard.html',runScripts:'outside-only'}),w=dom.window,doc=w.document,callbacks=[],revoked=[],routes=[],filters=[];
+const dom=new JSDOM('<button data-home></button><main id="workspace"></main><iframe id="frame"></iframe><nav><a href="/plan-trabajo.html"></a><a href="/nevera-audiovisual.html"></a><a href="/inventario-presupuesto.html"></a></nav>',{url:'https://example.test/dashboard.html',runScripts:'outside-only'}),w=dom.window,doc=w.document,callbacks=[],revoked=[],routes=[],filters=[];
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),task=(id,scheduled_on,status='pending',worker_id='self')=>({id,title:id,scheduled_on,status,worker_id,priority:'normal'});
 const older='2000-01-01';
 const tasks=[task('Today',today),task('Late',older),task('Undated',null),task('Completed old',older,'done'),task('Cancelled',older,'cancelled'),task('Other worker',older,'pending','other')];
@@ -14,5 +14,11 @@ const headings=[...doc.querySelectorAll('.tech-panel-head h2')].map(n=>n.textCon
 const groups=[...doc.querySelectorAll('.tech-journey-group')];assert.equal(groups.length,2);assert.match(groups[0].textContent,/Today/);assert.match(groups[1].textContent,/Late/);assert.doesNotMatch(groups[1].textContent,/Undated|Completed old|Cancelled|Other worker/);
 const stock=[...doc.querySelectorAll('.tech-stock-row')];assert.equal(stock.length,2);assert.match(stock[0].textContent,/Out of stock/);assert.match(stock[1].textContent,/Low stock/);assert.equal(stock[1].querySelector('img').src,'blob:stock');
 const budget=[...doc.querySelectorAll('.tech-budget-row')];assert.equal(budget.length,2);assert.match(budget[0].textContent,/En revisión.*Jefe de área/);assert.match(budget[1].textContent,/En trámite.*Manager General/);budget[0].click();assert.deepEqual(routes,['/inventario-presupuesto.html?request=chief']);assert.deepEqual(filters,[['requester','self'],['status',['chief_pending','manager_pending']]]);
-callbacks.forEach(fn=>fn('SIGNED_OUT',null));await Promise.resolve();assert.equal(doc.querySelector('.tech-stock-list img'),null);assert.deepEqual(revoked,['blob:stock']);dom.window.close();console.log('Technical dashboard: ordered dated tasks, replenishment thumbnails, only pending own budgets, direct link, sign-out cleanup passed.');
+let reads=0;const originalRpc=api.rpc;api.rpc=(...args)=>{reads++;return originalRpc(...args)};
+doc.querySelector('main').classList.add('embedded');
+const notify=()=>w.dispatchEvent(new w.MessageEvent('message',{source:doc.querySelector('#frame').contentWindow,origin:w.location.origin,data:{type:'work-plan-changed'}}));
+notify();notify();assert.equal(reads,0);
+doc.querySelector('main').classList.remove('embedded');
+doc.querySelector('[data-home]').click();await new Promise(r=>setTimeout(r,40));assert.ok(reads>0);
+callbacks.forEach(fn=>fn('SIGNED_OUT',null));const previous=reads;doc.querySelector('[data-home]').click();assert.equal(reads,previous);await Promise.resolve();assert.equal(doc.querySelector('.tech-stock-list img'),null);assert.deepEqual(revoked,['blob:stock']);dom.window.close();console.log('Technical dashboard: ordered dated tasks, replenishment thumbnails, only pending own budgets, direct link, sign-out cleanup passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

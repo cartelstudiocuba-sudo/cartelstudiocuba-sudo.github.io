@@ -105,10 +105,16 @@ function mount(home,client,openPlan,mode='area'){
  let serial=0;
  async function refresh(){const token=++serial;try{const date=today(),{data,error}=await client.rpc('work_plan_global',{p_week:monday(date)});if(error)throw error;if(token!==serial)return;renderGroups(groups,data,{date,onSelect:(id,key)=>openPlan(id,key),onOpen:id=>openPlan(id)});status.textContent=data.people?.length?'':'No hay planes disponibles.';}catch(e){if(token===serial)status.textContent=mode==='manager'?'No se pudieron consultar los planes. Se actualizarán al regresar al panel.':'No se pudieron consultar los planes. Pulsa Actualizar para reintentar.';}}
  const retry=el('button','↻ Actualizar','plan-team-open');retry.type='button';retry.onclick=refresh;if(mode!=='manager')heading.append(retry);void refresh();
- let renderedDay=today();
- const clock=setInterval(()=>{if(!panel.isConnected){clearInterval(clock);return;}if(!document.hidden&&renderedDay!==today()){renderedDay=today();void refresh();}},30000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderedDay=today();void refresh();}});
- window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===document.getElementById('frame')?.contentWindow&&event.data?.type==='work-plan-changed')void refresh()});
+ let renderedDay=today(),dirty=false;
+ function requestRefresh(){
+  if(document.hidden||document.querySelector('#workspace.embedded,#workspace.selection-mode')){dirty=true;return;}
+  dirty=false;renderedDay=today();void refresh();
+ }
+ document.querySelector('[data-home]')?.addEventListener('click',()=>{if(dirty)queueMicrotask(requestRefresh);});
+ window.addEventListener('online',requestRefresh);
+ const clock=setInterval(()=>{if(!panel.isConnected){clearInterval(clock);return;}if(!document.hidden&&!dirty&&renderedDay!==today())requestRefresh();},30000);
+ document.addEventListener('visibilitychange',requestRefresh);
+ window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===document.getElementById('frame')?.contentWindow&&event.data?.type==='work-plan-changed')requestRefresh()});
 }
 window.CartelPlanTeam={missedLabel,weekPending,weekDone,counts,dailyTasks,isOverdue,isUndated,isUpcoming,upcomingGroups,activeTask,renderGroups,mount,managerView,directPeople,visiblePeople};
 })();
