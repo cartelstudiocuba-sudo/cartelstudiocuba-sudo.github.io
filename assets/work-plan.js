@@ -185,6 +185,12 @@ const taskOrigins={
 function taskOrigin(t){
  if(t.bar_restock===true)return 'bar';
  if(t.incident_action)return t.incident_action==='economic_approve'?'finance':'equipment';
+ // Keep the direct economic workflow after the title starts naming the recipient.
+ if(t.equipment_incident_id&&/^Entregar .+\.$/.test(t.title||'')){
+  if(/ al Manager General\.$/.test(t.title)){
+   if(t.progress_note==='Pendiente recepción física firmada por Manager General')return 'finance';
+  }else if(/ a .+\.$/.test(t.title))return 'finance';
+ }
  if(t.area_debt_id||t.task_source==='finance'||(t.equipment_incident_id&&/^(?:Gestionar recuperación del importe|Seguimiento de entrega económica|Definir destino del equipo|Seguimiento del destino|Entregar equipo al pagador)(?: ·|$)/i.test(t.title||'')))return 'finance';
  if(t.equipment_incident_id||t.equipment_item_id)return 'equipment';
  return 'manual';

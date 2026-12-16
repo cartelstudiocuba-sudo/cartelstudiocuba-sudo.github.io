@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const js=fs.readFileSync('assets/work-plan.js','utf8');
+const origin=vm.runInNewContext('('+js.slice(js.indexOf('function taskOrigin('),js.indexOf('function originIcon('))+')');
+const task={equipment_incident_id:'incident'};
+const payer='Entregar Copas para espumoso a Daniel (Logístico de artista).';
+const manager='Entregar Sombrilla negra plegable para artista al Manager General.';
+assert.equal(origin({...task,title:payer}),'finance');
+assert.equal(origin({...task,title:'Entregar equipo al pagador · Copas para espumoso'}),'finance');
+assert.equal(origin({...task,title:manager}),'equipment');
+assert.equal(origin({...task,title:manager,progress_note:'Pendiente recepción física firmada por Manager General'}),'finance');
+assert.equal(origin({...task,title:manager,incident_action:'physical_receive'}),'equipment');
+assert.equal(origin({title:payer}),'manual');
+assert.equal(origin({...task,title:'Entregar 2 USD de deuda de Daniel al Manager General',area_debt_id:'debt'}),'finance');
+console.log('OK: physical delivery, economic tracking, cash and manual task routing');
