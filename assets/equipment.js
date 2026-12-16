@@ -29,7 +29,44 @@ const currentStatus=p=>p.retired===p.quantity?'retired':p.condition;
 const safePhoto=s=>typeof s==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
 const photoLoader=window.CartelEquipmentPhotos?.create(client);
 const hasPhoto=p=>safePhoto(p?.photo)||p?.has_photo===true;
-async function rpc(name,args={}){const {data,error}=await client.rpc(name,args);if(error)throw error;return data;}
+let equipmentRefresh=null,equipmentOwner=null;
+function expiredEquipmentToken(error){
+ return /\bJWT (?:has )?expired\b/i.test(error?.message||'')||error?.code==='PGRST303'&&/expired/i.test(error.message||'');
+}
+const equipmentLoginError=()=>Error('No se pudo renovar la sesión. Inicia sesión con la misma cuenta y vuelve a intentarlo.');
+function checkEquipmentSession(result){
+ const session=result?.data?.session;
+ if(result?.error||!session?.access_token||!session.user?.id)throw equipmentLoginError();
+ if(equipmentOwner&&equipmentOwner!==session.user.id)throw Error('La cuenta cambió. Vuelve a abrir Equipamiento antes de continuar.');
+ equipmentOwner=session.user.id;
+ return session;
+}
+async function renewEquipmentSession(previous){
+ if(!equipmentRefresh){
+  equipmentRefresh=(async()=>{
+   const current=checkEquipmentSession(await client.auth.getSession());
+   if(current.access_token!==previous.access_token)return current;
+   return checkEquipmentSession(await client.auth.refreshSession());
+  })().finally(()=>{equipmentRefresh=null;});
+ }
+ return equipmentRefresh;
+}
+async function withEquipmentSession(run){
+ let session=checkEquipmentSession(await client.auth.getSession());
+ if(session.expires_at&&session.expires_at*1000<=Date.now()+30000)session=await renewEquipmentSession(session);
+ try{return await run(session);}catch(error){
+  if(!expiredEquipmentToken(error))throw error;
+  const renewed=await renewEquipmentSession(session);
+  if(renewed.user.id!==session.user.id||renewed.access_token===session.access_token)throw equipmentLoginError();
+  try{return await run(renewed);}catch(next){
+   if(expiredEquipmentToken(next))throw Error('La sesión sigue vencida. Revisa la fecha y hora del dispositivo y vuelve a iniciar sesión.');
+   throw next;
+  }
+ }
+}
+async function rpc(name,args={}){
+ return withEquipmentSession(async()=>{const {data,error}=await client.rpc(name,args);if(error)throw error;return data;});
+}
 const pendingOperations=new Map();
 const isEquipmentTimeout=error=>error?.code==='57014'||/statement timeout/i.test(error?.message||'');
 async function retryEquipmentSave(save){
@@ -94,12 +131,9 @@ async function equipmentDeltaRead(client,previous){
 async function readEquipment(force=false){
  let shared=null;
  if(window.parent!==window){try{shared=window.parent.CartelEquipmentShared}catch{}}
- if(shared&&typeof shared.read==='function'){
-  const {data:sessionData,error}=await client.auth.getSession();if(error)throw error;
-  const userId=sessionData?.session?.user?.id;
-  if(userId)return shared.read(userId,force);
- }
- return equipmentDeltaRead(client,ready?data:null);
+ return withEquipmentSession(session=>shared&&typeof shared.read==='function'
+  ?shared.read(session.user.id,force)
+  :equipmentDeltaRead(client,ready?data:null));
 }
 // Reports assigned to the wrong item stay in the audit trail only.
 function equipmentVisibleData(snapshot){
