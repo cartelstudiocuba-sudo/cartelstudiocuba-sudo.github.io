@@ -428,18 +428,39 @@ function openBarBudget(t,refresh){
 function openAreaDebtTask(t,p){
  if(!window.CartelAreaDebts?.openTask){message.textContent='No se pudo abrir la deuda. Actualiza el plan de trabajo.';return;}
  const incidentTask=!t.area_debt_id&&t.equipment_incident_id?t:null;
- window.CartelAreaDebts.openTask({debtId:t.area_debt_id,incidentTask,client,onTechnical:incidentTask?()=>{const popup=taskDialog('Seguimiento de reposición económica','plan-task-menu-dialog');popup.dialog.dataset.taskId=t.id;popup.dialog.dataset.taskWeek=t.week_start;popup.dialog.showModal();openIncidentFromTask(popup.body,t,p,true);}:null,onChanged:()=>{if(window.parent!==window)window.parent.postMessage({type:'equipment-incidents-changed'},location.origin);return load();}});
+ window.CartelAreaDebts.openTask({debtId:t.area_debt_id,incidentTask,client,onTechnical:incidentTask?()=>openDirectIncident(t,p):null,onChanged:()=>{if(window.parent!==window)window.parent.postMessage({type:'equipment-incidents-changed'},location.origin);return load();}});
+}
+let pendingIncident=null;
+function openDirectIncident(t,p){
+ if(busy||pendingIncident?.id===t.id)return;
+ pendingIncident?.cancel();
+ const {dialog,body}=taskDialog(t.incident_action?t.title:'Seguimiento de reposición económica','plan-task-menu-dialog');
+ dialog.dataset.taskId=t.id;dialog.dataset.taskWeek=t.week_start;
+ const source=document.querySelector('dialog[open].plan-task-list-dialog');
+ const release=()=>{
+  document.removeEventListener('keydown',escape,true);
+  source?.removeEventListener('close',cancel);
+  if(pendingIncident?.cancel===cancel)pendingIncident=null;
+ };
+ const cancel=()=>{release();dialog.dispatchEvent(new Event('close'));};
+ const escape=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancel();}};
+ pendingIncident={id:t.id,cancel};
+ document.addEventListener('keydown',escape,true);
+ source?.addEventListener('close',cancel);
+ openIncidentFromTask(body,t,p,true,release);
 }
 function openTaskMenu(t,p){
+ if(pendingIncident){
+  if(pendingIncident.id===t.id)return;
+  pendingIncident.cancel();
+ }
  if(t.area_debt_id){openAreaDebtTask(t,p);return;}
  if(t.incident_action==='evaluate'){
   const params=new URLSearchParams({view:'incidents',incident:t.equipment_incident_id});
   location.assign('/equipamiento.html?'+params);return;
  }
  if(t.equipment_incident_id&&(t.incident_action||taskOrigin(t)==='finance')&&(!t.incident_action||['pending','in_progress'].includes(t.status))){
-  const popup=taskDialog(t.incident_action?t.title:'Seguimiento de reposición económica','plan-task-menu-dialog');
-  popup.dialog.dataset.taskId=t.id;popup.dialog.dataset.taskWeek=t.week_start;
-  popup.dialog.showModal();openIncidentFromTask(popup.body,t,p,true);return;
+  openDirectIncident(t,p);return;
  }
  const {dialog,body}=taskDialog('Detalle de tarea','plan-task-menu-dialog');renderTaskMenu(dialog,body,t,p);dialog.showModal();
 }
@@ -478,7 +499,7 @@ function renderIncidentTask(body,t,p,canEditText){
   }
  }).catch(()=>{if(outer.isConnected)details.append($('p','Consulta los datos actualizados en Abrir incidencia.','plan-note'));});
 }
-function openIncidentFromTask(body,t,p,direct=false){
+function openIncidentFromTask(body,t,p,direct=false,release=null){
  const dialog=body.closest('dialog');if(!dialog||dialog.dataset.incidentMode==='1'||busy)return;
  const header=dialog.querySelector('.plan-dialog-head'),title=header.querySelector('h2'),close=header.querySelector('button'),originalClose=close.onclick;
  dialog.dataset.incidentMode='1';dialog.classList.add('plan-task-incident-mode');dialog.setAttribute('aria-label','Seguimiento de incidencia');title.textContent='Seguimiento de incidencia';close.textContent=direct?'Volver al plan':'Volver a la tarea';close.classList.add('plan-incident-return');
@@ -487,15 +508,28 @@ function openIncidentFromTask(body,t,p,direct=false){
  const cancel=e=>{e.preventDefault();if(childBusy)return;if(mount&&header.hidden)mount.back();else void finish();};
  const cleanup=()=>{mount?.dispose();dialog.removeEventListener('cancel',cancel);dialog.removeEventListener('close',cleanup);};
  const start=async()=>{
-  mount?.dispose();header.hidden=false;const loading=$('p','Cargando seguimiento…','plan-muted plan-incident-loading'),host=$('div','','plan-incident-native-host');host.hidden=true;body.replaceChildren(loading,host);
+  mount?.dispose();header.hidden=false;
+  const host=$('div','','plan-incident-native-host');host.hidden=true;
+  const loading=direct?null:$('p','Cargando seguimiento…','plan-muted plan-incident-loading');
+  const retry=direct&&dialog.open&&body.querySelector('.plan-secondary');
+  if(retry){retry.disabled=true;body.append(host);}
+  else if(loading)body.replaceChildren(loading,host);
+  else body.replaceChildren(host);
+  const active=()=>!returned&&dialog.isConnected&&(dialog.open||release);
+  const reveal=()=>{if(release){release();release=null;dialog.showModal();}};
   try{
    mount=window.CartelIncidentFollowup.mountTask(host,{rpc,task:t,onReturn:result=>{
     if(result==='destination_propose'){dialog.close();return;}
     void finish();
    },onBusy:value=>{childBusy=value;close.disabled=value;},onTitle:value=>dialog.setAttribute('aria-label',value),onChanged:()=>{if(window.parent!==window)window.parent.postMessage({type:'equipment-incidents-changed'},location.origin);void load();}});
    // The mounted form is hidden until its own stylesheet and incident data arrive.
-   await mount.start();if(returned||!dialog.open)return;host.hidden=false;loading.remove();header.hidden=true;
-  }catch(error){if(returned||!dialog.open)return;mount?.dispose();host.remove();loading.textContent=error?.message||'No se pudo cargar el seguimiento.';body.append(btn('Reintentar','plan-secondary',()=>void start()));}
+   await mount.start();if(!active())return;if(retry)body.replaceChildren(host);host.hidden=false;loading?.remove();header.hidden=true;reveal();
+  }catch(error){
+   if(!active())return;
+   mount?.dispose();
+   body.replaceChildren($('p',error?.message||'No se pudo cargar el seguimiento.','plan-muted'),btn('Reintentar','plan-secondary',()=>void start()));
+   reveal();
+  }
  };
  close.onclick=()=>void finish();dialog.addEventListener('cancel',cancel);dialog.addEventListener('close',cleanup,{once:true});void start();
 }

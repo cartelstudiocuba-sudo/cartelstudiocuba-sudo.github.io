@@ -29,7 +29,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  const accordions=[...shadow.querySelectorAll('.incident-control-accordion')];accordions.forEach(a=>a.open=true);
  assert.equal(accordions.length,2);assert.equal(accordions[0].nextElementSibling,accordions[1]);assert.ok(accordions.every(a=>a.open));
  assert.equal(shadow.querySelector('.incident-control-footer').closest('#fields'),null);
- assert.match(shadow.querySelector('link').href,/244-status-menu-glass/);
+ assert.equal(new URL(shadow.querySelector('link').href).pathname+new URL(shadow.querySelector('link').href).search,fs.readFileSync('plan-trabajo.html','utf8').match(/\/assets\/equipment\.css\?v=[^"]+/)[0]);
  const photos=[...shadow.querySelectorAll('.incident-evidence-open')];assert.equal(photos.length,3);assert.equal(photos[0].parentElement.style.getPropertyValue('--evidence-columns'),'3');photos[0].click();
  const gallery=shadow.querySelector('.incident-evidence-viewer[open]');assert.ok(gallery);gallery.querySelector('.incident-evidence-arrow.next').click();assert.equal(gallery.querySelector('a[download]').download,'foto-2.jpg');
  gallery.querySelector('[aria-label="Acercar fotografía"]').click();assert.equal(gallery.querySelector('[aria-label="Restablecer zoom"]').textContent,'150%');gallery.querySelector('[aria-label="Cerrar fotografía"]').click();assert.equal(shadow.querySelector('.incident-evidence-viewer'),null);
