@@ -1615,9 +1615,26 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
 
 .plan-category-group .distribution-line .plan-compact-tools .plan-quick-trash{color:#ff9097;transition:color .15s,background .15s}
 .plan-category-group .distribution-line .plan-compact-tools .plan-quick-trash:is(:hover,:focus-visible){background:#fa47552b;color:#ff6976}
-dialog.plan-dialog.plan-remove-dialog{width:min(390px,92vw);height:auto}
-.plan-remove-dialog .plan-popup-body{display:grid;gap:16px;overflow-wrap:anywhere}
-.plan-remove-actions{display:flex;gap:8px;justify-content:flex-end}
-.plan-remove-actions .plan-remove-confirm{background:#ac2636;color:white;border-color:#fc6876}
-.plan-remove-error{color:#ff9da6}
+dialog.plan-dialog.plan-remove-dialog[open]{
+ position:fixed;inset:0;margin:auto!important;box-sizing:border-box;
+ width:min(392px,calc(100vw - 28px));min-width:0;height:fit-content!important;min-height:0!important;
+ max-height:calc(100dvh - 32px)!important;overflow:auto;display:block;padding:20px;
+ background:linear-gradient(140deg,#32343bf2,#171a21f5);backdrop-filter:blur(24px);
+ border:1px solid #ffffff30;border-radius:22px;box-shadow:0 20px 70px #0008,inset 0 1px #ffffff12;
+}
+dialog.plan-remove-dialog::backdrop{background:#080a105e;backdrop-filter:blur(5px)}
+.plan-remove-dialog .plan-dialog-head{position:static;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0}
+.plan-remove-dialog .plan-dialog-head h2{flex:1;font-size:19px;line-height:1.2;margin:0;letter-spacing:-.35px}
+.plan-remove-symbol{display:grid;place-items:center;flex:0 0 42px;height:42px;border:1px solid #ff7c853d;color:#ff8d94;border-radius:14px;background:#fc49591c}
+.plan-remove-dialog .plan-dialog-head .plan-icon{border:0;border-radius:50%;background:#ffffff0d;box-shadow:none;width:32px;height:32px;min-width:0;min-height:0;padding:0;font-size:20px;color:#d7dce4}
+.plan-remove-dialog .plan-popup-body{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px 0 0;min-height:0;height:auto;overflow-wrap:anywhere}
+.plan-remove-name{display:block;background:#080a103d;border:1px solid #ffffff14;border-radius:12px;padding:13px 14px;color:#f5f6fa;font-size:15px;font-weight:550;line-height:1.4;white-space:normal}
+.plan-remove-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.plan-remove-actions button.plan-secondary{width:100%;margin:0;min-height:44px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff22;color:#f8f9fb;padding:10px 4px;font-size:14px;transition:filter .16s}
+.plan-remove-actions button.plan-remove-confirm{background:linear-gradient(#d73546,#b42032);border-color:#ff7b875c;box-shadow:inset 0 1px #ffffff26,0 3px 12px #9b12272b}
+.plan-remove-dialog button:hover:not(:disabled){filter:brightness(1.15)}
+.plan-remove-dialog button:focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+.plan-remove-error{font-size:13px;color:#ffacb3}
 .plan-remove-error:empty{display:none}
+@media(max-width:370px){dialog.plan-dialog.plan-remove-dialog[open]{padding:15px}.plan-remove-dialog .plan-dialog-head h2{font-size:17px}}
+
