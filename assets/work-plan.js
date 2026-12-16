@@ -920,7 +920,7 @@ function priorityField(form,initial){
  const fieldWrapper=$('div','','plan-priority-field'),value=$('input');value.type='hidden';value.value=initial;
  fieldWrapper.append($('span','Prioridad','plan-priority-field-label'),value);
  const trigger=btn('','plan-priority-choice plan-priority-trigger',e=>showPriorityBubble(e.currentTarget,value.value,key=>{value.value=key;paint();}));trigger.setAttribute('aria-haspopup','menu');
- function paint(){trigger.replaceChildren();paintPriorityOption(trigger,value.value,false);trigger.removeAttribute('aria-pressed');trigger.lastElementChild.textContent='⌄';trigger.setAttribute('aria-label','Prioridad: '+priorities[value.value]);}
+ function paint(){trigger.replaceChildren();paintPriorityOption(trigger,value.value,false);if(form.classList.contains('plan-create-form'))trigger.children[1].textContent=priorities[value.value];trigger.removeAttribute('aria-pressed');trigger.lastElementChild.textContent='⌄';trigger.setAttribute('aria-label','Prioridad: '+priorities[value.value]);}
  paint();fieldWrapper.append(trigger);form.append(fieldWrapper);return value;
 }
 const statusIcons={pending:'◷',in_progress:'↻',done:'✓',cancelled:'×',deleted:'🗑︎'},statusNames={pending:'Pendiente',in_progress:'En proceso',done:'Completada',cancelled:'Cancelada',deleted:'Eliminada'};
@@ -1436,7 +1436,7 @@ async function load(){clearTimeout(resumeTimer);const token=++serial;if(section=
 }
 function field(form,label,n){const l=$('label',label);l.append(n);form.append(l);return n;}
 function select(options,value){const s=$('select');for(const [v,t] of options){const o=$('option',t);o.value=v;s.append(o);}s.value=value;return s;}
-function modal(title,setup,options={}){const dialog=$('dialog','','plan-dialog');dialog.setAttribute('aria-label',title);const head=$('header','','plan-dialog-head');head.append($('h2',title),btn('×','plan-icon',()=>{if(!busy)dialog.close()}));const form=$('form','','plan-form'),error=$('p','','plan-message');error.setAttribute('role','status');const submit=$('button','Guardar','plan-primary');submit.type='submit';const action=setup(form,dialog);form.append(error,submit);dialog.append(head,form);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;submit.disabled=true;error.textContent='Guardando…';try{await action();dialog.close();await load();}catch(e){error.textContent=e.message;}finally{busy=false;submit.disabled=false;}};if(options.liquidDateAnchor)openLiquidDateDialog(dialog,options.liquidDateAnchor);else dialog.showModal();}
+function modal(title,setup,options={}){const dialog=$('dialog','','plan-dialog');dialog.setAttribute('aria-label',title);const head=$('header','','plan-dialog-head');head.append($('h2',title),btn('×','plan-icon',()=>{if(!busy)dialog.close()}));const form=$('form','','plan-form'),error=$('p','','plan-message');error.setAttribute('role','status');const submit=$('button','Guardar','plan-primary');submit.type='submit';const action=setup(form,dialog);if(dialog.classList.contains('plan-create')){submit.textContent='Crear tarea';head.lastElementChild.setAttribute('aria-label','Cerrar');}form.append(error,submit);dialog.append(head,form);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;submit.disabled=true;error.textContent='Guardando…';try{await action();dialog.close();await load();}catch(e){error.textContent=e.message;}finally{busy=false;submit.disabled=false;}};if(options.liquidDateAnchor)openLiquidDateDialog(dialog,options.liquidDateAnchor);else dialog.showModal();}
 // Full-sized date dialog: native modal semantics and original dimensions, with
 // its own transparent SVG flight layer rather than the shared popup zoom.
 function openLiquidDateDialog(dialog,anchor){
@@ -1572,10 +1572,29 @@ function mountTaskReferencePicker(form){
  };
  for(const input of [gallery,camera])input.onchange=()=>{const file=input.files?.[0];input.value='';if(!busy)void pick(file);};
  controls.append(btn('▧ Galería','plan-secondary',()=>{if(!busy)gallery.click();}),btn('▣ Tomar foto','plan-secondary',()=>{if(!busy)camera.click();}),remove);
- block.append(heading,frame,controls,status,gallery,camera);form.append(block);
+ heading.textContent='Foto de referencia';
+ const icons=[
+  ['Galería','<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/>'],
+  ['Tomar foto','<path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/>']
+ ];
+ icons.forEach(([name,path],i)=>{
+  const button=controls.children[i];button.title=name;button.setAttribute('aria-label',name);
+  button.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">'+path+'</svg>';
+ });
+ block.append(heading,controls,frame,status,gallery,camera);form.append(block);
  return {async read(){await pending;if(problem)throw problem;return photo;}};
 }
-function edit(task){const managers=data.people.filter(p=>task?canEditTask(p,task)&&p.user_id===task.worker_id:canCreateTask(p));if(!managers.length)return;modal(task?'Editar tarea':'Nueva tarea',(form,dialog)=>{const worker=field(form,'Trabajador',select(managers.map(p=>[p.user_id,p.full_name+' · '+p.role_title]),task?.worker_id||(managers.some(p=>p.user_id===person)?person:managers[0].user_id)));worker.disabled=!!task||managers.length===1;if(managers.length===1&&managers[0].is_self)worker.parentElement.hidden=true;const taskWeek=task?.week_start||week;const priority=priorityField(form,task?.priority||'normal');const day=field(form,'Distribución inicial',select([['','Por distribuir en la semana'],...Array.from({length:7},(_,i)=>{const d=shift(taskWeek,i);return [d,human(d,{weekday:'long',day:'numeric'})];})],task?.scheduled_on||''));const title=field(form,'Tarea',$('input'));title.required=true;title.maxLength=180;title.value=task?.title||'';const description=field(form,'Indicaciones',$('textarea'));description.maxLength=3000;description.value=task?.description||'';enableTaskDictation(form,dialog,title,'tarea');enableTaskDictation(form,dialog,description,'indicaciones');const reference=task?null:mountTaskReferencePicker(form);const req=task?null:field(form,'Requisito de evidencia',select(requirementOptions,'optional')),budget=task?null:field(form,'¿Requiere presupuesto?',select(budgetRequirementOptions,'null'));return async()=>{const args={p_worker:worker.value,p_week:taskWeek,p_date:day.value||null,p_title:title.value,p_description:description.value,p_priority:priority.value};const photo=reference?await reference.read():null;if(!task)return rpc('work_plan_create_configured',{...args,p_photo:photo,p_requirement:req.value,p_budget:budgetRequirementValue(budget.value)});return rpc('work_plan_assign',{p_id:task?.id||null,...args,p_expected:task?.revision||null});};});}
+function edit(task){const managers=data.people.filter(p=>task?canEditTask(p,task)&&p.user_id===task.worker_id:canCreateTask(p));if(!managers.length)return;modal(task?'Editar tarea':'Nueva tarea',(form,dialog)=>{const worker=field(form,'Trabajador',select(managers.map(p=>[p.user_id,p.full_name+' · '+p.role_title]),task?.worker_id||(managers.some(p=>p.user_id===person)?person:managers[0].user_id)));worker.disabled=!!task||managers.length===1;if(managers.length===1&&managers[0].is_self)worker.parentElement.hidden=true;if(!task){dialog.classList.add('plan-create');form.classList.add('plan-create-form');}
+const taskWeek=task?.week_start||week;const priority=priorityField(form,task?.priority||'normal');const day=field(form,task?'Distribución inicial':'Fecha',select([['',task?'Por distribuir en la semana':'Por distribuir'],...Array.from({length:7},(_,i)=>{const d=shift(taskWeek,i);return [d,human(d,{weekday:'long',day:'numeric'})];})],task?.scheduled_on||''));const title=field(form,'Tarea',$('input'));title.required=true;title.maxLength=180;title.value=task?.title||'';const description=field(form,'Indicaciones',$('textarea'));description.maxLength=3000;description.value=task?.description||'';enableTaskDictation(form,dialog,title,'tarea');enableTaskDictation(form,dialog,description,'indicaciones');const reference=task?null:mountTaskReferencePicker(form);if(!task){
+ for(const [input,name] of [[title,'Nombre de la tarea'],[description,'Indicaciones']]){
+  input.placeholder=name;input.setAttribute('aria-label',name);
+  const label=input.closest('label');label.firstChild.remove();form.insertBefore(label,priority.parentElement);
+ }
+ title.autofocus=true;
+ const schedule=$('div','','plan-create-schedule');form.insertBefore(schedule,priority.parentElement);
+ schedule.append(priority.parentElement,day.parentElement);
+}
+return async()=>{const args={p_worker:worker.value,p_week:taskWeek,p_date:day.value||null,p_title:title.value,p_description:description.value,p_priority:priority.value};const photo=reference?await reference.read():null;if(!task)return rpc('work_plan_create_configured',{...args,p_photo:photo,p_requirement:'optional',p_budget:null});return rpc('work_plan_assign',{p_id:task?.id||null,...args,p_expected:task?.revision||null});};});}
 function configure(task,onlySchedule=false){
  modal('Horario y recordatorios',form=>{
   form.append($('p',task.title,'plan-muted'));
