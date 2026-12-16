@@ -157,7 +157,7 @@ function incidentEvidenceInput(root,list,multiple=true,onChange){
  render();feedback.textContent=summary();return gallery;
 }
 
-const incidentOutcomes={active:[['reviewed','Revisado y funcional'],['repaired','Reparado y funcional'],['cosmetic','Funcional con afectación estética'],['limitations','Funcional con limitaciones temporales'],['preventive','Pendiente de reparación preventiva'],['economic','Pendiente de reposición de su valor'],['accessory','Pendiente de reposición de un accesorio']],inactive:[['diagnosis','Pendiente de diagnóstico técnico'],['repair','Pendiente de reparación'],['repairing','En proceso de reparación'],['spare','Pendiente de adquisición de repuesto'],['replacement','Pendiente de reposición del equipo'],['economic','Pendiente de reposición de su valor'],['retirement','Pendiente de aprobación de baja'],['retired','Baja definitiva aprobada']]};
+const incidentOutcomes={active:[['reviewed','Revisado y funcional'],['repaired','Reparado y funcional'],['cosmetic','Funcional con afectación estética'],['limitations','Funcional con limitaciones temporales'],['preventive','Pendiente de reparación preventiva'],['economic','Pendiente de reposición de su valor'],['accessory','Pendiente de reposición de un accesorio']],inactive:[['diagnosis','Pendiente de diagnóstico técnico'],['repair','Pendiente de reparación'],['repairing','En proceso de reparación'],['spare','Pendiente de adquisición de repuesto'],['replacement','Pendiente de reposición del equipo'],['economic','Pendiente de reposición de su valor'],['retirement','Pendiente de aprobación de baja'],['retired','Baja definitiva']]};
 const incidentNoFollow=new Set(['reviewed','repaired','cosmetic','retired']);
 const incidentEconomicNames={approval:'Pendiente de aprobación del Jefe de Área',pending:'Por cobrar · Jefe de Área',partial:'Cobro parcial · Jefe de Área',destination_pending:'Pagado · Pendiente de destino',paid:'Finalizado',exempt:'Exonerado',rejected:'Rechazado'};
 const obligationNames=Object.fromEntries([...incidentOutcomes.active,...incidentOutcomes.inactive]);
@@ -747,7 +747,7 @@ function incidentV2Action(i,o,action,destination=null){
    trigger.addEventListener('keydown',keys);menu.addEventListener('keydown',keys);
    status.input.addEventListener('change',drawStatus);drawStatus();
   }else{
-   const cell=n('div',null,'incident-resolution-control'),copy=n('span',null,'incident-resolution-copy'),icon=recordIcon('retire');cell.dataset.kind='status';cell.dataset.state='retired';icon.classList.add('incident-resolution-icon');copy.append(n('span','Estado resultante','incident-resolution-caption'),n('strong','Baja definitiva aprobada','incident-resolution-fixed'));cell.append(icon,copy);strip.append(cell);
+   const cell=n('div',null,'incident-resolution-control'),copy=n('span',null,'incident-resolution-copy'),icon=recordIcon('retire');cell.dataset.kind='status';cell.dataset.state='retired';icon.classList.add('incident-resolution-icon');copy.append(n('span','Estado resultante','incident-resolution-caption'),n('strong','Baja definitiva','incident-resolution-fixed'));cell.append(icon,copy);strip.append(cell);
   }
   root.append(strip);
  }

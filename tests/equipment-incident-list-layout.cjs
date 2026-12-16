@@ -11,7 +11,7 @@ w.test.setData({caps:{manage:true},items,containers:[],orders:[],movements:[],in
  {...base,item_id:'wall',id:'cut',problem:'Corte durante montaje',status:'repair',workflow_version:2,operational_state:'active',obligations:[{kind:'preventive',status:'pending',followup_responsible:'Gestor Técnico'}]},
  {...base,id:'void',status:'resolved',archived_at:'2026-12-11',resulting_state:'preventive',history:[{action:'Anulación administrativa'}],problem:'Forro anulado'},
  {...base,id:'legacy',created_at:'2026-12-04',updated_at:'2026-12-05',status:'resolved',workflow_version:1,resulting_state:'repaired',problem:'Tapa reparada'},
- {...base,item_id:'c',id:'closed',created_at:'2026-04-24',updated_at:'2026-12-16',status:'resolved',workflow_version:2,obligations:[{kind:'economic',status:'paid',amount:2,recovered:2,currency:'USD'}]},{...base,id:'old'},{...base,id:'legacy-review',status:'review',problem:'Revisión anterior'},{...base,id:'new',item_id:'b',status:'repair',workflow_version:2,operational_state:'active',obligations:[{kind:'economic',id:'ob',status:'partial',amount:25,recovered:21,currency:'USD',due_on:'2026-12-20',payer:'Julio'}]}]});
+ {...base,item_id:'c',id:'closed',resulting_state:'retired',created_at:'2026-04-24',updated_at:'2026-12-16',status:'resolved',workflow_version:2,obligations:[{kind:'economic',status:'paid',amount:2,recovered:2,currency:'USD'}]},{...base,id:'old'},{...base,id:'legacy-review',status:'review',problem:'Revisión anterior'},{...base,id:'new',item_id:'b',status:'repair',workflow_version:2,operational_state:'active',obligations:[{kind:'economic',id:'ob',status:'partial',amount:25,recovered:21,currency:'USD',due_on:'2026-12-20',payer:'Julio'}]}]});
 w.test.incidentV2List();const $=s=>w.document.querySelector(s),nav=[...w.document.querySelectorAll('.equipment-incident-metric')];
 assert.deepEqual(nav.map(x=>x.querySelector('.incident-guide-copy strong').textContent),['Detectadas','En seguimiento','Reposiciones económicas','Cerradas']);assert.equal(nav[0].querySelector('strong').textContent,'1');assert.equal($('.incident-v2-list-card'),null);assert.match($('.equipment-incident-panel table').textContent,/Nevera.*Daño de rueda/);assert.equal($('.equipment-incident-clickable tbody tr').tabIndex,0);$('.equipment-incident-clickable tbody tr').click();assert.match($('#dialog-title').textContent,/Gestión de incidencia/);
 assert.equal(w.test.equipmentIncidentRecords(items[1]).length,0);
@@ -36,6 +36,7 @@ assert.match($('.equipment-incident-panel').textContent,/Copas para espumoso/);
 assert.equal($('.equipment-incident-metric[aria-pressed=true] strong').textContent,'2');
 const order=$('[aria-label="Orden de incidencias"]');
 assert.equal(order.value,'modified');
+assert.equal($('.incident-closed-list-stage[data-kind=retired]').textContent,'Baja definitiva');
 assert.match($('.equipment-incident-panel tbody tr').textContent,/Copas para espumoso/);
 order.value='created';order.dispatchEvent(new w.Event('change'));
 assert.match($('.equipment-incident-panel tbody tr').textContent,/Tapa reparada/);
