@@ -566,12 +566,25 @@ function compactEconomicPanel(o){
  if(o.destination)wrap.append(economicTextBlock('retire','Destino del equipo',economicDestinations[o.destination.kind]||o.destination.kind),economicInfoRows([['calendar','Fecha',economicDate(o.destination.date)],['person','Recibe',o.destination.recipient||'—'],['shield-check','Autorizado por',o.destination.authorisation?.authorised_name||'—'],['check','Confirmado por',o.destination.actor_name||'—'],['clipboard','Constancia',o.destination.proof_type==='photo'?'Fotografía de la entrega':o.destination.receipt_signed?'Firmada · ver evidencias':'—'],['detail','Observaciones',o.destination.note||'—']]));
  return wrap;
 }
-function economicPanel(o,compact=false){
+function economicPanel(o,compact=false,fold=null){
  if(compact)return compactEconomicPanel(o);
  const wrap=n('section',null,'wide incident-economic-panel'),percent=Number(o.amount)>0?Math.round(Number(o.recovered||0)*100/Number(o.amount)):0,progress=n('progress');progress.max=100;progress.value=percent;progress.setAttribute('aria-label','Recuperación '+percent+'%');
- wrap.append(n('h3',compact?'Acuerdo y pagos':'Reposición económica'),facts([['Responsable del pago',o.payer],...(!compact?[['Valor a recuperar',currencyAmount(o.amount,o.currency)],['Recuperado',currencyAmount(o.recovered,o.currency)],['Saldo pendiente',currencyAmount(obBalance(o),o.currency)]]:[]),['Valor del equipo',currencyAmount(o.equipment_value||0,o.currency)],['Fecha límite',o.due_on],['Seguimiento', ['pending','partial'].includes(o.status)?'Gestor Técnico · Cobro a cargo del Jefe de Área':'Gestor Técnico'],['Prioridad',({normal:'Normal',high:'Alta',urgent:'Urgente',low:'Baja'})[o.priority]||o.priority||'Normal'],['Estado',(incidentEconomicNames[o.status]||o.status)+(overdueOb(o)?' · Vencido':'')]]));if(!compact)wrap.append(progress,n('small',percent+' % recuperado'));
- if(o.description)wrap.append(n('h4','Acuerdo de reposición'),n('p',o.description,'wide'));
- if(o.notes)wrap.append(n('h4','Observaciones'),n('p',o.notes,'wide'));if(o.rejection)wrap.append(n('h4','Motivo del rechazo'),n('p',o.rejection.note,'wide'));wrap.append(n('h4','Historial de pagos'));if(o.payments?.length){const timeline=n('div',null,'incident-economic-payment-timeline');for(const p of [...o.payments].sort((a,b)=>String(a.at||a.date).localeCompare(String(b.at||b.date)))){const row=n('div',null,'incident-economic-payment-row');row.append(recordIcon('check'),n('span',p.date),n('span',p.source==='area_chief'?'Cobro del área':'Pago registrado'),n('span',(p.actor_name||'—')+(p.source==='area_chief'?' · Jefe de Área':'')+(p.note?' · '+p.note:'')),n('strong',currencyAmount(p.amount,p.currency)));timeline.append(row);}wrap.append(timeline);}else wrap.append(n('p','Todavía no se han registrado pagos.','muted'));if(o.destination)wrap.append(n('h4','Destino del equipo'),facts([['Decisión',economicDestinations[o.destination.kind]||o.destination.kind],['Fecha',o.destination.date],['Recibe',o.destination.recipient||'—'],['Autorizado por',o.destination.authorisation?.authorised_name||'—'],['Confirmado por',o.destination.actor_name||'—'],['Constancia',o.destination.proof_type==='photo'?'Fotografía de la entrega':o.destination.receipt_signed?'Firmada · ver evidencias':'—'],['Observaciones',o.destination.note||'—']]));return wrap;
+ if(!fold)wrap.append(n('h3','Reposición económica'));
+ wrap.append(facts([['Responsable del pago',o.payer],...(!compact?[['Valor a recuperar',currencyAmount(o.amount,o.currency)],['Recuperado',currencyAmount(o.recovered,o.currency)],['Saldo pendiente',currencyAmount(obBalance(o),o.currency)]]:[]),['Valor del equipo',currencyAmount(o.equipment_value||0,o.currency)],['Fecha límite',o.due_on],['Seguimiento', ['pending','partial'].includes(o.status)?'Gestor Técnico · Cobro a cargo del Jefe de Área':'Gestor Técnico'],['Prioridad',({normal:'Normal',high:'Alta',urgent:'Urgente',low:'Baja'})[o.priority]||o.priority||'Normal'],['Estado',economicBadge(o).textContent+(overdueOb(o)?' · Vencido':'')]]));if(!compact)wrap.append(progress,n('small',percent+' % recuperado'));
+ const agreement=fold?n('div',null,'route-economic-copy'):wrap;
+ if(o.description)agreement.append(...(fold?[]:[n('h4','Acuerdo de reposición')]),n('p',o.description,'wide'));
+ if(o.notes)agreement.append(n('h4','Observaciones'),n('p',o.notes,'wide'));if(o.rejection)agreement.append(n('h4','Motivo del rechazo'),n('p',o.rejection.note,'wide'));
+ if(fold&&agreement.childElementCount)wrap.append(fold('clipboard','Acuerdo de reposición',agreement));
+ const payments=fold?n('div'):wrap;
+ if(!fold)wrap.append(n('h4','Historial de pagos'));
+ if(o.payments?.length){const timeline=n('div',null,'incident-economic-payment-timeline');for(const p of [...o.payments].sort((a,b)=>String(a.at||a.date).localeCompare(String(b.at||b.date)))){const row=n('div',null,'incident-economic-payment-row');row.append(recordIcon('check'),n('span',p.date),n('span',p.source==='area_chief'?'Cobro del área':'Pago registrado'),n('span',(p.actor_name||'—')+(p.source==='area_chief'?' · Jefe de Área':'')+(p.note?' · '+p.note:'')),n('strong',currencyAmount(p.amount,p.currency)));timeline.append(row);}payments.append(timeline);}else payments.append(n('p','Todavía no se han registrado pagos.','muted'));
+ if(fold)wrap.append(fold('value','Historial de pagos',payments,n('small',String(o.payments?.length||0))));
+ if(o.destination){
+  const destination=facts([['Decisión',economicDestinations[o.destination.kind]||o.destination.kind],['Fecha',o.destination.date],['Recibe',o.destination.recipient||'—'],['Autorizado por',o.destination.authorisation?.authorised_name||'—'],['Confirmado por',o.destination.actor_name||'—'],['Constancia',o.destination.proof_type==='photo'?'Fotografía de la entrega':o.destination.receipt_signed?'Firmada · ver evidencias':'—'],['Observaciones',o.destination.note||'—']]);
+  if(fold)wrap.append(fold('check','Destino del equipo',destination));
+  else wrap.append(n('h4','Destino del equipo'),destination);
+ }
+ return wrap;
 }
 async function incidentV2Detail(i,initialCaps){
  const root=showDialog('Seguimiento de incidencia',null);dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog','incident-control-dialog');
@@ -642,11 +655,19 @@ async function incidentV2Detail(i,initialCaps){
   else if(i.status==='resolved'&&caps.manage){footer.append(b('Archivar','',()=>incidentV2Action(i,null,'archive')));}
  }
  function drawPlanning(){assigned.textContent=selected?.followup_responsible||'Gestor Técnico';const task=planTasks.find(t=>t.id===selected?.task_id);planning.textContent=task?(task.scheduled_on||'Por distribuir'):'Consultar Plan de Trabajo';}
+ function economicRoutePanel(o){
+  const body=economicPanel(o,false,accordion);
+  if(list.length===1&&updates.childElementCount)body.append(accordion('clock','Actualizaciones',updates,n('small',String(updates.childElementCount))));
+  const panel=n('details',null,'incident-control-accordion route-economic'),summary=n('summary');
+  summary.append(n('strong','Reposición económica'),n('small',currencyAmount(o.amount,o.currency)),economicBadge(o),recordIcon('chevron-right'));
+  panel.append(summary,body);
+  return panel;
+ }
  function drawObligations(){
   obligations.replaceChildren();
   if(!list.length){obligations.append(contextNode('check','Estado resultante',obligationNames[i.resulting_state]||i.resulting_state),n('p','Sin acciones de seguimiento registradas.','muted'));updateRouteTail();return;}
   if(open.length>1&&!taskIncidentMode&&!env.getObligationId?.()){const picker=n('label','Seleccionar acción de seguimiento','incident-control-selector');picker.append(select(open.map(o=>[o.id,obligationNames[o.kind]||o.kind]),selected?.id||'',v=>{selected=open.find(o=>o.id===v);drawObligations();drawPlanning();drawActions();}));obligations.append(picker);}
-  for(const o of (taskIncidentMode&&requestedTask&&selected?[selected]:list)){const panel=o.kind==='economic'?economicPanel(o):n('section',null,'incident-control-obligation');panel.dataset.selected=String(o===selected);if(o.kind!=='economic'){
+  for(const o of (taskIncidentMode&&requestedTask&&selected?[selected]:list)){const panel=o.kind==='economic'?economicRoutePanel(o):n('section',null,'incident-control-obligation');panel.dataset.selected=String(o===selected);if(o.kind!=='economic'){
    const title=n('div',null,'incident-control-obligation-title');title.append(n('strong',o.kind==='retirement'?'Solicitud de baja':obligationNames[o.kind]||o.kind),badge(isObOpen(o)?'Pendiente':'Resuelta','incident-control-obligation-state'));panel.append(title);if(o.kind==='retirement'){const stage=o.retirement_stage||(isObOpen(o)?'requested':'received'),steps=[['requested','Pendiente de autorización','Jefe de Área'],['approved','Pendiente de entrega física y firma','Gestor Técnico → Manager General'],['received','Baja definitiva','Inventario actualizado']],current=Math.max(0,steps.findIndex(x=>x[0]===(stage==='handed_over'?'approved':stage))),route=n('div',null,'retirement-followup-steps');for(const [index,[key,label,who]] of steps.entries()){const row=n('div',null,'retirement-followup-step');row.dataset.phase=index<current||stage==='received'?'done':index===current?'current':'future';row.append(recordIcon(index<current||stage==='received'?'check':index===2?'retire':index===1?'transfer':'shield-check'),n('div',null,'retirement-followup-copy'),recordIcon('chevron-right'));const stepCopy=row.children[1];
    if(key==='requested'&&row.dataset.phase==='done'){
     const auth=o.retirement_authorisation||[...events].reverse().find(h=>h.action==='retirement_authorise'&&h.obligation_id===o.id)||{};
@@ -791,7 +812,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=296-gris';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=304-desplegable';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
