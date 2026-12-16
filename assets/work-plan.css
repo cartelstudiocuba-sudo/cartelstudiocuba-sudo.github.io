@@ -1482,3 +1482,24 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
  .plan-team-today time{grid-column:1/3}
  .plan-team-today strong,.plan-team-today time{font-size:11px}
 }
+
+/* Por distribuir · tareas añadidas manualmente */
+.plan-category-group[data-origin=manual] :is(.plan-origin-group-rows,.plan-category-more)[hidden],
+.plan-category-group .manual-line[hidden]{display:none!important}
+.plan-category-group[data-origin=manual] .plan-origin-group-heading{display:flex;align-items:center;flex-wrap:nowrap;gap:6px}
+.plan-category-group[data-origin=manual] .plan-category-heading-label{flex:1;min-width:0;white-space:normal;line-height:1.24}
+.plan-category-group[data-origin=manual] .plan-origin-group-count{white-space:nowrap}
+.plan-category-group .manual-fold,.plan-category-group .manual-line>.manual-dot{display:grid;place-items:center;align-self:center;min-width:0;width:36px;height:36px;min-height:0;flex:none;margin:0;border:0;border-radius:9px;background:transparent;box-shadow:none;padding:0;color:white;opacity:1}
+.manual-fold[aria-expanded=false] svg{transform:rotate(-90deg)}
+.plan-category-group .plan-compact-row.manual-line{grid-template-columns:36px minmax(0,1fr) auto;min-height:40px}
+.plan-category-group .manual-line:has(>.plan-agenda-grip,>.plan-grip){grid-template-columns:26px 32px minmax(0,1fr) auto}
+.plan-category-group .manual-line>.manual-dot:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--dot,#a2aab6)}
+.manual-line[data-priority=urgent]{--dot:#ff564e}
+.manual-line[data-priority=high]{--dot:#ff9c21}
+.manual-line[data-priority=normal]{--dot:#54aeff}
+.manual-line[data-priority=low]{--dot:#50d59c}
+.plan-category-group .manual-line>.plan-compact-title{min-width:0;width:100%;padding:7px 4px;text-align:left;white-space:normal;height:auto}
+.plan-category-group .manual-line>.plan-compact-title span{white-space:normal;overflow-wrap:anywhere}
+.plan-category-group .manual-line:hover,.plan-category-group .manual-line:focus-within,.plan-category-group .manual-fold:hover{background:#ffffff0b}
+.plan-category-group .manual-line .plan-quick-date:not(:disabled):hover{color:#ffda03}
+@media(max-width:560px){.plan-category-group[data-origin=manual] .plan-origin-group-heading{padding:6px;font-size:13px}.plan-category-group[data-origin=manual] .plan-origin-group-heading>.plan-task-origin{display:none}.plan-category-group .manual-line .plan-compact-tools button{height:42px;width:42px}}
