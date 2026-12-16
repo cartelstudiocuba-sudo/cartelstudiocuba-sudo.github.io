@@ -295,6 +295,11 @@ function appendCategoryNavigator(target,rows,empty,renderRow=inlineTask,context=
  for(const origin of nonempty){
   const items=itemsByOrigin.get(origin),group=$('section','','plan-origin-group plan-category-group'),header=$('h3','','plan-origin-group-heading'),icon=originIcon(origin),label=$('span',undatedOriginLabels[origin],'plan-category-heading-label'),count=$('span',String(items.length)+(items.length===1?' tarea':' tareas'),'plan-origin-group-count'),body=$('div','','plan-origin-group-rows');
   group.dataset.origin=origin;group.id='plan-category-'+serial+'-'+origin;icon.setAttribute('aria-hidden','true');header.append(icon,label,count);
+  if(origin==='equipment'||origin==='bar'){
+   const note=$('small','(generadas automáticamente)','plan-origin-note');
+   note.style.cssText='display:inline-block;font-size:0.82em;font-weight:400;color:#b8c8db;line-height:1.3;white-space:normal';
+   label.append(' ',note);
+  }
   if(origin==='manual'){
    const toggle=btn('','manual-fold',()=>{
     body.hidden=!body.hidden;
