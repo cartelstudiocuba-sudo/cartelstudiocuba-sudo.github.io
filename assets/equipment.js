@@ -2585,11 +2585,12 @@ function followupSummaryCard(i,preferred){
 }
 function incidentV2List(){
  const nav=n('div',null,'equipment-incident-metrics incident-guide-nav'),result=n('section',null,'equipment-incident-panel'),rows=data.incidents||[];
- const economic=rows.flatMap(i=>(i.obligations||[]).filter(o=>o.kind==='economic').map(o=>({i,o})));
+ const economic=rows.filter(i=>!i.archived_at&&i.status!=='resolved')
+  .flatMap(i=>(i.obligations||[]).filter(o=>o.kind==='economic'&&isObOpen(o)).map(o=>({i,o})));
  const navigation=[
   ['detected','Detectadas','warning',rows.filter(i=>i.status==='detected').length,'Problemas recién registrados, aún pendientes de evaluar.','Incidencias'],
   ['repair','En seguimiento','tool',rows.filter(i=>incidentListGroup(i.status)==='repair').length,'Incidencias evaluadas con acciones por completar.','Incidencias'],
-  ['economic','Reposiciones económicas','value',economic.filter(({o})=>isObOpen(o)).length,'Responsabilidades económicas en aprobación, cobro o cierre.','Activas'],
+  ['economic','Reposiciones económicas','value',economic.length,'Responsabilidades económicas en aprobación, cobro o cierre.','Activas'],
   ['resolved','Cerradas','check',rows.filter(i=>i.status==='resolved').length,'Incidencias resueltas, sin obligaciones pendientes.','Incidencias']
  ];
  if(status&&['detected','review','repair','resolved','economic'].includes(status))incidentV2Mode=incidentListGroup(status);
