@@ -1580,11 +1580,5 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
  #work-plan .plan-inline-missed .plan-repeat-missed{font-size:10px;padding:2px 4px}
 }
 
-#work-plan .plan-row-weekday,.plan-task-list-dialog .plan-row-weekday{display:inline-flex;align-items:center;flex:0 0 43px;box-sizing:border-box;height:20px;border-right:1px solid #ffffff38;color:#ffda03;font:750 12px/1 system-ui;letter-spacing:.035em;white-space:nowrap}
-.plan-quick-task .plan-popup-task-copy.plan-finished-copy{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
-.plan-finished-copy>strong{min-width:0}
-.plan-finished-date{display:inline-flex;align-items:center;padding:3px 7px;border-radius:7px;background:#28b56c24;color:#8de9b4;font:600 11px/1.3 system-ui;white-space:nowrap}
-@media(max-width:540px){
- #work-plan .plan-row-weekday,.plan-task-list-dialog .plan-row-weekday{flex-basis:34px;font-size:11px}
- .plan-finished-date{font-size:10px}
-}
+#work-plan .plan-inline-list .plan-popup-task.plan-quick-task.plan-new-workday,
+.plan-task-popup-list .plan-new-workday{border-top:1px solid #ffda034d}
