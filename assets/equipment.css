@@ -3623,3 +3623,37 @@ dialog#editor:has(.destination-task) footer button:active{transform:scale(.97)}
  dialog#editor:has(.destination-task) footer:has(.destination-secondary) #cancel{grid-column:1/-1;grid-row:2}
  .destination-task{padding:10px}
 }
+
+/* Ficha compacta de destino y autorización */
+dialog#editor.incident-economic-dialog:has(.destination-task,.economic-destination-picker) :is(#form,#fields){flex:0 1 auto!important;height:auto!important;min-height:0}
+dialog#editor.incident-economic-dialog:has(.destination-task,.economic-destination-picker) .dialog-head{background:none;border:0;box-shadow:none;padding:0 0 10px}
+dialog#editor.incident-economic-dialog:has(.destination-task,.economic-destination-picker) .dialog-head h2{font-size:18px}
+dialog#editor.incident-economic-dialog:has(.destination-task,.economic-destination-picker) .incident-workflow-hero{display:flex;gap:10px;align-items:center;padding:8px;border:0;background:#ffffff0c;border-radius:12px}
+dialog#editor.incident-economic-dialog:has(.destination-task,.economic-destination-picker) .incident-workflow-photo{width:52px;height:52px;flex:0 0 52px}
+dialog#editor.incident-economic-dialog:has(.destination-task,.economic-destination-picker) .equipment-move-copy{display:grid;flex:1;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;align-items:center}
+dialog#editor.incident-economic-dialog:has(.destination-task,.economic-destination-picker) .equipment-move-copy strong{font-size:14px;overflow-wrap:anywhere}
+dialog#editor.incident-economic-dialog:has(.destination-task,.economic-destination-picker) .equipment-move-copy small{grid-column:1;font-size:12px}
+dialog#editor.incident-economic-dialog:has(.destination-task,.economic-destination-picker) .equipment-incident-badge{grid-column:2;grid-row:1/3;background:#ffda0315;color:#ffe78c;border:0;border-radius:18px;font-size:11px;font-weight:500;padding:5px 8px}
+dialog#editor.incident-economic-dialog:has(.compact-review) #fields{gap:6px;padding:0 1px 2px;scrollbar-gutter:auto}
+#editor .compact-review{background:none;border:0;padding:6px 2px;gap:6px}
+#editor .compact-review p{font-weight:400;font-size:14px;line-height:1.45;color:#f2f5fb}
+#editor .compact-review .destination-reason{font-size:13px;color:#c1ccdb}
+#editor .compact-review strong{font-weight:700}
+#editor .review-note[hidden]{display:none!important}
+#editor .review-note textarea{display:block;width:100%;font-weight:400;margin-top:5px;box-sizing:border-box}
+dialog#editor.incident-economic-dialog .review-question{font-size:16px;color:#ffda03;margin:6px 0 0;padding:11px 0 0;border-top:1px solid #ffffff26}
+dialog#editor.incident-economic-dialog:has(.destination-task) .economic-accordion{background:#ffffff08;border:1px solid #ffffff24;border-radius:10px}
+dialog#editor.incident-economic-dialog:has(.destination-task) .economic-accordion-summary{padding:7px 10px;min-height:36px;gap:9px;grid-template-columns:18px 1fr 16px}
+dialog#editor.incident-economic-dialog:has(.destination-task) :is(.economic-accordion-icon,.economic-accordion-arrow){background:none;border:0;width:17px;height:18px;color:#ffda03}
+dialog#editor.incident-economic-dialog:has(.destination-task) .economic-accordion-arrow{color:#c2cfde}
+dialog#editor.incident-economic-dialog:has(.compact-review) footer{border:0;margin:0;padding:8px 0 0;grid-template-columns:1fr .85fr 1.2fr;gap:6px}
+dialog#editor.incident-economic-dialog:has(.compact-review) footer #cancel{grid-column:auto;grid-row:auto}
+dialog#editor.incident-economic-dialog:has(.compact-review) footer button{font-size:clamp(11px,3vw,12px);line-height:1.2;border-radius:10px;height:auto}
+dialog#editor.incident-economic-dialog:has(.compact-review) footer .destination-secondary button{background:#ff727215;border:1px solid #ff97974a;color:#ffb7bc}
+dialog#editor.incident-economic-dialog:has(.compact-review) footer #save{background:#ffda03;color:#191919}
+@media(max-width:370px){dialog#editor.incident-economic-dialog:has(.destination-task) .equipment-incident-badge{grid-column:1;grid-row:auto;justify-self:start;padding:2px 6px}}
+dialog#editor.incident-economic-dialog:has(.compact-review) #form{padding:0!important;margin:0!important;gap:0}
+dialog#editor.incident-economic-dialog:has(.compact-review) footer{min-height:0!important;height:auto!important;padding:8px 0 0!important}
+dialog#editor.incident-economic-dialog:has(.compact-review) .incident-workflow-photo .equipment-record-photo-open{inset:0!important;width:100%!important;height:100%!important;background:transparent!important;box-shadow:none;border:0;cursor:zoom-in}
+dialog#editor.incident-economic-dialog:has(.compact-review) .equipment-record-photo-open svg{opacity:0}
+dialog#editor.incident-economic-dialog:has(.compact-review) .equipment-record-photo-open:is(:hover,:focus-visible) svg{opacity:1;background:#172132;border-radius:6px}

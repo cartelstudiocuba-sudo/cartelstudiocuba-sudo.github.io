@@ -314,11 +314,16 @@ function destinationTask(i,o,review){
  root.append(hero,panel);
  $('cancel').textContent=taskIncidentMode?'Volver a la tarea':env.requestMode?'Volver a Solicitudes':'Volver';
  if(review){
-  const lead=n('p','El Gestor Técnico'+(plan.proposed_name?' ('+plan.proposed_name+')':'')+' solicita su autorización para dar de baja este equipo y entregarlo ');
-  lead.append(n('strong',worker?'a '+o.payer:'al Manager General'),'.');
-  const question=n('h3','¿Aprueba esta solicitud?');
-  panel.append(lead,n('p','Motivo de la baja · '+plan.note,'destination-reason'),question);
-  const box=n('div');box.hidden=true;panel.append(box);
+  panel.classList.add('compact-review');
+  const lead=n('p');
+  if(plan.proposed_name)lead.append(n('strong',plan.proposed_name),', Gestor Técnico, ');
+  else lead.append('El Gestor Técnico ');
+  lead.append('solicita dar de baja este equipo y entregarlo ',worker?'a ':'al ',n('strong',worker?o.payer:'Manager General'),'.');
+  panel.append(lead,n('p','Motivo · '+plan.note,'destination-reason'));
+  economicMenus(root,i,o,getEpoch());
+  const box=n('div',null,'review-note');box.hidden=true;root.append(box);
+  const question=n('h3','¿Aprueba esta solicitud?','review-question');
+  root.append(question);
   reason=field(box,'Motivo del rechazo','note','','textarea',{wide:true});
   reason.placeholder='Indique al Gestor Técnico qué debe corregir.';reason.maxLength=2000;
   const group=n('div',null,'incident-workflow-actions destination-secondary');
@@ -352,7 +357,7 @@ function destinationTask(i,o,review){
   signature=signaturePad(pad);panel.append(pad,picture);
   save.textContent=worker?'Confirmar entrega':'Confirmar recepción';
  }
- economicMenus(root,i,o,getEpoch());
+ if(!review)economicMenus(root,i,o,getEpoch());
 }
 async function economicDetail(i,o){
  const plan=o.destination_plan;
@@ -682,7 +687,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=283-entrega';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=284-cristal';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
@@ -704,6 +709,7 @@ function mountTask(host,options){
  const active=()=>!disposed&&host.isConnected;
  function showDialog(title,submit){
   epoch++;action=submit;returnTo=null;
+  host.classList.toggle('compact-disposition',['Solicitud de baja','Entrega al trabajador','Recepción del equipo','Definir destino del equipo'].includes(title));
   host.classList.toggle('destination-active',title==='Definir destino del equipo');editor.className='';$('dialog-title').textContent=title;onTitle(title);
   $('fields').replaceChildren();$('form-error').textContent='';form.querySelector('.incident-workflow-actions')?.remove();
   $('cancel').textContent='Volver';$('cancel').hidden=false;$('save').textContent='Guardar';$('save').hidden=!submit;$('save').disabled=false;
