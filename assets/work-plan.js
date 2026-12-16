@@ -204,10 +204,29 @@ function originIcon(origin){
  return badge;
 }
 function taskOriginIcon(t){return originIcon(taskOrigin(t));}
-function inlineTask(t){
+function inlineTask(t,compact=false){
  const p=data.people.find(x=>x.user_id===t.worker_id);if(!p)return null;
  const row=$('article','','plan-popup-task plan-quick-task');row.dataset.priority=t.priority;
  const open=btn('','plan-quick-task-open',()=>openTaskMenu(t,p)),text=$('span','','plan-popup-task-copy');text.append($('strong',t.title));
+ const editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
+ const flag=btn('','plan-quick-flag',e=>editTaskPriority(t,e.currentTarget));flag.setAttribute('aria-haspopup','menu');flag.dataset.priority=t.priority;flag.append(priorityFlagIcon(t.priority));flag.setAttribute('aria-label','Prioridad: '+priorities[t.priority]+'. Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
+ if(compact){
+  row.className='plan-compact-row';
+  open.className='plan-compact-title';open.title=t.title;
+  open.replaceChildren($('span',t.title));
+  const arrow=btn('›','plan-compact-arrow',()=>{
+   if(!t.area_debt_id&&!t.incident_action&&!t.equipment_incident_id&&!t.bar_restock){openTaskMenu(t,p);return;}
+   const {dialog,body}=taskDialog('Detalle de tarea','plan-compact-options');
+   body.append($('h3',t.title,'plan-task-menu-title'),$('p',p.full_name+' · '+labels[t.status],'plan-muted'));
+   if(!t.incident_action&&!t.area_debt_id&&assignmentPeople(t).length>1)body.append(btn('Cambiar responsable','plan-secondary',()=>{dialog.close();editTaskAssignee(t)}));
+   if(editable&&!t.incident_action&&!t.area_debt_id)body.append(btn('Cambiar estado','plan-secondary',()=>{dialog.close();editTaskStatus(t,arrow)}));
+   if(editable)body.append(btn('Asignar fecha','plan-secondary',()=>{dialog.close();editTaskDate(t,false,arrow)}));
+   body.append(btn('Abrir tarea','plan-primary',()=>{dialog.close();openTaskMenu(t,p)}));
+   dialog.showModal();
+  });
+  arrow.setAttribute('aria-label','Detalle de '+t.title);
+  row.replaceChildren(flag,open,arrow);return row;
+ }
  const meta=$('span','','plan-card-tags');
  if(overdueTask(t)){
   const day=today(),days=(Date.parse(day)-Date.parse(t.scheduled_on))/86400000;
@@ -217,8 +236,7 @@ function inlineTask(t){
  }
  if(t.completed_on&&t.scheduled_on!==t.completed_on)meta.append($('span','Completada el '+human(t.completed_on,{day:'numeric',month:'short'}),'plan-card-date'));
  if(t.start_time)meta.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)meta.append($('span',p.full_name,'plan-card-date'));if(meta.childElementCount)text.append(meta);open.append(taskOriginIcon(t),text);row.append(open);
- const quick=$('div','','plan-quick-actions'),editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
- const flag=btn('','plan-quick-flag',e=>editTaskPriority(t,e.currentTarget));flag.setAttribute('aria-haspopup','menu');flag.dataset.priority=t.priority;flag.append(priorityFlagIcon(t.priority));flag.setAttribute('aria-label','Prioridad: '+priorities[t.priority]+'. Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
+ const quick=$('div','','plan-quick-actions');
  const date=btn('','plan-quick-date',e=>editTaskDate(t,false,e.currentTarget));date.setAttribute('aria-haspopup','dialog');date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
  if(!t.incident_action&&!t.area_debt_id&&assignmentPeople(t).length>1){const assigned=btn('','plan-quick-assignment',()=>editTaskAssignee(t));assigned.setAttribute('aria-label','Asignado a '+assignmentRole(p)+'. Cambiar responsable');assigned.setAttribute('aria-haspopup','dialog');assigned.append(assignmentIcon(),$('span',assignmentRole(p)),$('span','⌄','plan-state-chevron'));quick.append(assigned);}
  quick.append(flag);
@@ -247,7 +265,7 @@ function appendCategoryNavigator(target,rows,empty,renderRow=inlineTask,context=
  for(const origin of nonempty){
   const items=itemsByOrigin.get(origin),group=$('section','','plan-origin-group plan-category-group'),header=$('h3','','plan-origin-group-heading'),icon=originIcon(origin),label=$('span',undatedOriginLabels[origin],'plan-category-heading-label'),count=$('span',String(items.length)+(items.length===1?' tarea':' tareas'),'plan-origin-group-count'),body=$('div','','plan-origin-group-rows');
   group.dataset.origin=origin;group.id='plan-category-'+serial+'-'+origin;icon.setAttribute('aria-hidden','true');header.append(icon,label,count);
-  const taskNodes=[];for(const t of items){const row=renderRow(t);if(row){taskNodes.push(row);body.append(row);}}
+  const taskNodes=[];for(const t of items){const row=renderRow===inlineTask?inlineTask(t,true):renderRow(t);if(row){taskNodes.push(row);body.append(row);}}
   if(!taskNodes.length)continue;
   const more=$('button','','plan-category-more');more.type='button';more.hidden=taskNodes.length<=4;more.setAttribute('aria-controls',group.id+'-rows');body.id=group.id+'-rows';
   function paint(){const expanded=state.expanded.has(origin);taskNodes.forEach((node,index)=>{node.hidden=!expanded&&index>=4;});more.setAttribute('aria-expanded',String(expanded));more.textContent=more.hidden?'':expanded?'− Mostrar menos':'+ Ver '+(taskNodes.length-4)+' '+(taskNodes.length-4===1?'tarea':'tareas')+' más';}

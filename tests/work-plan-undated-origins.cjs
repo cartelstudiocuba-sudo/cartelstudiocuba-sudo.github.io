@@ -4,7 +4,7 @@ w.$=(tag,text='',cls='')=>{const e=d.createElement(tag);e.textContent=text;e.cla
 w.rank={urgent:0,high:1,normal:2,low:3,none:4};
 w.inlineTask=t=>{const row=w.$('article',t.title);row.dataset.id=t.id;row.dataset.priority=t.priority;return row};
 const src=fs.readFileSync('assets/work-plan.js','utf8');
-w.eval(src.slice(src.indexOf('const taskOrigins='),src.indexOf('function inlineTask(t)'))+'\n'+src.slice(src.indexOf('const undatedOriginLabels='),src.indexOf('function startMetricIcon(')));
+w.eval(src.slice(src.indexOf('const taskOrigins='),src.indexOf('function inlineTask(t,compact=false)'))+'\n'+src.slice(src.indexOf('const undatedOriginLabels='),src.indexOf('function startMetricIcon(')));
 const items=[
 {id:'mnone',title:'Manual sin prioridad',priority:'none'},
 {id:'enormal',title:'Reparación',equipment_incident_id:'i',priority:'normal'},

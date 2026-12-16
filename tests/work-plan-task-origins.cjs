@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const s=fs.readFileSync('assets/work-plan.js','utf8');
-const start=s.indexOf('const taskOrigins='),end=s.indexOf('function inlineTask(t)');
+const start=s.indexOf('const taskOrigins='),end=s.indexOf('function inlineTask(t,compact=false)');
 function element(){return {dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v}}}
 const ctx={ $:element};vm.createContext(ctx);vm.runInContext(s.slice(start,end),ctx);
 const examples=[
