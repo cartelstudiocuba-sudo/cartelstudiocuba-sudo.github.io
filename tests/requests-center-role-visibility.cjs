@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('jsdom');
 (async()=>{
  const w=new JSDOM(fs.readFileSync('solicitudes.html','utf8'),{url:'https://example.test/solicitudes.html',runScripts:'outside-only'}).window;
- const calls=[];w.CartelLoad={createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'tech'}}})},rpc:async name=>{calls.push(name);return {data:{home_role:'gestor_tecnico'},error:null};}})};
+ const calls=[];w.CartelLoad={deadline:fn=>fn(),createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'tech'}}})},rpc:async name=>{calls.push(name);return {data:{home_role:'gestor_tecnico'},error:null};}})};
  w.eval(fs.readFileSync('assets/requests-center.js','utf8'));const api=w.CartelRequestsCenter;
  for(const role of ['gestor_tecnico','administrador','gestor_operativo_audiovisual',null])assert.equal(api.canAccess({home_role:role}),false);
  for(const role of ['jefe_audiovisuales','jefe_grafica','manager_general'])assert.equal(api.canAccess({home_role:role}),true);

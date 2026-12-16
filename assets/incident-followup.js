@@ -326,7 +326,7 @@ async function economicDetail(i,o){
  let caps={};try{caps=await rpc('incident_v2_caps')||{};}catch{if(epoch===getEpoch())actions.append(n('p','No se pudieron consultar los permisos. Cierra y vuelve a abrir esta reposición.'));}if(epoch!==getEpoch())return;
  function enable(fn){if(!primary)return;primary.disabled=false;primary.title='';primary.onclick=fn;}
  function unavailable(message){actions.append(n('p',message,'incident-economic-permission'));if(primary){primary.remove();primary=null;}}
- if(o.status==='approval'){if(caps.economic_approve||caps.approve){enable(()=>incidentV2Action(i,o,'approve'));if(caps.approve&&custody===0)actions.append(b('Exonerar responsabilidad','',()=>incidentV2Action(i,o,'exempt')));}else unavailable('Pendiente de aprobación del Jefe de Área Audiovisual. Desde este perfil no puedes aprobarla.');}
+ if(o.status==='approval'){if(caps.economic_approve||caps.approve){enable(()=>incidentV2Action(i,o,'approve'));if(env.getObligationId?.())actions.append(b('Rechazar reposición','',()=>incidentV2Action(i,o,'reject')));if(caps.approve&&custody===0)actions.append(b('Exonerar responsabilidad','',()=>incidentV2Action(i,o,'exempt')));}else unavailable('Pendiente de aprobación del Jefe de Área Audiovisual. Desde este perfil no puedes aprobarla.');}
  if(['pending','partial'].includes(o.status)){if(caps.finance)enable(()=>incidentV2Action(i,o,'payment'));else unavailable('El Jefe de Área registra los cobros firmados en Deudas del área. Finanzas puede registrar los pagos que reciba directamente.');if(caps.approve&&custody===0)actions.append(b('Exonerar responsabilidad','',()=>incidentV2Action(i,o,'exempt')));}
  if(o.status==='destination_pending'&&custody===0){
   const plan=o.destination_plan,finished=o.destination;
@@ -337,7 +337,7 @@ async function economicDetail(i,o){
    if(caps.manage)main('Definir destino',()=>chooseEconomicDestination(i,o));
   }else if(plan.stage==='proposed'){
    actions.append(n('p',economicDestinations[plan.kind]+' · '+plan.note));
-   if(caps.destination_chief){actions.append(b('Rechazar propuesta','',()=>incidentV2Action(i,o,'destination_reject')));main('Autorizar baja',()=>incidentV2Action(i,o,'destination_approve'));}
+   if(caps.destination_chief){footer.append(b('Rechazar propuesta','',()=>incidentV2Action(i,o,'destination_reject')));main('Autorizar baja',()=>incidentV2Action(i,o,'destination_approve'));}
    else actions.append(n('p','El Jefe de Área debe autorizar la baja antes de que se retire la unidad.'));
   }else if(plan.stage==='approved'){
    actions.append(n('p',economicDestinations[plan.kind]+' · '+plan.note));
@@ -468,8 +468,8 @@ async function incidentV2Detail(i){
  if(env.planTasks){planTasks=env.planTasks();drawPlanning();}else if(list.some(o=>o.task_id)){const monday=new Date(today()+'T12:00:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);void rpc('work_plan_global',{p_week:monday.toISOString().slice(0,10)}).then(plan=>{if(epoch!==getEpoch())return;planTasks=[...(plan?.global||[]),...(plan?.tasks||[])];drawPlanning();}).catch(()=>{});}
 }
 function incidentV2Action(i,o,action,destination=null){
- const labels={retirement_reject:'Rechazar baja',retirement_authorise:'Autorizar baja',retirement_handover:'Confirmar entrega y baja',retirement_receive:'Confirmar entrega y baja',destination:'Confirmar recepción física',destination_propose:'Proponer destino del equipo',destination_approve:'Autorizar baja',destination_reject:'Rechazar propuesta',payment:'Registrar pago',approve:'Aprobar responsabilidad económica',exempt:'Exonerar responsabilidad',resolve:'Registrar resolución',update:'Registrar avance',note:'Registrar avance',archive:'Archivar incidencia',add:'Añadir obligación'},op=crypto.randomUUID(),evidence=[];let receiptSignature=null;
- const root=showDialog(labels[action],async()=>{if(pendingIncidentEvidence.has(evidence))throw Error('Espera a que se compriman las fotografías.');const payload=values();if(action==='destination_propose')payload.destination=destination;if(action==='destination'){payload.destination=destination;if(destination==='deliver')payload.recipient=o.payer;if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(['retirement_handover','retirement_receive'].includes(action)){if(!String(payload.recipient||'').trim())throw Error('Indica el nombre de quien recibe el equipo.');if(!String(payload.recipient_role||'').trim())throw Error('Indica el cargo de quien recibe el equipo.');if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(action==='resolve'){payload.operational_state=o.kind==='retirement'?'inactive':'active';payload.resulting_state=o.kind==='retirement'?'retired':payload.resulting_state;}await rpc('incident_v2_change',{p_incident:i.id,p_data:{...payload,evidence,action,obligation_id:o?.id,operation_id:op}});});
+ const labels={retirement_reject:'Rechazar baja',retirement_authorise:'Autorizar baja',retirement_handover:'Confirmar entrega y baja',retirement_receive:'Confirmar entrega y baja',destination:'Confirmar recepción física',destination_propose:'Proponer destino del equipo',destination_approve:'Autorizar baja',destination_reject:'Rechazar propuesta',payment:'Registrar pago',approve:'Aprobar responsabilidad económica',reject:'Rechazar reposición',exempt:'Exonerar responsabilidad',resolve:'Registrar resolución',update:'Registrar avance',note:'Registrar avance',archive:'Archivar incidencia',add:'Añadir obligación'},op=crypto.randomUUID(),evidence=[];let receiptSignature=null;
+ const root=showDialog(labels[action],async()=>{if(pendingIncidentEvidence.has(evidence))throw Error('Espera a que se compriman las fotografías.');const payload=values();if(action==='destination_propose')payload.destination=destination;if(['destination_approve','destination_reject'].includes(action))payload.proposal_at=o.destination_plan?.proposed_at;if(action==='destination'){payload.destination=destination;if(destination==='deliver')payload.recipient=o.payer;if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(['retirement_handover','retirement_receive'].includes(action)){if(!String(payload.recipient||'').trim())throw Error('Indica el nombre de quien recibe el equipo.');if(!String(payload.recipient_role||'').trim())throw Error('Indica el cargo de quien recibe el equipo.');if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(action==='resolve'){payload.operational_state=o.kind==='retirement'?'inactive':'active';payload.resulting_state=o.kind==='retirement'?'retired':payload.resulting_state;}await rpc('incident_v2_change',{p_incident:i.id,p_data:{...payload,evidence,action,obligation_id:o?.id,operation_id:op}});});
  dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');setReturn({incidentId:i.id,...(o?.kind==='economic'?{economicId:o.id}:{})});const actionHero=incidentHero(i);root.append(actionHero);
  if(action==='add'){
  const kind=field(root,'Acción pendiente','kind','diagnosis','text',{options:[...new Map([...incidentOutcomes.inactive,...incidentOutcomes.active].filter(([k])=>!incidentNoFollow.has(k)&&!['repairing','replacement'].includes(k))).entries()]});
@@ -580,7 +580,7 @@ function incidentV2Action(i,o,action,destination=null){
  const isAdvance=action==='update'||action==='note';
  if(isAdvance)field(root,'Actualización de seguimiento','note','','textarea',{wide:true,required:true});
  if(['payment','resolve','note','update','destination'].includes(action))incidentEvidenceInput(root,evidence);
- if(!isAdvance&&action!=='resolve'&&!retirementReceipt)field(root,action==='add'?'Descripción de la obligación':action==='retirement_reject'?'Motivo del rechazo':action==='destination_propose'||action==='retirement_authorise'?'Motivo de baja':'Observaciones','note','','textarea',{wide:true,required:['exempt','add','destination_propose','destination_reject','retirement_authorise','retirement_reject'].includes(action)});
+ if(!isAdvance&&action!=='resolve'&&!retirementReceipt)field(root,action==='add'?'Descripción de la obligación':['reject','destination_reject','retirement_reject'].includes(action)?'Motivo del rechazo':action==='destination_propose'||action==='retirement_authorise'?'Motivo de baja':'Observaciones','note','','textarea',{wide:true,required:['reject','exempt','add','destination_propose','destination_reject','retirement_authorise','retirement_reject'].includes(action)});
  $('save').textContent=labels[action];if(o?.kind==='economic'||retirementReceipt)$('cancel').textContent='Volver';
 }
 
@@ -623,14 +623,14 @@ function mountTask(host,options){
   if(returnTo){const target=returnTo;returnTo=null;void showSnapshot(target.economicId);return;}
   onReturn();
  }
- const renderer=create({dialog:editor,form,$,rpc,item:id=>snapshot?.equipment?.id===id?snapshot.equipment:null,showDialog,closeEditor,getEpoch:()=>epoch,setReturn:v=>{returnTo=v;},getTaskId:()=>task?.id,getObligationId:()=>request?.obligationId,authoriseRetirement:request?((i,o)=>{if(busy)return;action=()=>rpc('incident_v2_change',{p_incident:i.id,p_data:{action:'retirement_authorise',obligation_id:o.id,operation_id:crypto.randomUUID(),note:'Autorización confirmada desde Solicitudes.'}});form.requestSubmit();}):null,taskIncidentMode:!request,viewerHost:shadow,planTasks:()=>task?[task]:[]});
+ const renderer=create({dialog:editor,form,$,rpc,item:id=>snapshot?.equipment?.id===id?snapshot.equipment:null,showDialog,closeEditor,getEpoch:()=>epoch,setReturn:v=>{returnTo=v;},getTaskId:()=>task?.id,getObligationId:()=>request?.obligationId||task?.incident_action_key,authoriseRetirement:request?((i,o)=>{if(busy)return;action=()=>rpc('incident_v2_change',{p_incident:i.id,p_data:{action:'retirement_authorise',obligation_id:o.id,operation_id:crypto.randomUUID(),note:'Autorización confirmada desde Solicitudes.'}});form.requestSubmit();}):null,taskIncidentMode:!request,viewerHost:shadow,planTasks:()=>task?[task]:[]});
  function read(){return request?rpc('incident_retirement_review',{p_incident:request.incidentId,p_obligation:request.obligationId}):rpc('incident_task_followup',{p_incident:task.equipment_incident_id,p_task:task.id});}
  async function showSnapshot(economicId){
   if(!active()||!snapshot)return;
-  const i=snapshot.incident;if(request){await renderer.incidentV2Detail(i);return;}const o=i.obligations?.find(o=>o.task_id===task.id);
+  const i=snapshot.incident,linked=request?.obligationId||task?.incident_action_key;
+  const o=i.obligations?.find(o=>linked?o.id===linked:o.task_id===task?.id);
   if(!o)throw Error('El seguimiento ya no está vinculado a esta tarea.');
-  const economic=(economicId&&i.obligations?.find(o=>o.id===economicId&&o.task_id===task.id))||(o.kind==='economic'?o:null);
-  if(economic)await renderer.economicDetail(i,economic);else await renderer.incidentV2Detail(i);
+  if(o.kind==='economic')await renderer.economicDetail(i,o);else await renderer.incidentV2Detail(i);
  }
  $('close').onclick=$('cancel').onclick=closeEditor;
  editor.addEventListener('cancel',e=>{e.preventDefault();closeEditor();});
@@ -640,6 +640,7 @@ function mountTask(host,options){
   let committed=false;
   try{
    await action();committed=true;action=null;onChanged();if(request)return;
+   if(task?.incident_action){queueMicrotask(onReturn);return;}
    snapshot=await read();if(active())await showSnapshot();
   }catch(error){
    if(!active())return;

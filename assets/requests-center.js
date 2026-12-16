@@ -21,7 +21,18 @@ async function collect(client,userId,navigation,onProgress){
    return rows.map(r=>row('supplies',r.id,'Solicitud de insumos #'+r.number,r.created_by_name,r.created_at,'',r.area||'Por aprobar',route('/inventario-aprobaciones.html',{request:r.id})));},
   economic:async()=>{const c=await rpc(client,'incident_v2_caps');const rows=[];
    if(c?.economic_approve||c?.approve){const queue=await rpc(client,'incident_economic_approval_queue');for(const r of queue||[])rows.push({...row('economic',r.obligation_id,r.name,r.payer,r.detected_on,money(r.amount,r.currency),'Aprobar reposición',route('/equipamiento.html',{view:'incidents',status:'economic',incident:r.incident_id,economic:r.obligation_id})),code:r.code,itemId:r.item_id});}
-   if(c?.approve||c?.retirement_approve||c?.destination_manager){const data=await rpc(client,'equipment_list_light');const items=new Map((data.items||[]).map(p=>[p.id,p]));for(const i of data.incidents||[]){if(i.archived_at)continue;for(const o of i.obligations||[]){const p=items.get(i.item_id);if(c?.approve&&o.kind==='economic'&&o.status==='destination_pending')rows.push({...row('economic',o.id,p?.name||'Equipo',o.payer,i.detected_on,money(o.amount,o.currency),'Definir destino',route('/equipamiento.html',{view:'incidents',status:'economic',incident:i.id,economic:o.id})),code:p?.code,itemId:i.item_id});
+   if(c?.approve||c?.retirement_approve||c?.destination_manager||c?.destination_chief){
+    const data=await rpc(client,'equipment_list_light'),items=new Map((data.items||[]).map(p=>[p.id,p]));
+    for(const i of data.incidents||[]){
+     if(i.archived_at)continue;
+     for(const o of i.obligations||[]){
+      const p=items.get(i.item_id);
+      if(o.kind==='economic'&&o.status==='destination_pending'&&!o.destination&&Number(o.recovered)===Number(o.amount)&&Number(o.area_collected||0)<=Number(o.area_handover?.amount||0)){
+       const plan=o.destination_plan,authorise=c.destination_chief&&plan?.stage==='proposed';
+       const receive=c.destination_manager&&plan?.stage==='approved'&&plan.kind==='retire';
+       if(authorise||receive)rows.push({...row('retirement',o.id,p?.name||'Equipo',plan.proposed_name||o.payer,(plan.authorised_at||plan.proposed_at||i.detected_on||'').slice(0,10),money(o.amount,o.currency),authorise?'Autorizar baja':'Confirmar recepción física',route('/equipamiento.html',{view:'retirements',incident:i.id,obligation:o.id,economic:o.id})),code:p?.code,itemId:i.item_id});
+       else if(c.approve&&c.manage&&(!plan||plan.stage==='rejected'))rows.push({...row('economic',o.id,p?.name||'Equipo',o.payer,i.detected_on,money(o.amount,o.currency),'Definir destino',route('/equipamiento.html',{view:'incidents',status:'economic',incident:i.id,economic:o.id})),code:p?.code,itemId:i.item_id});
+      }
    if(o.kind==='retirement'&&o.status==='pending'){const stage=o.retirement_stage||'requested',authorise=stage==='requested'&&(c?.retirement_approve||c?.approve),receive=stage==='handed_over'&&c?.destination_manager;if(authorise||receive)rows.push({...row('retirement',o.id,p?.name||'Equipo',i.responsible,i.detected_on,'',authorise?'Autorizar baja':'Confirmar recepción y firmar',route('/equipamiento.html',{view:'incidents',incident:i.id,obligation:o.id})),code:p?.code,itemId:i.item_id});}}}}
    return rows;},
   fridge:async()=>{const nav=navigation||await rpc(client,'system_my_navigation');if(!nav?.fridge_manager&&!nav?.is_owner)return[];const state=await rpc(client,'fridge_reconciliation_state');if(!state?.manager)return[];
