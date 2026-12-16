@@ -1518,7 +1518,7 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
 .plan-category-group .distribution-line>.plan-compact-title span{white-space:normal;overflow-wrap:anywhere}
 .plan-category-group .distribution-line .plan-compact-tools{gap:6px;padding-right:9px}
 .plan-category-group .distribution-line .plan-compact-tools button{width:40px;height:40px}
-.plan-category-group .distribution-line .plan-compact-tools .plan-quick-date{display:flex;align-items:center;justify-content:center;gap:6px;width:92px;font-family:inherit;font-size:13px;font-weight:600;white-space:nowrap;color:#edf4ff}
+.plan-category-group .distribution-line .plan-compact-tools .plan-quick-date{display:flex;align-items:center;justify-content:center;gap:6px;width:124px;font-family:inherit;font-size:13px;font-weight:600;white-space:nowrap;color:#edf4ff}
 .plan-category-group .distribution-line .plan-quick-calendar-icon{color:#ffda03;font-size:16px}
 .plan-category-group .distribution-line .plan-compact-tools :is(svg,.plan-priority-vector){width:19px;height:19px}
 @media(max-width:540px){
