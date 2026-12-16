@@ -657,7 +657,6 @@ async function incidentV2Detail(i,initialCaps){
  function drawPlanning(){assigned.textContent=selected?.followup_responsible||'Gestor Técnico';const task=planTasks.find(t=>t.id===selected?.task_id);planning.textContent=task?(task.scheduled_on||'Por distribuir'):'Consultar Plan de Trabajo';}
  function economicRoutePanel(o){
   const body=economicPanel(o,false,accordion);
-  if(list.length===1&&updates.childElementCount)body.append(accordion('clock','Actualizaciones',updates,n('small',String(updates.childElementCount))));
   const panel=n('details',null,'incident-control-accordion route-economic'),summary=n('summary');
   summary.append(n('strong','Reposición económica'),n('small',currencyAmount(o.amount,o.currency)),economicBadge(o),recordIcon('chevron-right'));
   panel.append(summary,body);
