@@ -265,6 +265,24 @@ function planDelayInfo(t,day){
  parts.push(days+(days===1?' día':' días')+' de retraso');
  return parts.join(' · ');
 }
+function confirmUndatedRemoval(t){
+ if(busy)return;
+ const {dialog,body}=taskDialog('¿Eliminar tarea?','plan-remove-dialog');
+ const actions=$('div','','plan-remove-actions'),error=$('div','','plan-remove-error');
+ error.setAttribute('role','alert');
+ const cancel=btn('Cancelar','plan-secondary',()=>{if(!busy)dialog.close()});
+ const remove=btn('Eliminar','plan-secondary plan-remove-confirm',async()=>{
+  if(busy)return;
+  busy=true;remove.disabled=cancel.disabled=true;error.textContent='';
+  try{
+   await rpc('work_plan_status',{p_id:t.id,p_status:'deleted',p_note:t.progress_note||'',p_expected:t.revision});
+   dialog.close();await load();
+  }catch(e){error.textContent=e.message||'No se pudo eliminar la tarea.';}
+  finally{busy=false;remove.disabled=cancel.disabled=false;}
+ });
+ actions.append(cancel,remove);body.append($('strong',t.title),error,actions);
+ dialog.showModal();cancel.focus();
+}
 function inlineTask(t,compact=false,distribution=false,view=''){
  const workDate=view==='this_week'?(workDaysByTask.get(t)||t.scheduled_on):t.scheduled_on;
  const completedView=view==='done';
@@ -281,7 +299,14 @@ function inlineTask(t,compact=false,distribution=false,view=''){
   open.replaceChildren($('span',t.title));
   quick.className='plan-compact-tools';
   for(const control of [flag,date])control.title=control.getAttribute('aria-label');
-  quick.append(flag,date);row.append(open,quick);return row;
+  quick.append(flag,date);
+  if(editable&&!t.scheduled_on&&taskOrigin(t)==='manual'){
+   const trash=btn('','plan-quick-trash',()=>confirmUndatedRemoval(t));
+   trash.title='Eliminar tarea';trash.setAttribute('aria-label','Eliminar tarea: '+t.title);trash.setAttribute('aria-haspopup','dialog');
+   trash.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M10 10v7m4-7v7"/></svg>';
+   quick.append(trash);
+  }
+  row.append(open,quick);return row;
  }
  if(!t.incident_action&&!t.area_debt_id&&assignmentPeople(t).length>1){const assigned=btn('','plan-quick-assignment',()=>editTaskAssignee(t));assigned.setAttribute('aria-label','Asignado a '+assignmentRole(p)+'. Cambiar responsable');assigned.setAttribute('aria-haspopup','dialog');assigned.append(assignmentIcon(),$('span',assignmentRole(p)),$('span','⌄','plan-state-chevron'));quick.append(assigned);}
  if(!completedView)quick.append(flag);
