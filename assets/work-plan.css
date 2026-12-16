@@ -1437,3 +1437,21 @@ html.cartel-cinematic .plan-date-flight[popover]::backdrop{background:transparen
   margin-top: auto;
   align-self: stretch;
 }
+
+/* Acceso a las tarjetas desde el avance de cualquier plan. */
+button.plan-progress-undated {
+  width:100%; text-align:left; font:inherit; color:inherit; background:transparent;
+  border:0; border-top:1px solid #52616d; cursor:pointer; padding:9px 0 0;
+}
+button.plan-progress-undated:hover {background:#ffda0309}
+button.plan-progress-undated:focus-visible {outline:2px solid #ffda03;outline-offset:2px}
+:is(.plan-month-drawer-list,.plan-global-group) .plan-category-navigator {
+  grid-template-columns:minmax(0,1fr); gap:8px; margin-top:6px;
+}
+:is(.plan-month-drawer-list,.plan-global-group) .plan-category-group .plan-origin-group-heading {
+  flex-wrap:wrap; gap:5px; padding:6px 8px; min-height:38px; font-size:12px;
+}
+:is(.plan-month-drawer-list,.plan-global-group) .plan-category-group .plan-origin-group-rows {
+  padding:0 5px; gap:4px;
+}
+.plan-task-list-dialog[data-filter="undated"] {width:min(1440px,calc(100vw - 24px))}

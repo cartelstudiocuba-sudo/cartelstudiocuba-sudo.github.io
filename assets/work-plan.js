@@ -29,7 +29,7 @@ function globalTasks(){return (data.global||[]).filter(selectedWorker);}
 function overdueTask(t){return window.CartelPlanTeam.isOverdue(t,today());}
 function undatedTask(t){return window.CartelPlanTeam.isUndated(t);}
 function upcomingTask(t){return window.CartelPlanTeam.isUpcoming(t,today());}
-function tasksForKey(key){const global=globalTasks();if(key==='this_week'){const first=today(),last=shift(monday(first),6);return filteredTasks(global.filter(t=>t.scheduled_on&&t.scheduled_on>=first&&t.scheduled_on<=last),'all');}if(key==='late')return filteredTasks(global.filter(overdueTask),'all');if(key==='upcoming')return filteredTasks(global.filter(upcomingTask),'all');if(key==='undated')return filteredTasks(global.filter(undatedTask),'all');if(key==='global')return filteredTasks(global,'all');return filteredTasks(visibleTasks(),key);}
+function tasksForKey(key){const global=globalTasks();if(key==='this_week'){const first=today(),last=shift(monday(first),6);return filteredTasks(global.filter(t=>t.scheduled_on&&t.scheduled_on>=first&&t.scheduled_on<=last),'all');}if(key==='late')return filteredTasks(global.filter(overdueTask),'all');if(key==='upcoming')return filteredTasks(global.filter(upcomingTask),'all');if(key==='undated')return filteredTasks(undatedPlanRows(),'all');if(key==='global')return filteredTasks(global,'all');return filteredTasks(visibleTasks(),key);}
 function render(){
  closePriorityBubble(false,priorityBubble,true);
  period.textContent=human(week,{day:'numeric',month:'short'})+' – '+human(shift(week,6),{day:'numeric',month:'short',year:'numeric'});
@@ -216,19 +216,13 @@ function groupTasksByOrigin(rows){
  return [...groups].filter(([,items])=>items.length).map(([origin,items])=>[origin,items.sort((a,b)=>(rank[a.priority]??rank.none)-(rank[b.priority]??rank.none)||String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.id||'').localeCompare(String(b.id||'')))]);
 }
 function appendOriginGroups(target,rows,empty,renderRow=inlineTask){
- if(!rows.length){target.append($('p',empty,'plan-drop-empty'));return;}
- for(const [origin,items] of groupTasksByOrigin(rows)){
-  const group=$('section','','plan-origin-group'),header=$('h3','','plan-origin-group-heading'),icon=taskOriginIcon(items[0]),label=$('span',undatedOriginLabels[origin]),count=$('span',String(items.length),'plan-origin-group-count'),body=$('div','','plan-origin-group-rows');
-  group.dataset.origin=origin;icon.setAttribute('aria-hidden','true');header.append(icon,label,count);group.append(header,body);
-  for(const t of items){const row=renderRow(t);if(row)body.append(row);}
-  if(body.childElementCount)target.append(group);
- }
+ appendCategoryNavigator(target,rows,empty,renderRow,'calendar');
 }
 // Category groups retain compact, expandable previews without a duplicate filter bar.
 const categoryNavigationOrder=['manual','equipment','bar','finance'],categoryNavigationState=new Map();let categoryNavigationSerial=0;
-function appendCategoryNavigator(target,rows,empty){
+function appendCategoryNavigator(target,rows,empty,renderRow=inlineTask,context=''){
  if(!rows.length){target.append($('p',empty,'plan-drop-empty'));return;}
- const itemsByOrigin=new Map(groupTasksByOrigin(rows)),scope=(target.classList.contains('plan-task-popup-list')?'popup':'main')+':'+[...new Set(rows.map(t=>t.worker_id||''))].sort().join(',');
+ const itemsByOrigin=new Map(groupTasksByOrigin(rows)),scope=(context|| (target.classList.contains('plan-task-popup-list')?'popup':'main'))+':'+[...new Set(rows.map(t=>t.worker_id||''))].sort().join(',');
  let state=categoryNavigationState.get(scope);if(!state){state={expanded:new Set()};categoryNavigationState.set(scope,state);}
  const nonempty=categoryNavigationOrder.filter(key=>itemsByOrigin.has(key));
  const shell=$('div','','plan-category-navigator'),serial=++categoryNavigationSerial;
@@ -236,7 +230,7 @@ function appendCategoryNavigator(target,rows,empty){
  for(const origin of nonempty){
   const items=itemsByOrigin.get(origin),group=$('section','','plan-origin-group plan-category-group'),header=$('h3','','plan-origin-group-heading'),icon=originIcon(origin),label=$('span',undatedOriginLabels[origin],'plan-category-heading-label'),count=$('span',String(items.length)+(items.length===1?' tarea':' tareas'),'plan-origin-group-count'),body=$('div','','plan-origin-group-rows');
   group.dataset.origin=origin;group.id='plan-category-'+serial+'-'+origin;icon.setAttribute('aria-hidden','true');header.append(icon,label,count);
-  const taskNodes=[];for(const t of items){const row=inlineTask(t);if(row){taskNodes.push(row);body.append(row);}}
+  const taskNodes=[];for(const t of items){const row=renderRow(t);if(row){taskNodes.push(row);body.append(row);}}
   if(!taskNodes.length)continue;
   const more=$('button','','plan-category-more');more.type='button';more.hidden=taskNodes.length<=4;more.setAttribute('aria-controls',group.id+'-rows');body.id=group.id+'-rows';
   function paint(){const expanded=state.expanded.has(origin);taskNodes.forEach((node,index)=>{node.hidden=!expanded&&index>=4;});more.setAttribute('aria-expanded',String(expanded));more.textContent=more.hidden?'':expanded?'− Mostrar menos':'+ Ver '+(taskNodes.length-4)+' '+(taskNodes.length-4===1?'tarea':'tareas')+' más';}
@@ -273,7 +267,10 @@ function weeklyProgressCounts(rows,global,weekStart){
  return {total,done,urgent,remaining:total-done-urgent,pct:total?Math.round(done/total*100):0,undated};
 }
 function undistributedProgress(count){
- const row=$('div','','plan-progress-d-row plan-progress-undated');row.dataset.kind='undated';
+ const row=$('button','','plan-progress-d-row plan-progress-undated');row.dataset.kind='undated';
+ row.type='button';row.setAttribute('aria-haspopup','dialog');
+ row.setAttribute('aria-label','Por distribuir · '+count+' tareas');
+ row.onclick=()=>openTaskList('undated','Por distribuir');
  const icon=$('span','◷','plan-progress-d-icon');icon.setAttribute('aria-hidden','true');
  const body=$('div','','plan-progress-d-body');body.append($('strong','Por distribuir'),$('small','Estas tareas no están contempladas en el porcentaje de completamiento semanal.'));
  row.append(icon,body,$('strong',String(count),'plan-progress-d-count'));return row;
@@ -295,7 +292,7 @@ function renderStart(rows){
  stats.replaceChildren();const progress=weeklyProgressD(rows);
  const global=globalTasks(),weekly=tasksForKey('this_week'),late=global.filter(overdueTask);
  if(chiefPlan()&&!person){const groups=$('div','','plan-team-grid');window.CartelPlanTeam.renderGroups(groups,data,{date:today(),daily:managerPlan(),onTask:(task,worker)=>openTaskMenu(task,worker),selectedPerson:person,selectedFilter:startFilter,onSelect:(id,key)=>{person=id;startFilter=key;render()},onOpen:id=>{person=id;if(managerPlan())render();else navigatePlan('calendar')}});stats.append(groups);if(progress)stats.append(progress);if(!managerPlan())renderStartList();return;}
- for(const [key,label,icon,count] of [['this_week','Para esta semana','▦',weekly.length],['late','Atrasadas','!',late.length],['upcoming','Próximas','▦',tasksForKey('upcoming').length],['undated','Por distribuir','◷',global.filter(undatedTask).length],['recurring','Recurrentes','↻',recurringTasks().length],['done','Completadas semana','✓',rows.filter(t=>t.status==='done').length]]){const b=btn('','plan-stat plan-kpi-color',()=>{startFilter=key;stats.querySelectorAll('.plan-kpi-color').forEach(tile=>tile.setAttribute('aria-pressed',String(tile.dataset.status===key)));renderStartList();});b.setAttribute('aria-pressed',String(startFilter===key));b.setAttribute('aria-label',label+': '+count+' tareas');b.dataset.status=key;const copy=$('div','','plan-kpi-copy'),number=$('strong',String(count));copy.append($('small',label),number);b.append(copy,startMetricIcon(key));const delay=stats.childElementCount*75;b.style.setProperty('--kpi-delay',delay+'ms');stats.append(b);animateMetricCount(number,count,delay);}
+ for(const [key,label,icon,count] of [['this_week','Para esta semana','▦',weekly.length],['late','Atrasadas','!',late.length],['upcoming','Próximas','▦',tasksForKey('upcoming').length],['undated','Por distribuir','◷',tasksForKey('undated').length],['recurring','Recurrentes','↻',recurringTasks().length],['done','Completadas semana','✓',rows.filter(t=>t.status==='done').length]]){const b=btn('','plan-stat plan-kpi-color',()=>{startFilter=key;stats.querySelectorAll('.plan-kpi-color').forEach(tile=>tile.setAttribute('aria-pressed',String(tile.dataset.status===key)));renderStartList();});b.setAttribute('aria-pressed',String(startFilter===key));b.setAttribute('aria-label',label+': '+count+' tareas');b.dataset.status=key;const copy=$('div','','plan-kpi-copy'),number=$('strong',String(count));copy.append($('small',label),number);b.append(copy,startMetricIcon(key));const delay=stats.childElementCount*75;b.style.setProperty('--kpi-delay',delay+'ms');stats.append(b);animateMetricCount(number,count,delay);}
  if(progress)stats.append(progress);renderStartList();
 }
 function renderStartList(){
@@ -372,11 +369,16 @@ function taskDialog(title,cls){
 }
 function openTaskList(key,title){
  if(taskListDialog?.dialog.open)return;
- const popup=taskDialog(title,'plan-task-list-dialog');const heading=popup.dialog.querySelector('h2'),mark=$('span',({undated:'◷',late:'!',upcoming:'▦',today:'▦',done:'✓'})[key]||'▤','plan-popup-heading-icon');mark.dataset.kind=key;mark.setAttribute('aria-hidden','true');heading.prepend(mark);popup.key=key;popup.title=title;taskListDialog=popup;
+ const popup=taskDialog(title,'plan-task-list-dialog');const heading=popup.dialog.querySelector('h2'),mark=$('span',({undated:'◷',late:'!',upcoming:'▦',today:'▦',done:'✓'})[key]||'▤','plan-popup-heading-icon');mark.dataset.kind=key;mark.setAttribute('aria-hidden','true');heading.prepend(mark);popup.key=key;popup.dialog.dataset.filter=key;popup.title=title;taskListDialog=popup;
  popup.dialog.addEventListener('close',()=>{if(taskListDialog===popup)taskListDialog=null;});
  const search=$('input');search.type='search';search.placeholder='Buscar tarea…';search.setAttribute('aria-label','Buscar tarea');search.className='plan-task-search';
  const count=$('p','','plan-muted'),rows=$('div','','plan-task-popup-list');popup.body.append(search,count,rows);Object.assign(popup,{search,count,rows});search.oninput=refreshTaskList;
  popup.dialog.showModal();refreshTaskList();
+}
+function undatedPlanRows(){
+ const overview=managerPlan()&&!person;
+ const rows=overview?[...(data.global||[]),...(data.tasks||[])]:[...globalTasks(),...visibleTasks()];
+ return [...new Map(rows.filter(undatedTask).map(t=>[t.id,t])).values()];
 }
 function refreshTaskList(){
  const popup=taskListDialog;if(!popup?.dialog.open)return;
@@ -1074,7 +1076,7 @@ function personButton(label,id,p){
  if(p?.is_self)b.setAttribute('aria-label','Mi plan: '+(p.role_title||label)+' · '+p.full_name);
  b.append(mark,copy);return b;
 }
-async function load(){const token=++serial;if(section==='calendar')calendarReady=false;message.textContent='Cargando plan…';try{const next=await rpc('work_plan_global',{p_week:week});if(token!==serial)return;data=next;if(section==='calendar'&&technicalPilot()){calendarReady=false;const {first,last}=calendarRange();const monthly=await rpc('work_plan_week',{p_from:monday(first),p_to:monday(last)});if(token!==serial)return;calendarTasks=monthly.tasks||[];calendarReady=true;}else{calendarTasks=[];calendarReady=false;}if(window.parent!==window)window.parent.postMessage({type:'work-plan-changed'},location.origin);if(person&&!data.people.some(p=>p.user_id===person))person='';if(!person&&data.people.length===1)person=data.people[0].user_id;if(initialPlanFilter){initialPlanFilter=false;if(data.viewer_role==='gestor_operativo_audiovisual'&&!incoming.has('filter')&&section==='start'&&!tasksForKey('this_week').length){if(tasksForKey('undated').length)startFilter='undated';else if(tasksForKey('late').length)startFilter='late';else if(tasksForKey('upcoming').length)startFilter='upcoming';}}message.textContent=data.people.length?'':'Tu cuenta no tiene planes asignados.';render();await refreshOpenTaskMenus();if(token!==serial)return;if(requestedNew){requestedNew=false;if(data.people.some(canCreateTask))edit(null);}if(requestedTask){const task=[...data.tasks,...calendarTasks,...(data.global||[])].find(t=>t.id===requestedTask),p=data.people.find(p=>p.user_id===task?.worker_id);requestedTask=null;if(task&&p)openTaskMenu(task,p);}}catch(e){if(token===serial)message.textContent=e.message||'No se pudo cargar el plan.';}}
+async function load(){const token=++serial;if(section==='calendar')calendarReady=false;message.textContent='Cargando plan…';try{const next=await rpc('work_plan_global',{p_week:week});if(token!==serial)return;data=next;if(section==='calendar'&&technicalPilot()){calendarReady=false;const {first,last}=calendarRange();const monthly=await rpc('work_plan_week',{p_from:monday(first),p_to:monday(last)});if(token!==serial)return;calendarTasks=monthly.tasks||[];calendarReady=true;}else{calendarTasks=[];calendarReady=false;}if(window.parent!==window)window.parent.postMessage({type:'work-plan-changed'},location.origin);if(person&&!data.people.some(p=>p.user_id===person))person='';if(!person&&data.people.length===1)person=data.people[0].user_id;const showUndated=initialPlanFilter&&startFilter==='undated'&&section==='start'&&!requestedTask&&!requestedNew&&(!technicalPilot()||(managerPlan()&&!person));if(initialPlanFilter){initialPlanFilter=false;if(data.viewer_role==='gestor_operativo_audiovisual'&&!incoming.has('filter')&&section==='start'&&!tasksForKey('this_week').length){if(tasksForKey('undated').length)startFilter='undated';else if(tasksForKey('late').length)startFilter='late';else if(tasksForKey('upcoming').length)startFilter='upcoming';}}message.textContent=data.people.length?'':'Tu cuenta no tiene planes asignados.';render();if(showUndated)openTaskList('undated','Por distribuir');await refreshOpenTaskMenus();if(token!==serial)return;if(requestedNew){requestedNew=false;if(data.people.some(canCreateTask))edit(null);}if(requestedTask){const task=[...data.tasks,...calendarTasks,...(data.global||[])].find(t=>t.id===requestedTask),p=data.people.find(p=>p.user_id===task?.worker_id);requestedTask=null;if(task&&p)openTaskMenu(task,p);}}catch(e){if(token===serial)message.textContent=e.message||'No se pudo cargar el plan.';}}
 function field(form,label,n){const l=$('label',label);l.append(n);form.append(l);return n;}
 function select(options,value){const s=$('select');for(const [v,t] of options){const o=$('option',t);o.value=v;s.append(o);}s.value=value;return s;}
 function modal(title,setup,options={}){const dialog=$('dialog','','plan-dialog');dialog.setAttribute('aria-label',title);const head=$('header','','plan-dialog-head');head.append($('h2',title),btn('×','plan-icon',()=>{if(!busy)dialog.close()}));const form=$('form','','plan-form'),error=$('p','','plan-message');error.setAttribute('role','status');const submit=$('button','Guardar','plan-primary');submit.type='submit';const action=setup(form,dialog);form.append(error,submit);dialog.append(head,form);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;submit.disabled=true;error.textContent='Guardando…';try{await action();dialog.close();await load();}catch(e){error.textContent=e.message;}finally{busy=false;submit.disabled=false;}};if(options.liquidDateAnchor)openLiquidDateDialog(dialog,options.liquidDateAnchor);else dialog.showModal();}

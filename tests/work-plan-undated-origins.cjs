@@ -24,14 +24,14 @@ assert.deepEqual(groups.map(x=>[...x.querySelectorAll('article')].map(t=>t.datas
 assert.deepEqual(groups.map(x=>x.querySelector('.plan-origin-group-count').textContent),['3 tareas','3 tareas','1 tarea','2 tareas']);
 assert.deepEqual(groups.map(x=>x.querySelector('.plan-task-origin').dataset.origin),['manual','equipment','bar','finance']);
 assert.deepEqual(items.map(t=>t.id),original);
-assert.equal(root.querySelectorAll('.plan-category-tabs,.plan-category-tab').length,0);assert.equal(root.querySelectorAll('.plan-category-jump').length,4);
+assert.equal(root.querySelectorAll('.plan-category-tabs,.plan-category-tab').length,0);assert.equal(root.querySelectorAll('.plan-category-group').length,4);
 
 root.replaceChildren();w.appendTaskRows(root,[items[0]],'Sin tareas',true);assert.equal(root.querySelectorAll('.plan-origin-group').length,1);
 assert.equal(root.querySelectorAll('.plan-category-tab').length,0);
 const many=Array.from({length:6},(_,i)=>({id:'manual'+i,title:'Manual '+i,priority:'normal',worker_id:'test-worker'}));
 root.replaceChildren();w.appendTaskRows(root,many,'Sin tareas',true);assert.equal(root.querySelectorAll('article:not([hidden])').length,4);assert.equal(root.querySelectorAll('article[hidden]').length,2);let more=root.querySelector('.plan-category-more');assert.match(more.textContent,/Ver 2 tareas más/);more.click();assert.equal(root.querySelectorAll('article:not([hidden])').length,6);assert.equal(more.getAttribute('aria-expanded'),'true');
 root.replaceChildren();w.appendTaskRows(root,many,'Sin tareas',true);assert.equal(root.querySelectorAll('article:not([hidden])').length,6);more=root.querySelector('.plan-category-more');more.click();assert.equal(root.querySelectorAll('article:not([hidden])').length,4);
-root.replaceChildren();w.appendOriginGroups(root,items,'Sin tareas',w.inlineTask);assert.equal(root.querySelectorAll('.plan-category-tabs').length,0);assert.equal(root.querySelectorAll('article').length,items.length);
+root.replaceChildren();w.appendOriginGroups(root,items,'Sin tareas',t=>{const row=w.inlineTask(t);row.draggable=true;return row;});assert.equal(root.querySelectorAll('.plan-category-group').length,4);assert.equal(root.querySelectorAll('[draggable=true]').length,items.length);assert.equal(root.querySelectorAll('.plan-category-tabs').length,0);assert.equal(root.querySelectorAll('article').length,items.length);
 
 root.replaceChildren();w.appendTaskRows(root,[],'Sin tareas',true);assert.equal(root.textContent,'Sin tareas');
 root.replaceChildren();w.appendTaskRows(root,items,'Sin tareas',false);assert.equal(root.querySelectorAll('.plan-origin-group').length,0);assert.deepEqual([...root.querySelectorAll('article')].map(x=>x.dataset.id),original);
