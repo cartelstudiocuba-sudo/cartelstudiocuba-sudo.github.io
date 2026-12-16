@@ -1566,3 +1566,16 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
  .plan-series-date{grid-area:1/3;font-size:12px;gap:4px}
  .plan-series-date svg{width:15px;height:15px}
 }
+
+#work-plan .plan-series-searchbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:10px}
+#work-plan .plan-series-searchbar>.plan-primary{width:auto;margin:0;padding:0 15px;font-size:13px;white-space:nowrap;border-radius:13px}
+#work-plan .plan-inline-list .plan-popup-task-copy.plan-inline-missed{display:flex;align-items:center;flex-wrap:nowrap;gap:10px;min-width:0}
+#work-plan .plan-inline-missed>strong{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#work-plan .plan-inline-missed>.plan-card-tags{flex:none;white-space:nowrap}
+@media(max-width:600px){
+ #work-plan .plan-series-searchbar{gap:6px}
+ #work-plan .plan-series-searchbar>.plan-primary{padding:0 9px;font-size:12px}
+ #work-plan .plan-series-searchbar .plan-tab-search{gap:4px;padding-left:7px}
+ #work-plan .plan-inline-list .plan-popup-task-copy.plan-inline-missed{gap:5px}
+ #work-plan .plan-inline-missed .plan-repeat-missed{font-size:10px;padding:2px 4px}
+}
