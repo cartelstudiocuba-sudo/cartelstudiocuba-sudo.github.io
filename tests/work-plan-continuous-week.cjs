@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
+const ctx={window:{},Intl,Date};
+vm.runInNewContext(fs.readFileSync('assets/work-plan-team.js','utf8'),ctx);
+const {weekPending,weekDone,counts}=ctx.window.CartelPlanTeam;
+const task=(id,scheduled_on,status='pending',priority='normal')=>({id,worker_id:'a',scheduled_on,status,priority});
+const a=task('a','2026-12-31'),b=task('b','2027-01-02','in_progress','urgent'),c=task('c','2027-01-04'),d=task('d','2027-01-11');
+const data={global:[a,b,c,d,a,task('e',null),task('x','2026-12-30','cancelled'),task('y','2027-01-01','deleted')],recurring:[c]};
+const ids=day=>Array.from(weekPending(data.global,day),t=>t.id);
+assert.deepEqual(ids('2027-01-03'),['b','a']);
+assert.deepEqual(ids('2027-01-04'),['b','a','c']);
+assert.deepEqual(ids('2027-01-11'),['b','a','c','d']);
+assert.equal(a.scheduled_on,'2026-12-31');
+a.status='done';a.completed_on='2027-01-04';data.weekly_done=[a,a,task('undated',null,'done')];
+assert.equal(weekDone(data,'2027-01-04').length,1);
+assert.equal(weekDone(data,'2027-01-11').length,0);
+assert.deepEqual({...counts(data,'a','2027-01-04')},{this_week:2,upcoming:1,undated:1,recurring:1,done:1});
+b.scheduled_on='2027-01-12';assert.deepEqual(ids('2027-01-04'),['c']);
+console.log('Weekly rollover, date preservation, completion, re-scheduling and deduplication OK');

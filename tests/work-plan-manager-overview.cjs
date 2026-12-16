@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const src=fs.readFileSync(path.join(__dirname,'../assets/work-plan-team.js'),'utf8');
 function node(tag){return {tag,children:[],dataset:{},attrs:{},append(...kids){this.children.push(...kids)},setAttribute(k,v){this.attrs[k]=v},querySelector(){return null},after(panel){this.panel=panel}}}
 const document={createElement:node,addEventListener(){}};
-const context={window:{addEventListener(){}},document,Intl,Date};vm.runInNewContext(src,context);
+const context={setInterval:()=>0,window:{addEventListener(){}},document,Intl,Date};vm.runInNewContext(src,context);
 const api=context.window.CartelPlanTeam;
 for(const [mode,labels] of [['manager',[]],['area',['Ver todos los planes ›','↻ Actualizar']],['self',['Abrir mi plan ›','↻ Actualizar']]]){
  const home=node('main'),anchor=node('div');home.querySelector=s=>s==='#exchange-mobile-trigger'?anchor:null;

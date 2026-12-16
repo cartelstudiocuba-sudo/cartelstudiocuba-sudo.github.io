@@ -11,7 +11,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  [...form.querySelectorAll('button')].find(b=>b.textContent.includes('Quitar')).click();assert.equal(await picker.read(),null);assert.equal(form.querySelector('img').hidden,true);
  w.prepareTaskReferencePhoto=async()=>{throw Error('Imagen inválida')};inputs[0].onchange();await assert.rejects(picker.read(),/Imagen inválida/);
  [...form.querySelectorAll('button')].find(b=>b.textContent.includes('Quitar')).click();assert.equal(await picker.read(),null);
- // Creating a manual task uses the atomic photo RPC only when an image was selected.
- assert.match(js,/const reference=task\?null:mountTaskReferencePicker\(form\)/);assert.match(js,/if\(photo\)return rpc\('work_plan_create_with_photo',\{\.\.\.args,p_photo:photo\}\)/);
+ // Creating a manual task passes the optional image with the task settings.
+ assert.match(js,/const reference=task\?null:mountTaskReferencePicker\(form\)/);assert.match(js,/if\(!task\)return rpc\('work_plan_create_configured',\{\.\.\.args,p_photo:photo,p_requirement:/);
  console.log('Photo picker: gallery, camera, preparation, preview, clear and validation passed');w.close();
 })().catch(e=>{console.error(e);process.exit(1)});

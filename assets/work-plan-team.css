@@ -59,3 +59,6 @@
 @media(hover:hover) and (pointer:fine){.plan-team-day-task:hover{background:#97adca25;border-color:#9fb5c999}}
 @media(min-width:721px) and (max-width:950px){.plan-team-day-task{grid-template-columns:12px minmax(0,1fr) 7px;gap:4px;padding:4px;font-size:10px}.plan-team-day-status,.plan-team-day-status svg{width:12px;height:12px}.plan-team-day-count{font-size:9px}}
 @media(max-width:440px){.plan-team-day-task{font-size:12px}}
+.plan-team-grid-a .plan-team-metrics{grid-template-columns:repeat(6,minmax(0,1fr))}
+.plan-team-grid-a .plan-team-metric{grid-column:span 2}
+.plan-team-grid-a .plan-team-metric:is([data-kind=recurring],[data-kind=done]){grid-column:span 3}

@@ -8,7 +8,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  w.repeatAllowed=()=>false;
  w.modal=(title,setup)=>{form=w.$('form');const dialog=w.$('dialog');dialog.append(form);d.body.append(dialog);save=setup(form,dialog);};
  w.rpc=(name,args)=>{calls.push([name,args]);if(name==='work_plan_week')return Promise.resolve({tasks:[]});return Promise.resolve();};
- const source=fs.readFileSync('assets/work-plan.js','utf8');w.eval(source.slice(source.indexOf('function editTaskDate(t,openRepeat=false){'),source.indexOf('function taskCard(t,p,global=false){')));
+ const source=fs.readFileSync('assets/work-plan.js','utf8');w.eval(source.slice(source.indexOf('function editTaskDate(t,openRepeat=false,anchor=null){'),source.indexOf('function taskCard(t,p,global=false){')));
  w.editTaskDate({id:'a',worker_id:'b',week_start:'2026-12-07',scheduled_on:'2026-12-12',revision:2,priority:'normal'});
  const choices=[...form.querySelectorAll('.plan-date-shortcut')];assert.deepEqual(choices.map(x=>x.textContent),['Sin fecha','Hoy','Mañana','Esta semana','Próxima semana']);
  // A delayed week recommendation must not override the explicit undated selection.

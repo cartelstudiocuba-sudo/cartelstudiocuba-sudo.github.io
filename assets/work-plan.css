@@ -641,7 +641,7 @@ dialog.plan-task-incident-mode[open]{width:min(640px,calc(100vw - 16px));height:
 
 /* Recurrentes: one tile per active series, never one per occurrence. */
 .plan-kpi-color[data-status=recurring]{--kpi-light:#7746a6;--kpi-dark:#4b2b70;--kpi-edge:#c6a1f9;--kpi-mark:#dfc7ff}
-@media(min-width:851px){.plan-pilot-tabs .plan-stats:has(>[data-status=recurring]){grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:851px){.plan-pilot-tabs .plan-stats:has(>[data-status=recurring]){grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(min-width:651px) and (max-width:850px){.plan-pilot-tabs .plan-stats:has(>[data-status=recurring]){grid-template-columns:repeat(3,minmax(0,1fr))}}
 .plan-recurring-heading{flex-wrap:wrap;gap:8px}.plan-recurring-heading .plan-primary{margin-left:auto;min-height:34px;padding:7px 12px;font-size:12px}
 .plan-recurring-intro{margin:2px 0 12px;color:#bbcadb;font-size:12px}
@@ -841,7 +841,7 @@ dialog.plan-repeat-custom-dialog[open]{display:flex;flex-direction:column;width:
 .plan-upcoming-icon{display:grid;place-items:center;flex:0 0 28px;height:28px;border:1px solid #75c6ff55;border-radius:7px;background:#4b9bda24;color:#a7dfff;font-size:17px}
 .plan-upcoming-heading>div{min-width:0;flex:1}.plan-upcoming-heading strong,.plan-upcoming-heading small{display:block}.plan-upcoming-heading strong{font-size:13px;font-weight:750}.plan-upcoming-heading small{font-size:11px;color:#bbcede;margin-top:2px}
 .plan-upcoming-count{white-space:nowrap;border-radius:20px;background:#4b9bda29;color:#bce4ff;font-size:11px;font-weight:700;padding:5px 9px}
-@media(min-width:851px){.plan-pilot-tabs .plan-stats:has(>[data-status=upcoming]){grid-template-columns:repeat(6,minmax(0,1fr))}.plan-pilot-tabs .plan-stats:has(>[data-status=upcoming]) .plan-kpi-color{padding:12px 10px}.plan-pilot-tabs .plan-stats:has(>[data-status=upcoming]) .plan-kpi-copy small{font-size:clamp(11px,1.15vw,13px)}}
+@media(min-width:851px){.plan-pilot-tabs .plan-stats:has(>[data-status=upcoming]){grid-template-columns:repeat(5,minmax(0,1fr))}.plan-pilot-tabs .plan-stats:has(>[data-status=upcoming]) .plan-kpi-color{padding:12px 10px}.plan-pilot-tabs .plan-stats:has(>[data-status=upcoming]) .plan-kpi-copy small{font-size:clamp(11px,1.15vw,13px)}}
 @media(min-width:551px) and (max-width:850px){.plan-pilot-tabs .plan-stats:has(>[data-status=upcoming]){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:550px){.plan-pilot-tabs .plan-stats:has(>[data-status=upcoming]){grid-template-columns:repeat(2,minmax(0,1fr))}.plan-upcoming-heading{padding:8px 9px}}
 
@@ -1457,3 +1457,10 @@ button.plan-progress-undated:focus-visible {outline:2px solid #ffda03;outline-of
 .plan-task-list-dialog[data-filter="undated"] {width:min(1440px,calc(100vw - 24px))}
 dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-active){width:min(432px,calc(100vw - 20px));height:fit-content!important;border-top:3px solid #ffda03}
 .plan-task-incident-mode .plan-popup-body:has(.destination-active),.plan-task-incident-mode .plan-incident-native-host.destination-active{flex:0 1 auto}
+
+.plan-delay{display:inline-block;font-size:11px;line-height:1.35;font-weight:600;color:#ffadba;background:#71122d59;border-radius:7px;padding:2px 6px}
+.plan-weekly-results{margin:0 0 12px;padding:11px 14px;border-radius:14px;border:1px solid #ffffff32;background:#ffffff0a;font-size:13px}
+.plan-weekly-results summary{color:#ffda03;cursor:pointer;font-weight:700}
+.plan-weekly-results p{margin:9px 0 0;line-height:1.5}
+@media(max-width:550px){.plan-pilot-tabs .plan-stats>.plan-kpi-color[data-status=this_week]{grid-column:1/-1}}
+@media(min-width:551px) and (max-width:850px){.plan-pilot-tabs .plan-stats:has(>[data-status=upcoming]){grid-template-columns:repeat(6,minmax(0,1fr))}.plan-pilot-tabs .plan-stats>.plan-kpi-color{grid-column:span 2}.plan-pilot-tabs .plan-stats>.plan-kpi-color:is([data-status=recurring],[data-status=done]){grid-column:span 3}}

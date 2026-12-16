@@ -10,15 +10,15 @@ function run(person,manager=false){
 }
 assert.deepEqual(run('').calls,['team','list']);
 for(const p of ['chief','technical','operative']){
- const r=run(p);assert.deepEqual(r.calls,['list']);assert.equal(r.children.filter(x=>x.cls==='plan-stat plan-kpi-color').length,6);assert.equal(r.children.filter(x=>x.cls==='plan-team-grid').length,0);
- assert.deepEqual(r.children.filter(x=>x.cls==='plan-stat plan-kpi-color').map(x=>x.dataset.status),['this_week','late','upcoming','undated','recurring','done']);
+ const r=run(p);assert.deepEqual(r.calls,['list']);assert.equal(r.children.filter(x=>x.cls==='plan-stat plan-kpi-color').length,5);assert.equal(r.children.filter(x=>x.cls==='plan-team-grid').length,0);
+ assert.deepEqual(r.children.filter(x=>x.cls==='plan-stat plan-kpi-color').map(x=>x.dataset.status),['this_week','upcoming','undated','recurring','done']);
  assert.ok(r.children.some(x=>x.cls==='plan-progress-d'));
 }
 assert.deepEqual(run('',true).calls,['team']);
 for(const p of ['manager-person','administrator','chief-graphics','chief-audiovisual','indirect-worker']){
- const r=run(p,true);assert.deepEqual(r.calls,['list']);assert.equal(r.children.filter(x=>x.cls==='plan-stat plan-kpi-color').length,6);assert.equal(r.children.filter(x=>x.cls==='plan-team-grid').length,0);
+ const r=run(p,true);assert.deepEqual(r.calls,['list']);assert.equal(r.children.filter(x=>x.cls==='plan-stat plan-kpi-color').length,5);assert.equal(r.children.filter(x=>x.cls==='plan-team-grid').length,0);
 }
-console.log('Chief overview preserves team cards; individual selection uses only the six metrics including Próximas and Recurrentes; manager overview omits the general task list, while selected people retain it.');
+console.log('Chief overview preserves team cards; individual selection uses only the five metrics including Próximas and Recurrentes; manager overview omits the general task list, while selected people retain it.');
 // The real selector paints role first, full name second and an SVG for every role.
 const selector=source.slice(source.indexOf('function personButton('),source.indexOf('async function load()'));
 const fakeElement=(tag,text='',cls='')=>({...element(tag,text,cls),innerHTML:''});

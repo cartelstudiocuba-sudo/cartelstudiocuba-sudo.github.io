@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const el=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
-const metrics=[['this_week','Esta semana'],['late','Atrasadas'],['upcoming','Próximas'],['undated','Por distribuir'],['recurring','Recurrentes'],['done','Completadas']];
+const metrics=[['this_week','Esta semana'],['upcoming','Próximas'],['undated','Por distribuir'],['recurring','Recurrentes'],['done','Completadas']];
 const roleIcons={
  manager_general:'<path d="m3 7 4.5 5L12 4l4.5 8L21 7l-2 12H5L3 7zM5 22h14"/>',
  administrador:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/>',
@@ -42,9 +42,20 @@ function upcomingGroups(tasks,date=today()){
   if(!groups.has(key))groups.set(key,{key,label,from,to,tasks:[]});groups.get(key).tasks.push(t);
  }return [...groups.values()];
 }
+function weekPending(tasks,date=today()){
+ const end=shift(monday(date),6),priority={urgent:0,high:1,normal:2,low:3,none:4};
+ const unique=new Map(tasks.filter(t=>activeTask(t)&&t.scheduled_on&&t.scheduled_on<=end).map(t=>[t.id,t]));
+ return [...unique.values()].sort((a,b)=>Number(b.scheduled_on<date)-Number(a.scheduled_on<date)
+  ||(priority[a.priority]??5)-(priority[b.priority]??5)||a.scheduled_on.localeCompare(b.scheduled_on)||String(a.id).localeCompare(String(b.id)));
+}
+function weekDone(data,date=today()){
+ const start=monday(date),end=shift(start,6);
+ const rows=(data.weekly_done??data.tasks??[]).filter(t=>t.status==='done'&&t.scheduled_on&&t.scheduled_on<=end&&(t.completed_on||t.scheduled_on)>=start&&(t.completed_on||t.scheduled_on)<=end);
+ return [...new Map(rows.map(t=>[t.id,t])).values()];
+}
 function counts(data,worker,date=today()){
- const global=(data.global||[]).filter(t=>t.worker_id===worker),rows=(data.tasks||[]).filter(t=>t.worker_id===worker),end=shift(monday(date),6);
- return {this_week:global.filter(t=>activeTask(t)&&t.scheduled_on&&t.scheduled_on>=date&&t.scheduled_on<=end).length,late:global.filter(t=>isOverdue(t,date)).length,upcoming:global.filter(t=>isUpcoming(t,date)).length,undated:global.filter(isUndated).length,recurring:(data.recurring||[]).filter(t=>t.worker_id===worker).length,done:rows.filter(t=>t.status==='done').length};
+ const own=t=>t.worker_id===worker,global=(data.global||[]).filter(own);
+ return {this_week:weekPending(global,date).length,upcoming:global.filter(t=>isUpcoming(t,date)).length,undated:global.filter(isUndated).length,recurring:(data.recurring||[]).filter(own).length,done:weekDone(data,date).filter(own).length};
 }
 const indirectRoles=['gestor_tecnico','gestor_operativo_audiovisual','gestor_comercial_grafica'];
 function indirectPeople(data){return (data.people||[]).filter(p=>indirectRoles.includes(p.role_code)&&!p.can_manage&&!p.is_self);}
@@ -90,8 +101,10 @@ function mount(home,client,openPlan,mode='area'){
  let serial=0;
  async function refresh(){const token=++serial;try{const date=today(),{data,error}=await client.rpc('work_plan_global',{p_week:monday(date)});if(error)throw error;if(token!==serial)return;renderGroups(groups,data,{date,onSelect:(id,key)=>openPlan(id,key),onOpen:id=>openPlan(id)});status.textContent=data.people?.length?'':'No hay planes disponibles.';}catch(e){if(token===serial)status.textContent=mode==='manager'?'No se pudieron consultar los planes. Se actualizarán al regresar al panel.':'No se pudieron consultar los planes. Pulsa Actualizar para reintentar.';}}
  const retry=el('button','↻ Actualizar','plan-team-open');retry.type='button';retry.onclick=refresh;if(mode!=='manager')heading.append(retry);void refresh();
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
+ let renderedDay=today();
+ const clock=setInterval(()=>{if(!panel.isConnected){clearInterval(clock);return;}if(!document.hidden&&renderedDay!==today()){renderedDay=today();void refresh();}},30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderedDay=today();void refresh();}});
  window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===document.getElementById('frame')?.contentWindow&&event.data?.type==='work-plan-changed')void refresh()});
 }
-window.CartelPlanTeam={counts,dailyTasks,isOverdue,isUndated,isUpcoming,upcomingGroups,activeTask,renderGroups,mount,managerView,directPeople,visiblePeople};
+window.CartelPlanTeam={weekPending,weekDone,counts,dailyTasks,isOverdue,isUndated,isUpcoming,upcomingGroups,activeTask,renderGroups,mount,managerView,directPeople,visiblePeople};
 })();

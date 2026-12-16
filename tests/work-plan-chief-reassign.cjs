@@ -8,7 +8,7 @@ for(const status of ['done','cancelled','deleted'])assert.equal(check([chief,tec
 assert.equal(check([chief,tech,op,other],'other','pending'),'[]');
 assert.equal(check([{...tech,is_self:true},op],'tech','pending'),'[]');
 assert.equal(check([{...chief,role_code:'manager_general'},tech,op],'tech','pending'),'[]');
-assert.ok(source.indexOf('quick.append(assigned)')<source.indexOf('quick.append(flag,date)'));
+assert.ok(source.indexOf('quick.append(assigned)')<source.indexOf('quick.append(flag)'));
 const manager={user_id:'manager',role_code:'manager_general',role_title:'Manager General',is_self:true},admin={user_id:'admin',role_code:'administrador',role_title:'Administrador',can_manage:true},graphics={user_id:'graphics',role_code:'jefe_grafica',role_title:'Jefe de Área (Dpto. Gráfica)',can_manage:true},av={...chief,is_self:false,can_manage:true,role_title:'Jefe de Área (Dpto. Audiovisual)'};
 const org=[manager,admin,graphics,av,{...tech,can_manage:false},{...op,can_manage:false}];
 for(const id of ['manager','admin','graphics','chief'])assert.deepEqual(JSON.parse(check(org,id,'pending')),[['manager','Manager General'],['admin','Administrador'],['graphics','Jefe de Área (Dpto. Gráfica)'],['chief','Jefe de Área (Dpto. Audiovisual)']]);

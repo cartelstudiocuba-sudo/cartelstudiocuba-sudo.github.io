@@ -19,17 +19,17 @@ assert.equal(root.children.filter(n=>n.className==='plan-team-card').length,4);
 for(const [i,card] of root.children.slice(0,4).entries()){
  const [head,grid]=card.children;
  assert.match(head.children[0].innerHTML,/<svg/);assert.equal(head.children[1].children[1].textContent,people[i].full_name);
- assert.equal(grid.children.length,6);assert.deepEqual(grid.children.map(b=>b.children[0].children[1].textContent),['1','1','1','1','0','0']);
+ assert.equal(grid.children.length,5);assert.deepEqual(grid.children.map(b=>b.children[0].children[1].textContent),['2','1','1','0','0']);
  for(const b of grid.children){assert.match(b.children[0].children[0].innerHTML,/<svg/);b.onclick();}
  head.children[2].onclick();
- assert.deepEqual(calls.slice(-7).map(x=>x[1]),['this_week','late','upcoming','undated','recurring','done','open']);
- assert.ok(calls.slice(-7).every(x=>x[0]===people[i].user_id));
+ assert.deepEqual(calls.slice(-6).map(x=>x[1]),['this_week','upcoming','undated','recurring','done','open']);
+ assert.ok(calls.slice(-6).every(x=>x[0]===people[i].user_id));
 }
 assert.equal(root.children.length,4);assert.equal(root.children.some(n=>n.className==='plan-team-indirect'),false);
 assert.match(css,/grid-template-columns:repeat\(var\(--team-columns,4\),minmax\(0,1fr\)\)/);
 assert.match(css,/\.plan-team-grid-a \.plan-team-metrics\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);
 assert.match(css,/\.plan-team-grid-a \.plan-team-metric\{[^}]*border:0[^}]*background:none/);
-console.log('Concept A: four role cards, six unboxed clickable metrics per worker, no redundant team consultation block and open-plan action.');
+console.log('Concept A: four role cards, five unboxed clickable metrics per worker, no redundant team consultation block and open-plan action.');
 const exampleDay={...data,global:[...all,{id:'extra1',worker_id:'mg',scheduled_on:date,status:'pending',priority:'urgent',title:'Urgente hoy'},{id:'extra2',worker_id:'mg',scheduled_on:date,status:'cancelled',title:'No mostrar'},{id:'extra3',worker_id:'mg',scheduled_on:'2026-12-15',status:'pending',title:'Mañana'}],tasks:[{id:'extra1',worker_id:'mg',scheduled_on:date,status:'pending',priority:'urgent',title:'Urgente hoy'},{id:'done1',worker_id:'mg',scheduled_on:date,status:'done',priority:'high',title:'Completada hoy'}]};
 const taskCalls=[];
 api.renderGroups(root,exampleDay,{date,daily:true,onOpen:id=>calls.push([id,'open']),onTask:(task,worker)=>taskCalls.push([task.id,worker.user_id])});
