@@ -253,21 +253,16 @@ function originIcon(origin){
  return badge;
 }
 function taskOriginIcon(t){return originIcon(taskOrigin(t));}
-const planCreationDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'});
 function planDelayInfo(t,day){
  if(!t.scheduled_on||!['pending','in_progress'].includes(t.status))return null;
- const first=t.first_scheduled_on||t.scheduled_on;
+ // Undated time never counts. Each recurrence has its own scheduled occurrence.
  const recurring=t.repeat_kind&&t.repeat_kind!=='none';
- const due=recurring?t.scheduled_on:[first,t.scheduled_on].sort()[0];
- if(due>=day)return null;
- const created=t.created_at?planCreationDate.format(new Date(t.created_at)):null;
- const since=recurring||t.historical_schedule||!created?due:created;
+ const since=(recurring?t.repeat_occurrence_on:t.first_scheduled_on)||t.scheduled_on;
+ if(since>=day)return null;
  const short=d=>human(d,{day:'numeric',month:'short',...(d.slice(0,4)!==day.slice(0,4)?{year:'numeric'}:{})});
  const days=(Date.parse(day)-Date.parse(since))/86400000;
  const weeks=(Date.parse(monday(day))-Date.parse(monday(since)))/604800000;
- const parts=[];
- if(created)parts.push('Creada el '+short(created));
- if(since!==created)parts.push('Desde el '+short(since));
+ const parts=['Desde el '+short(since)];
  parts.push(days+(days===1?' día':' días')+' de retraso');
  if(weeks)parts.push(weeks+(weeks===1?' semana pendiente':' semanas pendientes'));
  return parts.join(' · ');
