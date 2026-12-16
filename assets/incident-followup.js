@@ -170,8 +170,8 @@ function incidentHero(i,equipment=null){
  const p=equipment||item(i.item_id),preview=n('section',null,'wide incident-workflow-hero'),picture=n('div',null,'incident-workflow-photo'),copy=n('div',null,'equipment-move-copy');
  picture.append(photo(p));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'),badge(i.archived_at?'Archivada':i.workflow_version===2&&i.status==='repair'?'En seguimiento':incidentNames[i.status]||i.status,'equipment-incident-badge '+i.status));preview.append(picture,copy);return preview;
 }
-function economicBadge(o){const el=n('span',(o.status==='destination_pending'&&o.destination?'Baja registrada · efectivo pendiente':incidentEconomicNames[o.status]||o.status),'incident-economic-status');el.dataset.state=o.status;return el;}
-function economicBalances(o){const metrics=n('div',null,'incident-economic-balance');for(const [label,value,cls] of [['Total',o.amount,'total'],['Pagado',o.recovered,'paid'],['Pendiente',obBalance(o),'pending']]){const cell=n('span',null,'economic-balance-'+cls);cell.append(n('small',label),n('strong',currencyAmount(value,o.currency)));metrics.append(cell);}return metrics;}
+function economicBadge(o){const el=n('span',(o.status==='destination_pending'&&Number(o.area_collected||0)>Number(o.area_handover?.amount||0)?'Pendiente de entrega económica':incidentEconomicNames[o.status]||o.status),'incident-economic-status');el.dataset.state=o.status;return el;}
+function economicBalances(o){const metrics=n('div',null,'incident-economic-balance');for(const [label,value,cls] of [['Total',o.amount,'total'],['Pagado',o.recovered,'paid'],['Saldo del trabajador',obBalance(o),'pending']]){const cell=n('span',null,'economic-balance-'+cls);cell.append(n('small',label),n('strong',currencyAmount(value,o.currency)));metrics.append(cell);}return metrics;}
 function economicProgress(o){const wrap=n('span',null,'incident-economic-progress'),percent=Math.min(100,Number(o.amount)>0?Math.round(Number(o.recovered||0)*100/Number(o.amount)):0),progress=n('progress');progress.max=100;progress.value=percent;progress.setAttribute('aria-label','Recuperación '+percent+'%');wrap.append(progress,n('small',percent+'%'));return wrap;}
 const validEvidence=f=>!!f&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f.content||'');
 function incidentEvidenceThumbnail(f,files=[f],index=0){
@@ -229,7 +229,7 @@ function economicDate(value){const day=String(value||'').slice(0,10);return /^\d
 function economicInfoRows(rows){const list=n('dl',null,'economic-info-list');for(const [icon,label,value] of rows){const row=n('div',null,'economic-info-row'),key=n('dt'),val=n('dd',String(value??'—'));key.append(recordIcon(icon),n('span',label));row.append(key,val);list.append(row);}return list;}
 function economicTextBlock(icon,title,text){const section=n('section',null,'economic-text-block'),head=n('h4');head.append(recordIcon(icon),n('span',title));section.append(head,n('p',text||'—'));return section;}
 function economicHistory(i){
- const list=n('div',null,'economic-history-list'),names={registered:'Registro',approve:'Aprobación',payment:'Pago',destination:'Recepción física firmada',destination_propose:'Destino propuesto',destination_approve:'Baja autorizada',destination_reject:'Destino rechazado',area_handover:'Recepción del efectivo',reject:'Rechazo',exempt:'Exoneración',note:'Seguimiento',resolve:'Resolución',update:'Actualización'};
+ const list=n('div',null,'economic-history-list'),names={evaluation_reset:'Evaluación anulada',destination_reset:'Propuesta anulada',area_handover:'Entrega económica firmada',registered:'Registro',approve:'Aprobación',payment:'Pago',destination:'Recepción física firmada',destination_propose:'Destino propuesto',destination_approve:'Baja autorizada',destination_reject:'Destino rechazado',area_handover:'Recepción del efectivo',reject:'Rechazo',exempt:'Exoneración',note:'Seguimiento',resolve:'Resolución',update:'Actualización'};
  for(const h of i.history||[]){const row=n('article',null,'economic-history-event'),dot=n('span',null,'economic-history-dot'),copy=n('div',null,'economic-history-copy');dot.append(recordIcon(h.action==='payment'?'value':h.action==='destination'||h.action==='approve'?'check':'clock'));copy.append(n('strong',names[h.action]||h.action||'Actualización'),n('small',economicDate(h.at)+' · '+(h.actor_name||'Usuario')));if(h.note)copy.append(n('p',h.note));row.append(dot,copy);list.append(row);}if(!list.children.length)list.append(n('p','Sin actualizaciones registradas.','muted'));return list;
 }
 function chooseEconomicDestination(i,o){
@@ -246,10 +246,55 @@ function chooseEconomicDestination(i,o){
 }
 async function economicDetail(i,o){
  const root=showDialog('Seguimiento de reposición económica',null);dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog','incident-economic-dialog');const epoch=getEpoch(),p=item(i.item_id),hero=incidentHero(i);appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);root.append(hero,economicBadge(o));
- const custody=Math.max(0,Number(o.area_collected||0)-Number(o.area_handover?.amount||0));const current=o.status==='approval'?0:['pending','partial'].includes(o.status)?1:o.status==='destination_pending'?2:3;const stages=n('div',null,'incident-economic-stages');
- for(const [index,label] of ['Aprobación','Cobro','Destino','Cierre'].entries()){const stage=n('span',null,'incident-economic-stage');const skipped=['exempt','rejected'].includes(o.status)&&(index===1||index===2);stage.dataset.phase=o.status==='rejected'&&index===0?'rejected':skipped?'skipped':index<current?'past':index===current?'current':'future';if(index===current)stage.setAttribute('aria-current','step');stage.append(n('i',o.status==='rejected'&&index===0?'×':skipped?'—':index<current?'✓':String(index+1)),n('small',label));stages.append(stage);}root.append(stages,economicBalances(o),economicProgress(o));
+ const custody=Math.max(0,Number(o.area_collected||0)-Number(o.area_handover?.amount||0));
+ root.append(economicBalances(o),economicProgress(o));
  const actions=n('section',null,'incident-economic-stage-actions economic-final-step');
- if(o.status==='approval'){actions.append(n('h3','1 · Aprobar la reposición'),n('p','El Jefe de Área Audiovisual debe confirmar el responsable material y el importe a recuperar. Una vez aprobada, se habilita el registro de pagos.'));}else if(['pending','partial'].includes(o.status)){actions.append(n('h3','2 · Cobro a cargo del Jefe de Área'),n('p','El Jefe de Área recibe cada pago firmado en Deudas del área. El Gestor Técnico consulta el saldo y sigue el proceso; no le corresponde cobrar.'));}else if(o.status==='destination_pending'){actions.append(n('h3','Saldo del trabajador liquidado'),n('p','El trabajador ya completó sus pagos. '+(o.destination?'El destino físico ya está registrado.':custody>0?'La entrega del efectivo y el destino del equipo se gestionan por separado.':'Define el destino físico del equipo.')));}else if(o.status==='paid'){actions.append(n('h3','4 · Reposición finalizada'),n('p','El importe fue recuperado y el seguimiento económico ha finalizado.'));}else if(o.status==='exempt'){actions.append(n('h3','Responsabilidad exonerada'));}else if(o.status==='rejected'){actions.append(n('h3','Reposición rechazada'),n('p',o.rejection?.note||'—'));}
+ const work=n('div',null,'incident-disposition-workflow economic-branch-route');
+ actions.append(n('h3','Seguimiento de la reposición económica'),work);
+ const events=(i.history||[]).filter(h=>!h.obligation_id||h.obligation_id===o.id);
+ const event=key=>events.findLast(h=>h.action===key);
+ const stamp=v=>!v?'':String(v).includes('T')?new Date(v).toLocaleString('es-CU',{timeZone:'America/Havana',dateStyle:'short',timeStyle:'short'}):economicDate(v);
+ const info=(h,...extra)=>[stamp(h?.at||h?.date),h?.actor_name,...extra].filter(Boolean).join(' · ');
+ const amount=v=>currencyAmount(v,o.currency);
+ function step(title,detail,done=true){
+  const branch=n('div',null,'economic-branch-node'),tile=n('div',null,'incident-disposition-milestone economic-branch-tile'),copy=n('div',null,'economic-branch-copy');
+  tile.dataset.state=done?'done':'active';
+  if(!done)tile.setAttribute('aria-current','step');
+  const arrow=done?n('span',null,'economic-branch-arrow'):b('','economic-branch-arrow',()=>{});
+  if(!done){arrow.disabled=true;arrow.setAttribute('aria-label','Paso actual');}
+  arrow.append(recordIcon(done?'check':'clock'));
+  copy.append(n('strong',title),n('small',detail),n('span',done?'Completado':'Paso actual','economic-branch-status'));
+  tile.append(recordIcon(done?'check':'clock'),copy,arrow);branch.append(tile);work.append(branch);
+  return {tile,arrow};
+ }
+ function timeline(){
+  const declaration=events.findLast(h=>h.action==='add'&&h.obligation_id===o.id)||event('registered');
+  step('Reposición económica declarada',info(declaration,o.payer,amount(o.amount)));
+  if(o.status==='rejected')return step('Reposición rechazada',info(event('reject'),o.rejection?.note));
+  if(o.status==='approval')return step('Aprobar reposición económica','Jefe de Área',false);
+  if(event('approve')||['pending','partial','destination_pending','paid'].includes(o.status))step('Reposición económica aprobada',info(event('approve'),amount(o.amount)));
+  const payments=o.payments||[];
+  for(const payment of payments){
+   const last=payment===payments.at(-1)&&Number(o.recovered)>=Number(o.amount);
+   step(last?'Pago completado · '+amount(o.recovered):'Abono · '+amount(payment.amount),info(payment,last&&payments.length>1?'Última cuota '+amount(payment.amount):'',payment.source==='area_chief'?'Constancia firmada por '+o.payer:''));
+  }
+  if(o.status==='exempt')return step('Responsabilidad exonerada',info(event('exempt')));
+  if(['pending','partial'].includes(o.status))return step('Cobrar '+amount(obBalance(o)),info(null,'Jefe de Área',custody?'En custodia '+amount(custody):''),false);
+  if(!payments.length&&Number(o.recovered)>0)step('Pago completado · '+amount(o.recovered),info(event('payment')));
+  if(custody>0)return step('Entrega económica al Manager General','En custodia del Jefe de Área · '+amount(custody)+' · Pendiente de constancia firmada',false);
+  const receipt=o.area_handover;
+  if(receipt)step('Entrega económica al Manager General',info(receipt,receipt.receiver_name?'Recibió '+receipt.receiver_name:'',amount(receipt.amount),'Constancia firmada · cierre económico'));
+  const plan=o.destination_plan||o.destination?.authorisation;
+  if(plan&&plan.stage!=='rejected'){
+   step('Destino definido',info({at:plan.proposed_at,actor_name:plan.proposed_name},economicDestinations[plan.kind]));
+   if(plan.stage==='proposed'&&!o.destination)return step('Autorizar baja','Jefe de Área',false);
+   if(plan.stage==='approved')step('Baja autorizada',info({at:plan.authorised_at,actor_name:plan.authorised_name}));
+  }
+  if(o.destination)return step('Destino ejecutado',info(o.destination,o.destination.recipient,o.destination.receipt_signed?'Constancia firmada':''));
+  if(o.status==='paid')return step('Reposición finalizada',info(event('destination')));
+  return plan?.stage==='approved'?step('Registrar entrega física',plan.kind==='retire'?'Manager General':o.payer,false):step('Definir destino del equipo','Gestor Técnico',false);
+ }
+ const destination=timeline();
  const accord=economicDisclosure('Acuerdo y pagos','clipboard',(o.payments||[]).length+' '+((o.payments||[]).length===1?'pago registrado':'pagos registrados')+' · '+(o.payer||'Sin responsable'),[economicPanel(o,true)]);
  const incident=economicDisclosure('Información de la incidencia','info','Problema, medida y datos del equipo',[economicInfoRows([['calendar','Fecha de detección',economicDate(i.detected_on)],['folder','Proyecto',i.project||'—'],['person','Responsable de la incidencia',i.responsible],['pulse','Estado operativo',i.operational_state==='active'?'Activo':'Inactivo']]),economicTextBlock('warning','Problema detectado',i.problem),economicTextBlock('tool','Medida adoptada',i.solution)]);
  const history=economicDisclosure('Historial de seguimiento','clock',(i.history||[]).length+' '+((i.history||[]).length===1?'actualización':'actualizaciones'),[economicHistory(i)]);
@@ -264,20 +309,9 @@ async function economicDetail(i,o){
  function enable(fn){if(!primary)return;primary.disabled=false;primary.title='';primary.onclick=fn;}
  function unavailable(message){actions.append(n('p',message,'incident-economic-permission'));if(primary){primary.remove();primary=null;}}
  if(o.status==='approval'){if(caps.economic_approve||caps.approve){enable(()=>incidentV2Action(i,o,'approve'));if(caps.approve&&custody===0)actions.append(b('Exonerar responsabilidad','',()=>incidentV2Action(i,o,'exempt')));}else unavailable('Pendiente de aprobación del Jefe de Área Audiovisual. Desde este perfil no puedes aprobarla.');}
- if(['pending','partial'].includes(o.status)){const who=n('div',null,'incident-disposition-milestone');who.dataset.state='waiting';const copy=n('div');copy.append(n('strong','Responsable del cobro: Jefe de Área'),n('small','Saldo pendiente: '+currencyAmount(obBalance(o),o.currency)));who.append(recordIcon('person'),copy);actions.append(who);if(caps.finance)enable(()=>incidentV2Action(i,o,'payment'));else unavailable('El Jefe de Área registra los cobros firmados en Deudas del área. Finanzas puede registrar los pagos que reciba directamente.');if(caps.approve&&custody===0)actions.append(b('Exonerar responsabilidad','',()=>incidentV2Action(i,o,'exempt')));}
- if(o.status==='destination_pending'){
-  const plan=o.destination_plan,finished=o.destination,work=n('div',null,'incident-disposition-workflow economic-branch-route');
-  const origin=n('div',null,'economic-branch-origin');origin.append(recordIcon('check'),n('span','Pago completado'));work.append(origin);
-  function milestone(icon,title,text,state,label,expandable=false){
-   const branch=n(expandable?'details':'div',null,'economic-branch-node'),tile=n(expandable?'summary':'div',null,'incident-disposition-milestone economic-branch-tile');tile.dataset.state=state;
-   const glyph=recordIcon(icon),copy=n('div',null,'economic-branch-copy'),status=n('span',label,'economic-branch-status'),arrow=expandable||state==='done'?n('span',null,'economic-branch-arrow'):b('','economic-branch-arrow',()=>{});if(!expandable&&state!=='done'){arrow.disabled=true;arrow.setAttribute('aria-label','Acción pendiente');}arrow.append(recordIcon(state==='done'&&!expandable?'check':'chevron-right'));
-   copy.append(n('strong',title),n('small',text),status);tile.append(glyph,copy,arrow);branch.append(tile);work.append(branch);return {branch,tile,arrow};
-  }
-  const cash=milestone('value',custody>0?'Efectivo por entregar':'Efectivo sin entrega pendiente',custody>0?'Jefe de Área → Manager General · '+currencyAmount(custody,o.currency):'No queda efectivo del área por entregar',custody>0?'waiting':'done',custody>0?'Pendiente de entrega':'Completado',true);
-  cash.branch.append(n('p',custody>0?'El Jefe de Área entrega el efectivo al Manager General. La recepción se registra por separado en Deudas del área.':'No queda efectivo pendiente de recepción.','economic-branch-note'));
-  const destination=milestone('retire',finished?'Baja registrada':plan?.stage==='approved'?'Destino autorizado':plan?.stage==='proposed'?'Pendiente de autorización':'Definir destino',finished?(finished.recipient||'—')+' · constancia firmada':plan?.stage==='approved'?'Autorizado por '+(plan.authorised_name||'Jefe de Área'):plan?.stage==='proposed'?'Jefe de Área debe aprobar '+economicDestinations[plan.kind]:'Gestor Técnico propone el destino físico',finished?'done':'active',finished?'Completado':'Paso actual');
-  if(!finished)destination.tile.setAttribute('aria-current','step');
-  actions.append(work);
+ if(['pending','partial'].includes(o.status)){if(caps.finance)enable(()=>incidentV2Action(i,o,'payment'));else unavailable('El Jefe de Área registra los cobros firmados en Deudas del área. Finanzas puede registrar los pagos que reciba directamente.');if(caps.approve&&custody===0)actions.append(b('Exonerar responsabilidad','',()=>incidentV2Action(i,o,'exempt')));}
+ if(o.status==='destination_pending'&&custody===0){
+  const plan=o.destination_plan,finished=o.destination;
   function main(label,fn){const btn=b(label,'primary incident-disposition-primary',fn);footer.append(btn);const arrow=destination.arrow;arrow.classList.add('economic-branch-action');arrow.disabled=false;arrow.onclick=fn;arrow.setAttribute('aria-label',label);arrow.title=label;destination.tile.classList.add('economic-branch-actionable');}
   if(finished){actions.append(n('p','El equipo ya causó baja. '+(custody>0?'Solo falta la recepción firmada del dinero.':'Proceso terminado.')));}
   else if(!plan||plan.stage==='rejected'){
@@ -298,7 +332,7 @@ async function economicDetail(i,o){
 }
 function compactEconomicPanel(o){
  const wrap=n('div',null,'economic-agreement-body');
- wrap.append(economicInfoRows([['person','Responsable del pago',o.payer||'—'],['value','Valor del equipo',money(o.equipment_value||0)],['calendar','Fecha límite',economicDate(o.due_on)],['tool','Seguimiento','Gestor Técnico'],['warning','Prioridad',({normal:'Normal',high:'Alta',urgent:'Urgente',low:'Baja'})[o.priority]||o.priority||'Normal'],['pulse','Estado',o.status==='destination_pending'?(o.destination?'Baja registrada · efectivo pendiente':'Saldo pagado · destino pendiente'):(incidentEconomicNames[o.status]||o.status)+(overdueOb(o)?' · Vencido':'')]]));
+ wrap.append(economicInfoRows([['person','Responsable del pago',o.payer||'—'],['value','Valor del equipo',currencyAmount(o.equipment_value||0,o.currency)],['calendar','Fecha límite',economicDate(o.due_on)],['tool','Seguimiento','Gestor Técnico'],['warning','Prioridad',({normal:'Normal',high:'Alta',urgent:'Urgente',low:'Baja'})[o.priority]||o.priority||'Normal'],['pulse','Estado',o.status==='destination_pending'?(Number(o.area_collected||0)>Number(o.area_handover?.amount||0)?'Pendiente de entrega económica':'Saldo pagado · destino pendiente'):(incidentEconomicNames[o.status]||o.status)+(overdueOb(o)?' · Vencido':'')]]));
  if(o.description)wrap.append(economicTextBlock('clipboard','Acuerdo de reposición',o.description));
  if(o.notes)wrap.append(economicTextBlock('detail','Observaciones',o.notes));if(o.rejection)wrap.append(economicTextBlock('warning','Motivo del rechazo',o.rejection.note));
  const paymentSection=n('section',null,'economic-payment-section'),title=n('h4');title.append(recordIcon('value'),n('span','Historial de pagos'),n('span',String((o.payments||[]).length),'economic-payment-count'));paymentSection.append(title);
@@ -310,7 +344,7 @@ function compactEconomicPanel(o){
 function economicPanel(o,compact=false){
  if(compact)return compactEconomicPanel(o);
  const wrap=n('section',null,'wide incident-economic-panel'),percent=Number(o.amount)>0?Math.round(Number(o.recovered||0)*100/Number(o.amount)):0,progress=n('progress');progress.max=100;progress.value=percent;progress.setAttribute('aria-label','Recuperación '+percent+'%');
- wrap.append(n('h3',compact?'Acuerdo y pagos':'Reposición económica'),facts([['Responsable del pago',o.payer],...(!compact?[['Valor a recuperar',currencyAmount(o.amount,o.currency)],['Recuperado',currencyAmount(o.recovered,o.currency)],['Saldo pendiente',currencyAmount(obBalance(o),o.currency)]]:[]),['Valor del equipo',money(o.equipment_value||0)],['Fecha límite',o.due_on],['Seguimiento', ['pending','partial'].includes(o.status)?'Gestor Técnico · Cobro a cargo del Jefe de Área':'Gestor Técnico'],['Prioridad',({normal:'Normal',high:'Alta',urgent:'Urgente',low:'Baja'})[o.priority]||o.priority||'Normal'],['Estado',(incidentEconomicNames[o.status]||o.status)+(overdueOb(o)?' · Vencido':'')]]));if(!compact)wrap.append(progress,n('small',percent+' % recuperado'));
+ wrap.append(n('h3',compact?'Acuerdo y pagos':'Reposición económica'),facts([['Responsable del pago',o.payer],...(!compact?[['Valor a recuperar',currencyAmount(o.amount,o.currency)],['Recuperado',currencyAmount(o.recovered,o.currency)],['Saldo pendiente',currencyAmount(obBalance(o),o.currency)]]:[]),['Valor del equipo',currencyAmount(o.equipment_value||0,o.currency)],['Fecha límite',o.due_on],['Seguimiento', ['pending','partial'].includes(o.status)?'Gestor Técnico · Cobro a cargo del Jefe de Área':'Gestor Técnico'],['Prioridad',({normal:'Normal',high:'Alta',urgent:'Urgente',low:'Baja'})[o.priority]||o.priority||'Normal'],['Estado',(incidentEconomicNames[o.status]||o.status)+(overdueOb(o)?' · Vencido':'')]]));if(!compact)wrap.append(progress,n('small',percent+' % recuperado'));
  if(o.description)wrap.append(n('h4','Acuerdo de reposición'),n('p',o.description,'wide'));
  if(o.notes)wrap.append(n('h4','Observaciones'),n('p',o.notes,'wide'));if(o.rejection)wrap.append(n('h4','Motivo del rechazo'),n('p',o.rejection.note,'wide'));wrap.append(n('h4','Historial de pagos'));if(o.payments?.length){const timeline=n('div',null,'incident-economic-payment-timeline');for(const p of [...o.payments].sort((a,b)=>String(a.at||a.date).localeCompare(String(b.at||b.date)))){const row=n('div',null,'incident-economic-payment-row');row.append(recordIcon('check'),n('span',p.date),n('span',p.source==='area_chief'?'Cobro del área':'Pago registrado'),n('span',(p.actor_name||'—')+(p.source==='area_chief'?' · Jefe de Área':'')+(p.note?' · '+p.note:'')),n('strong',currencyAmount(p.amount,p.currency)));timeline.append(row);}wrap.append(timeline);}else wrap.append(n('p','Todavía no se han registrado pagos.','muted'));if(o.destination)wrap.append(n('h4','Destino del equipo'),facts([['Decisión',economicDestinations[o.destination.kind]||o.destination.kind],['Fecha',o.destination.date],['Recibe',o.destination.recipient||'—'],['Autorizado por',o.destination.authorisation?.authorised_name||'—'],['Confirmado por',o.destination.actor_name||'—'],['Constancia',o.destination.receipt_signed?'Firmada · ver evidencias':'—'],['Observaciones',o.destination.note||'—']]));return wrap;
 }
@@ -367,7 +401,7 @@ async function incidentV2Detail(i){
    if(o.kind==='economic'){
     if((caps.economic_approve||caps.approve)&&o.status==='approval')footer.append(b('Aprobar reposición','primary',()=>incidentV2Action(i,o,'approve')));
     if(caps.approve&&o.status!=='destination_pending')footer.append(b('Exonerar','',()=>incidentV2Action(i,o,'exempt')));
-    if(o.status==='destination_pending')footer.append(b('Definir destino','primary',()=>void economicDetail(i,o)));
+    if(o.status==='destination_pending')footer.append(b('Seguimiento económico','primary',()=>void economicDetail(i,o)));
     if(caps.finance&&['pending','partial'].includes(o.status))footer.append(b('Registrar pago','primary',()=>incidentV2Action(i,o,'payment')));
    }else if(o.kind==='retirement'){
     const stage=o.retirement_stage||'requested';

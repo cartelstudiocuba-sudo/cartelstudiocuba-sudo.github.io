@@ -184,7 +184,7 @@ const taskOrigins={
 };
 function taskOrigin(t){
  if(t.bar_restock===true)return 'bar';
- if(t.area_debt_id||t.task_source==='finance'||(t.equipment_incident_id&&/^Gestionar recuperación del importe(?: ·|$)/i.test(t.title||'')))return 'finance';
+ if(t.area_debt_id||t.task_source==='finance'||(t.equipment_incident_id&&/^(?:Gestionar recuperación del importe|Seguimiento de entrega económica|Definir destino del equipo|Seguimiento del destino)(?: ·|$)/i.test(t.title||'')))return 'finance';
  if(t.equipment_incident_id||t.equipment_item_id)return 'equipment';
  return 'manual';
 }
@@ -422,7 +422,12 @@ function openAreaDebtTask(t,p){
  window.CartelAreaDebts.openTask({debtId:t.area_debt_id,incidentTask,client,onTechnical:incidentTask?()=>{const popup=taskDialog('Seguimiento de reposición económica','plan-task-menu-dialog');popup.dialog.dataset.taskId=t.id;popup.dialog.dataset.taskWeek=t.week_start;popup.dialog.showModal();openIncidentFromTask(popup.body,t,p,true);}:null,onChanged:()=>{if(window.parent!==window)window.parent.postMessage({type:'equipment-incidents-changed'},location.origin);return load();}});
 }
 function openTaskMenu(t,p){
- if(t.area_debt_id||(t.equipment_incident_id&&taskOrigin(t)==='finance')){openAreaDebtTask(t,p);return;}
+ if(t.area_debt_id){openAreaDebtTask(t,p);return;}
+ if(t.equipment_incident_id&&taskOrigin(t)==='finance'){
+  const popup=taskDialog('Seguimiento de reposición económica','plan-task-menu-dialog');
+  popup.dialog.dataset.taskId=t.id;popup.dialog.dataset.taskWeek=t.week_start;
+  popup.dialog.showModal();openIncidentFromTask(popup.body,t,p,true);return;
+ }
  const {dialog,body}=taskDialog('Detalle de tarea','plan-task-menu-dialog');renderTaskMenu(dialog,body,t,p);dialog.showModal();
 }
 const incidentTaskKinds={diagnosis:'Diagnóstico del equipo',repair:'Reparación',repairing:'Seguimiento de reparación',preventive:'Reparación preventiva',economic:'Reposición económica',accessory:'Reposición de accesorio',spare:'Adquisición de repuesto',replacement:'Reposición del equipo',limitations:'Limitaciones del equipo',retirement:'Tramitación de baja'};
