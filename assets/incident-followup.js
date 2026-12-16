@@ -345,6 +345,7 @@ function destinationTask(i,o,review){
    }
   }
   await rpc('incident_v2_change',{p_incident:i.id,p_data:data});
+  if(!review)return 'physical_delivery';
  });
  dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog','incident-economic-dialog');
  const hero=incidentHero(i),panel=n('section',null,'wide destination-task'),save=$('save');
@@ -675,7 +676,7 @@ async function incidentV2Detail(i,initialCaps){
 }
 function incidentV2Action(i,o,action,destination=null){
  const labels={retirement_reject:'Rechazar baja',retirement_authorise:'Autorizar baja',retirement_handover:'Confirmar entrega y baja',retirement_receive:'Confirmar entrega y baja',destination:'Confirmar recepción física',destination_propose:'Proponer destino del equipo',destination_approve:'Autorizar baja',destination_reject:'Rechazar propuesta',payment:'Registrar pago',approve:'Aprobar responsabilidad económica',reject:'Rechazar reposición',exempt:'Exonerar responsabilidad',resolve:'Registrar resolución',update:'Registrar avance',note:'Registrar avance',archive:'Archivar incidencia',add:'Añadir obligación'},op=crypto.randomUUID(),evidence=[];let receiptSignature=null;
- const root=showDialog(labels[action],async()=>{if(pendingIncidentEvidence.has(evidence))throw Error('Espera a que se compriman las fotografías.');const payload=values();if(action==='destination_propose')payload.destination=destination;if(['destination_approve','destination_reject'].includes(action))payload.proposal_at=o.destination_plan?.proposed_at;if(action==='destination'){payload.destination=destination;if(destination==='deliver')payload.recipient=o.payer;if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(['retirement_handover','retirement_receive'].includes(action)){if(!String(payload.recipient||'').trim())throw Error('Indica el nombre de quien recibe el equipo.');if(!String(payload.recipient_role||'').trim())throw Error('Indica el cargo de quien recibe el equipo.');if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(action==='resolve'){payload.operational_state=o.kind==='retirement'?'inactive':'active';payload.resulting_state=o.kind==='retirement'?'retired':payload.resulting_state;}await rpc('incident_v2_change',{p_incident:i.id,p_data:{...payload,evidence,action,obligation_id:o?.id,operation_id:op}});});
+ const root=showDialog(labels[action],async()=>{if(pendingIncidentEvidence.has(evidence))throw Error('Espera a que se compriman las fotografías.');const payload=values();if(action==='destination_propose')payload.destination=destination;if(['destination_approve','destination_reject'].includes(action))payload.proposal_at=o.destination_plan?.proposed_at;if(action==='destination'){payload.destination=destination;if(destination==='deliver')payload.recipient=o.payer;if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(['retirement_handover','retirement_receive'].includes(action)){if(!String(payload.recipient||'').trim())throw Error('Indica el nombre de quien recibe el equipo.');if(!String(payload.recipient_role||'').trim())throw Error('Indica el cargo de quien recibe el equipo.');if(!receiptSignature?.())throw Error('El receptor debe firmar antes de guardar.');payload.signature=receiptSignature();}if(action==='resolve'){payload.operational_state=o.kind==='retirement'?'inactive':'active';payload.resulting_state=o.kind==='retirement'?'retired':payload.resulting_state;}await rpc('incident_v2_change',{p_incident:i.id,p_data:{...payload,evidence,action,obligation_id:o?.id,operation_id:op}});if(retirementReceipt||action==='destination')return 'physical_delivery';});
  dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');setReturn({incidentId:i.id,...(o?.kind==='economic'?{economicId:o.id}:{})});const actionHero=incidentHero(i);root.append(actionHero);
  if(action==='add'){
  const kind=field(root,'Acción pendiente','kind','diagnosis','text',{options:[...new Map([...incidentOutcomes.inactive,...incidentOutcomes.active].filter(([k])=>!incidentNoFollow.has(k)&&!['repairing','replacement'].includes(k))).entries()]});
@@ -841,8 +842,8 @@ function mountTask(host,options){
   let committed=false;
   try{
    const result=await action();committed=true;action=null;onChanged();if(request)return;
-   // A proposal hands control to the area chief, even on a reused technical task.
-   if(result==='destination_propose'){queueMicrotask(()=>onReturn(result));return;}
+   // Handing off a proposal or completing delivery ends the task, even for reused technical tasks.
+   if(result==='destination_propose'||result==='physical_delivery'){queueMicrotask(()=>onReturn(result));return;}
    if(task?.incident_action){queueMicrotask(onReturn);return;}
    snapshot=await read();if(active())await showSnapshot();
   }catch(error){

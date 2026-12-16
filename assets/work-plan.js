@@ -519,7 +519,7 @@ function openIncidentFromTask(body,t,p,direct=false,release=null){
   const reveal=()=>{if(release){release();release=null;dialog.showModal();}};
   try{
    mount=window.CartelIncidentFollowup.mountTask(host,{rpc,task:t,onReturn:result=>{
-    if(result==='destination_propose'){dialog.close();return;}
+    if(result==='destination_propose'||result==='physical_delivery'){dialog.close();return;}
     void finish();
    },onBusy:value=>{childBusy=value;close.disabled=value;},onTitle:value=>dialog.setAttribute('aria-label',value),onChanged:()=>{if(window.parent!==window)window.parent.postMessage({type:'equipment-incidents-changed'},location.origin);void load();}});
    // The mounted form is hidden until its own stylesheet and incident data arrive.
