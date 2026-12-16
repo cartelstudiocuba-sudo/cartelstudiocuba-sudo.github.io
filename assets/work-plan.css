@@ -1511,3 +1511,19 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
 #work-plan .plan-inline-list .plan-quick-task .plan-popup-task-copy:has(> .plan-card-tags > .plan-delay) > :is(strong,.plan-card-tags){
  min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;
 }
+
+/* Por distribuir: prioridad y fecha alineadas a la derecha. */
+.plan-category-group .distribution-line[hidden]{display:none!important}
+.plan-category-group .distribution-line>.plan-compact-title{height:auto;min-height:40px;padding-block:6px}
+.plan-category-group .distribution-line>.plan-compact-title span{white-space:normal;overflow-wrap:anywhere}
+.plan-category-group .distribution-line .plan-compact-tools{gap:6px;padding-right:9px}
+.plan-category-group .distribution-line .plan-compact-tools button{width:40px;height:40px}
+.plan-category-group .distribution-line .plan-compact-tools .plan-quick-date{display:flex;align-items:center;justify-content:center;gap:6px;width:92px;font-family:inherit;font-size:13px;font-weight:600;white-space:nowrap;color:#edf4ff}
+.plan-category-group .distribution-line .plan-quick-calendar-icon{color:#ffda03;font-size:16px}
+.plan-category-group .distribution-line .plan-compact-tools :is(svg,.plan-priority-vector){width:19px;height:19px}
+@media(max-width:540px){
+ .plan-category-group .distribution-line .plan-compact-tools{gap:0;padding-right:0}
+ .plan-category-group .distribution-line .plan-compact-tools .plan-quick-date{width:44px}
+ .distribution-line .plan-quick-date span:last-child{display:none}
+ .distribution-line .plan-quick-calendar-icon{font-size:20px}
+}
