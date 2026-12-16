@@ -225,7 +225,7 @@ function inlineTask(t,compact=false,distribution=false){
  const editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
  const flag=btn('','plan-quick-flag',e=>editTaskPriority(t,e.currentTarget));flag.setAttribute('aria-haspopup','menu');flag.dataset.priority=t.priority;flag.append(priorityFlagIcon(t.priority));flag.setAttribute('aria-label','Prioridad: '+priorities[t.priority]+'. Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
  const quick=$('div','','plan-quick-actions');
- const date=btn('','plan-quick-date',e=>editTaskDate(t,false,e.currentTarget));date.setAttribute('aria-haspopup','dialog');date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
+ const date=btn('','plan-quick-date',e=>editTaskDate(t,false,e.currentTarget));date.setAttribute('aria-haspopup','dialog');date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Asignar fecha'));date.setAttribute('aria-label',(t.scheduled_on?'Cambiar fecha de ':'Asignar fecha a ')+t.title);date.disabled=!editable;
  if(distribution){
   row.className='plan-compact-row distribution-line';
   open.className='plan-compact-title';open.title=t.title;
@@ -258,7 +258,7 @@ function inlineTask(t,compact=false,distribution=false){
   if(assigned)assigned.replaceChildren(assignmentIcon());
   state.replaceChildren(stateIcon);
   date.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M9 15h6"/></svg>';
-  date.setAttribute('aria-label','Sin fecha. Asignar fecha a '+t.title);
+  date.setAttribute('aria-label','Asignar fecha a '+t.title);
   for(const control of quick.children)control.title=control.getAttribute('aria-label');
   quick.append(arrow);row.replaceChildren(open,quick);return row;
  }
@@ -876,6 +876,9 @@ function paintPriorityTravel(p,progress){
  p.choices.style.clipPath=priorityInterpolatePath(a.content,b.content,t);
  p.choices.style.pointerEvents=progress>.90?'':'none';
 }
+function planBubbleDuration(state,closing){
+ return closing?380:state.panel.dataset.kind==='priority'?320:390;
+}
 function playPriorityTravel(p,closing){
  if(!p.frames||!p.travelShape||window.matchMedia('(prefers-reduced-motion:reduce)').matches)return false;
  cancelAnimationFrame(p.travelRaf||0);
@@ -883,7 +886,7 @@ function playPriorityTravel(p,closing){
  // First frame painted before exposing the travelling layer; never reveal the
  // already-sized menu at its destination during the motion.
  paintPriorityTravel(p,from);p.panel.setAttribute('data-priority-motion','');
- const duration=Math.max(100,(closing?380:390)*Math.abs(to-from)),start=performance.now();
+ const duration=Math.max(100,planBubbleDuration(p,closing)*Math.abs(to-from)),start=performance.now();
  function tick(now){
   if(!p.panel.isConnected)return;
   const t=Math.min(1,Math.max(0,(now-start)/duration)),eased=closing?t*t*(3-2*t):t<.55?t*.95:t*.95+.05*((t-.55)/.45);
@@ -909,7 +912,7 @@ function positionPriorityBubble(){
 }
 function animatePriorityRefraction(state,closing){
  if(!state.displacement||window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const token=++state.refractionToken,duration=closing?380:390,start=performance.now();
+ const token=++state.refractionToken,duration=planBubbleDuration(state,closing),start=performance.now();
  function tick(now){
   if(token!==state.refractionToken||!state.panel.isConnected)return;
   const t=Math.max(0,Math.min(1,(now-start)/duration)),strength=closing?12*t*t:12*(1-t)*(1-t);
