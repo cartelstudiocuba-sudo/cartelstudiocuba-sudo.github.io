@@ -5,15 +5,18 @@ dialog#editor.incident-economic-dialog[open]:has(.destination-task,.economic-des
  height:fit-content!important;min-height:0!important;max-height:calc(100dvh - 20px)!important;
  margin:auto!important;overflow:hidden;border-radius:20px!important;
  border:1px solid #ffffff40!important;border-top:3px solid #ffda03!important;
- background:linear-gradient(145deg,#273347f5,#141e2ef5)!important;
+ --incident-glass-fill:linear-gradient(145deg,#273347f5,#141e2ef5);
+ --incident-glass-filter:none;
+ background:var(--incident-glass-fill)!important;
+ -webkit-backdrop-filter:var(--incident-glass-filter)!important;
+ backdrop-filter:var(--incident-glass-filter)!important;
  box-shadow:inset 0 1px 0 #ffffff24,inset 1px 0 0 #ffffff0b,0 20px 62px #03071177!important;
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  dialog[open]:is(.plan-task-incident-mode,.request-retirement-direct):has(.compact-disposition),
  dialog#editor.incident-economic-dialog[open]:has(.destination-task,.economic-destination-picker){
-  background:linear-gradient(142deg,rgba(48,63,85,.66),rgba(17,27,42,.70))!important;
-  -webkit-backdrop-filter:blur(18px) saturate(130%)!important;
-  backdrop-filter:blur(18px) saturate(130%)!important;
+  --incident-glass-fill:linear-gradient(142deg,rgba(48,63,85,.66),rgba(17,27,42,.70));
+  --incident-glass-filter:blur(18px) saturate(130%);
  }
 }
 dialog[open]:is(.plan-task-incident-mode,.request-retirement-direct):has(.compact-disposition){padding:0!important}

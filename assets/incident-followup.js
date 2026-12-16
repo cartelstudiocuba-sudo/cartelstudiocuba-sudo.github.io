@@ -735,7 +735,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=289-borde';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=290-vidrio';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`

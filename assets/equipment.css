@@ -3678,8 +3678,8 @@ dialog#editor:has(.compact-review) .destination-reason{border-left:2px solid #ff
 dialog#editor:has(.compact-review) .destination-reason strong{color:#ffe060}
 dialog#editor.incident-economic-dialog .review-question{text-align:center;border:0;margin:0;padding:6px 0;font-size:18px}
 dialog#editor #fields>.review-sheet:not([open]){display:none!important}
-dialog#editor #fields>.review-sheet[open]{position:fixed;inset:0;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;margin:auto;width:min(418px,calc(100vw - 32px));height:fit-content;max-height:calc(100dvh - 44px);padding:16px;border:1px solid #ffffff40;border-radius:19px;background:linear-gradient(145deg,#2e4054f5,#121c2ff5);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 16px 56px #0007;color:#f5f7fb;overflow:hidden}
-.review-sheet::backdrop{background:#040a17a6}
+dialog#editor #fields>.review-sheet[open]{position:fixed;inset:0;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;margin:auto;width:min(418px,calc(100vw - 32px));height:fit-content;max-height:calc(100dvh - 44px);padding:16px;border:1px solid #ffffff40;border-radius:19px;background:var(--incident-glass-fill,#1a273a)!important;-webkit-backdrop-filter:var(--incident-glass-filter,none)!important;backdrop-filter:var(--incident-glass-filter,none)!important;box-shadow:0 16px 56px #0007;color:#f5f7fb;overflow:hidden}
+dialog#editor .review-sheet::backdrop{background:rgba(4,10,23,.14)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #editor .review-sheet h3{font-size:17px;margin:0}
 #editor .review-sheet-content{position:relative;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px}
 #editor .review-sheet-content>details{flex:none;min-width:0}
