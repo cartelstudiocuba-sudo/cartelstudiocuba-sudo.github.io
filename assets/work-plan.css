@@ -1593,3 +1593,22 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
 @media(max-width:540px){
  .plan-quick-task-open > .plan-row-weekday{flex-basis:35px;font-size:11px;margin-right:0;height:16px}
 }
+
+/* Completadas esta semana: título y fecha en una sola línea. */
+.plan-quick-task-open > .plan-popup-task-copy.plan-finished-copy{
+ display:flex;align-items:center;flex-wrap:nowrap;gap:9px;min-width:0;
+}
+.plan-finished-copy > strong,.plan-finished-copy > .plan-card-tags{
+ min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.plan-finished-copy > .plan-card-tags{flex-wrap:nowrap;flex-shrink:2}
+.plan-finished-copy > .plan-finished-date{
+ display:inline-flex;align-items:center;flex:none;white-space:nowrap;
+ font-size:11px;line-height:1.35;font-weight:600;color:#8cebb0;
+ background:rgba(32,151,87,.24);border-radius:7px;padding:2px 7px;
+ box-shadow:inset 0 0 0 1px rgba(103,224,149,.15);
+}
+@media(max-width:540px){
+ .plan-quick-task-open > .plan-popup-task-copy.plan-finished-copy{gap:5px}
+ .plan-finished-copy > .plan-finished-date{font-size:10px;padding:2px 5px}
+}
