@@ -261,10 +261,8 @@ function planDelayInfo(t,day){
  if(since>=day)return null;
  const short=d=>human(d,{day:'numeric',month:'short',...(d.slice(0,4)!==day.slice(0,4)?{year:'numeric'}:{})});
  const days=(Date.parse(day)-Date.parse(since))/86400000;
- const weeks=(Date.parse(monday(day))-Date.parse(monday(since)))/604800000;
  const parts=['Desde el '+short(since)];
  parts.push(days+(days===1?' día':' días')+' de retraso');
- if(weeks)parts.push(weeks+(weeks===1?' semana pendiente':' semanas pendientes'));
  return parts.join(' · ');
 }
 function inlineTask(t,compact=false,distribution=false,view=''){
