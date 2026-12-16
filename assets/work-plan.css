@@ -1527,3 +1527,16 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
  .distribution-line .plan-quick-date span:last-child{display:none}
  .distribution-line .plan-quick-calendar-icon{font-size:20px}
 }
+
+/* Búsqueda por pestaña del plan */
+#work-plan .plan-tab-search{display:flex;align-items:center;gap:9px;box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:0 5px 0 13px;background:#10182380;border:1px solid #c1d8ef38;border-radius:13px;color:#beccda;transition:border-color .15s,background .15s}
+#work-plan .plan-tab-search:focus-within{border-color:#ffda03ba;background:#101823b8}
+#work-plan .plan-tab-search svg{width:18px;height:18px;flex:none}
+#work-plan .plan-tab-search:focus-within svg{color:#ffda03}
+#work-plan .plan-tab-search input[type=search]{flex:1;min-width:0;width:0;height:40px;padding:0;background:none;border:none;outline:none;box-shadow:none;color:white;font:inherit;font-size:14px;appearance:none}
+#work-plan .plan-tab-search input::placeholder{color:#bdcad9;opacity:1}
+#work-plan .plan-tab-search input::-webkit-search-cancel-button{display:none}
+#work-plan .plan-tab-clear{background:transparent;border:0;color:#dce6f3;border-radius:10px;cursor:pointer;width:36px;height:36px;padding:0;font:22px/1 system-ui}
+#work-plan .plan-tab-clear[hidden]{display:none}
+#work-plan .plan-tab-clear:hover{background:#ffffff14;color:#ffda03}
+@media(max-width:640px){#work-plan .plan-tab-search input[type=search]{font-size:16px}}
