@@ -3540,3 +3540,59 @@ dialog#editor.incident-retirement-receipt-dialog[open]{width:min(480px,calc(100%
 /* Approved step incorporates the authorisation event; yellow remains the current pending action. */
 .retirement-followup-step[data-phase=done] .retirement-step-auth-meta{color:#b9e4ce;white-space:normal;overflow-wrap:anywhere}
 .retirement-followup-step[data-phase=done] .retirement-step-auth-note{color:#d8eee1;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Destino C. El selector determina la altura y conserva el pie visible. */
+dialog#editor[open]:has(.economic-destination-picker){
+ width:min(432px,calc(100% - 20px));height:fit-content!important;min-height:0;box-sizing:border-box;
+ border:1px solid #ffffff38;border-top:3px solid #ffda03;border-radius:18px;padding:14px;
+ background:linear-gradient(145deg,#27303df7,#192330fa)!important;
+}
+#editor:has(.economic-destination-picker) .dialog-head{padding:0 0 2px;background:none;border:0}
+#editor:has(.economic-destination-picker) .dialog-head h2{font-size:17px;letter-spacing:-.35px}
+dialog#editor.incident-economic-dialog:has(.economic-destination-picker) :is(#form,#fields){flex:0 1 auto;gap:10px;min-height:0}
+dialog#editor.incident-economic-dialog:has(.economic-destination-picker) #fields{padding:2px;scrollbar-gutter:auto}
+#editor:has(.economic-destination-picker) .incident-workflow-hero{grid-template-columns:54px minmax(0,1fr);gap:10px;padding:7px 9px;background:linear-gradient(110deg,#464333,#242e38);border-color:#ffda0330}
+#editor:has(.economic-destination-picker) .equipment-move-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;align-items:center;min-width:0}
+#editor:has(.economic-destination-picker) .equipment-move-copy strong{font-size:14px;overflow-wrap:anywhere}
+#editor:has(.economic-destination-picker) .equipment-move-copy small{grid-column:1;font-size:11px}
+#editor:has(.economic-destination-picker) .equipment-move-copy .badge{grid-column:2;grid-row:1/3;background:#ffc24b12;color:#ffd681;border:0;border-radius:18px;font-size:10px;padding:5px 7px}
+#editor .economic-destination-picker{gap:9px}
+#editor .economic-picker-intro{padding:0}
+#editor .economic-picker-intro h3{font-size:13px}
+#editor .economic-picker-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#editor .economic-picker-option{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;text-align:center;min-width:0;padding:10px 6px;background:#55cfff10;border:1px solid #78dbff60;--tone:#78dbff}
+#editor .economic-picker-option[data-tone=retire]{background:#ff847310;border-color:#ffa69960;--tone:#ffa699}
+#editor .economic-picker-option[aria-pressed=true]{border-color:#ffda03;box-shadow:inset 0 0 0 1px #ffda03}
+#editor .economic-picker-radio{position:absolute;top:9px;right:9px;width:16px;height:16px}
+#editor .economic-picker-option[aria-pressed=false] .economic-picker-radio svg{visibility:hidden}
+#editor .economic-picker-icon{width:33px;height:33px;border:0;background:#ffffff09;color:var(--tone)}
+#editor .economic-picker-icon .equipment-record-svg{width:21px;height:21px}
+#editor .economic-picker-copy{max-width:100%;gap:4px;overflow-wrap:anywhere;line-height:1.3}
+#editor .economic-picker-copy strong{font-size:13px}
+#editor .economic-picker-copy small{font-size:11px;font-weight:500}
+#editor .economic-picker-notice{padding:7px 9px;line-height:1.4}
+#editor:has(.economic-destination-picker) label.wide{display:grid;gap:6px;font-size:13px}
+#editor:has(.economic-destination-picker) textarea{box-sizing:border-box;width:100%;height:58px;min-height:0;margin:0;resize:none;padding:9px;font-size:13px}
+#editor:has(.economic-destination-picker) textarea:disabled{opacity:.62;border-style:dashed;cursor:not-allowed}
+#editor:has(.economic-destination-picker) footer{display:grid;grid-template-columns:1fr 1.55fr;gap:8px;margin:0;padding:0;border:0}
+#editor:has(.economic-destination-picker) footer button{padding:6px 4px;min-height:39px;font-size:12px;border-radius:9px}
+#editor:has(.economic-destination-picker) #save:disabled{background:#ffffff0d;border-color:#ffffff24;color:#9ca9b9;opacity:1;cursor:not-allowed}
+#editor:has(.economic-destination-picker) #cancel:before{content:'←';margin-right:6px}
+#editor:has(.economic-destination-picker) #save:after{content:'→';margin-left:6px}
+@media(prefers-reduced-motion:no-preference){
+ #editor:has(.economic-destination-picker) footer button{transition:transform .18s,box-shadow .18s,background .2s}
+ #editor:has(.economic-destination-picker) footer button:enabled:hover{transform:translateY(-2px);box-shadow:0 4px 12px #0005}
+ #editor:has(.economic-destination-picker) footer button:enabled:active{transform:scale(.96)}
+ #editor:has(.economic-destination-picker) #save:enabled{animation:destination-ready .34s ease-out}
+}
+@keyframes destination-ready{50%{transform:translateY(-2px);box-shadow:0 4px 12px #ffda0338}}
+@media(max-width:400px){
+ dialog#editor[open]:has(.economic-destination-picker){padding:10px}
+ #editor:has(.economic-destination-picker) .equipment-move-copy .badge{grid-row:3;grid-column:1;justify-self:start}
+ #editor:has(.economic-destination-picker) footer button{font-size:11px}
+ #editor:has(.economic-destination-picker) textarea{font-size:16px}
+}
+#editor:has(.economic-destination-picker) .incident-workflow-photo .equipment-record-photo-open{position:absolute;inset:0;width:100%!important;height:100%!important;background:transparent!important;box-shadow:none!important;border:0;cursor:zoom-in}
+#editor:has(.economic-destination-picker) .incident-workflow-photo .equipment-record-photo-open .guided-photo-zoom-icon{opacity:0}
+#editor .economic-picker-option[aria-pressed=true] .economic-picker-radio:before{content:'✓';color:#16212b;font-size:12px;font-weight:800}
+#editor .economic-picker-radio .equipment-record-svg{display:none}

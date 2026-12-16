@@ -1455,3 +1455,5 @@ button.plan-progress-undated:focus-visible {outline:2px solid #ffda03;outline-of
   padding:0 5px; gap:4px;
 }
 .plan-task-list-dialog[data-filter="undated"] {width:min(1440px,calc(100vw - 24px))}
+dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-active){width:min(432px,calc(100vw - 20px));height:fit-content!important;border-top:3px solid #ffda03}
+.plan-task-incident-mode .plan-popup-body:has(.destination-active),.plan-task-incident-mode .plan-incident-native-host.destination-active{flex:0 1 auto}

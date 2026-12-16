@@ -166,9 +166,9 @@ const economicDestinations={keep:'Mantener en inventario',retire:'Baja · recepc
 const economicMethods={cash:'Efectivo',transfer:'Transferencia',card:'Tarjeta',other:'Otro',unspecified:'No especificado'};
 const incidentNames={detected:'Detectada',review:'En revisión',repair:'En reparación',resolved:'Resuelta'};
 const localDay=date=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(date));
-function incidentHero(i,equipment=null){
+function incidentHero(i,equipment=null,full=false){
  const p=equipment||item(i.item_id),preview=n('section',null,'wide incident-workflow-hero'),picture=n('div',null,'incident-workflow-photo'),copy=n('div',null,'equipment-move-copy');
- picture.append(photo(p));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'),badge(i.archived_at?'Archivada':i.workflow_version===2&&i.status==='repair'?'En seguimiento':incidentNames[i.status]||i.status,'equipment-incident-badge '+i.status));preview.append(picture,copy);return preview;
+ picture.append(photo(p,false,false,full));copy.append(n('strong',p?.name||'Equipo'),n('small',p?.code||'—'),badge(i.archived_at?'Archivada':i.workflow_version===2&&i.status==='repair'?'En seguimiento':incidentNames[i.status]||i.status,'equipment-incident-badge '+i.status));preview.append(picture,copy);return preview;
 }
 function economicBadge(o){const el=n('span',(o.status==='destination_pending'&&Number(o.area_collected||0)>Number(o.area_handover?.amount||0)?'Pendiente de entrega económica':incidentEconomicNames[o.status]||o.status),'incident-economic-status');el.dataset.state=o.status;return el;}
 function economicBalances(o){const metrics=n('div',null,'incident-economic-balance');for(const [label,value,cls] of [['Total',o.amount,'total'],['Pagado',o.recovered,'paid'],['Saldo del trabajador',obBalance(o),'pending']]){const cell=n('span',null,'economic-balance-'+cls);cell.append(n('small',label),n('strong',currencyAmount(value,o.currency)));metrics.append(cell);}return metrics;}
@@ -235,14 +235,32 @@ function economicHistory(i){
 function chooseEconomicDestination(i,o){
  let selected=null;const op=crypto.randomUUID();
  const root=showDialog('Definir destino del equipo',async()=>{const note=values().note?.trim();if(!selected||!note)throw Error('Selecciona el destino e indica el motivo.');await rpc('incident_v2_change',{p_incident:i.id,p_data:{action:'destination_propose',obligation_id:o.id,operation_id:op,destination:selected,note,evidence:[]}});});
- dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog','incident-economic-dialog');setReturn({incidentId:i.id,economicId:o.id});root.append(incidentHero(i));
- const picker=n('section',null,'economic-destination-picker'),intro=n('div',null,'economic-picker-intro');intro.append(n('h3','¿Qué se hará con el equipo?'),n('p','Selecciona quién recibirá físicamente el producto. Ambas opciones causarán baja del inventario después de la autorización y la recepción firmada.'));
+ dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog','incident-economic-dialog');
+ setReturn({incidentId:i.id,economicId:o.id});
+ const equipment=item(i.item_id),hero=incidentHero(i,equipment,true);
+ appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),equipment);
+ root.append(hero);
+ const picker=n('section',null,'economic-destination-picker'),intro=n('div',null,'economic-picker-intro');
+ intro.append(n('h3','¿Qué se hará con el equipo?'));
  const choices=n('div',null,'economic-picker-choices');choices.setAttribute('role','group');choices.setAttribute('aria-label','Destino del equipo');
- for(const [key,title,recipient,description,icon] of [['retire','Dar de baja','Recibe el Manager General','Será entregado al Manager General para su disposición.','retire'],['deliver','Entregar al pagador','Recibe '+(o.payer||'quien pagó'),'Se entregará a la persona que repuso el valor del equipo.','transfer']]){
-  const tile=b('','economic-picker-option',()=>{selected=key;for(const child of choices.children)child.setAttribute('aria-pressed',String(child===tile));$('save').disabled=false;});tile.dataset.tone=key;tile.setAttribute('aria-pressed','false');const glyph=n('span',null,'economic-picker-icon'),copy=n('span',null,'economic-picker-copy'),check=n('span',null,'economic-picker-radio');glyph.append(recordIcon(icon));copy.append(n('strong',title),n('small',recipient),n('span',description));check.append(recordIcon('check'));tile.append(glyph,copy,check);choices.append(tile);
+ const save=$('save');
+ function sync(){save.disabled=!selected||!note.value.trim();}
+ for(const [key,title,recipient,icon] of [['retire','Dar de baja','Recibe el Manager General','retire'],['deliver','Entregar al pagador','Recibe '+(o.payer||'quien pagó'),'transfer']]){
+  const tile=b('','economic-picker-option',()=>{
+   selected=key;
+   for(const child of choices.children)child.setAttribute('aria-pressed',String(child===tile));
+   note.disabled=false;note.placeholder='Explica brevemente el motivo…';sync();
+  });
+  tile.dataset.tone=key;tile.setAttribute('aria-pressed','false');
+  const glyph=n('span',null,'economic-picker-icon'),copy=n('span',null,'economic-picker-copy'),check=n('span',null,'economic-picker-radio');
+  glyph.append(recordIcon(icon));copy.append(n('strong',title),n('small',recipient));check.append(recordIcon('check'));tile.append(glyph,copy,check);choices.append(tile);
  }
- const notice=n('div',null,'economic-picker-notice');notice.append(recordIcon('shield-check'),n('span','El Jefe de Área autoriza la propuesta. La baja solo se ejecuta cuando el receptor firma.'));
- picker.append(intro,choices,notice);root.append(picker);const note=field(root,'Motivo de baja','note','','textarea',{wide:true,required:true});note.placeholder='Explica brevemente el motivo…';note.rows=2;$('save').textContent='Enviar a autorización';$('save').disabled=true;$('cancel').textContent='Volver';
+ const notice=n('div',null,'economic-picker-notice');
+ notice.append(recordIcon('shield-check'),n('span','El Jefe de Área autoriza la propuesta. La baja se registra cuando el receptor firma.'));
+ picker.append(intro,choices,notice);root.append(picker);
+ const note=field(root,'Motivo de la baja','note','','textarea',{wide:true,required:true});
+ note.disabled=true;note.placeholder='Selecciona un destino para escribir';note.rows=2;note.maxLength=2000;note.oninput=sync;
+ save.textContent='Enviar a autorización';$('cancel').textContent='Volver';sync();root.scrollTop=0;
 }
 async function economicDetail(i,o){
  const root=showDialog('Seguimiento de reposición económica',null);dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog','incident-economic-dialog');const epoch=getEpoch(),p=item(i.item_id),hero=incidentHero(i);appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);root.append(hero,economicBadge(o));
@@ -573,11 +591,12 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=269-authorised-step';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=280-destino-c';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
  :host{display:flex;flex:1;min-height:0;min-width:0;color-scheme:dark;--eq-background:#0d1217;--eq-deep:#10161d;--eq-input:#17212b;--eq-panel:#141c25;--eq-raised:#202a35;--eq-hover:#26313c;--eq-control:#303c48;--eq-line:#34414d;--eq-edge:#53616c;--eq-subtle:#87929d;--eq-muted:#aab4c0;--eq-light:#d7dde4;--eq-ink:#f4f6fa;--y:#ffda03;--bg:var(--eq-background);--muted:var(--eq-muted);--line:var(--eq-line);--ink:var(--eq-ink);font:14px/1.4 system-ui,sans-serif;color:var(--ink)}
+ :host(.destination-active) dialog#editor[open]:has(.economic-destination-picker){max-height:calc(100dvh - 36px)!important;flex:0 1 auto;box-sizing:border-box}
  dialog#editor[open]{position:relative!important;inset:auto!important;margin:0!important;width:100%!important;max-width:none!important;height:auto!important;max-height:100%!important;min-height:0;flex:1;display:flex;flex-direction:column;box-shadow:none!important;border:0!important;padding:12px!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
  #editor[hidden]{display:none!important}
  #editor #form{flex:1;min-height:0}#editor #fields{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
@@ -594,7 +613,7 @@ function mountTask(host,options){
  const active=()=>!disposed&&host.isConnected;
  function showDialog(title,submit){
   epoch++;action=submit;returnTo=null;
-  editor.className='';$('dialog-title').textContent=title;onTitle(title);
+  host.classList.toggle('destination-active',title==='Definir destino del equipo');editor.className='';$('dialog-title').textContent=title;onTitle(title);
   $('fields').replaceChildren();$('form-error').textContent='';form.querySelector('.incident-workflow-actions')?.remove();
   $('cancel').textContent='Volver';$('cancel').hidden=false;$('save').textContent='Guardar';$('save').hidden=!submit;$('save').disabled=false;
   $('fields').scrollTop=0;return $('fields');
