@@ -1612,3 +1612,12 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
  .plan-quick-task-open > .plan-popup-task-copy.plan-finished-copy{gap:5px}
  .plan-finished-copy > .plan-finished-date{font-size:10px;padding:2px 5px}
 }
+
+.plan-category-group .distribution-line .plan-compact-tools .plan-quick-trash{color:#ff9097;transition:color .15s,background .15s}
+.plan-category-group .distribution-line .plan-compact-tools .plan-quick-trash:is(:hover,:focus-visible){background:#fa47552b;color:#ff6976}
+dialog.plan-dialog.plan-remove-dialog{width:min(390px,92vw);height:auto}
+.plan-remove-dialog .plan-popup-body{display:grid;gap:16px;overflow-wrap:anywhere}
+.plan-remove-actions{display:flex;gap:8px;justify-content:flex-end}
+.plan-remove-actions .plan-remove-confirm{background:#ac2636;color:white;border-color:#fc6876}
+.plan-remove-error{color:#ff9da6}
+.plan-remove-error:empty{display:none}
