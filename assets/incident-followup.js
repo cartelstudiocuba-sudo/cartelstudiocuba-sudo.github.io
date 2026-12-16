@@ -34,6 +34,7 @@ function recordIcon(kind){
     'arrow-right':'<path d="M4 12h16m-6-6 6 6-6 6"/>',
     'shield-check':'<path d="M12 3 20 6v6c0 4-3 7-8 10-5-3-8-6-8-10V6zM8 12l3 3 5-6"/>',
     check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    eraser:'<path d="M4 16l11-12 6 6-10 11H9zM8 12l6 6M10 21h11"/>',
     pencil:'<path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/>',
     tool:'<path d="M14 6a5 5 0 0 0-6 6L3 17a2 2 0 0 0 3 3l5-5a5 5 0 0 0 6-6l-3 3-3-3z"/>',
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -135,14 +136,14 @@ async function compressIncidentEvidence(file){
  }finally{URL.revokeObjectURL(url);}
 }
 const pendingIncidentEvidence=new WeakSet();
-function incidentEvidenceInput(root,list,multiple=true){
+function incidentEvidenceInput(root,list,multiple=true,onChange){
  const wrap=n('section',null,'wide incident-evidence-picker'),title=n('strong','Evidencias fotográficas (opcional)'),gallery=n('input'),camera=n('input'),feedback=n('p','','muted'),actions=n('div',null,'incident-evidence-actions'),preview=n('div',null,'incident-evidence-grid');
  for(const input of [gallery,camera]){input.type='file';input.accept='image/*';input.hidden=true;}gallery.multiple=multiple;camera.setAttribute('capture','environment');gallery.setAttribute('aria-label','Seleccionar fotografías de evidencia');camera.setAttribute('aria-label','Tomar fotografía de evidencia');feedback.setAttribute('role','status');
  const limit=multiple?evidenceUploadLimit:1;
  const selectPhoto=b('Galería','',()=>gallery.click()),takePhoto=b('Tomar foto','',()=>camera.click());selectPhoto.prepend(recordIcon('gallery'));takePhoto.prepend(recordIcon('camera'));actions.append(selectPhoto,takePhoto);
  const header=n('div',null,'incident-evidence-header'),counter=n('span',null,'incident-evidence-count');header.append(title,counter);
  wrap.append(header,preview,actions,gallery,camera,feedback);root.append(wrap);
- function render(){preview.replaceChildren();counter.textContent=list.length+' de '+limit;preview.classList.toggle('is-empty',!list.length);if(!list.length){const empty=n('div',null,'incident-evidence-empty');empty.append(recordIcon('gallery'),n('span','Sin fotografías'));preview.append(empty);}for(const [index,f] of list.entries()){const card=n('div',null,'incident-evidence-card'),image=n('img'),remove=b('×','incident-evidence-remove',()=>{list.splice(index,1);render();feedback.textContent=summary();});image.src=f.content;image.alt=f.filename;remove.setAttribute('aria-label','Quitar foto '+(index+1));remove.disabled=pendingIncidentEvidence.has(list);card.append(image,remove);preview.append(card);}selectPhoto.disabled=takePhoto.disabled=pendingIncidentEvidence.has(list)||list.length>=limit;}
+ function render(){onChange?.();preview.replaceChildren();counter.textContent=list.length+' de '+limit;preview.classList.toggle('is-empty',!list.length);if(!list.length){const empty=n('div',null,'incident-evidence-empty');empty.append(recordIcon('gallery'),n('span','Sin fotografías'));preview.append(empty);}for(const [index,f] of list.entries()){const card=n('div',null,'incident-evidence-card'),image=n('img'),remove=b('×','incident-evidence-remove',()=>{list.splice(index,1);render();feedback.textContent=summary();});image.src=f.content;image.alt=f.filename;remove.setAttribute('aria-label','Quitar foto '+(index+1));remove.disabled=pendingIncidentEvidence.has(list);card.append(image,remove);preview.append(card);}selectPhoto.disabled=takePhoto.disabled=pendingIncidentEvidence.has(list)||list.length>=limit;}
  function summary(){return 'Puedes añadir hasta '+limit+' '+(limit===1?'foto.':'fotos.');}
  async function addFiles(files){
   if(!files.length||pendingIncidentEvidence.has(list))return;
@@ -274,14 +275,19 @@ function chooseEconomicDestination(i,o,direct=false){
  note.disabled=true;note.placeholder='Selecciona un destino para escribir';note.rows=2;note.maxLength=2000;note.oninput=sync;
  save.textContent='Enviar a autorización';$('cancel').textContent='Volver';sync();root.scrollTop=0;
 }
-function signaturePad(root,retirementReceipt=false){
-  const wrap=n('section',null,'wide incident-disposition-sign'),canvas=n('canvas'),clear=b('Limpiar firma','',()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,640,220);ink=false;});canvas.width=640;canvas.height=220;canvas.setAttribute('aria-label','Firma manuscrita del receptor');const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,640,220);ctx.strokeStyle='#172635';ctx.lineWidth=3;ctx.lineCap='round';let drawing=false,ink=false,last=null;
+function signaturePad(root,retirementReceipt=false,receipt){
+  const wrap=n('section',null,'wide incident-disposition-sign'),canvas=n('canvas'),clear=b('Limpiar firma','',()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,640,220);ink=false;receipt?.change(false);});canvas.width=640;canvas.height=220;canvas.setAttribute('aria-label','Firma manuscrita del receptor');const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,640,220);ctx.strokeStyle='#172635';ctx.lineWidth=3;ctx.lineCap='round';let drawing=false,ink=false,last=null;
   function position(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*220/r.height];}
   canvas.onpointerdown=e=>{if(e.button!==0&&e.pointerType==='mouse')return;drawing=true;last=position(e);canvas.setPointerCapture?.(e.pointerId);};
-  canvas.onpointermove=e=>{if(!drawing)return;const next=position(e);if(next[0]!==last[0]||next[1]!==last[1]){ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(...next);ctx.stroke();ink=true;}last=next;};
+  canvas.onpointermove=e=>{if(!drawing)return;const next=position(e);if(next[0]!==last[0]||next[1]!==last[1]){ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(...next);ctx.stroke();if(!ink)receipt?.change(true);ink=true;}last=next;};
   canvas.onpointerup=canvas.onpointercancel=()=>{drawing=false;};
   if(retirementReceipt){const header=n('header',null,'retirement-receipt-sign-head'),title=n('strong','Firma de quien recibe'),stage=n('div',null,'retirement-receipt-canvas'),notice=n('aside',null,'wide retirement-receipt-notice');clear.prepend(recordIcon('retire'));header.append(title,clear);stage.append(canvas);wrap.append(header,stage);root.append(wrap);notice.append(recordIcon('warning'),n('span','La confirmación firmada ejecuta la baja definitiva del inventario.'));root.append(notice);}
-  else{wrap.append(n('strong','Firma de quien recibe'),canvas,clear);root.append(wrap);}
+  else if(receipt){
+   const hint=n('div','Firma de '+receipt.name,'receipt-hint');
+   hint.prepend(recordIcon('pencil'));clear.setAttribute('aria-label','Limpiar firma');
+   clear.title='Limpiar firma';clear.replaceChildren(recordIcon('eraser'));
+   wrap.append(canvas,hint,clear);root.append(wrap);
+  }else{wrap.append(n('strong','Firma de quien recibe'),canvas,clear);root.append(wrap);}
   return ()=>ink?canvas.toDataURL('image/png'):null;
 }
 function economicMenus(root,i,o,epoch){
@@ -292,13 +298,13 @@ function economicMenus(root,i,o,epoch){
  const evidence=n('section',null,'incident-economic-evidence'),receiptBox=n('section',null,'incident-economic-evidence');incident.body.append(evidence);if(o.destination?.receipt_signed||o.destination?.proof_type==='photo'){root.append(receiptBox);receiptBox.append(heading(o.destination.proof_type==='photo'?'Fotografía de la entrega':'Constancia firmada de baja'));}
  void rpc('incident_v2_evidence',{p_incident:i.id}).then(files=>{if(epoch!==getEpoch()||!files.some(validEvidence))return;const signatures=files.filter(f=>f.purpose==='destination_receipt'||f.purpose==='destination_photo'),photos=files.filter(f=>!signatures.includes(f));if(signatures.length&&receiptBox.isConnected)renderEvidenceGallery(receiptBox,signatures);if(photos.length){evidence.append(heading('Evidencias'));renderEvidenceGallery(evidence,photos);}}).catch(()=>{if(epoch===getEpoch())evidence.append(n('small','No se pudieron cargar las evidencias.'));});
 }
-function reviewReferences(root,i,o){
+function reviewReferences(root,i,o,delivery=false){
  const tools=n('span',null,'review-tools'),sheet=n('dialog',null,'review-sheet');
  tools.setAttribute('role','group');tools.setAttribute('aria-label','Consultar antecedentes');
  $('dialog-title').append(tools);
  const heading=n('h3','Antecedentes'),content=n('div',null,'review-sheet-content');
- const back=b('Volver a la solicitud','review-back',()=>sheet.close());
- sheet.setAttribute('aria-label','Antecedentes de la solicitud');
+ const back=b(delivery?'Volver a la entrega':'Volver a la solicitud','review-back',()=>sheet.close());
+ sheet.setAttribute('aria-label',delivery?'Antecedentes de la entrega':'Antecedentes de la solicitud');
  sheet.append(heading,content,back);root.append(sheet);
  let entries;
  const links=[['clipboard','Acuerdo y pagos'],['info','Información de la incidencia'],['clock','Historial de seguimiento']];
@@ -391,27 +397,42 @@ function destinationTask(i,o,review){
   group.append(toggle);save.before(group);save.textContent='Autorizar baja';
   save.prepend(recordIcon('check'));
   $('cancel').prepend(recordIcon('arrow-left'));
- }else{
-  panel.append(n('h3',worker?'Entregue el equipo a '+o.payer:'Confirme la recepción del equipo'),
-   n('p',worker?'Solicite la firma de quien recibe o tome una fotografía de la entrega.':'Firme solo cuando haya recibido el equipo.'),
-   n('small','Al confirmar, se dará de baja una unidad del inventario.'));
-  const pad=n('div'),picture=n('div');
-  if(worker){
-   const options=n('div',null,'destination-method');
-   function choose(value){
-    method=value;pad.hidden=value!=='signature';picture.hidden=!pad.hidden;
-    bySign.setAttribute('aria-pressed',String(!pad.hidden));byPhoto.setAttribute('aria-pressed',String(pad.hidden));
-    $('form-error').textContent='';
-   }
-   const bySign=b('Firma','',()=>choose('signature')),byPhoto=b('Fotografía','',()=>choose('photo'));
-   options.append(bySign,byPhoto);panel.append(options);choose('signature');
-   incidentEvidenceInput(picture,photos,false);
-   picture.querySelector('strong').textContent='Fotografía de la entrega';
+ }else if(worker){
+  const payer=String(o.payer||'').trim(),parts=payer.match(/^(.+?)\s+\(([^()]+)\)$/);
+  const name=parts?.[1]||payer||'Trabajador',recipient=n('div',null,'ticket-recipient');
+  recipient.append(recordIcon('person'),n('small','Recibe'),n('strong',name));
+  if(parts)recipient.append(n('small',parts[2]));
+  hero.append(recipient);
+  panel.classList.add('delivery-ticket');
+  panel.append(hero);
+  reviewReferences(root,i,o,true);
+  const selector=n('label',null,'ticket-method'),select=n('select'),pad=n('div',null,'ticket-pad'),picture=n('div');
+  for(const [value,label] of [['signature','Firma'],['photo','Fotografía']]){
+   const option=n('option',label);option.value=value;select.append(option);
   }
-  signature=signaturePad(pad);panel.append(pad,picture);
-  save.textContent=worker?'Confirmar entrega':'Confirmar recepción';
+  selector.append(n('strong','Constancia'),select);
+  panel.append(selector,pad,picture);
+  const notice=n('small','Al confirmar, se dará de baja una unidad del inventario.','ticket-notice');
+  root.append(notice);save.textContent='Confirmar entrega';save.prepend(recordIcon('check'));
+  let signed=false;
+  function sync(){
+   if(!panel.isConnected||$('cancel').disabled)return;
+   save.disabled=method==='signature'?!signed:pendingIncidentEvidence.has(photos)||!photos.length;
+  }
+  select.onchange=()=>{
+   method=select.value;pad.hidden=method!=='signature';picture.hidden=!pad.hidden;
+   $('form-error').textContent='';sync();
+  };
+  signature=signaturePad(pad,false,{name,change(value){signed=value;pad.classList.toggle('signed',value);sync();}});
+  incidentEvidenceInput(picture,photos,false,sync);
+  picture.querySelector('strong').textContent='Fotografía de la entrega';
+  select.onchange();
+ }else{
+  panel.append(n('h3','Confirme la recepción del equipo'),n('p','Firme solo cuando haya recibido el equipo.'),
+   n('small','Al confirmar, se dará de baja una unidad del inventario.'));
+  signature=signaturePad(panel);save.textContent='Confirmar recepción';
+  economicMenus(root,i,o,getEpoch());
  }
- if(!review)economicMenus(root,i,o,getEpoch());
 }
 async function economicDetail(i,o,checked){
  const plan=o.destination_plan;
@@ -740,7 +761,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=290-vidrio';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=293-comprobante';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
