@@ -266,7 +266,7 @@ function inlineTask(t,compact=false){
 row.append(quick);return row;
 }
 // Use exactly the same origin classification and icons as the individual rows.
-const undatedOriginLabels={manual:'Tareas manuales',bar:'Abastecimiento del bar',equipment:'Equipamiento e incidencias',finance:'Finanzas · reposiciones económicas'};
+const undatedOriginLabels={manual:'Tareas añadidas manualmente',bar:'Abastecimiento del bar',equipment:'Equipamiento e incidencias',finance:'Finanzas · reposiciones económicas'};
 function groupTasksByOrigin(rows){
  const groups=new Map(Object.keys(taskOrigins).map(origin=>[origin,[]]));
  for(const t of rows)groups.get(taskOrigin(t)).push(t);
@@ -287,7 +287,29 @@ function appendCategoryNavigator(target,rows,empty,renderRow=inlineTask,context=
  for(const origin of nonempty){
   const items=itemsByOrigin.get(origin),group=$('section','','plan-origin-group plan-category-group'),header=$('h3','','plan-origin-group-heading'),icon=originIcon(origin),label=$('span',undatedOriginLabels[origin],'plan-category-heading-label'),count=$('span',String(items.length)+(items.length===1?' tarea':' tareas'),'plan-origin-group-count'),body=$('div','','plan-origin-group-rows');
   group.dataset.origin=origin;group.id='plan-category-'+serial+'-'+origin;icon.setAttribute('aria-hidden','true');header.append(icon,label,count);
-  const taskNodes=[];for(const t of items){const row=renderRow===inlineTask?inlineTask(t,true):renderRow(t);if(row){taskNodes.push(row);body.append(row);}}
+  if(origin==='manual'){
+   const toggle=btn('','manual-fold',()=>{
+    body.hidden=!body.hidden;
+    more.hidden=body.hidden||taskNodes.length<=4;
+    toggle.setAttribute('aria-expanded',String(!body.hidden));
+   });
+   toggle.setAttribute('aria-controls',group.id+'-rows');
+   toggle.setAttribute('aria-expanded','true');
+   toggle.setAttribute('aria-label',undatedOriginLabels.manual);
+   toggle.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>';
+   header.append(toggle);
+  }
+  const taskNodes=[];for(const t of items){const row=renderRow===inlineTask?inlineTask(t,true):renderRow(t);if(row){
+    if(origin==='manual'&&row.classList.contains('plan-compact-row')){
+     const tools=row.querySelector('.plan-compact-tools'),dot=tools.querySelector('.plan-quick-flag'),date=tools.querySelector('.plan-quick-date');
+     dot.classList.add('manual-dot');dot.replaceChildren();
+     date.querySelector('path').setAttribute('d','M7 3v4m10-4v4M3 10h18M9 15h6M12 12v6');
+     tools.replaceChildren(date);
+     row.insertBefore(dot,row.querySelector('.plan-compact-title'));
+     row.classList.add('manual-line');
+    }
+    taskNodes.push(row);body.append(row);
+   }}
   if(!taskNodes.length)continue;
   const more=$('button','','plan-category-more');more.type='button';more.hidden=taskNodes.length<=4;more.setAttribute('aria-controls',group.id+'-rows');body.id=group.id+'-rows';
   function paint(){const expanded=state.expanded.has(origin);taskNodes.forEach((node,index)=>{node.hidden=!expanded&&index>=4;});more.setAttribute('aria-expanded',String(expanded));more.textContent=more.hidden?'':expanded?'− Mostrar menos':'+ Ver '+(taskNodes.length-4)+' '+(taskNodes.length-4===1?'tarea':'tareas')+' más';}
