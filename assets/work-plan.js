@@ -268,19 +268,25 @@ function planDelayInfo(t,day){
 function confirmUndatedRemoval(t){
  if(busy)return;
  const {dialog,body}=taskDialog('¿Eliminar tarea?','plan-remove-dialog');
+ const head=dialog.querySelector('.plan-dialog-head'),close=head.querySelector('button'),symbol=$('span','','plan-remove-symbol');
+ close.setAttribute('aria-label','Cerrar');
+ symbol.innerHTML='<svg width="23" height="23" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M10 10v7m4-7v7"/></svg>';
+ head.prepend(symbol);
+ const taskName=$('strong',t.title,'plan-remove-name');
+ taskName.id='plan-remove-task-name';dialog.setAttribute('aria-describedby',taskName.id);
  const actions=$('div','','plan-remove-actions'),error=$('div','','plan-remove-error');
  error.setAttribute('role','alert');
  const cancel=btn('Cancelar','plan-secondary',()=>{if(!busy)dialog.close()});
  const remove=btn('Eliminar','plan-secondary plan-remove-confirm',async()=>{
   if(busy)return;
-  busy=true;remove.disabled=cancel.disabled=true;error.textContent='';
+  busy=true;remove.disabled=cancel.disabled=close.disabled=true;remove.textContent='Eliminando…';error.textContent='';
   try{
    await rpc('work_plan_status',{p_id:t.id,p_status:'deleted',p_note:t.progress_note||'',p_expected:t.revision});
    dialog.close();await load();
   }catch(e){error.textContent=e.message||'No se pudo eliminar la tarea.';}
-  finally{busy=false;remove.disabled=cancel.disabled=false;}
+  finally{busy=false;remove.disabled=cancel.disabled=close.disabled=false;remove.textContent='Eliminar';}
  });
- actions.append(cancel,remove);body.append($('strong',t.title),error,actions);
+ actions.append(cancel,remove);body.append(taskName,error,actions);
  dialog.showModal();cancel.focus();
 }
 function inlineTask(t,compact=false,distribution=false,view=''){
