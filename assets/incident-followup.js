@@ -25,6 +25,8 @@ function recordIcon(kind){
     'refresh':'<path d="M20 9a8 8 0 0 0-14-4L3 8m0-5v5h5m-4 7a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/>',
     'calendar':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M7 3v4M17 3v4"/>',
     'folder':'<path d="M3 6h7l2 3h9v11H3z"/>',
+    company:'<path d="M2 21h20M5 20V3h10v17M15 9h5v11M8 7h.5M11 7h.5M8 11h.5M11 11h.5M8 15h.5M11 15h.5M9 21v-3h2v3"/>',
+    message:'<path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h5"/>',
     'person':'<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3z"/>',
     'pause':'<circle cx="12" cy="12" r="9"/><path d="M10 8v8M14 8v8"/>',
     'info':'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
@@ -343,13 +345,30 @@ function destinationTask(i,o,review){
   const lead=n('p');
   if(plan.proposed_name)lead.append(n('strong',plan.proposed_name),', Gestor Técnico, ');
   else lead.append('El Gestor Técnico ');
-  lead.append('solicita dar de baja este equipo y entregarlo ',worker?'a ':'al ',n('strong',worker?o.payer:'Manager General'),'.');
-  const reasonCopy=n('p',null,'destination-reason');
-  reasonCopy.append(n('strong','Motivo'),' · '+plan.note);
-  panel.append(lead,reasonCopy);
+  lead.append('solicita la baja de este equipo. Estos son los dos destinos posibles.');
+  const payer=String(o.payer||'').trim(),parts=payer.match(/^(.+?)\s+\(([^()]+)\)$/);
+  const name=parts?.[1]||payer||'Trabajador',role=parts?.[2]||'Quien pagó la reposición';
+  const options=n('div',null,'review-destinations');
+  for(const [kind,icon,title,description] of [
+   ['retire','company','Empresa','Recibe el Manager General'],
+   ['deliver','person',name,role]
+  ]){
+   const proposed=kind===plan.kind,card=n('div',null,'review-destination');
+   card.dataset.proposed=String(proposed);
+   const top=n('div',null,'review-card-top'),status=n('span',proposed?'Propuesta':'Alternativa');
+   if(proposed)status.prepend(recordIcon('check'));
+   top.append(recordIcon(icon),status);
+   card.append(top,n('strong',title),n('small',description));
+   options.append(card);
+  }
+  const reasonCopy=n('div',null,'destination-reason'),copy=n('div');
+  copy.append(n('strong','Motivo'),n('span',plan.note||'Sin motivo registrado'));
+  reasonCopy.append(recordIcon('message'),copy);
+  panel.append(lead,options,reasonCopy);
   reviewReferences(root,i,o);
   const box=n('div',null,'review-note');box.hidden=true;root.append(box);
-  const question=n('h3','¿Aprueba esta solicitud?','review-question');
+  const prompt='¿Autoriza la baja y la entrega '+(worker?(payer?'a '+name:'al trabajador'):'al Manager General')+'?';
+  const question=n('h3',prompt,'review-question');
   root.append(question);
   reason=field(box,'Motivo del rechazo','note','','textarea',{wide:true});
   reason.placeholder='Indique al Gestor Técnico qué debe corregir.';reason.maxLength=2000;
@@ -358,12 +377,15 @@ function destinationTask(i,o,review){
    if(save.disabled)return;
    reject=!reject;box.hidden=!reject;reason.required=reject;
    toggle.textContent=reject?'Cancelar rechazo':'Rechazar';
-   question.textContent=reject?'La propuesta volverá al Gestor Técnico.':'¿Aprueba esta solicitud?';
+   question.textContent=reject?'La propuesta volverá al Gestor Técnico.':prompt;
    save.textContent=reject?'Confirmar rechazo':'Autorizar baja';
+   if(!reject)save.prepend(recordIcon('check'));
    $('form-error').textContent='';
    if(reject)reason.focus();
   });
   group.append(toggle);save.before(group);save.textContent='Autorizar baja';
+  save.prepend(recordIcon('check'));
+  $('cancel').prepend(recordIcon('arrow-left'));
  }else{
   panel.append(n('h3',worker?'Entregue el equipo a '+o.payer:'Confirme la recepción del equipo'),
    n('p',worker?'Solicite la firma de quien recibe o tome una fotografía de la entrega.':'Firme solo cuando haya recibido el equipo.'),
@@ -713,7 +735,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=286-iconos';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=288-destinos';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`

@@ -3688,3 +3688,30 @@ dialog#editor #fields>.review-sheet[open]{position:fixed;inset:0;display:flex;fl
  dialog#editor .dialog-head .review-tools .review-access{height:32px;width:32px}
  dialog#editor:has(.compact-review) .compact-review p:first-child{font-size:15px}
 }
+
+/* Los destinos informan de la propuesta enviada. Solo el Gestor Técnico la modifica. */
+dialog#editor.incident-economic-dialog:has(.review-destinations) .equipment-incident-badge{display:inline-flex}
+dialog#editor:has(.review-destinations) .compact-review p:first-child{font-size:14px;line-height:1.45}
+#editor .review-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#editor .review-destination{padding:11px;min-width:0;border-radius:14px;background:#0c172933;border:1px solid #ffffff26;color:#d5dfeb;overflow-wrap:anywhere}
+#editor .review-destination[data-proposed=true]{border-color:#86d5ffab;background:linear-gradient(130deg,#56cfff26,#50b4ff0d);color:white}
+#editor .review-card-top,#editor .review-card-top>span:last-child{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#c0ccdc;font-size:11px;font-weight:600}
+#editor .review-card-top{margin-bottom:9px}
+#editor [data-proposed=true] .review-card-top,#editor [data-proposed=true] .review-card-top>span:last-child{color:#91dbff}
+#editor .review-card-top .equipment-record-svg,#editor .review-destinations svg,#editor .destination-reason .equipment-record-svg,#editor .destination-reason svg,#editor:has(.review-destinations) footer :is(.equipment-record-svg,svg){display:block;flex:none;width:18px;height:18px;background:none;padding:0;margin:0;color:inherit;border:0}
+#editor .review-card-top>.equipment-record-svg,#editor .review-card-top>.equipment-record-svg svg{width:24px;height:24px}
+#editor .review-card-top>span:last-child :is(.equipment-record-svg,svg){width:14px;height:14px}
+#editor .review-destination strong,#editor .review-destination small{display:block;line-height:1.32;color:inherit}
+#editor .review-destination small{font-size:12px;color:#c9d5e3;margin-top:3px}
+dialog#editor:has(.review-destinations) .destination-reason{display:flex;gap:9px;align-items:flex-start;border:0;padding:0;font-size:13px;line-height:1.45;white-space:pre-wrap}
+dialog#editor:has(.review-destinations) .destination-reason strong{display:block;font-size:12px;margin-bottom:2px}
+#editor .destination-reason .equipment-record-svg{color:#ffda03}
+dialog#editor.incident-economic-dialog:has(.review-destinations) .review-question{border-top:1px solid #ffffff24;font-size:17px;padding:10px 0 3px;overflow-wrap:anywhere}
+dialog#editor.incident-economic-dialog:has(.review-destinations) footer button{display:flex;align-items:center;justify-content:center;gap:4px}
+#editor:has(.review-destinations) footer :is(.equipment-record-svg,svg){width:15px;height:15px}
+@media(max-width:420px){
+ #editor .review-destination{padding:9px}
+ #editor .review-card-top>.equipment-record-svg,#editor .review-card-top>.equipment-record-svg svg{width:18px;height:18px}
+ #editor .review-card-top>span:last-child{font-size:10px}
+ dialog#editor.incident-economic-dialog:has(.review-destinations) .equipment-incident-badge,#editor:has(.review-destinations) footer #cancel .equipment-record-svg{display:none}
+}
