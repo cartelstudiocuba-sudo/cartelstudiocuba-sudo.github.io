@@ -1540,3 +1540,29 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
 #work-plan .plan-tab-clear[hidden]{display:none}
 #work-plan .plan-tab-clear:hover{background:#ffffff14;color:#ffda03}
 @media(max-width:640px){#work-plan .plan-tab-search input[type=search]{font-size:16px}}
+
+/* Recurrentes · lista compacta */
+#work-plan .plan-recurring-heading{justify-content:flex-start;align-items:center;gap:8px}
+#work-plan .plan-recurring-heading .plan-muted{padding-left:12px;border-left:1px solid #ffffff40}
+#work-plan .plan-recurring-heading .plan-primary{margin-left:auto}
+#work-plan .plan-series-help{background:none;color:#becbd9;cursor:pointer;border:0;font-size:17px;padding:2px;min-width:25px}
+#work-plan #plan-series-help[hidden]{display:none}
+#work-plan .plan-series-list{gap:0;min-width:0;grid-template-columns:minmax(0,1fr);background:#10182770;border:1px solid #b9c9e23d;border-radius:13px;padding:0 10px;container-type:inline-size}
+#work-plan .plan-series-row{display:grid;align-items:center;grid-template-columns:21px minmax(0,1fr) minmax(0,29%) minmax(100px,auto);gap:12px;min-width:0;width:100%;min-height:43px;padding:8px 6px;background:none;color:#f4f6fa;border:0;border-radius:0;box-shadow:none;font:inherit;font-size:13px;line-height:1.35;text-align:left;cursor:pointer;transition:background .15s}
+#work-plan .plan-series-row+.plan-series-row{border-top:1px solid #b9c9e22b}
+#work-plan .plan-series-row:hover{background:#ffffff0c}
+#work-plan .plan-series-row:focus-visible{outline:2px solid #ffda03;outline-offset:-2px}
+.plan-series-title{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;overflow-wrap:anywhere}
+.plan-series-title strong{font-weight:600}
+.plan-series-frequency{color:#d0d6df;overflow-wrap:anywhere}
+.plan-series-icon,.plan-series-date{display:flex;align-items:center;gap:8px}
+.plan-series-date{justify-content:flex-end;font-weight:600;white-space:nowrap}
+.plan-series-row svg{width:18px;height:18px;stroke:#ffda03;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.plan-series-icon svg{stroke:#c9afff;width:20px;height:20px}
+@container (max-width:650px){
+ #work-plan .plan-series-row{grid-template-columns:18px minmax(0,1fr) auto;gap:3px 8px;padding:9px 0}
+ .plan-series-icon{grid-area:1/1}
+ .plan-series-frequency{grid-area:2/2/3/4;font-size:12px}
+ .plan-series-date{grid-area:1/3;font-size:12px;gap:4px}
+ .plan-series-date svg{width:15px;height:15px}
+}
