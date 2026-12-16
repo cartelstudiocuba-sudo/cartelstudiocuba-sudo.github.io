@@ -29,6 +29,6 @@ vm.createContext(c);const start=source.indexOf('function economicDisclosure('),e
  await assert.rejects(()=>submit(),/Selecciona/);assert(note.disabled);root.all('economic-picker-option')[0].onclick();assert(!note.disabled);assert(save.disabled);note.value='   ';note.oninput();assert(save.disabled);await assert.rejects(()=>submit(),/motivo/);note.value='Motivo de prueba';note.oninput();assert(!save.disabled);note.value='';note.oninput();assert(save.disabled);note.value='Motivo de prueba';note.oninput();await submit();assert.equal(calls[0].args.p_data.destination,'retire');assert.equal(calls[0].args.p_data.action,'destination_propose');assert.equal(calls[0].args.p_data.obligation_id,'ob');
  c.pick(i,o);root.all('economic-picker-option')[1].onclick();note.value='Entrega';await submit();assert.equal(calls[1].args.p_data.destination,'deliver');assert.equal(calls[1].args.p_data.action,'destination_propose');
  assert(css.includes('economic-accordion[open] .economic-accordion-arrow'));assert(css.includes('::-webkit-details-marker'));assert(css.includes('economic-picker-option[aria-pressed=true]'));
- for(const file of ['equipamiento.html','plan-trabajo.html'])assert(fs.readFileSync(file,'utf8').includes('280-destino-c'));
+ for(const file of ['equipamiento.html','plan-trabajo.html'])assert(fs.readFileSync(file,'utf8').includes('281-motivo'));
  console.log('Accordions, payment chronology, final action, and both destination proposals verified without live mutations');
 })().catch(e=>{console.error(e);process.exit(1)});
