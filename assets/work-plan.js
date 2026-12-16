@@ -269,7 +269,9 @@ function inlineTask(t,compact=false,distribution=false){
   quick.append(arrow);row.replaceChildren(open,quick);return row;
  }
  const meta=$('span','','plan-card-tags');
- if(!appendMissed(meta,t)&&overdueTask(t)){
+ if(appendMissed(meta,t)){
+  text.classList.add('plan-inline-missed');text.title=t.title;
+ }else if(overdueTask(t)){
   const day=today(),days=(Date.parse(day)-Date.parse(t.scheduled_on))/86400000;
   const weeks=(Date.parse(monday(day))-Date.parse(monday(t.scheduled_on)))/604800000;
   const delay=$('span',days+(days===1?' día':' días')+' de retraso'+(weeks?' · '+weeks+(weeks===1?' semana pendiente':' semanas pendientes'):''),'plan-delay');
@@ -430,7 +432,7 @@ function renderStartList(){
  clear.setAttribute('aria-label','Limpiar búsqueda');box.append(input,clear);
  const daily=$('div','',rec?'plan-recurring-list':'plan-inline-list');
  list.replaceChildren(heading,box);
- if(rec)renderRecurringList(heading,daily);else list.append(daily);
+ if(rec)renderRecurringList(heading,daily,box);else list.append(daily);
  const prefix=key==='this_week'?human(monday(today()),{day:'numeric',month:'short'})+' – '+human(shift(monday(today()),6),{day:'numeric',month:'short'})+' · ':'';
  function update(){
   if(input.value)planSearchTerms.set(scope,input.value);else planSearchTerms.delete(scope);
@@ -1119,8 +1121,12 @@ function openRecurringDetail(t,p){
  const {dialog,body}=taskDialog('Tarea recurrente','plan-task-menu-dialog plan-recurring-unified-dialog');
  dialog.dataset.recurringView='1';renderTaskMenu(dialog,body,t,p);dialog.showModal();
 }
-function renderRecurringList(heading,group){
- if(data.people.some(p=>canCreateTask(p)&&(!person||p.user_id===person)))heading.append(btn('＋ Nueva recurrente','plan-primary',()=>editRecurring()));
+function renderRecurringList(heading,group,box){
+ if(data.people.some(p=>canCreateTask(p)&&(!person||p.user_id===person))){
+  const bar=$('div','','plan-series-searchbar');
+  box.replaceWith(bar);
+  bar.append(box,btn('＋ Nueva recurrente','plan-primary',()=>editRecurring()));
+ }
  const info=$('p','Cada serie tiene una sola tarea pendiente. Al completarla, el contador de frecuencias sin completar vuelve a cero.','plan-recurring-intro');
  info.hidden=true;info.id='plan-series-help';
  const help=btn('ⓘ','plan-series-help',()=>{info.hidden=!info.hidden;help.setAttribute('aria-expanded',String(!info.hidden));});
