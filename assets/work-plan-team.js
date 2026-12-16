@@ -67,13 +67,18 @@ function dailyTasks(data,worker,date=today()){
  const priority={urgent:0,high:1,normal:2,low:3,none:4},status={in_progress:0,pending:1,done:2};
  return [...unique.values()].sort((a,b)=>(status[a.status]??3)-(status[b.status]??3)||(priority[a.priority]??4)-(priority[b.priority]??4)||String(a.start_time||'99:99').localeCompare(String(b.start_time||'99:99'))||String(a.title||'').localeCompare(String(b.title||''),'es'));
 }
+function missedLabel(task){
+ const n=Number(task.repeat_missed);
+ return n>0&&activeTask(task)?n+(n===1?' frecuencia sin completar':' frecuencias sin completar'):'';
+}
 function dailyTaskNode(task,person,onTask){
  const status={pending:'Pendiente',in_progress:'En curso',done:'Completada'},priority={urgent:'Urgente',high:'Alta',normal:'Normal',low:'Baja',none:'Sin prioridad'};
  const row=el('button','','plan-team-day-task');row.type='button';row.dataset.status=task.status;row.dataset.priority=task.priority||'none';
  const name=el('span',task.title,'plan-team-day-title'),mark=el('span','','plan-team-day-priority');
  const statusIcon=task.status==='done'?'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>':task.status==='in_progress'?'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>':'<circle cx="12" cy="12" r="9"/>';
  mark.setAttribute('aria-hidden','true');row.append(iconNode(statusIcon,'plan-team-day-status'),name,mark);
- row.title=task.title+' · '+(status[task.status]||task.status)+' · '+(priority[task.priority]||'Sin prioridad');row.setAttribute('aria-label',row.title);row.onclick=()=>onTask?.(task,person);return row;
+ const missed=missedLabel(task);if(missed)name.prepend(el('span',missed,'plan-repeat-missed'));
+ row.title=task.title+(missed?' · '+missed:'')+' · '+(status[task.status]||task.status)+' · '+(priority[task.priority]||'Sin prioridad');row.setAttribute('aria-label',row.title);row.onclick=()=>onTask?.(task,person);return row;
 }
 function renderGroups(container,data,{onSelect,onOpen,onTask,daily=false,selectedPerson='',selectedFilter='',date=today()}){
  const workers=visiblePeople(data,selectedPerson);
@@ -106,5 +111,5 @@ function mount(home,client,openPlan,mode='area'){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderedDay=today();void refresh();}});
  window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===document.getElementById('frame')?.contentWindow&&event.data?.type==='work-plan-changed')void refresh()});
 }
-window.CartelPlanTeam={weekPending,weekDone,counts,dailyTasks,isOverdue,isUndated,isUpcoming,upcomingGroups,activeTask,renderGroups,mount,managerView,directPeople,visiblePeople};
+window.CartelPlanTeam={missedLabel,weekPending,weekDone,counts,dailyTasks,isOverdue,isUndated,isUpcoming,upcomingGroups,activeTask,renderGroups,mount,managerView,directPeople,visiblePeople};
 })();

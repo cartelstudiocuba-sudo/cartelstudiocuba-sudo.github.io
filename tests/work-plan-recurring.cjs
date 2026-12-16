@@ -13,6 +13,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  w.data={people:[{user_id:'worker',is_self:true,role_code:'gestor_tecnico'}],recurring:[]};
  w.canConfigureTask=()=>true;w.canCreateTask=()=>true;w.selectedWorker=()=>true;
  const src=fs.readFileSync('assets/work-plan.js','utf8');
+ w.eval(fs.readFileSync('assets/work-plan-team.js','utf8'));
+ w.eval(src.slice(src.indexOf('function appendMissed('),src.indexOf('function overdueTask(')));
  w.eval(src.slice(src.indexOf('const repeats={'),src.indexOf('function taskCard(t,p,global=false){')));
  assert.equal(w.lastMatchingWeekday('2026-12-11'),'2026-12-25');assert.equal(w.lastMatchingWeekday('2027-02-05'),'2027-02-26');
  assert.match(w.repeatRuleLabel('monthly_last_weekday',1,'2026-12-25'),/Último viernes de cada mes/);
@@ -45,7 +47,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  let edited=null,scheduled=null;w.editTaskDate=(t,openRepeat)=>{edited={id:t.id,openRepeat}};w.configure=(t,onlySchedule)=>{scheduled={id:t.id,onlySchedule}};
  w.selfPlanRoles=['gestor_tecnico'];w.canEditTask=()=>true;w.assignmentPeople=()=>[];w.taskOriginIcon=()=>w.$('span','↻');w.editTaskPriority=()=>{};w.progress=()=>{};w.edit=()=>{};w.load=async()=>{};w.enableTaskDictation=()=>{};
  w.data.people[0].role_title='Gestor Técnico';w.eval(src.slice(src.indexOf('function renderRecurringTaskHeader('),src.indexOf('async function refreshOpenTaskMenus(')));
- w.renderRecurringList();const row=w.list.querySelector('.plan-recurring-card');assert.equal(row.tagName,'BUTTON');assert.equal(row.querySelectorAll('button').length,0);assert.equal(row.getAttribute('aria-haspopup'),'dialog');
+ const series=w.data.recurring[0];Object.assign(series,{repeat_missed:1,status:'pending'});
+ w.list.replaceChildren();w.renderRecurringList();assert.equal(w.list.querySelector('.plan-repeat-missed').textContent,'1 frecuencia sin completar');
+ series.repeat_missed=2;w.list.replaceChildren();w.renderRecurringList();assert.equal(w.list.querySelector('.plan-repeat-missed').textContent,'2 frecuencias sin completar');
+ series.status='done';w.list.replaceChildren();w.renderRecurringList();assert.equal(w.list.querySelector('.plan-repeat-missed'),null);series.status='pending';series.repeat_missed=0;
+ w.list.replaceChildren();w.renderRecurringList();const row=w.list.querySelector('.plan-recurring-card');assert.equal(row.tagName,'BUTTON');assert.equal(row.querySelectorAll('button').length,0);assert.equal(row.getAttribute('aria-haspopup'),'dialog');
  row.click();let popup=d.querySelector('.plan-recurring-unified-dialog[open]');assert.ok(popup);assert.match(popup.textContent,/Día mensual de la técnica.*Último viernes de cada mes/);
  assert.equal(popup.dataset.taskId,'task');assert.equal(popup.dataset.recurringView,'1');assert.equal(popup.querySelectorAll('.plan-recurring-unified-panels>section').length,2);assert.match(popup.textContent,/Gestor Técnico/);assert.match(popup.textContent,/Mantenimiento general/);assert.match(popup.textContent,/Sin fecha límite/);assert.match(popup.textContent,/Tarea actual/);
  const actions=()=>[...popup.querySelectorAll('.plan-task-menu-item')];assert.deepEqual(actions().map(b=>b.querySelector('strong').textContent),['Prioridad','Fecha','Estado y observación','Horario y avisos','Repetición']);

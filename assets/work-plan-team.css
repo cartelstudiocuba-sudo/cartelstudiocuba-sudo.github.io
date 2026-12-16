@@ -62,3 +62,9 @@
 .plan-team-grid-a .plan-team-metrics{grid-template-columns:repeat(6,minmax(0,1fr))}
 .plan-team-grid-a .plan-team-metric{grid-column:span 2}
 .plan-team-grid-a .plan-team-metric:is([data-kind=recurring],[data-kind=done]){grid-column:span 3}
+
+.plan-repeat-missed, .plan-card-tags .plan-repeat-missed, .plan-recurring-tags .plan-repeat-missed {
+ display:inline-block;max-width:100%;padding:2px 7px;border-radius:8px;
+ color:#ffe58a;background:rgba(117,75,0,.46);font-size:11px;font-weight:600;line-height:1.35;white-space:normal;
+}
+.plan-team-day-title .plan-repeat-missed{margin-right:5px}
