@@ -20,6 +20,6 @@ vm.createContext(c);const incidents=source.slice(source.indexOf('function incide
  content.replaceChildren();c.retires();await new Promise(r=>setTimeout(r,0));assert.equal(content.all('retirement-status-tile').length,3);assert.equal(content.all('retirement-designed-card').length,0);assert.match(content.textContent,/Bajas por autorizar/);assert.match(content.textContent,/Equipos retirados del inventario/);
  content.all('retirement-status-tile')[1].onclick();assert.equal(content.all('retirement-designed-card').length,1);assert.match(content.textContent,/Manager General/);content.all('retirement-designed-card')[0].onclick();assert.deepEqual(records,['e']);
  content.all('retirement-status-tile')[2].onclick();assert.equal(content.all('retirement-designed-card').length,2);assert.match(content.textContent,/Bajas definitivas/);content.all('retirement-designed-card')[1].onclick();assert.deepEqual(records,['e','historic']);
- assert(css.includes('repeat(2,minmax(0,1fr))'));assert(css.includes('prefers-reduced-motion'));assert(html.includes('equipment-section-design.css?v='));assert(html.includes('equipment.js?v=301-modificacion'));
+ assert(css.includes('repeat(2,minmax(0,1fr))'));assert(css.includes('prefers-reduced-motion'));assert(html.includes('equipment-section-design.css?v='));assert(html.includes('equipment.js?v=302-seguimiento'));
  console.log('Section guides, economic list without summary, filters, history loading and existing detail routing OK');
 })().catch(e=>{console.error(e);process.exit(1)});

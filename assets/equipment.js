@@ -101,7 +101,12 @@ async function readEquipment(force=false){
  }
  return equipmentDeltaRead(client,ready?data:null);
 }
-async function load(force=false){const token=++equipmentLoadEpoch;const next=await readEquipment(force);if(token!==equipmentLoadEpoch)throw Error('La consulta cambió.');data=next;ready=true;if(new URLSearchParams(location.search).get('requestCenter')==='1'){$('message').textContent='';return;}for(const node of [content,$('equipment-sections'),$('hero-actions'),$('dock')])node.inert=false;drawHeroActions();$('message').textContent='';content.hidden=false;drawDock();render();requestNav();}
+// Reports assigned to the wrong item stay in the audit trail only.
+function equipmentVisibleData(snapshot){
+ return {...snapshot,incidents:(snapshot.incidents||[]).filter(i=>
+  !(i.archived_at&&i.status==='resolved'&&i.history?.at(-1)?.reason==='wrong_item'))};
+}
+async function load(force=false){const token=++equipmentLoadEpoch;const next=await readEquipment(force);if(token!==equipmentLoadEpoch)throw Error('La consulta cambió.');data=equipmentVisibleData(next);ready=true;if(new URLSearchParams(location.search).get('requestCenter')==='1'){$('message').textContent='';return;}for(const node of [content,$('equipment-sections'),$('hero-actions'),$('dock')])node.inert=false;drawHeroActions();$('message').textContent='';content.hidden=false;drawDock();render();requestNav();}
 function categoryGallery(){
  const sections=$('equipment-sections');
  let grid=sections.querySelector('.equipment-section-strip');
@@ -2595,7 +2600,7 @@ function incidentV2List(){
   ['resolved','Cerradas','check',rows.filter(i=>i.status==='resolved').length,'Incidencias resueltas, sin obligaciones pendientes.','Incidencias']
  ];
  if(status&&['detected','review','repair','resolved','economic'].includes(status))incidentV2Mode=incidentListGroup(status);
- const filters=toolbar(searchInput('Buscar equipo, código o responsable…',draw));
+ const searchField=searchInput('Buscar equipo, código o responsable…',draw),filters=toolbar(searchField);
  let closedSort='modified';
  const currentSort=()=>incidentV2Mode==='resolved'?closedSort:incidentV2Mode==='economic'?incidentEconomicSort:incidentRecordSort;
  const sortFilter=select([...equipmentRecordOrderOptions,['state','Por estado']],currentSort(),v=>{
@@ -2610,13 +2615,24 @@ function incidentV2List(){
  const results=n('div',null,'equipment-incident-results single-panel');results.append(result);content.append(nav,filters,results);
  function inRange(date){return (!incidentFrom||date>=incidentFrom)&&(!incidentTo||date<=incidentTo);}
  function draw(){
+  searchField.placeholder=incidentV2Mode==='repair'?'Buscar equipo, código, responsable o estado…':'Buscar equipo, código o responsable…';
+  searchField.setAttribute('aria-label',searchField.placeholder);
   nav.replaceChildren();result.replaceChildren();result.classList.toggle('incident-economic-list-panel',incidentV2Mode==='economic');result.classList.toggle('incident-followup-open-grid',incidentV2Mode==='repair'&&incidentFollowupView==='cards');sortFilter.value=currentSort();viewFilter.value=incidentV2Mode==='economic'?incidentEconomicView:incidentV2Mode==='repair'?incidentFollowupView:incidentRecordView;sortFilter.querySelector('option[value=state]').hidden=incidentV2Mode!=='economic';
   for(const [key,label,icon,count,description,unit] of navigation){
    const button=b('','equipment-incident-metric incident-guide-tile',()=>{incidentV2Mode=key;status=key;draw();});button.dataset.tone=key;button.title=description;button.setAttribute('aria-pressed',String(incidentV2Mode===key));
    const top=n('span',null,'incident-guide-top'),glyph=n('span',null,'incident-guide-icon'),number=n('span',null,'incident-guide-count');glyph.append(recordIcon(icon));number.append(n('strong',String(count)),n('small',unit));top.append(glyph,number);
    const copy=n('span',null,'incident-guide-copy');copy.append(n('strong',label),n('small',description));const end=n('span',null,'incident-guide-end');end.append(n('span',incidentV2Mode===key?'Vista actual':'Consultar'),recordIcon(incidentV2Mode===key?'check':'chevron-right'));button.append(top,copy,end);nav.append(button);
   }
-  const match=(i,o)=>inRange(i.detected_on)&&normalize([item(i.item_id)?.name,item(i.item_id)?.code,i.responsible,i.problem,i.solution,i.project,o?.payer].join(' ')).includes(normalize(search));
+  const terms=normalize(search).trim().split(/\s+/);
+  const match=(i,o)=>{
+   if(!inRange(i.detected_on))return false;
+   const p=item(i.item_id),fields=[p?.name,p?.code,i.responsible,i.problem,i.solution,i.project,o?.payer];
+   if(incidentV2Mode!=='repair')return normalize(fields.join(' ')).includes(normalize(search));
+   if(incidentListGroup(i.status)!=='repair')return false;
+   const info=incidentFollowupCardInfo(i);
+   const text=normalize([...fields,info.label,info.action,...(i.obligations||[]).filter(isObOpen).map(ob=>ob.followup_responsible)].join(' '));
+   return terms.every(term=>text.includes(term));
+  };
   if(incidentFrom&&incidentTo&&incidentFrom>incidentTo){result.append(sectionEmpty('Selecciona un período válido.'));return;}
   if(incidentV2Mode==='economic'){
    const list=economic.filter(({i,o})=>match(i,o));
