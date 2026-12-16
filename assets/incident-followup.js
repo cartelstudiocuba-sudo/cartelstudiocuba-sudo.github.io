@@ -236,7 +236,12 @@ function economicHistory(i){
 }
 function chooseEconomicDestination(i,o,direct=false){
  let selected=null;const op=crypto.randomUUID();
- const root=showDialog('Definir destino del equipo',async()=>{const note=values().note?.trim();if(!selected||!note)throw Error('Selecciona el destino e indica el motivo.');await rpc('incident_v2_change',{p_incident:i.id,p_data:{action:'destination_propose',obligation_id:o.id,operation_id:op,destination:selected,note,evidence:[]}});});
+ const root=showDialog('Definir destino del equipo',async()=>{
+  const note=values().note?.trim();
+  if(!selected||!note)throw Error('Selecciona el destino e indica el motivo.');
+  await rpc('incident_v2_change',{p_incident:i.id,p_data:{action:'destination_propose',obligation_id:o.id,operation_id:op,destination:selected,note,evidence:[]}});
+  return 'destination_propose';
+ });
  dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog','incident-economic-dialog');
  if(!direct)setReturn({incidentId:i.id,economicId:o.id});
  const equipment=item(i.item_id),hero=incidentHero(i,equipment,true);
@@ -784,7 +789,9 @@ function mountTask(host,options){
   busy=true;onBusy(true);const save=$('save'),original=save.textContent;save.disabled=true;save.textContent='Guardando…';$('close').disabled=$('cancel').disabled=true;$('form-error').textContent='';
   let committed=false;
   try{
-   await action();committed=true;action=null;onChanged();if(request)return;
+   const result=await action();committed=true;action=null;onChanged();if(request)return;
+   // A proposal hands control to the area chief, even on a reused technical task.
+   if(result==='destination_propose'){queueMicrotask(()=>onReturn(result));return;}
    if(task?.incident_action){queueMicrotask(onReturn);return;}
    snapshot=await read();if(active())await showSnapshot();
   }catch(error){

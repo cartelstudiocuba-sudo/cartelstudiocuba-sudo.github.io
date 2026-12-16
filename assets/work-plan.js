@@ -483,7 +483,10 @@ function openIncidentFromTask(body,t,p,direct=false){
  const start=async()=>{
   mount?.dispose();header.hidden=false;const loading=$('p','Cargando seguimiento…','plan-muted plan-incident-loading'),host=$('div','','plan-incident-native-host');host.hidden=true;body.replaceChildren(loading,host);
   try{
-   mount=window.CartelIncidentFollowup.mountTask(host,{rpc,task:t,onReturn:()=>void finish(),onBusy:value=>{childBusy=value;close.disabled=value;},onTitle:value=>dialog.setAttribute('aria-label',value),onChanged:()=>{if(window.parent!==window)window.parent.postMessage({type:'equipment-incidents-changed'},location.origin);void load();}});
+   mount=window.CartelIncidentFollowup.mountTask(host,{rpc,task:t,onReturn:result=>{
+    if(result==='destination_propose'){dialog.close();return;}
+    void finish();
+   },onBusy:value=>{childBusy=value;close.disabled=value;},onTitle:value=>dialog.setAttribute('aria-label',value),onChanged:()=>{if(window.parent!==window)window.parent.postMessage({type:'equipment-incidents-changed'},location.origin);void load();}});
    // The mounted form is hidden until its own stylesheet and incident data arrive.
    await mount.start();if(returned||!dialog.open)return;host.hidden=false;loading.remove();header.hidden=true;
   }catch(error){if(returned||!dialog.open)return;mount?.dispose();host.remove();loading.textContent=error?.message||'No se pudo cargar el seguimiento.';body.append(btn('Reintentar','plan-secondary',()=>void start()));}
