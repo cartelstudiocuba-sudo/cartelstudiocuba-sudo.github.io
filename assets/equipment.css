@@ -3721,7 +3721,7 @@ dialog#editor.incident-economic-dialog:has(.review-destinations) footer button{d
 /* Physical handover receipt. The canvas still exports dark ink on white. */
 dialog#editor.incident-economic-dialog:has(.delivery-ticket) #form{padding:0!important;gap:0}
 dialog#editor.incident-economic-dialog:has(.delivery-ticket) #fields{gap:9px;padding:0 1px 2px;scrollbar-gutter:auto}
-dialog#editor.incident-economic-dialog .delivery-ticket{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 12px 12px;background:linear-gradient(145deg,#ffffff0d,#ffffff05);border:1px solid #ffffff40;border-radius:16px;overflow:hidden}
+dialog#editor.incident-economic-dialog .delivery-ticket{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 12px 12px;background:linear-gradient(145deg,#ffffff0d,#ffffff05);border:1px solid #ffffff40;border-radius:16px;overflow:hidden;overflow:clip}
 dialog#editor.incident-economic-dialog .delivery-ticket .incident-workflow-hero{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1.24fr);gap:9px;align-items:center;margin:0 -12px;padding:14px 12px;border:0;border-bottom:1px dashed #ffffff70;border-radius:0;background:#ffffff08;width:auto}
 #editor .delivery-ticket .incident-workflow-hero:before,#editor .delivery-ticket .incident-workflow-hero:after{content:'';position:absolute;bottom:-9px;left:-10px;width:16px;height:16px;border-radius:50%;background:#162134;border:1px solid #ffffff55}
 #editor .delivery-ticket .incident-workflow-hero:after{left:auto;right:-10px}
@@ -3741,12 +3741,25 @@ dialog#editor .ticket-method :is(.proof-trigger,.proof-option){display:flex;alig
 #editor .proof-trigger .equipment-record-svg:last-child{transform:rotate(90deg);transition:transform .2s}
 #editor .proof-trigger[aria-expanded=true] .equipment-record-svg:last-child{transform:rotate(-90deg)}
 #editor .ticket-method button:focus-visible{outline:2px solid #ffda03;outline-offset:-2px}
-#editor .proof-menu{position:absolute;right:0;top:calc(100% + 6px);width:172px;box-sizing:border-box;padding:5px;display:grid;gap:3px;background:linear-gradient(145deg,#33445dcc,#0d192dde);backdrop-filter:blur(9px) saturate(135%);-webkit-backdrop-filter:blur(9px) saturate(135%);border:1px solid #ffffff63;box-shadow:inset 0 1px 1px #ffffff52,0 7px 18px #06132b44;border-radius:19px;transform-origin:82% 0}
+#editor .proof-menu{position:absolute;right:0;top:calc(100% + 6px);width:172px;box-sizing:border-box;padding:5px;display:grid;gap:3px;background:var(--incident-glass-fill,#253347dc);backdrop-filter:var(--incident-glass-filter,none);-webkit-backdrop-filter:var(--incident-glass-filter,none);border:1px solid #ffffff63;box-shadow:inset 0 1px 1px #ffffff52,0 7px 18px #06132b44;border-radius:19px;transform-origin:82% 0}
 dialog#editor .ticket-method .proof-option{justify-content:start;background:transparent;border:0;box-shadow:none;min-height:42px}
 dialog#editor .ticket-method .proof-option[aria-checked=true]{background:#ffda031c;color:#ffe563}
 #editor .proof-option .equipment-record-svg:last-child{margin-left:auto}
 #editor .proof-option[aria-checked=false] .equipment-record-svg:last-child{visibility:hidden}
 dialog#editor .ticket-method .proof-option:hover{background:#ffffff1a}
+/* The dropdown sits over white paper or the translucent photo area. */
+dialog#editor .delivery-ticket:has(.ticket-pad:not([hidden])) .proof-option:not([aria-checked=true]){color:#101925;background:#ffffff36}
+dialog#editor .delivery-ticket .proof-option[aria-checked=true]{background:#101820a6;color:#ffe563}
+dialog#editor .delivery-ticket .incident-evidence-picker{background:linear-gradient(145deg,#ffffff10,#ffffff04);border:1px solid #ffffff38;box-shadow:inset 0 1px 0 #ffffff1f;border-radius:14px;padding:10px;gap:9px}
+#editor .delivery-ticket .incident-evidence-grid{background:#ffffff08;border:1px dashed #ffffff59;border-radius:11px;grid-template-columns:1fr}
+#editor .delivery-ticket .incident-evidence-card{position:relative;aspect-ratio:auto;height:108px;background:transparent}
+#editor .delivery-ticket .incident-evidence-card img{object-fit:contain;background:transparent}
+dialog#editor .delivery-ticket .incident-evidence-remove{position:absolute;display:grid;place-items:center;width:30px;height:30px;padding:0;line-height:1;border-radius:50%;background:#182537ad;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid #ffffff65}
+#editor .delivery-ticket :is(.incident-evidence-empty,.incident-evidence-count,.incident-evidence-empty>.equipment-record-svg){color:#eef4ff}
+dialog#editor .delivery-ticket .incident-evidence-actions button{background:#ffffff0f;border:1px solid #ffffff48;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff1f;color:white;min-width:0;padding:6px;transition:background .18s,transform .18s}
+dialog#editor .delivery-ticket .incident-evidence-actions button:enabled:hover{background:#ffffff22}
+dialog#editor .delivery-ticket .incident-evidence-actions button:enabled:active{transform:scale(.97)}
+#editor .delivery-ticket .incident-evidence-actions .equipment-record-svg{display:grid;place-items:center;width:19px;height:19px}
 @media(prefers-reduced-motion:no-preference){
  #editor .proof-menu:not([hidden]){animation:proof-flow .34s cubic-bezier(.2,.75,.28,1) both}
  @keyframes proof-flow{
