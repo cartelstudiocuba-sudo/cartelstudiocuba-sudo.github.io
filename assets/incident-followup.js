@@ -406,11 +406,35 @@ function destinationTask(i,o,review){
   panel.classList.add('delivery-ticket');
   panel.append(hero);
   reviewReferences(root,i,o,true);
-  const selector=n('label',null,'ticket-method'),select=n('select'),pad=n('div',null,'ticket-pad'),picture=n('div');
-  for(const [value,label] of [['signature','Firma'],['photo','Fotografía']]){
-   const option=n('option',label);option.value=value;select.append(option);
+  const selector=n('div',null,'ticket-method'),pad=n('div',null,'ticket-pad'),picture=n('div');
+  const menu=n('div',null,'proof-menu'),trigger=b('','proof-trigger',()=>toggle(menu.hidden));
+  menu.hidden=true;menu.id='proof-methods';menu.setAttribute('role','menu');menu.setAttribute('aria-label','Constancia');
+  trigger.setAttribute('aria-haspopup','menu');trigger.setAttribute('aria-controls',menu.id);
+  const choices=[];
+  let outside;
+  function toggle(open){
+   outside?.abort();menu.hidden=!open;trigger.setAttribute('aria-expanded',String(open));
+   if(!open)return;
+   outside=new AbortController();
+   document.addEventListener('pointerdown',e=>{
+    if(!e.composedPath().includes(selector))toggle(false);
+   },{capture:true,signal:outside.signal});
+   choices.find(btn=>btn.dataset.method===method).focus({preventScroll:true});
   }
-  selector.append(n('strong','Constancia'),select);
+  for(const [value,label,icon] of [['signature','Firma','pencil'],['photo','Fotografía','camera']]){
+   const option=b(label,'proof-option',()=>{choose(value);trigger.focus({preventScroll:true});});
+   option.dataset.method=value;option.setAttribute('role','menuitemradio');
+   option.prepend(recordIcon(icon));option.append(recordIcon('check'));menu.append(option);choices.push(option);
+  }
+  selector.append(n('strong','Constancia'),trigger,menu);
+  selector.onkeydown=e=>{
+   if(e.key==='Escape'&&!menu.hidden){e.preventDefault();e.stopPropagation();toggle(false);trigger.focus();}
+   if(['ArrowDown','ArrowUp'].includes(e.key)){
+    e.preventDefault();
+    if(menu.hidden)toggle(true);else choices.find(btn=>btn!==e.target).focus();
+   }
+  };
+  selector.onfocusout=e=>{if(e.relatedTarget&&!selector.contains(e.relatedTarget))toggle(false);};
   panel.append(selector,pad,picture);
   const notice=n('small','Al confirmar, se dará de baja una unidad del inventario.','ticket-notice');
   root.append(notice);save.textContent='Confirmar entrega';save.prepend(recordIcon('check'));
@@ -419,14 +443,19 @@ function destinationTask(i,o,review){
    if(!panel.isConnected||$('cancel').disabled)return;
    save.disabled=method==='signature'?!signed:pendingIncidentEvidence.has(photos)||!photos.length;
   }
-  select.onchange=()=>{
-   method=select.value;pad.hidden=method!=='signature';picture.hidden=!pad.hidden;
+  function choose(value){
+   toggle(false);method=value;
+   choices.forEach(btn=>btn.setAttribute('aria-checked',String(btn.dataset.method===method)));
+   const label=method==='signature'?'Firma':'Fotografía';
+   trigger.replaceChildren(recordIcon(method==='signature'?'pencil':'camera'),label,recordIcon('chevron-right'));
+   trigger.setAttribute('aria-label','Constancia, '+label);
+   pad.hidden=method!=='signature';picture.hidden=!pad.hidden;
    $('form-error').textContent='';sync();
   };
   signature=signaturePad(pad,false,{name,change(value){signed=value;pad.classList.toggle('signed',value);sync();}});
   incidentEvidenceInput(picture,photos,false,sync);
   picture.querySelector('strong').textContent='Fotografía de la entrega';
-  select.onchange();
+  choose('signature');
  }else{
   panel.append(n('h3','Confirme la recepción del equipo'),n('p','Firme solo cuando haya recibido el equipo.'),
    n('small','Al confirmar, se dará de baja una unidad del inventario.'));
@@ -761,7 +790,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=293-comprobante';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=294-cristal';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
@@ -784,6 +813,7 @@ function mountTask(host,options){
  function showDialog(title,submit){
   epoch++;action=submit;returnTo=null;
   host.classList.toggle('compact-disposition',['Solicitud de baja','Entrega al trabajador','Recepción del equipo','Definir destino del equipo'].includes(title));
+  host.classList.toggle('delivery-active',title==='Entrega al trabajador');
   host.classList.toggle('destination-active',title==='Definir destino del equipo');editor.className='';$('dialog-title').textContent=title;onTitle(title);
   $('fields').replaceChildren();$('form-error').textContent='';form.querySelector('.incident-workflow-actions')?.remove();
   $('cancel').textContent='Volver';$('cancel').hidden=false;$('save').textContent='Guardar';$('save').hidden=!submit;$('save').disabled=false;

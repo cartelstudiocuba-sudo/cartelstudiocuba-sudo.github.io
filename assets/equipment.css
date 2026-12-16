@@ -3735,15 +3735,36 @@ dialog#editor .delivery-ticket .equipment-record-photo-open:is(:hover,:focus-vis
 #editor .ticket-recipient small{font-size:12px;color:#d7e2ef;line-height:1.25}
 #editor .ticket-recipient strong{font-size:17px}
 dialog#editor .delivery-ticket .ticket-method{display:flex;align-items:center;justify-content:space-between;gap:6px;color:white;font-size:16px}
-dialog#editor .ticket-method select{width:auto;min-width:120px;padding:6px 10px;height:36px;border:1px solid #ffffff42;border-radius:10px;background:#ffffff0e;color:white;font:inherit;font-weight:500;appearance:auto;color-scheme:dark}
-#editor .ticket-method option{background:#202f45}
+#editor .delivery-ticket .ticket-method{position:relative;z-index:2}
+dialog#editor .ticket-method :is(.proof-trigger,.proof-option){display:flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 10px;line-height:1;font-size:14px;font-weight:500;color:white;border:1px solid #ffffff48;background:#ffffff0f;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff16}
+#editor .ticket-method .equipment-record-svg{display:grid;place-items:center;width:16px;height:16px;color:inherit;margin:0}
+#editor .proof-trigger .equipment-record-svg:last-child{transform:rotate(90deg);transition:transform .2s}
+#editor .proof-trigger[aria-expanded=true] .equipment-record-svg:last-child{transform:rotate(-90deg)}
+#editor .ticket-method button:focus-visible{outline:2px solid #ffda03;outline-offset:-2px}
+#editor .proof-menu{position:absolute;right:0;top:calc(100% + 6px);width:172px;box-sizing:border-box;padding:5px;display:grid;gap:3px;background:linear-gradient(145deg,#33445dcc,#0d192dde);backdrop-filter:blur(9px) saturate(135%);-webkit-backdrop-filter:blur(9px) saturate(135%);border:1px solid #ffffff63;box-shadow:inset 0 1px 1px #ffffff52,0 7px 18px #06132b44;border-radius:19px;transform-origin:82% 0}
+dialog#editor .ticket-method .proof-option{justify-content:start;background:transparent;border:0;box-shadow:none;min-height:42px}
+dialog#editor .ticket-method .proof-option[aria-checked=true]{background:#ffda031c;color:#ffe563}
+#editor .proof-option .equipment-record-svg:last-child{margin-left:auto}
+#editor .proof-option[aria-checked=false] .equipment-record-svg:last-child{visibility:hidden}
+dialog#editor .ticket-method .proof-option:hover{background:#ffffff1a}
+@media(prefers-reduced-motion:no-preference){
+ #editor .proof-menu:not([hidden]){animation:proof-flow .34s cubic-bezier(.2,.75,.28,1) both}
+ @keyframes proof-flow{
+  0%{opacity:0;transform:translateY(-22px) scale(.56,.12);border-radius:48%}
+  54%{opacity:1;transform:translateY(3px) scale(.98,1.055);border-radius:24px}
+  78%{transform:translateY(-1px) scale(1.02,.98)}
+  100%{transform:none}
+ }
+}
 #editor .delivery-ticket [hidden]{display:none!important}
 #editor .ticket-pad .incident-disposition-sign{position:relative;isolation:isolate;display:block;overflow:hidden;background:radial-gradient(#c6dbff38 .7px,transparent 1px) 0 0/13px 13px,#08162980;border:1px solid #c4e2ff63;border-radius:12px}
-#editor .ticket-pad canvas{display:block;box-sizing:border-box;width:100%;min-height:128px;border:0;touch-action:none;filter:invert(1) grayscale(1) brightness(1.25);mix-blend-mode:screen;cursor:crosshair}
-#editor .receipt-hint{position:absolute;inset:12% 11% 17%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#f0f4fc;font-size:15px;font-style:italic;pointer-events:none;border-bottom:1px solid #d9eaff77;overflow-wrap:anywhere;text-align:center}
-#editor .receipt-hint .equipment-record-svg{color:#ffda03;width:28px;height:28px}
+#editor .ticket-pad canvas{display:block;box-sizing:border-box;width:100%;min-height:128px;border:0;touch-action:none;background:white;cursor:crosshair}
+#editor .receipt-hint{position:absolute;inset:0 10%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#526176;font-size:14px;font-style:italic;pointer-events:none;overflow-wrap:anywhere;text-align:center}
+#editor .receipt-hint:after{content:'';position:absolute;bottom:16%;width:100%;border-bottom:1px solid #bac4cf}
+#editor .receipt-hint .equipment-record-svg{display:grid;place-items:center;margin:0;color:#65758b;width:21px;height:21px}
+dialog#editor .ticket-pad button .equipment-record-svg{display:grid;place-items:center;width:17px;height:17px;margin:0;color:#45556a}
 #editor .signed .receipt-hint{display:none}
-dialog#editor .ticket-pad button{position:absolute;right:7px;top:7px;width:36px;height:36px;min-height:0;min-width:0;padding:7px;border-radius:10px;background:#ffffff12;border:1px solid #ffffff36;color:white}
+dialog#editor .ticket-pad button{position:absolute;right:7px;top:7px;display:grid;place-items:center;width:32px;height:32px;min-height:0;min-width:0;padding:0;border-radius:10px;background:#edf1f6;border:1px solid #ccd4df;box-shadow:none}
 #editor .delivery-ticket svg{width:100%;height:100%}
 #editor .ticket-notice{grid-column:1/-1;color:#e1e9f3;text-align:center;font-size:12px;line-height:1.35}
 dialog#editor.incident-economic-dialog:has(.delivery-ticket) footer{display:grid;grid-template-columns:1fr 1.22fr;gap:8px;min-height:0!important;height:auto!important;margin:0;padding:9px 0 0!important;border:0}

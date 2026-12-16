@@ -45,3 +45,12 @@ dialog[open]:is(.plan-task-incident-mode:has(.plan-incident-loading + .plan-inci
 }
 @keyframes incident-load-hint{from{opacity:0}to{opacity:1}}
 dialog[open]:is(.plan-task-incident-mode,.request-retirement-direct):has(.compact-disposition){transition:none!important;animation:none!important}
+
+/* Light diffusion for the worker receipt, on the outer glass only. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ dialog[open].plan-task-incident-mode:has(.delivery-active),
+ dialog#editor.incident-economic-dialog[open]:has(.delivery-ticket){
+  --incident-glass-fill:linear-gradient(145deg,rgba(40,55,76,.46),rgba(13,24,40,.58));
+  --incident-glass-filter:blur(6px) saturate(118%);
+ }
+}
