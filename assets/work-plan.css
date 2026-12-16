@@ -1367,7 +1367,7 @@ html.cartel-cinematic .plan-date-flight[popover]::backdrop{background:transparen
 /* Por distribuir: tarjetas de categorías en columnas con cabeceras neutras. */
 .plan-category-navigator {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
-  align-items: stretch;
+  align-items: start;
 }
 .plan-category-navigator .plan-category-group {
   display: flex;
@@ -1402,10 +1402,10 @@ html.cartel-cinematic .plan-date-flight[popover]::backdrop{background:transparen
 }
 #work-plan .plan-category-group .plan-popup-task.plan-quick-task,
 .plan-task-list-dialog .plan-category-group .plan-popup-task.plan-quick-task {
-  flex-wrap: wrap;
-  gap: 2px 6px;
-  min-height: 38px;
-  padding: 3px 9px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 5px;
+  padding: 10px 13px;
   background: transparent;
   border: 0;
   border-bottom: 1px solid #b9c9e21f;
@@ -1415,16 +1415,27 @@ html.cartel-cinematic .plan-date-flight[popover]::backdrop{background:transparen
   background: #a9c4ed10;
 }
 .plan-category-group .plan-quick-task-open {
-  flex: 1 1 125px;
+  width: 100%;
   min-width: 0;
+  align-items: flex-start;
 }
+:is(#work-plan,.plan-task-list-dialog) .plan-category-group .plan-popup-task-copy strong {
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 550;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.plan-category-group .plan-quick-task-open .plan-task-origin { margin-top: 1px; }
 #work-plan .plan-category-group .plan-quick-actions,
 .plan-task-list-dialog .plan-category-group .plan-quick-actions {
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: flex-start;
+  min-width: 0;
   max-width: 100%;
-  margin-inline: auto 0;
-  gap: 2px;
+  margin: 0;
+  padding-left: 22px;
+  gap: 4px 8px;
 }
 #work-plan .plan-category-group .plan-quick-actions .plan-quick-state,
 .plan-task-list-dialog .plan-category-group .plan-quick-actions .plan-quick-state {
