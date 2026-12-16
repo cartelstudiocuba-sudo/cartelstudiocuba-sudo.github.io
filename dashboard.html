@@ -362,7 +362,14 @@ async function configurePersonalNavigation(user,data){
   const catalog=JSON.parse(document.getElementById('personal-view-registry').textContent);
   nav.querySelectorAll(':scope > *').forEach(node=>{if(!node.matches('[data-home]'))node.hidden=true});
   const grouped=new Map();
-  views.forEach(v=>{if(data.home_role==='jefe_grafica'&&v.code==='inventory_admin')return;if(data.fridge_manager===true&&v.code==='inventory_graphics_read')return;const def=catalog[v.code];if(!def)return;if(!grouped.has(def.group))grouped.set(def.group,[]);grouped.get(def.group).push({...def,code:v.code})});
+  const handoverLabel='Temporal administrador';
+  const handover=data.home_role==='jefe_audiovisuales'&&views.some(v=>v.code==='inventory_admin');
+  views.forEach(v=>{if(data.home_role==='jefe_grafica'&&v.code==='inventory_admin')return;if(data.fridge_manager===true&&v.code==='inventory_graphics_read')return;const def=catalog[v.code];if(!def)return;
+   if(handover&&v.code==='inventory_admin'){
+    grouped.set(handoverLabel,[{...def,code:v.code,group:handoverLabel,icon:'<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'}]);
+    return;
+   }
+   if(!grouped.has(def.group))grouped.set(def.group,[]);grouped.get(def.group).push({...def,code:v.code})});
   const lookup=(name,args)=>dashboardNavigationLookup(client,name,args);
   const day=new Date().toISOString().slice(0,10);
   const inventoryAccess=lookup('inventory_order_capabilities');
@@ -379,7 +386,10 @@ async function configurePersonalNavigation(user,data){
    if(!result.error&&caps&&(caps.create||caps.approve||caps.fulfil)){
     if(!grouped.has('Inventario'))grouped.set('Inventario',[]);
     const list=grouped.get('Inventario');
-    if(!chiefHome&&caps.fulfil&&caps.area!=='Gráfica')list.push({group:'Inventario',title:'Pedidos y entregas',url:'/inventario-pedidos.html',icon:'◇'});
+    if(caps.fulfil&&caps.area!=='Gráfica'&&(!chiefHome||handover)){
+     const destination=handover?handoverLabel:'Inventario';
+     grouped.get(destination).push({group:destination,title:'Pedidos y entregas',url:'/inventario-pedidos.html',icon:'◇'});
+    }
     if(caps.create&&data.fridge_manager!==true)list.push({group:'Inventario',title:'Solicitud de insumos',url:'/inventario-solicitud.html',icon:'◇'});
     if(caps.approve)list.push({group:'Inventario',title:'Aprobar solicitudes',url:'/inventario-aprobaciones.html',icon:'◇'});
    }
@@ -410,7 +420,7 @@ async function configurePersonalNavigation(user,data){
   grouped.get('Recursos Humanos').push({group:'Recursos Humanos',title:'Mi plaza',url:'/mi-plaza.html',icon:'♙'});
   const protocolRoles=await protocols;
   grouped.set('Protocolos',[{group:'Protocolos',title:'Biblioteca de protocolos',url:'/protocolos.html',icon:'▤'}]);
-  const menuOrder=['Organización','Inventario','Finanzas','Recursos Humanos','Protocolos'];
+  const menuOrder=['Organización','Inventario','Finanzas','Recursos Humanos','Protocolos',handoverLabel];
   const menuGroups=[...grouped];
   if(chiefHome||['gestor_tecnico','administrador','manager_general'].includes(data.home_role)||data.fridge_technical===true){const rank=name=>{const i=menuOrder.indexOf(name);return i<0?menuOrder.length:i;};menuGroups.sort(([a],[b])=>rank(a)-rank(b));}
   menuGroups.forEach(([name,items])=>{
@@ -428,7 +438,7 @@ async function configurePersonalNavigation(user,data){
    wrap.append(parent,sub);nav.appendChild(wrap);
   });
   if(data.fridge_audiovisual===true){
-   const card=document.querySelector('.module.inv');if(card){card.style.removeProperty('display');card.querySelector('small').textContent=data.fridge_technical===true?'Nevera audiovisual · Resumen, Existencias y Carta menú':data.fridge_limited===true?'Nevera audiovisual · Venta, Cuentas e Inventario':'Insumos y Nevera audiovisual';card.onclick=()=>showModule('/nevera-audiovisual.html',document.querySelector('.personal-nav-group a[href="/nevera-audiovisual.html"]'));}
+   const card=document.querySelector('.module.inv');if(card){card.style.removeProperty('display');card.querySelector('small').textContent=data.fridge_technical===true?'Nevera audiovisual · Resumen, Existencias y Carta menú':data.fridge_limited===true?'Nevera audiovisual · Venta, Cuentas e Inventario':handover?'Solicitud de insumos y Nevera audiovisual':'Insumos y Nevera audiovisual';card.onclick=()=>showModule('/nevera-audiovisual.html',document.querySelector('.personal-nav-group a[href="/nevera-audiovisual.html"]'));}
   }
   const homeRole=data.home_role||(data.fridge_technical===true?'gestor_tecnico':data.fridge_limited===true?'gestor_operativo_audiovisual':null);
   const homeProfiles={manager_general:['Manager General','Dirección Operativa'],jefe_audiovisuales:['Jefe de Área','Departamento Audiovisual'],jefe_grafica:['Jefe de Área','Departamento de Gráfica'],gestor_comercial_grafica:['Gestor Operativo','Departamento de Gráfica'],gestor_operativo_audiovisual:['Gestor Operativo','Departamento Audiovisual'],gestor_tecnico:['Gestor Técnico','Administración y Operaciones']};
