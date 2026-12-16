@@ -41,7 +41,36 @@ function appendMissed(target,t){
 function overdueTask(t){return window.CartelPlanTeam.isOverdue(t,today());}
 function undatedTask(t){return window.CartelPlanTeam.isUndated(t);}
 function upcomingTask(t){return window.CartelPlanTeam.isUpcoming(t,today());}
-function tasksForKey(key){const global=globalTasks();if(key==='this_week')return window.CartelPlanTeam.weekPending(global,today());
+// The weekly allocation is a projection. Keep the original dates for delays, history and edits.
+const workDaysByTask=new WeakMap();
+function currentWeekPlan(tasks,day){
+ const rows=window.CartelPlanTeam.weekPending(tasks,day);
+ const days=Array.from({length:6},(_,i)=>shift(monday(day),i)).filter(d=>d>=day);
+ if(!days.length)days.push(day);
+ const loads=new Map();
+ const loadFor=t=>{
+  if(!loads.has(t.worker_id))loads.set(t.worker_id,new Map(days.map(d=>[d,0])));
+  return loads.get(t.worker_id);
+ };
+ function place(t,date){
+  workDaysByTask.set(t,date);
+  const counts=loadFor(t);
+  if(counts.has(date))counts.set(date,counts.get(date)+1);
+ }
+ const pending=[];
+ for(const t of rows){
+  if(t.scheduled_on>=day)place(t,t.scheduled_on);
+  else if(t.priority==='urgent')place(t,day);
+  else pending.push(t);
+ }
+ const order=(a,b)=>(rank[a.priority]??4)-(rank[b.priority]??4)||a.scheduled_on.localeCompare(b.scheduled_on)||String(a.id).localeCompare(String(b.id));
+ for(const t of pending.sort(order)){
+  const counts=loadFor(t);
+  place(t,days.reduce((best,d)=>counts.get(d)<counts.get(best)?d:best));
+ }
+ return rows.sort((a,b)=>workDaysByTask.get(a).localeCompare(workDaysByTask.get(b))||order(a,b));
+}
+function tasksForKey(key){const global=globalTasks();if(key==='this_week')return currentWeekPlan(global,today());
  if(key==='done'&&technicalPilot())return window.CartelPlanTeam.weekDone(data,today()).filter(selectedWorker);
  if(key==='upcoming')return filteredTasks(global.filter(upcomingTask),'all');if(key==='undated')return filteredTasks(undatedPlanRows(),'all');if(key==='global')return filteredTasks(global,'all');return filteredTasks(visibleTasks(),key);}
 function render(){
@@ -287,9 +316,13 @@ function inlineTask(t,compact=false,distribution=false,view=''){
  }else if(t.completed_on&&t.scheduled_on!==t.completed_on)meta.append($('span','Completada el '+human(t.completed_on,{day:'numeric',month:'short'}),'plan-card-date'));
  if(t.start_time)meta.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)meta.append($('span',p.full_name,'plan-card-date'));if(meta.childElementCount)text.append(meta);
  if((view==='this_week'||view==='upcoming')&&t.scheduled_on){
-  const dayIndex=new Date(t.scheduled_on+'T12:00:00Z').getUTCDay();
+  const planned=view==='this_week'?(workDaysByTask.get(t)||t.scheduled_on):t.scheduled_on;
+  row.dataset.workDay=planned;
+  const dayIndex=new Date(planned+'T12:00:00Z').getUTCDay();
   const weekday=$('span',['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'][dayIndex],'plan-row-weekday');
-  weekday.title=human(t.scheduled_on,{weekday:'long',day:'numeric',month:'long'});
+  weekday.title='Día de trabajo: '+human(planned,{weekday:'long',day:'numeric',month:'long'});
+  weekday.setAttribute('aria-label',weekday.title);
+  if(planned!==t.scheduled_on)date.title='Fecha programada: '+human(t.scheduled_on,{day:'numeric',month:'long',year:'numeric'})+' · '+weekday.title;
   open.append(weekday);
  }
  open.append(taskOriginIcon(t),text);row.append(open);
@@ -352,7 +385,11 @@ function appendCategoryNavigator(target,rows,empty,renderRow=inlineTask,context=
   group.append(header,body,more);shell.append(group);paint();
  }
 }
-function appendTaskRows(target,rows,empty,groupByOrigin=false){if(groupByOrigin){appendCategoryNavigator(target,rows,empty);return;}for(const t of rows){const row=inlineTask(t,false,false,target.dataset.planView);if(row)target.append(row);}if(!rows.length)target.append($('p',empty,'plan-drop-empty'));}
+function appendTaskRows(target,rows,empty,groupByOrigin=false){if(groupByOrigin){appendCategoryNavigator(target,rows,empty);return;}for(const t of rows){const row=inlineTask(t,false,false,target.dataset.planView);if(row){
+ const previous=target.lastElementChild?.dataset.workDay;
+ if(target.dataset.planView==='this_week'&&previous&&previous!==row.dataset.workDay)row.classList.add('plan-new-workday');
+ target.append(row);
+}}if(!rows.length)target.append($('p',empty,'plan-drop-empty'));}
 function appendUpcomingRows(target,rows,empty){
  // Keep the chronological ordering and all upcoming tasks, without week/month headers.
  const ordered=window.CartelPlanTeam.upcomingGroups(rows,today()).flatMap(group=>group.tasks);
