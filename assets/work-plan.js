@@ -401,7 +401,7 @@ function renderStart(rows){
   return;
  }
  const weekly=tasksForKey('this_week');
- for(const [key,label,icon,count] of [['this_week','Para esta semana','▦',weekly.length],['upcoming','Próximas','▦',tasksForKey('upcoming').length],['undated','Por distribuir','◷',tasksForKey('undated').length],['recurring','Recurrentes','↻',recurringTasks().length],['done','Completadas esta semana','✓',tasksForKey('done').length]]){const b=btn('','plan-stat plan-kpi-color',()=>{startFilter=key;stats.querySelectorAll('.plan-kpi-color').forEach(tile=>tile.setAttribute('aria-pressed',String(tile.dataset.status===key)));renderStartList();});b.setAttribute('aria-pressed',String(startFilter===key));b.setAttribute('aria-label',label+': '+count+' tareas');b.dataset.status=key;const copy=$('div','','plan-kpi-copy'),number=$('strong',String(count));copy.append($('small',label),number);b.append(copy,startMetricIcon(key));const delay=stats.childElementCount*75;b.style.setProperty('--kpi-delay',delay+'ms');stats.append(b);animateMetricCount(number,count,delay);}
+ for(const [key,label,icon,count] of [['this_week','Para esta semana','▦',weekly.length],['done','Completadas esta semana','✓',tasksForKey('done').length],['upcoming','Próximas','▦',tasksForKey('upcoming').length],['undated','Por distribuir','◷',tasksForKey('undated').length],['recurring','Recurrentes','↻',recurringTasks().length]]){const b=btn('','plan-stat plan-kpi-color',()=>{startFilter=key;stats.querySelectorAll('.plan-kpi-color').forEach(tile=>tile.setAttribute('aria-pressed',String(tile.dataset.status===key)));renderStartList();});b.setAttribute('aria-pressed',String(startFilter===key));b.setAttribute('aria-label',label+': '+count+' tareas');b.dataset.status=key;const copy=$('div','','plan-kpi-copy'),number=$('strong',String(count));copy.append($('small',label),number);b.append(copy,startMetricIcon(key));const delay=stats.childElementCount*75;b.style.setProperty('--kpi-delay',delay+'ms');stats.append(b);animateMetricCount(number,count,delay);}
  if(progress)stats.append(progress);renderStartList();
 }
 function teamDayHeading(date){
@@ -1135,7 +1135,7 @@ function paintRecurringRows(group,rows,searching){
   const row=btn('','plan-series-row',()=>openRecurringDetail(t,p)),icon=$('span','','plan-series-icon'),copy=$('span','','plan-series-title');
   row.setAttribute('aria-haspopup','dialog');
   icon.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m16 2 4 4-4 4M4 12V9a3 3 0 0 1 3-3h13M8 22l-4-4 4-4m12-2v3a3 3 0 0 1-3 3H4"/></svg>';
-  copy.append($('strong',t.title));appendMissed(copy,t);
+  copy.append($('strong',t.title));
   const rule=repeatRuleLabel(t.repeat_kind,t.repeat_interval,t.repeat_anchor||t.scheduled_on).replace(/^Cada semana · /,'Cada ').replace(' de cada mes',' del mes');
   const date=$('span','','plan-series-date'),scheduled=t.scheduled_on;
   const short=scheduled?human(scheduled,{day:'numeric',month:'short',...(scheduled.slice(0,4)!==day.slice(0,4)?{year:'numeric'}:{})}):'Sin fecha';
