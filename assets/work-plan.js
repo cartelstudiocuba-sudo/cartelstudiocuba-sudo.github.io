@@ -218,7 +218,7 @@ function originIcon(origin){
  return badge;
 }
 function taskOriginIcon(t){return originIcon(taskOrigin(t));}
-function inlineTask(t,compact=false){
+function inlineTask(t,compact=false,distribution=false){
  const p=data.people.find(x=>x.user_id===t.worker_id);if(!p)return null;
  const row=$('article','','plan-popup-task plan-quick-task');row.dataset.priority=t.priority;
  const open=btn('','plan-quick-task-open',()=>openTaskMenu(t,p)),text=$('span','','plan-popup-task-copy');text.append($('strong',t.title));
@@ -226,6 +226,14 @@ function inlineTask(t,compact=false){
  const flag=btn('','plan-quick-flag',e=>editTaskPriority(t,e.currentTarget));flag.setAttribute('aria-haspopup','menu');flag.dataset.priority=t.priority;flag.append(priorityFlagIcon(t.priority));flag.setAttribute('aria-label','Prioridad: '+priorities[t.priority]+'. Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
  const quick=$('div','','plan-quick-actions');
  const date=btn('','plan-quick-date',e=>editTaskDate(t,false,e.currentTarget));date.setAttribute('aria-haspopup','dialog');date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
+ if(distribution){
+  row.className='plan-compact-row distribution-line';
+  open.className='plan-compact-title';open.title=t.title;
+  open.replaceChildren($('span',t.title));
+  quick.className='plan-compact-tools';
+  for(const control of [flag,date])control.title=control.getAttribute('aria-label');
+  quick.append(flag,date);row.append(open,quick);return row;
+ }
  if(!t.incident_action&&!t.area_debt_id&&assignmentPeople(t).length>1){const assigned=btn('','plan-quick-assignment',()=>editTaskAssignee(t));assigned.setAttribute('aria-label','Asignado a '+assignmentRole(p)+'. Cambiar responsable');assigned.setAttribute('aria-haspopup','dialog');assigned.append(assignmentIcon(),$('span',assignmentRole(p)),$('span','⌄','plan-state-chevron'));quick.append(assigned);}
  quick.append(flag);
  const state=btn('','plan-quick-state',e=>editTaskStatus(t,e.currentTarget));state.dataset.status=t.status;state.setAttribute('aria-label','Estado: '+(statusNames[t.status]||labels[t.status])+'. Cambiar estado de '+t.title);state.setAttribute('aria-haspopup','menu');state.disabled=!!t.incident_action||!!t.area_debt_id||!(p.is_self||p.can_manage)||['cancelled','deleted'].includes(t.status);const stateIcon=$('span',statusIcons[t.status]||'×','plan-state-menu-icon');stateIcon.setAttribute('aria-hidden','true');state.append(stateIcon,$('span',statusNames[t.status]||labels[t.status],'plan-state-quick-label'));
@@ -299,8 +307,8 @@ function appendCategoryNavigator(target,rows,empty,renderRow=inlineTask,context=
    toggle.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>';
    header.append(toggle);
   }
-  const taskNodes=[];for(const t of items){const row=renderRow===inlineTask?inlineTask(t,true):renderRow(t);if(row){
-    if(origin==='manual'&&row.classList.contains('plan-compact-row')){
+  const taskNodes=[];for(const t of items){const row=renderRow===inlineTask?inlineTask(t,true,true):renderRow(t);if(row){
+    if(origin==='manual'&&renderRow!==inlineTask&&row.classList.contains('plan-compact-row')){
      const tools=row.querySelector('.plan-compact-tools'),dot=tools.querySelector('.plan-quick-flag'),date=tools.querySelector('.plan-quick-date');
      dot.classList.add('manual-dot');dot.replaceChildren();
      date.querySelector('path').setAttribute('d','M7 3v4m10-4v4M3 10h18M9 15h6M12 12v6');
