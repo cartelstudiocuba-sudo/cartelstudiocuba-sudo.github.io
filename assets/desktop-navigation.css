@@ -48,8 +48,45 @@
 
 /* Frost the navigation backdrop without changing its transparency or text. */
 @media(min-width:901px){
- html.cartel-cinematic .app.desktop-rail>aside{backdrop-filter:blur(22px) saturate(115%)!important;-webkit-backdrop-filter:blur(22px) saturate(115%)!important}
+ html.cartel-cinematic body .app.desktop-rail>aside{backdrop-filter:blur(22px) saturate(115%)!important;-webkit-backdrop-filter:blur(22px) saturate(115%)!important}
 }
 @media(min-width:901px) and (prefers-reduced-transparency:reduce){
- html.cartel-cinematic .app.desktop-rail>aside{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ html.cartel-cinematic body .app.desktop-rail>aside{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+
+/* Sidebar branches share the rail's glass. Keep the separate mobile sheet intact. */
+@media (min-width:901px){
+ .app.desktop-rail.desktop-rail-expanded>aside .nav .nav-parent.open{
+  border-color:transparent!important;
+  background:linear-gradient(100deg,#ffda0326,#ffda0308)!important
+ }
+ .app.desktop-rail>aside .nav :is(#access.submenu,.submenu){
+  --branch-line:rgba(226,234,244,.36);
+  margin:0 0 6px;padding:0 0 0 36px;gap:0;min-width:0;
+  grid-template-columns:minmax(0,1fr);
+  background:transparent!important;border:0;box-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+ }
+ .desktop-rail>aside .nav .submenu>a:not([hidden]){
+  display:flex;align-items:center;min-height:40px;padding:8px 5px 8px 9px;
+  line-height:1.35;overflow-wrap:anywhere;color:#e1e6ed
+ }
+ .desktop-rail>aside .nav .submenu>a:is(.active,:hover,:focus-visible):not([hidden]){
+  color:#ffda03;background:#ffda0310;box-shadow:none
+ }
+ .desktop-rail>aside .nav .submenu>a:focus-visible{outline:1px solid #ffda03;outline-offset:-1px}
+ .desktop-rail>aside .nav .submenu>.protocol-area-group{border:0;margin:0;padding:0;background:none}
+ .desktop-rail>aside .nav .protocol-area-group>summary{line-height:20px;padding:10px 9px}
+ .desktop-rail>aside .nav .submenu>:is(a,details){position:relative;min-width:0}
+ .desktop-rail>aside .nav .submenu>:is(a,details)::after{
+  content:"";position:absolute;pointer-events:none;left:-13px;top:0;height:50%;width:13px;
+  box-sizing:border-box;border:solid var(--branch-line);border-width:0 0 1px 1px;border-radius:0 0 0 9px
+ }
+ .desktop-rail>aside .nav .submenu>details::after{height:20px}
+ .desktop-rail>aside .nav .submenu>a:is(.active,:hover,:focus-visible)::after{border-color:#ffda03}
+ /* Continue the vertical line only when another entry follows. */
+ .desktop-rail>aside .nav :is(.submenu,#access.submenu)>:is(a,details):has(~ :is(a,details):not([hidden]))::before{
+  content:""!important;display:block!important;position:absolute;pointer-events:none;
+  left:-13px;top:0;bottom:0;width:1px;background:var(--branch-line)
+ }
 }
