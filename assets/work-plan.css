@@ -1364,9 +1364,9 @@ html.cartel-cinematic .plan-date-flight[popover]::backdrop{background:transparen
 #work-plan .plan-inline-list .plan-quick-date[data-priority-liquid-origin],.plan-quick-date[data-priority-liquid-origin]{background:transparent!important;box-shadow:none!important;border-color:transparent!important;transition:none!important}
 
 
-/* Por distribuir: tarjetas de categorías en columnas con cabeceras neutras. */
+/* Por distribuir: una tarjeta por fila. */
 .plan-category-navigator {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  grid-template-columns:minmax(0,1fr);width:100%;
   align-items: start;
 }
 .plan-category-navigator .plan-category-group {
@@ -1401,9 +1401,22 @@ html.cartel-cinematic .plan-date-flight[popover]::backdrop{background:transparen
   font-weight: 650;
 }
 .plan-category-group .plan-compact-row{
- display:grid;grid-template-columns:36px minmax(0,1fr) 34px;align-items:center;
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
  min-width:0;border-bottom:1px solid #b9c9e224;transition:background .15s;
 }
+.plan-compact-row:has(>.plan-agenda-grip,.plan-grip){grid-template-columns:26px minmax(0,1fr) auto}
+.plan-compact-row>.plan-compact-title{padding-inline:12px 5px}
+.plan-compact-tools{display:flex;align-items:center;padding-right:3px}
+.plan-compact-row .plan-compact-tools button{display:grid;place-items:center;width:36px;min-width:0;min-height:0;height:36px;padding:0;border:0;border-radius:10px;background:transparent;box-shadow:none}
+.plan-compact-tools svg,.plan-compact-tools .plan-assignment-icon,.plan-compact-tools .plan-priority-vector{display:block;width:18px;height:18px}
+.plan-compact-tools .plan-quick-date,.plan-compact-tools .plan-quick-assignment{color:#bcd8f7}
+.plan-compact-tools .plan-quick-state .plan-state-menu-icon{display:grid;place-items:center;font:600 19px/1 system-ui;color:#ffdf56;background:none}
+.plan-compact-tools [data-status=in_progress] .plan-state-menu-icon{color:#75d6ff}
+.plan-compact-row .plan-compact-tools button:hover:not(:disabled){background:#ffffff17}
+.plan-compact-row .plan-compact-tools button:disabled{cursor:default;opacity:.65}
+.plan-compact-tools .plan-compact-arrow{width:26px}
+:is(.plan-month-drawer-list,.plan-global-group) .plan-compact-tools button{width:28px}
+@media(max-width:500px){.plan-compact-row .plan-compact-tools button{width:31px}.plan-compact-row .plan-compact-tools .plan-compact-arrow{width:23px}}
 .plan-compact-row:last-child{border-bottom:0}
 .plan-compact-row:focus-within{background:#ffffff0b}
 .plan-compact-row button{height:38px;min-width:0;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}

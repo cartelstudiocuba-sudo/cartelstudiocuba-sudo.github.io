@@ -72,12 +72,22 @@ function calendarRange(){
  const last=calendarMode==='week'?shift(first,6):shift(monday(shift(calendarShiftMonth(calendarAnchor,1),-1)),6);
  return {first,last};
 }
-function agendaTask(t,p){
+function agendaTask(t,p,backlog=false){
+ if(backlog){
+  const row=inlineTask(t,true);
+  if(row&&!row.querySelector('.plan-quick-date').disabled)enableCalendarDrag(row,t);
+  return row;
+ }
  const card=$('div','','plan-agenda-task');card.dataset.priority=t.priority;card.dataset.status=t.status;
  const movable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
  const open=btn('','plan-agenda-task-open',()=>openTaskMenu(t,p));const copy=$('span','','plan-agenda-task-copy');copy.append($('strong',t.title));appendMissed(copy,t);if(!person)copy.append($('small',p.full_name));open.append(taskOriginIcon(t),copy);open.title=t.title;open.setAttribute('aria-label','Ver tarea: '+t.title);
  if(movable){
-  const grip=btn('⠿','plan-agenda-grip',e=>editTaskDate(t,false,e.currentTarget));grip.setAttribute('aria-label','Distribuir '+t.title);grip.title='Arrastra a un día o toca para elegir fecha';card.append(grip);
+  enableCalendarDrag(card,t);
+ }
+ card.append(open);return card;
+}
+function enableCalendarDrag(card,t){
+ const grip=btn('⠿','plan-agenda-grip',e=>editTaskDate(t,false,e.currentTarget));grip.setAttribute('aria-label','Distribuir '+t.title);grip.title='Arrastra a un día o toca para elegir fecha';card.prepend(grip);
   card.draggable=true;card.ondragstart=e=>{if(busy){e.preventDefault();return;}dragged=t.id;e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');};card.ondragend=()=>{dragged=null;card.classList.remove('dragging');clearTargets();};
   let origin=null,ghost=null;
   function clearTargets(){document.querySelectorAll('.plan-agenda-day.drop-target').forEach(n=>n.classList.remove('drop-target'));}
@@ -86,8 +96,6 @@ function agendaTask(t,p){
   grip.onpointermove=e=>{if(!origin||!grip.hasPointerCapture(e.pointerId))return;if(!ghost&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)<7)return;if(!ghost){ghost=card.cloneNode(true);ghost.classList.add('plan-calendar-ghost');ghost.setAttribute('aria-hidden','true');ghost.style.width=Math.min(220,Math.max(120,card.offsetWidth))+'px';(card.closest('dialog')||document.body).append(ghost);card.classList.add('dragging');}ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';clearTargets();document.elementFromPoint(e.clientX,e.clientY)?.closest('.plan-agenda-day')?.classList.add('drop-target');};
   grip.onpointerup=e=>{if(!origin)return;const moved=!!ghost,target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.plan-agenda-day');cleanup();if(grip.hasPointerCapture(e.pointerId))grip.releasePointerCapture(e.pointerId);if(moved){e.preventDefault();grip.onclick=()=>{};setTimeout(()=>{grip.onclick=e=>editTaskDate(t,false,e.currentTarget)},350);if(target&&calendarReady)void schedule(t,target.dataset.day);}};
   grip.onpointercancel=cleanup;grip.onlostpointercapture=cleanup;
- }
- card.append(open);return card;
 }
 function renderAgenda(target){
  const layout=$('div','','plan-month-layout');layout.dataset.drawer=String(globalOpen);
@@ -96,7 +104,7 @@ function renderAgenda(target){
  const groups=[['current','Para esta semana',tasksForKey('this_week')],['backlog','Por distribuir',global.filter(undatedTask)],['future','Próximas semanas',global.filter(t=>t.scheduled_on&&t.scheduled_on>currentEnd)]];
  if(globalOpen){
   const drawer=$('aside','','plan-month-drawer');const head=$('div','','plan-month-drawer-head');head.append($('h2','Global de tareas'),btn('‹','plan-icon',()=>{globalOpen=false;render()}));drawer.append($('p','⠿ Arrastra una tarea a cualquier fecha','plan-month-hint'),head);
-  for(const [key,label,items] of groups){const group=$('details','','plan-month-group');group.dataset.kind=key;group.open=openGroups.has(key);group.ontoggle=()=>{if(group.open)openGroups.add(key);else openGroups.delete(key)};group.append($('summary',label+' ('+items.length+')'));const cards=$('div','','plan-month-drawer-list');if(key==='backlog')appendOriginGroups(cards,items,'Sin tareas',t=>{const p=data.people.find(p=>p.user_id===t.worker_id);return p?agendaTask(t,p):null;});else{for(const t of items){const p=data.people.find(p=>p.user_id===t.worker_id);if(p)cards.append(agendaTask(t,p));}if(!items.length)cards.append($('p','Sin tareas','plan-muted'));}group.append(cards);drawer.append(group);}
+  for(const [key,label,items] of groups){const group=$('details','','plan-month-group');group.dataset.kind=key;group.open=openGroups.has(key);group.ontoggle=()=>{if(group.open)openGroups.add(key);else openGroups.delete(key)};group.append($('summary',label+' ('+items.length+')'));const cards=$('div','','plan-month-drawer-list');if(key==='backlog')appendOriginGroups(cards,items,'Sin tareas',t=>{const p=data.people.find(p=>p.user_id===t.worker_id);return p?agendaTask(t,p,true):null;});else{for(const t of items){const p=data.people.find(p=>p.user_id===t.worker_id);if(p)cards.append(agendaTask(t,p));}if(!items.length)cards.append($('p','Sin tareas','plan-muted'));}group.append(cards);drawer.append(group);}
   layout.append(drawer);
  }
  const panel=$('section','','plan-month-panel'),controls=$('div','','plan-month-controls'),modes=$('div','','plan-month-modes'),navigation=$('div','','plan-month-navigation');
@@ -216,6 +224,12 @@ function inlineTask(t,compact=false){
  const open=btn('','plan-quick-task-open',()=>openTaskMenu(t,p)),text=$('span','','plan-popup-task-copy');text.append($('strong',t.title));
  const editable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
  const flag=btn('','plan-quick-flag',e=>editTaskPriority(t,e.currentTarget));flag.setAttribute('aria-haspopup','menu');flag.dataset.priority=t.priority;flag.append(priorityFlagIcon(t.priority));flag.setAttribute('aria-label','Prioridad: '+priorities[t.priority]+'. Cambiar prioridad de '+t.title);flag.disabled=!editable||!(p.can_manage||selfPlanRoles.includes(p.role_code));
+ const quick=$('div','','plan-quick-actions');
+ const date=btn('','plan-quick-date',e=>editTaskDate(t,false,e.currentTarget));date.setAttribute('aria-haspopup','dialog');date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
+ if(!t.incident_action&&!t.area_debt_id&&assignmentPeople(t).length>1){const assigned=btn('','plan-quick-assignment',()=>editTaskAssignee(t));assigned.setAttribute('aria-label','Asignado a '+assignmentRole(p)+'. Cambiar responsable');assigned.setAttribute('aria-haspopup','dialog');assigned.append(assignmentIcon(),$('span',assignmentRole(p)),$('span','⌄','plan-state-chevron'));quick.append(assigned);}
+ quick.append(flag);
+ const state=btn('','plan-quick-state',e=>editTaskStatus(t,e.currentTarget));state.dataset.status=t.status;state.setAttribute('aria-label','Estado: '+(statusNames[t.status]||labels[t.status])+'. Cambiar estado de '+t.title);state.setAttribute('aria-haspopup','menu');state.disabled=!!t.incident_action||!!t.area_debt_id||!(p.is_self||p.can_manage)||['cancelled','deleted'].includes(t.status);const stateIcon=$('span',statusIcons[t.status]||'×','plan-state-menu-icon');stateIcon.setAttribute('aria-hidden','true');state.append(stateIcon,$('span',statusNames[t.status]||labels[t.status],'plan-state-quick-label'));
+ quick.append(state,date);
  if(compact){
   row.className='plan-compact-row';
   open.className='plan-compact-title';open.title=t.title;
@@ -231,7 +245,14 @@ function inlineTask(t,compact=false){
    dialog.showModal();
   });
   arrow.setAttribute('aria-label','Detalle de '+t.title);
-  row.replaceChildren(flag,open,arrow);return row;
+  quick.className='plan-compact-tools';
+  const assigned=quick.querySelector('.plan-quick-assignment');
+  if(assigned)assigned.replaceChildren(assignmentIcon());
+  state.replaceChildren(stateIcon);
+  date.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M9 15h6"/></svg>';
+  date.setAttribute('aria-label','Sin fecha. Asignar fecha a '+t.title);
+  for(const control of quick.children)control.title=control.getAttribute('aria-label');
+  quick.append(arrow);row.replaceChildren(open,quick);return row;
  }
  const meta=$('span','','plan-card-tags');
  if(!appendMissed(meta,t)&&overdueTask(t)){
@@ -242,12 +263,7 @@ function inlineTask(t,compact=false){
  }
  if(t.completed_on&&t.scheduled_on!==t.completed_on)meta.append($('span','Completada el '+human(t.completed_on,{day:'numeric',month:'short'}),'plan-card-date'));
  if(t.start_time)meta.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)meta.append($('span',p.full_name,'plan-card-date'));if(meta.childElementCount)text.append(meta);open.append(taskOriginIcon(t),text);row.append(open);
- const quick=$('div','','plan-quick-actions');
- const date=btn('','plan-quick-date',e=>editTaskDate(t,false,e.currentTarget));date.setAttribute('aria-haspopup','dialog');date.append($('span','▦','plan-quick-calendar-icon'),$('span',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Sin fecha'));date.setAttribute('aria-label','Cambiar fecha de '+t.title);date.disabled=!editable;
- if(!t.incident_action&&!t.area_debt_id&&assignmentPeople(t).length>1){const assigned=btn('','plan-quick-assignment',()=>editTaskAssignee(t));assigned.setAttribute('aria-label','Asignado a '+assignmentRole(p)+'. Cambiar responsable');assigned.setAttribute('aria-haspopup','dialog');assigned.append(assignmentIcon(),$('span',assignmentRole(p)),$('span','⌄','plan-state-chevron'));quick.append(assigned);}
- quick.append(flag);
- const state=btn('','plan-quick-state',e=>editTaskStatus(t,e.currentTarget));state.dataset.status=t.status;state.setAttribute('aria-label','Estado: '+(statusNames[t.status]||labels[t.status])+'. Cambiar estado de '+t.title);state.setAttribute('aria-haspopup','menu');state.disabled=!!t.incident_action||!!t.area_debt_id||!(p.is_self||p.can_manage)||['cancelled','deleted'].includes(t.status);const stateIcon=$('span',statusIcons[t.status]||'×','plan-state-menu-icon');stateIcon.setAttribute('aria-hidden','true');state.append(stateIcon,$('span',statusNames[t.status]||labels[t.status],'plan-state-quick-label'));
- quick.append(state,date);row.append(quick);return row;
+row.append(quick);return row;
 }
 // Use exactly the same origin classification and icons as the individual rows.
 const undatedOriginLabels={manual:'Tareas manuales',bar:'Abastecimiento del bar',equipment:'Equipamiento e incidencias',finance:'Finanzas · reposiciones económicas'};
@@ -1114,18 +1130,27 @@ function editTaskDate(t,openRepeat=false,anchor=null){
  },{liquidDateAnchor:anchor});
 }
 function taskCard(t,p,global=false){
+ const backlog=global&&undatedTask(t);
  const card=$('article','','plan-board-card');card.dataset.priority=t.priority;card.dataset.status=t.status;
  const movable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status)&&week>=(t.original_week||t.week_start||week);
+ if(backlog){
+  const row=inlineTask(t,true);
+  if(movable)enableBoardDrag(row,row,t);
+  return row;
+ }
  const top=$('div','','plan-card-top');const directFinance=t.incident_action||taskOrigin(t)==='finance'&&(t.area_debt_id||t.equipment_incident_id);const toggle=btn('','plan-card-toggle',()=>{if(directFinance){openTaskMenu(t,p);return;}const open=details.hidden;details.hidden=!open;toggle.setAttribute('aria-expanded',String(open));chevron.textContent=open?'⌃':'⌄';});const summary=$('span','','plan-card-summary');summary.append($('span',t.title,'plan-card-title'));const tags=$('span','','plan-card-tags');tags.append($('span',priorities[t.priority],'plan-priority-tag'),$('span',labels[t.status],'plan-status-tag'));if(global&&t.scheduled_on)tags.append($('span',human(t.scheduled_on,{day:'numeric',month:'short'}),'plan-card-date'));if(t.start_time)tags.append($('span','◷ '+t.start_time.slice(0,5),'plan-card-date'));if(!person)tags.append($('span',p.full_name,'plan-card-date'));summary.append(tags);const chevron=$('span',directFinance?'›':'⌄','plan-card-chevron');toggle.append(taskOriginIcon(t),summary,chevron);if(directFinance)toggle.setAttribute('aria-haspopup','dialog');else toggle.setAttribute('aria-expanded','false');top.append(toggle);const details=$('div','','plan-card-details');details.hidden=true;card.append(top,details);if(!person)details.append($('small',p.full_name,'plan-muted'));if(global)details.append($('small',t.scheduled_on?human(t.scheduled_on,{day:'numeric',month:'short'}):'Semana del '+human(t.week_start,{day:'numeric',month:'short'}),'plan-muted'));if(t.start_time)details.append($('small','◷ '+t.start_time.slice(0,5)+(t.end_time?' – '+t.end_time.slice(0,5):''),'plan-muted'));if(t.repeat_kind&&t.repeat_kind!=='none')details.append($('small','↻ '+repeats[t.repeat_kind]+(t.repeat_interval>1?' · cada '+t.repeat_interval:''),'plan-muted'));appendMissed(details,t);if(t.reminder_minutes!=null)details.append($('small','🔔 '+(t.reminder_minutes===0?'A la hora de inicio':t.reminder_minutes+' min antes'),'plan-muted'));if(t.description)details.append($('p',t.description));if(t.progress_note)details.append($('p',t.progress_note,'plan-note'));
- if(movable){card.draggable=true;card.ondragstart=e=>{dragged=t.id;e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');};card.ondragend=()=>{dragged=null;card.classList.remove('dragging');document.querySelectorAll('.drop-target').forEach(n=>n.classList.remove('drop-target'));};
+ if(movable){enableBoardDrag(card,top,t);
   const dates=[['','Por distribuir'],...Array.from({length:7},(_,i)=>{const day=shift(week,i);return [day,human(day,{weekday:'long',day:'numeric'})];})];const picker=select(dates,t.scheduled_on&&dates.some(([d])=>d===t.scheduled_on)?t.scheduled_on:'');picker.className='plan-date-picker';picker.setAttribute('aria-label','Distribuir '+t.title);picker.onchange=()=>void schedule(t,picker.value||null);details.append(picker);
+ }
+ if(!t.area_debt_id&&!['cancelled','deleted'].includes(t.status)){const actions=$('div','','plan-board-actions');if(t.status!=='done'){actions.append(btn(t.status==='in_progress'?'✓ Completar':'▶ En proceso','plan-board-action',()=>void setStatus(t,t.status==='in_progress'?'done':'in_progress')));if(t.status==='pending')actions.append(btn('✓ Completar','plan-board-action',()=>void setStatus(t,'done')));}actions.append(btn('Detalles','plan-board-action',()=>openTaskMenu(t,p)));if(canConfigureTask(p)&&t.status!=='done')actions.append(btn('◷ Horario y avisos','plan-board-action',()=>configure(t)));if(canEditTask(p,t))actions.append(btn('Editar','plan-board-action',()=>edit(t)));details.append(actions);}
+ return card;
+}
+function enableBoardDrag(card,top,t){
+  card.draggable=true;card.ondragstart=e=>{dragged=t.id;e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');};card.ondragend=()=>{dragged=null;card.classList.remove('dragging');document.querySelectorAll('.drop-target').forEach(n=>n.classList.remove('drop-target'));};
   const grip=btn('⠿','plan-grip',()=>{});grip.setAttribute('aria-label','Arrastrar '+t.title);grip.title='Arrastra a otro día';top.prepend(grip);
   grip.onpointerdown=e=>{if(e.pointerType==='mouse'||busy)return;e.preventDefault();grip.setPointerCapture(e.pointerId);card.classList.add('dragging');};
   grip.onpointermove=e=>{if(!grip.hasPointerCapture(e.pointerId))return;document.querySelectorAll('.drop-target').forEach(n=>n.classList.remove('drop-target'));document.elementFromPoint(e.clientX,e.clientY)?.closest('.plan-lane')?.classList.add('drop-target');};
   grip.onpointerup=e=>{if(!grip.hasPointerCapture(e.pointerId))return;const lane=document.elementFromPoint(e.clientX,e.clientY)?.closest('.plan-lane');grip.releasePointerCapture(e.pointerId);card.classList.remove('dragging');document.querySelectorAll('.drop-target').forEach(n=>n.classList.remove('drop-target'));if(lane)void schedule(t,lane.dataset.day||null);};grip.onpointercancel=()=>{card.classList.remove('dragging');document.querySelectorAll('.drop-target').forEach(n=>n.classList.remove('drop-target'));};
- }
- if(!t.area_debt_id&&!['cancelled','deleted'].includes(t.status)){const actions=$('div','','plan-board-actions');if(t.status!=='done'){actions.append(btn(t.status==='in_progress'?'✓ Completar':'▶ En proceso','plan-board-action',()=>void setStatus(t,t.status==='in_progress'?'done':'in_progress')));if(t.status==='pending')actions.append(btn('✓ Completar','plan-board-action',()=>void setStatus(t,'done')));}actions.append(btn('Detalles','plan-board-action',()=>openTaskMenu(t,p)));if(canConfigureTask(p)&&t.status!=='done')actions.append(btn('◷ Horario y avisos','plan-board-action',()=>configure(t)));if(canEditTask(p,t))actions.append(btn('Editar','plan-board-action',()=>edit(t)));details.append(actions);}
- return card;
 }
 async function mutate(action){if(busy)return;busy=true;message.textContent='Guardando…';try{await action();await load();}catch(e){await load();message.textContent=e.message;}finally{busy=false;}}
 async function schedule(t,date){const targetWeek=date?monday(date):week;if(targetWeek===t.week_start&&(t.scheduled_on||null)===date)return;if(date&&date<(t.original_week||t.week_start)){message.textContent='Selecciona una fecha desde la semana original de la tarea.';return;}await mutate(()=>rpc('work_plan_distribute',{p_id:t.id,p_week:targetWeek,p_date:date,p_expected:t.revision}));}

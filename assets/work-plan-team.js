@@ -77,8 +77,7 @@ function dailyTaskNode(task,person,onTask){
  const name=el('span',task.title,'plan-team-day-title'),mark=el('span','','plan-team-day-priority');
  const statusIcon=task.status==='done'?'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>':task.status==='in_progress'?'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>':'<circle cx="12" cy="12" r="9"/>';
  mark.setAttribute('aria-hidden','true');row.append(iconNode(statusIcon,'plan-team-day-status'),name,mark);
- const missed=missedLabel(task);if(missed)name.prepend(el('span',missed,'plan-repeat-missed'));
- row.title=task.title+(missed?' · '+missed:'')+' · '+(status[task.status]||task.status)+' · '+(priority[task.priority]||'Sin prioridad');row.setAttribute('aria-label',row.title);row.onclick=()=>onTask?.(task,person);return row;
+ row.title=task.title+' · '+(status[task.status]||task.status)+' · '+(priority[task.priority]||'Sin prioridad');row.setAttribute('aria-label',row.title);row.onclick=()=>onTask?.(task,person);return row;
 }
 function renderGroups(container,data,{onSelect,onOpen,onTask,daily=false,selectedPerson='',selectedFilter='',date=today()}){
  const workers=visiblePeople(data,selectedPerson);

@@ -30,12 +30,13 @@ assert.match(css,/grid-template-columns:repeat\(var\(--team-columns,4\),minmax\(
 assert.match(css,/\.plan-team-grid-a \.plan-team-metrics\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);
 assert.match(css,/\.plan-team-grid-a \.plan-team-metric\{[^}]*border:0[^}]*background:none/);
 console.log('Concept A: four role cards, five unboxed clickable metrics per worker, no redundant team consultation block and open-plan action.');
-const exampleDay={...data,global:[...all,{id:'extra1',worker_id:'mg',scheduled_on:date,status:'pending',priority:'urgent',title:'Urgente hoy'},{id:'extra2',worker_id:'mg',scheduled_on:date,status:'cancelled',title:'No mostrar'},{id:'extra3',worker_id:'mg',scheduled_on:'2026-12-15',status:'pending',title:'Mañana'}],tasks:[{id:'extra1',worker_id:'mg',scheduled_on:date,status:'pending',priority:'urgent',title:'Urgente hoy'},{id:'done1',worker_id:'mg',scheduled_on:date,status:'done',priority:'high',title:'Completada hoy'}]};
+const exampleDay={...data,global:[...all,{id:'extra1',worker_id:'mg',scheduled_on:date,status:'pending',priority:'urgent',title:'Urgente hoy',repeat_missed:3},{id:'extra2',worker_id:'mg',scheduled_on:date,status:'cancelled',title:'No mostrar'},{id:'extra3',worker_id:'mg',scheduled_on:'2026-12-15',status:'pending',title:'Mañana'}],tasks:[{id:'extra1',worker_id:'mg',scheduled_on:date,status:'pending',priority:'urgent',title:'Urgente hoy',repeat_missed:3},{id:'done1',worker_id:'mg',scheduled_on:date,status:'done',priority:'high',title:'Completada hoy'}]};
 const taskCalls=[];
 api.renderGroups(root,exampleDay,{date,daily:true,onOpen:id=>calls.push([id,'open']),onTask:(task,worker)=>taskCalls.push([task.id,worker.user_id])});
 assert.ok(root.classes.has('plan-team-grid-b-daily'));assert.equal(root.children.length,4);
 const mg=root.children[0];assert.equal(mg.children[0].children[2].textContent,'Hoy · 3');
 assert.equal(mg.children[1].className,'plan-team-day-list');
+assert.doesNotMatch(mg.children[1].children[0].title,/frecuencia|retraso/);
 assert.deepEqual(mg.children[1].children.map(n=>n.dataset.status),['pending','pending','done']);
 assert.deepEqual(mg.children[1].children.map(n=>n.children[1].textContent).filter(Boolean),['Urgente hoy','Completada hoy']);
 mg.children[1].children[0].onclick();assert.deepEqual(taskCalls,[['extra1','mg']]);
