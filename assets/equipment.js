@@ -2519,7 +2519,14 @@ function incidentEdit(i,mode='followup',targetStatus=null){
 }
 let incidentType='',incidentFrom='',incidentTo='';
 function incidentDetail(i){
- if(i.workflow_version===2){void incidentV2Detail(i);return;}
+ if(i.workflow_version===2){
+  // Keep the selector available when multiple actions still need attention.
+  const open=(i.obligations||[]).filter(isObOpen);
+  if(!i.archived_at&&i.status==='repair'&&open.length===1&&open[0].kind==='economic'){
+   void economicDetail(i,open[0]);return;
+  }
+  void incidentV2Detail(i);return;
+ }
  const root=showDialog('Gestión de incidencia',null);dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog');$('dialog-title').prepend(recordIcon('warning'));
  root.append(incidentHero(i),incidentProgress(i.status));
  const problem=n('section',null,'wide incident-workflow-problem'),glyph=recordIcon('warning'),problemCopy=n('div');problemCopy.append(n('h3','Problema detectado'),n('p',i.problem||'Sin descripción'));problem.append(glyph,problemCopy);root.append(problem,incidentGuidePanel(i));const evidenceBox=n('section',null,'wide');root.append(evidenceBox);if(i.id)void rpc('incident_v2_evidence',{p_incident:i.id}).then(files=>{if(!evidenceBox.isConnected||!files.length)return;evidenceBox.append(heading('Evidencias'));for(const f of files){const a=n('a'),image=n('img');a.href=f.content;a.download=f.filename;image.src=f.content;image.alt=f.filename;image.className='incident-evidence-thumb';a.append(image);evidenceBox.append(a);}}).catch(()=>{});
@@ -2563,7 +2570,7 @@ function incidentFollowupCardInfo(i,preferred=''){
  const icons={diagnosis:'search',repair:'tool',repairing:'tool',preventive:'tool',limitations:'warning',spare:'container',accessory:'container',replacement:'transfer',economic:'value',retirement:'retire'};
  const kind=o?.kind||i.resulting_state||'',label=labels[kind]||'En seguimiento';
  let action=o?.description||i.solution||'Sin acción pendiente registrada';
- if(o?.kind==='economic')action=incidentEconomicNames[o.status]||action;
+ if(o?.kind==='economic')action=o.status==='destination_pending'&&Number(o.area_collected||0)>Number(o.area_handover?.amount||0)?'Pendiente de entrega económica':incidentEconomicNames[o.status]||action;
  if(o?.kind==='retirement')action=({requested:'Pendiente de autorización del Jefe de Área',approved:'Pendiente de entrega física y firma',handed_over:'Pendiente de recepción firmada'}[o.retirement_stage||'requested'])||action;
  return {label,kind,icon:icons[kind]||'tool',action,additional:Math.max(0,open.length-1)};
 }
