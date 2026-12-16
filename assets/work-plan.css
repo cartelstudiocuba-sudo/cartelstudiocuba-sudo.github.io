@@ -1452,3 +1452,20 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
 .plan-weekly-results p{margin:9px 0 0;line-height:1.5}
 @media(max-width:550px){.plan-pilot-tabs .plan-stats>.plan-kpi-color[data-status=this_week]{grid-column:1/-1}}
 @media(min-width:551px) and (max-width:850px){.plan-pilot-tabs .plan-stats:has(>[data-status=upcoming]){grid-template-columns:repeat(6,minmax(0,1fr))}.plan-pilot-tabs .plan-stats>.plan-kpi-color{grid-column:span 2}.plan-pilot-tabs .plan-stats>.plan-kpi-color:is([data-status=recurring],[data-status=done]){grid-column:span 3}}
+
+#work-plan .plan-team-today{
+ grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:9px 13px;
+ border:1px solid #c4deff38;border-radius:13px;background:linear-gradient(110deg,#ffffff12,#ffffff03),#17233366;
+ backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px #ffffff0d;
+}
+.plan-team-today>span{display:grid;place-items:center;color:#ffda03}
+#work-plan .plan-team-today h2{margin:0 auto 0 0;font-size:clamp(15px,1.5vw,19px);line-height:1.25;color:#fff}
+.plan-team-today time{font-size:12px;color:#e1ebf8}
+.plan-team-today time::first-letter{text-transform:uppercase}
+.plan-team-today strong{padding:4px 9px;border-radius:20px;background:#084c4499;color:#a0ffe0;font:600 12px/1.3 system-ui}
+@media(max-width:760px){
+ #work-plan .plan-team-today{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;padding:9px 10px}
+ .plan-team-today h2{grid-column:2/-1}
+ .plan-team-today time{grid-column:1/3}
+ .plan-team-today strong,.plan-team-today time{font-size:11px}
+}

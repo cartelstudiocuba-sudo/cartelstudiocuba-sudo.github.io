@@ -4,11 +4,18 @@ const render=source.slice(source.indexOf('function renderStart(rows){'),source.i
 function element(tag,text='',cls=''){return {tag,text,cls,children:[],dataset:{},attrs:{},style:{setProperty(){}},append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},setAttribute(k,v){this.attrs[k]=v},get childElementCount(){return this.children.length}}}
 function run(person,manager=false){
  const stats=element('div'),data={},calls=[];
- const sandbox={stats,data,person,chooseReportPerson:id=>assert.equal(id,'technical'),startFilter:'this_week',chiefPlan:()=>true,managerPlan:()=>manager,weeklyProgressD:()=>element('div','','plan-progress-d'),recurringTasks:()=>[{id:'series'}],globalTasks:()=>[{kind:'late'},{kind:'undated'}],tasksForKey:()=>[{id:'this-week'}],overdueTask:t=>t.kind==='late',undatedTask:t=>t.kind==='undated',today:()=> '2026-12-07',window:{CartelPlanTeam:{renderGroups:(target,team,options)=>{assert.equal(options.daily,true);options.onOpen('technical');calls.push('team')}}},$:element,btn:(text,cls)=>element('button',text,cls),startMetricIcon:()=>element('svg'),animateMetricCount(){},renderStartList:()=>calls.push('list')};
+ const sandbox={stats,data,person,human:()=>"lunes, 7 de diciembre",chooseReportPerson:id=>assert.equal(id,'technical'),startFilter:'this_week',chiefPlan:()=>true,managerPlan:()=>manager,weeklyProgressD:()=>element('div','','plan-progress-d'),recurringTasks:()=>[{id:'series'}],globalTasks:()=>[{kind:'late'},{kind:'undated'}],tasksForKey:()=>[{id:'this-week'}],overdueTask:t=>t.kind==='late',undatedTask:t=>t.kind==='undated',today:()=> '2026-12-07',window:{CartelPlanTeam:{visiblePeople:()=>[{user_id:"technical"}],dailyTasks:()=>[{status:"done"},{status:"pending"}],renderGroups:(target,team,options)=>{assert.equal(options.daily,true);options.onOpen('technical');calls.push('team')}}},$:element,btn:(text,cls)=>element('button',text,cls),startMetricIcon:()=>element('svg'),animateMetricCount(){},renderStartList:()=>calls.push('list')};
  vm.runInNewContext(render+';renderStart([{status:"done"}]);',sandbox);
  return {children:stats.children,calls};
 }
 assert.deepEqual(run('').calls,['team']);
+for(const manager of [false,true]){
+ const items=run('',manager).children;
+ assert.deepEqual(items.map(x=>x.cls),['plan-progress-d','plan-team-today','plan-team-grid']);
+ assert.equal(items[1].children[1].text,'¿En qué trabaja mi equipo hoy?');
+ assert.equal(items[1].children[3].text,'1 de 2 tareas completadas');
+ assert.ok(!run('technical',manager).children.some(x=>x.cls==='plan-team-today'));
+}
 for(const p of ['chief','technical','operative']){
  const r=run(p);assert.deepEqual(r.calls,['list']);assert.equal(r.children.filter(x=>x.cls==='plan-stat plan-kpi-color').length,5);assert.equal(r.children.filter(x=>x.cls==='plan-team-grid').length,0);
  assert.deepEqual(r.children.filter(x=>x.cls==='plan-stat plan-kpi-color').map(x=>x.dataset.status),['this_week','upcoming','undated','recurring','done']);
