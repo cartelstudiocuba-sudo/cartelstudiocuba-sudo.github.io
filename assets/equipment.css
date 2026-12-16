@@ -3597,3 +3597,29 @@ dialog#editor.incident-economic-dialog:has(.economic-destination-picker) #fields
 #editor:has(.economic-destination-picker) .incident-workflow-photo .equipment-record-photo-open .guided-photo-zoom-icon{opacity:0}
 #editor .economic-picker-option[aria-pressed=true] .economic-picker-radio:before{content:'✓';color:#16212b;font-size:12px;font-weight:800}
 #editor .economic-picker-radio .equipment-record-svg{display:none}
+
+/* Decisión de baja y entrega física */
+dialog#editor.incident-economic-dialog[open]:has(.destination-task){height:fit-content!important;max-height:calc(100dvh - 32px)!important}
+dialog#editor.incident-economic-dialog:has(.destination-task) :is(#form,#fields){flex:0 1 auto;min-height:0}
+.destination-task{display:grid;gap:10px;padding:14px;border:1px solid #ffffff25;border-radius:14px;background:#13202d80;overflow-wrap:anywhere}
+.destination-task>*{min-width:0}
+.destination-task [hidden]{display:none!important}
+.destination-task :is(p,h3,small){margin:0;line-height:1.45}
+.destination-task p{font-size:14px;font-weight:400;color:var(--eq-ink)}
+.destination-task :is(.destination-reason,small){color:var(--eq-muted);font-size:13px;white-space:pre-wrap}
+.destination-task h3{font-size:16px;color:#ffda03}
+.destination-task textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-weight:400}
+.destination-method{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.destination-method button[aria-pressed=true]{background:#ffda031a;color:#ffda03;border-color:#ffda03}
+dialog#editor:has(.destination-task) .economic-accordion-copy small{display:none}
+dialog#editor:has(.destination-task) footer:has(.destination-secondary){display:grid;grid-template-columns:1fr 1fr 1.18fr;gap:6px}
+dialog#editor footer .destination-secondary{display:contents}
+dialog#editor footer .destination-secondary button{color:#ffb1ad}
+dialog#editor:has(.destination-task) footer button{font-size:13px;white-space:normal;min-width:0;padding:8px 4px;min-height:42px;width:100%;transition:transform .16s,filter .16s}
+dialog#editor:has(.destination-task) footer button:hover{filter:brightness(1.12)}
+dialog#editor:has(.destination-task) footer button:active{transform:scale(.97)}
+@media(max-width:480px){
+ dialog#editor:has(.destination-task) footer:has(.destination-secondary){grid-template-columns:1fr 1fr}
+ dialog#editor:has(.destination-task) footer:has(.destination-secondary) #cancel{grid-column:1/-1;grid-row:2}
+ .destination-task{padding:10px}
+}
