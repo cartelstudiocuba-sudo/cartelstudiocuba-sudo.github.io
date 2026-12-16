@@ -11,9 +11,9 @@ dialog#editor.incident-economic-dialog[open]:has(.destination-task,.economic-des
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  dialog[open]:is(.plan-task-incident-mode,.request-retirement-direct):has(.compact-disposition),
  dialog#editor.incident-economic-dialog[open]:has(.destination-task,.economic-destination-picker){
-  background:linear-gradient(142deg,rgba(53,67,89,.76),rgba(19,29,44,.78))!important;
-  -webkit-backdrop-filter:blur(28px) saturate(145%)!important;
-  backdrop-filter:blur(28px) saturate(145%)!important;
+  background:linear-gradient(142deg,rgba(48,63,85,.66),rgba(17,27,42,.70))!important;
+  -webkit-backdrop-filter:blur(18px) saturate(130%)!important;
+  backdrop-filter:blur(18px) saturate(130%)!important;
  }
 }
 dialog[open]:is(.plan-task-incident-mode,.request-retirement-direct):has(.compact-disposition){padding:0!important}
@@ -38,7 +38,7 @@ dialog[open]:is(.plan-task-incident-mode:has(.plan-incident-loading + .plan-inci
 }
 .plan-incident-loading:has(+ .plan-incident-native-host[hidden]),.request-retirement-direct .request-review-loading:last-child{
  margin:0 auto;color:white;text-align:center;font-size:13px;text-shadow:0 1px 5px #000;
- animation:incident-load-hint .15s .25s both;
+ animation:incident-load-hint .10s .10s both;
 }
 @keyframes incident-load-hint{from{opacity:0}to{opacity:1}}
 dialog[open]:is(.plan-task-incident-mode,.request-retirement-direct):has(.compact-disposition){transition:none!important;animation:none!important}

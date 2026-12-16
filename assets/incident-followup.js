@@ -293,12 +293,15 @@ function reviewReferences(root,i,o){
  const back=b('Volver a la solicitud','review-back',()=>sheet.close());
  sheet.setAttribute('aria-label','Antecedentes de la solicitud');
  sheet.append(heading,content,back);root.append(sheet);
- economicMenus(content,i,o,getEpoch());
- const entries=[...content.querySelectorAll(':scope > details')];
- for(const [index,key] of ['clipboard','info','clock'].entries()){
-  const label=entries[index].querySelector('summary strong').textContent;
+ let entries;
+ const links=[['clipboard','Acuerdo y pagos'],['info','Información de la incidencia'],['clock','Historial de seguimiento']];
+ for(const [index,[key,label]] of links.entries()){
   const button=b('','review-access',()=>{
    if($('save').disabled||sheet.open)return;
+   if(!entries){
+    economicMenus(content,i,o,getEpoch());
+    entries=[...content.querySelectorAll(':scope > details')];
+   }
    entries.forEach((entry,j)=>{entry.open=j===index;});
    sheet.showModal();
    content.scrollTop=entries[index].offsetTop-entries[0].offsetTop;
@@ -383,12 +386,11 @@ function destinationTask(i,o,review){
  }
  if(!review)economicMenus(root,i,o,getEpoch());
 }
-async function economicDetail(i,o){
+async function economicDetail(i,o,checked){
  const plan=o.destination_plan;
- let checked;
  if(o.status==='destination_pending'&&!o.destination&&plan&&Number(o.area_collected||0)<=Number(o.area_handover?.amount||0)){
   const start=getEpoch();
-  try{checked=await rpc('incident_v2_caps');}catch{}
+  try{checked=checked||await rpc('incident_v2_caps');}catch{}
   if(start!==getEpoch())return;
   if(plan.stage==='proposed'&&checked?.destination_chief)return destinationTask(i,o,true);
   if(plan.stage==='approved'&&(plan.kind==='deliver'?checked?.manage:checked?.destination_manager))return destinationTask(i,o,false);
@@ -493,7 +495,7 @@ function economicPanel(o,compact=false){
  if(o.description)wrap.append(n('h4','Acuerdo de reposición'),n('p',o.description,'wide'));
  if(o.notes)wrap.append(n('h4','Observaciones'),n('p',o.notes,'wide'));if(o.rejection)wrap.append(n('h4','Motivo del rechazo'),n('p',o.rejection.note,'wide'));wrap.append(n('h4','Historial de pagos'));if(o.payments?.length){const timeline=n('div',null,'incident-economic-payment-timeline');for(const p of [...o.payments].sort((a,b)=>String(a.at||a.date).localeCompare(String(b.at||b.date)))){const row=n('div',null,'incident-economic-payment-row');row.append(recordIcon('check'),n('span',p.date),n('span',p.source==='area_chief'?'Cobro del área':'Pago registrado'),n('span',(p.actor_name||'—')+(p.source==='area_chief'?' · Jefe de Área':'')+(p.note?' · '+p.note:'')),n('strong',currencyAmount(p.amount,p.currency)));timeline.append(row);}wrap.append(timeline);}else wrap.append(n('p','Todavía no se han registrado pagos.','muted'));if(o.destination)wrap.append(n('h4','Destino del equipo'),facts([['Decisión',economicDestinations[o.destination.kind]||o.destination.kind],['Fecha',o.destination.date],['Recibe',o.destination.recipient||'—'],['Autorizado por',o.destination.authorisation?.authorised_name||'—'],['Confirmado por',o.destination.actor_name||'—'],['Constancia',o.destination.proof_type==='photo'?'Fotografía de la entrega':o.destination.receipt_signed?'Firmada · ver evidencias':'—'],['Observaciones',o.destination.note||'—']]));return wrap;
 }
-async function incidentV2Detail(i){
+async function incidentV2Detail(i,initialCaps){
  const root=showDialog('Seguimiento de incidencia',null);dialog.classList.add('equipment-incident-dialog','incident-workflow-dialog','incident-control-dialog');
  const epoch=getEpoch(),p=item(i.item_id),hero=incidentHero(i,p),heroCopy=hero.querySelector('.equipment-move-copy');appendEquipmentZoomTrigger(hero.querySelector('.incident-workflow-photo'),p);
  const operational=badge(i.operational_state==='active'?'Equipo activo':'Equipo inactivo','incident-control-operational');operational.dataset.active=String(i.operational_state==='active');const chips=n('div',null,'incident-control-chips');chips.append(heroCopy.querySelector('.equipment-incident-badge'),operational);heroCopy.append(chips,n('small','Valor del equipo · '+money(p?.unit_value||0),'incident-control-value'));root.append(hero);
@@ -590,7 +592,7 @@ async function incidentV2Detail(i){
   updateRouteTail();
  }
  drawPlanning();drawObligations();drawActions();
- try{caps=await rpc('incident_v2_caps')||{};}catch(e){if(epoch===getEpoch())actionCard.append(n('p','No se pudieron consultar los permisos de seguimiento.','muted'));}if(epoch!==getEpoch())return;drawActions();
+ try{caps=initialCaps||await rpc('incident_v2_caps')||{};}catch(e){if(epoch===getEpoch())actionCard.append(n('p','No se pudieron consultar los permisos de seguimiento.','muted'));}if(epoch!==getEpoch())return;drawActions();
  void rpc('incident_v2_evidence',{p_incident:i.id}).then(files=>{if(epoch!==getEpoch())return;const count=renderEvidenceGallery(evidenceBox,files);evidenceCount.textContent=count+' '+(count===1?'foto':'fotos');if(!count)evidenceBox.append(n('p','No hay evidencias registradas.','muted'));}).catch(()=>{if(epoch===getEpoch()){evidenceCount.textContent='No disponibles';evidenceBox.append(n('small','No se pudieron cargar las evidencias.'));}});
  if(env.planTasks){planTasks=env.planTasks();drawPlanning();}else if(list.some(o=>o.task_id)){const monday=new Date(today()+'T12:00:00Z');monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);void rpc('work_plan_global',{p_week:monday.toISOString().slice(0,10)}).then(plan=>{if(epoch!==getEpoch())return;planTasks=[...(plan?.global||[]),...(plan?.tasks||[])];drawPlanning();}).catch(()=>{});}
 }
@@ -746,12 +748,12 @@ function mountTask(host,options){
  }
  const renderer=create({dialog:editor,form,$,rpc,item:id=>snapshot?.equipment?.id===id?snapshot.equipment:null,showDialog,closeEditor,getEpoch:()=>epoch,setReturn:v=>{returnTo=v;},getTaskId:()=>task?.id,getObligationId:()=>request?.obligationId||task?.incident_action_key,authoriseRetirement:request?((i,o)=>{if(busy)return;action=()=>rpc('incident_v2_change',{p_incident:i.id,p_data:{action:'retirement_authorise',obligation_id:o.id,operation_id:crypto.randomUUID(),note:'Autorización confirmada desde Solicitudes.'}});form.requestSubmit();}):null,requestMode:!!request,taskIncidentMode:!request,viewerHost:shadow,planTasks:()=>task?[task]:[]});
  function read(){return request?rpc('incident_retirement_review',{p_incident:request.incidentId,p_obligation:request.obligationId}):rpc('incident_task_followup',{p_incident:task.equipment_incident_id,p_task:task.id});}
- async function showSnapshot(economicId){
+ async function showSnapshot(economicId,initialCaps){
   if(!active()||!snapshot)return;
   const i=snapshot.incident,linked=request?.obligationId||task?.incident_action_key;
   const o=i.obligations?.find(o=>linked?o.id===linked:o.task_id===task?.id);
   if(!o)throw Error('El seguimiento ya no está vinculado a esta tarea.');
-  if(o.kind==='economic')await renderer.economicDetail(i,o);else await renderer.incidentV2Detail(i);
+  if(o.kind==='economic')await renderer.economicDetail(i,o,initialCaps);else await renderer.incidentV2Detail(i,initialCaps);
  }
  $('close').onclick=$('cancel').onclick=closeEditor;
  editor.addEventListener('cancel',e=>{e.preventDefault();closeEditor();});
@@ -774,10 +776,13 @@ function mountTask(host,options){
   }finally{busy=false;onBusy(false);save.disabled=false;$('close').disabled=$('cancel').disabled=false;}
  };
  async function start(){
-  const [next]=await Promise.all([read(),styled.then(()=>{stylesReady=true;})]);
+  // Start permission lookup with the incident read. Never reuse it after a change.
+  const review=request||task?.incident_action==='destination_approve'||task?.incident_action==='physical_receive';
+  const permissions=review?Promise.resolve().then(()=>rpc('incident_v2_caps')).catch(()=>null):null;
+  const [next,initialCaps]=await Promise.all([read(),permissions,styled.then(()=>{stylesReady=true;})]);
   if(!active())return;
   snapshot=next;if(!snapshot?.incident||!snapshot?.equipment)throw Error('No se encontró el seguimiento de esta tarea.');
-  await showSnapshot();if(active()&&stylesReady)editor.hidden=false;
+  await showSnapshot(null,initialCaps);if(active()&&stylesReady)editor.hidden=false;
  }
  return {start,back:closeEditor,dispose(){disposed=true;epoch++;for(const viewer of shadow.querySelectorAll('dialog[open]'))if(viewer!==editor)viewer.close();},get busy(){return busy;}};
 }
