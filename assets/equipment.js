@@ -2584,7 +2584,8 @@ function followupSummaryCard(i,preferred){
  card.append(head,problem,action,meta);card.setAttribute('aria-label','Ver seguimiento de incidencia · '+(p?.name||'Equipo'));return card;
 }
 function incidentV2List(){
- const nav=n('div',null,'equipment-incident-metrics incident-guide-nav'),result=n('section',null,'equipment-incident-panel'),rows=data.incidents||[];
+ const nav=n('div',null,'equipment-incident-metrics incident-guide-nav'),result=n('section',null,'equipment-incident-panel'),rows=(data.incidents||[]).filter(i=>
+  !(i.status==='resolved'&&i.archived_at&&i.history?.some(event=>event.action==='Anulación administrativa')));
  const economic=rows.filter(i=>!i.archived_at&&i.status!=='resolved')
   .flatMap(i=>(i.obligations||[]).filter(o=>o.kind==='economic'&&isObOpen(o)).map(o=>({i,o})));
  const navigation=[
