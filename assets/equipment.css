@@ -3660,3 +3660,31 @@ dialog#editor.incident-economic-dialog:has(.compact-review) .equipment-record-ph
 dialog#editor.incident-economic-dialog:has(.compact-review .destination-reason):has(.review-note:not([hidden])) footer #save{background:#a52c40!important;color:white!important;border-color:#ff919c;box-shadow:none}
 dialog#editor.incident-economic-dialog:has(.compact-review) .equipment-record-photo-open .guided-photo-zoom-icon{opacity:0}
 dialog#editor.incident-economic-dialog:has(.compact-review) .equipment-record-photo-open:is(:hover,:focus-visible) .guided-photo-zoom-icon{opacity:1}
+
+/* Solicitud de baja · D */
+dialog#editor.incident-economic-dialog:has(.compact-review) .dialog-head{gap:7px}
+#editor #dialog-title:has(.review-tools){display:flex;align-items:center;justify-content:space-between;gap:4px;flex:1;min-width:0;white-space:normal;line-height:1.15}
+#editor .review-tools{display:flex;gap:6px;flex:none}
+dialog#editor .dialog-head .review-tools .review-access{display:grid;place-items:center;min-width:0;min-height:0;width:34px;height:34px;border-radius:50%;padding:0;margin:0;color:#e0ebf8;background:#ffffff0e;border:1px solid #ffffff36;box-shadow:inset 0 1px #ffffff0d;transition:background .18s,transform .18s}
+dialog#editor .review-tools .review-access :is(span,svg){width:17px;height:17px;color:inherit;display:block;padding:0;margin:0;background:none;border:0}
+dialog#editor .dialog-head .review-tools .review-access:is(:hover,:focus-visible){background:#ffffff26;color:#ffe66d;transform:translateY(-1px)}
+dialog#editor .dialog-head .review-tools .review-access:active{transform:scale(.94)}
+dialog#editor:has(.compact-review) .equipment-incident-badge{display:none}
+dialog#editor:has(.compact-review) .compact-review{gap:12px;padding:10px 2px}
+dialog#editor:has(.compact-review) .compact-review p:first-child{font-size:16px;line-height:1.45;letter-spacing:-.15px}
+dialog#editor:has(.compact-review) .destination-reason{border-left:2px solid #ffda03;padding-left:11px;font-size:14px;color:#e4e9f2}
+dialog#editor:has(.compact-review) .destination-reason strong{color:#ffe060}
+dialog#editor.incident-economic-dialog .review-question{text-align:center;border:0;margin:0;padding:6px 0;font-size:18px}
+dialog#editor #fields>.review-sheet:not([open]){display:none!important}
+dialog#editor #fields>.review-sheet[open]{position:fixed;inset:0;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;margin:auto;width:min(418px,calc(100vw - 32px));height:fit-content;max-height:calc(100dvh - 44px);padding:16px;border:1px solid #ffffff40;border-radius:19px;background:linear-gradient(145deg,#2e4054f5,#121c2ff5);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 16px 56px #0007;color:#f5f7fb;overflow:hidden}
+.review-sheet::backdrop{background:#040a17a6}
+#editor .review-sheet h3{font-size:17px;margin:0}
+#editor .review-sheet-content{position:relative;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px}
+#editor .review-sheet-content>details{flex:none;min-width:0}
+#editor .review-sheet .review-back{width:100%;min-height:40px;flex:none;background:#ffffff10;color:white;border-radius:10px;border:1px solid #ffffff35}
+@media(max-width:420px){
+ dialog#editor.incident-economic-dialog:has(.compact-review) .dialog-head h2{font-size:15px}
+ dialog#editor .review-tools{gap:4px}
+ dialog#editor .dialog-head .review-tools .review-access{height:32px;width:32px}
+ dialog#editor:has(.compact-review) .compact-review p:first-child{font-size:15px}
+}

@@ -4,5 +4,5 @@ for(const token of ['En custodia del Jefe de Área','Pendiente de constancia fir
 assert.match(equipment,/\['orders','Pedidos',[^\]]+\],\['incidents','Incidencias',[^\]]+\],\['retirements','Bajas',[^\]]+\],\['map','Mapa 3D',[^\]]+\],\['moves','Histórico de movimientos'/);
 for(const token of ['equipment_retirements','Bajas por autorizar','bajas registradas','Ver seguimiento y constancia'])assert(equipment.includes(token),token);
 for(const token of ['destination_chief','destination_manager','destination_receipt','receipt_signed','area_debt_cash_due(ob)>0','on_hand=on_hand-1,retired=retired+1','destination_plan'])assert(sql.includes(token),token);
-assert(html.includes('285-apertura'));assert(plan.includes('285-apertura'));assert.equal((html.match(/data-section-index="/g)||[]).length,9);
+assert(html.includes('286-iconos'));assert(plan.includes('286-iconos'));assert.equal((html.match(/data-section-index="/g)||[]).length,9);
 console.log('Disposition UI, release ordering, financial/physical separation and authorization contract OK');

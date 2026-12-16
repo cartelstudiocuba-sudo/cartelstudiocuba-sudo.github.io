@@ -285,6 +285,28 @@ function economicMenus(root,i,o,epoch){
  const evidence=n('section',null,'incident-economic-evidence'),receiptBox=n('section',null,'incident-economic-evidence');incident.body.append(evidence);if(o.destination?.receipt_signed||o.destination?.proof_type==='photo'){root.append(receiptBox);receiptBox.append(heading(o.destination.proof_type==='photo'?'Fotografía de la entrega':'Constancia firmada de baja'));}
  void rpc('incident_v2_evidence',{p_incident:i.id}).then(files=>{if(epoch!==getEpoch()||!files.some(validEvidence))return;const signatures=files.filter(f=>f.purpose==='destination_receipt'||f.purpose==='destination_photo'),photos=files.filter(f=>!signatures.includes(f));if(signatures.length&&receiptBox.isConnected)renderEvidenceGallery(receiptBox,signatures);if(photos.length){evidence.append(heading('Evidencias'));renderEvidenceGallery(evidence,photos);}}).catch(()=>{if(epoch===getEpoch())evidence.append(n('small','No se pudieron cargar las evidencias.'));});
 }
+function reviewReferences(root,i,o){
+ const tools=n('span',null,'review-tools'),sheet=n('dialog',null,'review-sheet');
+ tools.setAttribute('role','group');tools.setAttribute('aria-label','Consultar antecedentes');
+ $('dialog-title').append(tools);
+ const heading=n('h3','Antecedentes'),content=n('div',null,'review-sheet-content');
+ const back=b('Volver a la solicitud','review-back',()=>sheet.close());
+ sheet.setAttribute('aria-label','Antecedentes de la solicitud');
+ sheet.append(heading,content,back);root.append(sheet);
+ economicMenus(content,i,o,getEpoch());
+ const entries=[...content.querySelectorAll(':scope > details')];
+ for(const [index,key] of ['clipboard','info','clock'].entries()){
+  const label=entries[index].querySelector('summary strong').textContent;
+  const button=b('','review-access',()=>{
+   if($('save').disabled||sheet.open)return;
+   entries.forEach((entry,j)=>{entry.open=j===index;});
+   sheet.showModal();
+   content.scrollTop=entries[index].offsetTop-entries[0].offsetTop;
+  });
+  button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-haspopup','dialog');
+  button.append(recordIcon(key));tools.append(button);
+ }
+}
 function destinationTask(i,o,review){
  const plan=o.destination_plan,worker=plan.kind==='deliver',op=crypto.randomUUID(),photos=[];
  let reject=false,method='signature',signature,reason;
@@ -319,8 +341,10 @@ function destinationTask(i,o,review){
   if(plan.proposed_name)lead.append(n('strong',plan.proposed_name),', Gestor Técnico, ');
   else lead.append('El Gestor Técnico ');
   lead.append('solicita dar de baja este equipo y entregarlo ',worker?'a ':'al ',n('strong',worker?o.payer:'Manager General'),'.');
-  panel.append(lead,n('p','Motivo · '+plan.note,'destination-reason'));
-  economicMenus(root,i,o,getEpoch());
+  const reasonCopy=n('p',null,'destination-reason');
+  reasonCopy.append(n('strong','Motivo'),' · '+plan.note);
+  panel.append(lead,reasonCopy);
+  reviewReferences(root,i,o);
   const box=n('div',null,'review-note');box.hidden=true;root.append(box);
   const question=n('h3','¿Aprueba esta solicitud?','review-question');
   root.append(question);
@@ -687,7 +711,7 @@ function incidentV2Action(i,o,action,destination=null){
 function mountTask(host,options){
  const {rpc,task,request,onReturn,onChanged,onBusy=()=>{},onTitle=()=>{}}=options;
  const shadow=host.attachShadow({mode:'open'}),sheet=document.createElement('link');
- sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=285-apertura';
+ sheet.rel='stylesheet';sheet.href='/assets/equipment.css?v=286-iconos';
  const styled=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=()=>reject(Error('No se pudo cargar el diseño del seguimiento.'));});
  // Attach stylesheet within the component so inventory CSS never escapes into the plan.
  const style=document.createElement('style');style.textContent=`
