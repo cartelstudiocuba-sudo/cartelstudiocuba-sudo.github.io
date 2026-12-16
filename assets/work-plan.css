@@ -1582,3 +1582,14 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
 
 #work-plan .plan-inline-list .plan-popup-task.plan-quick-task.plan-new-workday,
 .plan-task-popup-list .plan-new-workday{border-top:1px solid #ffda034d}
+
+/* Día de la semana y separador vertical */
+.plan-quick-task-open > .plan-row-weekday{
+ display:inline-flex;align-items:center;justify-content:flex-start;
+ flex:0 0 42px;box-sizing:border-box;height:18px;
+ border-right:1px solid rgba(255,255,255,.78);margin-right:3px;
+ color:#ffda03;font:750 12px/1 system-ui;letter-spacing:.035em;white-space:nowrap;
+}
+@media(max-width:540px){
+ .plan-quick-task-open > .plan-row-weekday{flex-basis:35px;font-size:11px;margin-right:0;height:16px}
+}
