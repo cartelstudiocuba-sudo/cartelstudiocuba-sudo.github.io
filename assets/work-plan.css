@@ -1503,3 +1503,11 @@ dialog.plan-task-incident-mode[open]:has(.plan-incident-native-host.destination-
 .plan-category-group .manual-line:hover,.plan-category-group .manual-line:focus-within,.plan-category-group .manual-fold:hover{background:#ffffff0b}
 .plan-category-group .manual-line .plan-quick-date:not(:disabled):hover{color:#ffda03}
 @media(max-width:560px){.plan-category-group[data-origin=manual] .plan-origin-group-heading{padding:6px;font-size:13px}.plan-category-group[data-origin=manual] .plan-origin-group-heading>.plan-task-origin{display:none}.plan-category-group .manual-line .plan-compact-tools button{height:42px;width:42px}}
+
+/* El retraso acompaña al título mientras haya espacio disponible. */
+#work-plan .plan-inline-list .plan-quick-task .plan-popup-task-copy:has(> .plan-card-tags > .plan-delay){
+ display:flex;align-items:center;flex-wrap:wrap;gap:3px 12px;
+}
+#work-plan .plan-inline-list .plan-quick-task .plan-popup-task-copy:has(> .plan-card-tags > .plan-delay) > :is(strong,.plan-card-tags){
+ min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}
