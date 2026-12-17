@@ -1649,10 +1649,10 @@ dialog.plan-remove-dialog::backdrop{background:#080a105e;backdrop-filter:blur(5p
  @media(prefers-reduced-transparency:reduce){dialog.plan-dialog.plan-create[open]{background:#19222d!important}}
 }
 dialog.plan-dialog.plan-create[open]{position:fixed;inset:0;box-sizing:border-box;width:min(468px,calc(100vw - 24px));height:fit-content!important;min-height:0!important;max-height:calc(100dvh - 24px)!important;margin:auto!important;overflow:auto;display:block;border:1px solid #ffffff42;border-radius:20px;padding:0}
-.plan-create .plan-dialog-head{padding:16px 20px 0;border:0;background:none}
+.plan-create .plan-dialog-head{padding:0;gap:10px;border:0;background:none}
 .plan-create .plan-dialog-head h2{display:flex;align-items:center;gap:10px;font-size:21px}
 .plan-create .plan-dialog-head h2:before{content:"";width:23px;height:26px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26' fill='none' stroke='%23ffda03' stroke-width='2'%3E%3Cpath d='M8 5H4v19h16V5h-4M8 11h8M8 16h8'/%3E%3Crect x='8' y='2' width='8' height='5' rx='2'/%3E%3C/svg%3E")}
-.plan-create .plan-dialog-head button{width:34px;height:34px;min-height:0;border-radius:50%;padding:0}
+.plan-create .plan-dialog-head .plan-icon{width:34px;height:34px;min-height:0;border-radius:50%;padding:0}
 .plan-create .plan-create-form{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;padding:16px 20px 20px;overflow:visible}
 .plan-create [hidden],.plan-create .plan-message:empty{display:none!important}
 .plan-create .plan-dictation-field{display:block;position:relative}
@@ -1674,7 +1674,7 @@ dialog.plan-dialog.plan-create[open]{position:fixed;inset:0;box-sizing:border-bo
 .plan-create .plan-task-photo-picker h3::after{content:" · Opcional";font-weight:400;color:#c0cad6}
 .plan-create .plan-task-photo-preview,.plan-create .plan-task-photo-status{grid-column:1/-1}
 .plan-create .plan-task-photo-preview:has(img[hidden]),.plan-create .plan-task-photo-picker:has(button[hidden]) .plan-task-photo-status{display:none}
-.plan-create .plan-form>button[type=submit]{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;background:linear-gradient(165deg,#ffe65d,#ffda03 65%);color:#121416;box-shadow:inset 0 1px #fff6,0 3px 12px #ffda031c;font-size:17px;font-weight:750;min-height:46px;border-radius:11px}
+.plan-create .plan-dialog-head>button[type=submit]{margin-left:auto;padding:8px 14px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(165deg,#ffe65d,#ffda03 65%);color:#121416;box-shadow:inset 0 1px #fff6,0 3px 12px #ffda031c;font-size:14px;font-weight:750;min-height:40px;border-radius:11px}
 @media(max-width:480px){
  .plan-create .plan-create-form{padding:14px}
  .plan-create .plan-create-schedule{gap:7px;grid-template-columns:46% 1fr}
@@ -1687,10 +1687,24 @@ dialog.plan-dialog.plan-create[open]{position:fixed;inset:0;box-sizing:border-bo
 .plan-create .plan-dialog-head button{background:#ffffff0d;border-color:#ffffff29;box-shadow:none}
 .plan-create .plan-dictation-field :is(input,textarea),.plan-create .plan-create-schedule :is(select,.plan-priority-trigger){background-color:#0b12208c;border-color:#ffffff35;box-sizing:border-box;color:white}
 .plan-create .plan-dictation-field .plan-dictation-mic[aria-pressed=false]{background:#ffda0312;border-radius:9px}
-.plan-create .plan-create-schedule select{padding-left:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffda03' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M7 3v4m10-4v4M3 10h18M8 15h3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:9px center;background-size:18px}
+.plan-create .plan-create-schedule label select{padding-left:34px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffda03' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M7 3v4m10-4v4M3 10h18M8 15h3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:9px center;background-size:18px}
 .plan-create select option{background:#17212d;color:#fff}
-.plan-create .plan-form>button[type=submit]::before{content:"";width:17px;height:17px;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat}
+.plan-create .plan-dialog-head>button[type=submit]::before{content:"";width:14px;height:14px;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat}
 .plan-create :is(button,input,textarea,select):focus-visible{outline:2px solid #ffda03;outline-offset:2px}
 .plan-create button:not(:disabled):hover{filter:brightness(1.15);border-color:#ffda0380}
 .plan-create button:not(:disabled):active{transform:scale(.98)}
-@media(max-width:360px){.plan-create .plan-create-schedule select{padding-left:5px;background-image:none}.plan-create .plan-task-photo-controls button{font-size:12px;gap:5px}}
+@media(max-width:360px){.plan-create .plan-create-schedule label select{padding-left:5px!important;background-image:none}.plan-create .plan-task-photo-controls button{font-size:12px;gap:5px}}
+
+.plan-create .plan-create-form .plan-dialog-head h2{white-space:nowrap;gap:8px;font-size:20px}
+.plan-create .plan-task-photo-controls button{background:linear-gradient(155deg,#65859d80,#39536894);border-color:#a4c8df73}
+@media(max-width:440px){
+ .plan-create .plan-create-form .plan-dialog-head{gap:6px}
+ .plan-create .plan-create-form .plan-dialog-head h2{font-size:17px;gap:5px}
+ .plan-create .plan-create-form .plan-dialog-head h2:before{width:28px;height:30px;background-size:17px}
+ .plan-create .plan-dialog-head>button[type=submit]{padding:7px 9px;font-size:13px;gap:4px;min-height:36px}
+}
+@media(max-width:374px){
+ .plan-create .plan-create-form .plan-dialog-head h2:before{display:none}
+ .plan-create .plan-dialog-head>button[type=submit]::before{display:none}
+ .plan-create .plan-create-form .plan-dialog-head h2{font-size:15px}
+}
