@@ -1792,3 +1792,6 @@ dialog.plan-dialog.plan-create[open]{position:fixed;inset:0;box-sizing:border-bo
 .plan-create .wp-required-star{position:absolute;left:10px;top:13px;line-height:1;font-size:19px;font-weight:750;color:#ffda03;pointer-events:none;user-select:none}
 .plan-create .plan-dictation-field.is-dictating .wp-required-star{display:none}
 .plan-create .plan-dictation-field :is(input,textarea):user-invalid{border-color:#ff8996}
+
+.plan-create .wp-draft:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:7px;color:#e4edf7;font-size:14px}
+.plan-create .wp-draft button{border:0;background:none;font-size:13px;color:#ffcfca;min-height:32px;padding:4px 8px}
