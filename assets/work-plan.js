@@ -284,52 +284,109 @@ function calendarDetails(ctx,compact){
  }
  return panel;
 }
-function calendarDay(ctx,date,monthly){
- const n=ctx.count(date),outside=monthly&&date.slice(0,7)!==calendarAnchor.slice(0,7),past=date<ctx.now;
+function calendarDay(ctx,date){
+ const n=ctx.count(date),past=date<ctx.now;
  const day=btn('','cal-day',()=>{
   if(busy||!calendarReady)return;
-  if(outside){calendarChange('month',date);return;}
   calendarAnchor=date;renderSectionPopup();
   sectionPopup.target.querySelector('.cal-day[aria-pressed=true]')?.focus({preventScroll:true});
  });
  const todayDate=date===ctx.now;
  if(todayDate)day.setAttribute('aria-current','date');
- day.dataset.outside=String(outside);day.dataset.best=String(date===ctx.best);
+ day.dataset.best=String(date===ctx.best);
  day.setAttribute('aria-pressed',String(date===calendarAnchor));
  day.setAttribute('aria-label',human(date,{dateStyle:'full'})+' · '+calendarCount(n)+(date===ctx.best?' · Día sugerido':''));
- if(!monthly){
+ {
   const name=$('strong',human(date,{weekday:'long'}));
   name.append($('span',human(date,{weekday:'short'}).replace('.',''),'cal-short'));
   if(todayDate)name.append($('span','Hoy','cal-badge'));
   day.append(name);
  }
- const caption=outside?'':monthly&&todayDate?'Hoy':n?calendarCount(n):past&&monthly?'':'Libre';
+ const caption=n?calendarCount(n):'Libre';
  const load=$('span',caption,'cal-load');
- load.dataset.small=!outside&&n&&!todayDate?String(n):caption;
- day.append(calendarRing(date,n,outside||monthly&&past&&!n),load);
- if(!outside&&!n&&!past)day.classList.add('cal-free');
+ load.dataset.small=n&&!todayDate?String(n):caption;
+ day.append(calendarRing(date,n),load);
+ if(!n&&!past)day.classList.add('cal-free');
  calendarDrop(day,date);
  return day;
 }
 function calendarMonthView(ctx){
  const board=$('section','','cal-board'),grid=$('div','','cal-month'),legend=$('div','','cal-legend');
  const {first,last}=calendarRange();
- board.append(ctx.bar);
- for(const name of ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'])grid.append($('span',name,'cal-dayname'));
- for(let date=first;date<=last;date=shift(date,1))grid.append(calendarDay(ctx,date,true));
- calendarSwipe(grid);
- legend.append($('b','Tareas activas'));
- for(const [tone,label] of [['free','0'],['light','1–2'],['medium','3–4'],['full','5 o más']]){
-  const key=$('span',label);key.dataset.tone=tone;legend.append(key);
+ const groups=$('div','','cal-month-groups');
+ for(const [key,group] of Object.entries(ctx.groups)){
+  const button=ctx.groupButton(key);
+  button.replaceChildren($('span',group.title),$('b',String(group.items.length)),dropdownIcon('down'));
+  groups.append(button);
  }
- const totals=$('div','','cal-totals');
- totals.append(ctx.groupButton('current'),ctx.groupButton('future'));legend.append(totals);
- board.append(grid,legend);ctx.layout.append(board,calendarDetails(ctx,true));
+ ctx.bar.replaceChildren(ctx.bar.firstElementChild,groups);
+ board.append(ctx.bar);
+ for(const name of ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo']){
+  const label=$('span',name,'cal-dayname');label.dataset.short=name.slice(0,3);grid.append(label);
+ }
+ function showDate(date){
+  if(busy||!calendarReady)return;
+  if(calendarMonth(date)!==calendarMonth(calendarAnchor)){calendarChange('month',date);return;}
+  calendarAnchor=date;
+  for(const cell of grid.querySelectorAll('.cal-day'))cell.dataset.selected=String(cell.dataset.day===date);
+  const popup=$('dialog','','cal-month-pop'),close=btn('×','cal-dismiss',()=>popup.close());
+  close.setAttribute('aria-label','Cerrar día');
+  popup.setAttribute('aria-label',human(date,{dateStyle:'full'}));
+  const panel=calendarDetails(ctx,true);
+  panel.querySelector('.cal-line').append(close);
+  popup.append(panel);ctx.layout.append(popup);
+  popup.onclose=()=>popup.remove();
+  popup.onclick=e=>{if(e.target===popup)popup.close();};
+  popup.showModal();
+ }
+ for(let date=first;date<=last;date=shift(date,1)){
+  const outside=calendarMonth(date)!==calendarMonth(calendarAnchor),items=outside?[]:ctx.items(date);
+  const cell=$('div','','cal-day'),open=btn('','cal-date-open',()=>showDate(date));
+  cell.dataset.outside=String(outside);cell.dataset.selected=String(date===calendarAnchor);
+  cell.dataset.best=String(date===ctx.best);
+  open.setAttribute('aria-haspopup','dialog');
+  open.setAttribute('aria-label',human(date,{dateStyle:'full'})+(outside?'':' · '+calendarCount(items.length)));
+  open.append($('strong',String(Number(date.slice(-2)))));
+  if(date===ctx.now){
+   open.setAttribute('aria-current','date');open.append($('span','Hoy','cal-badge'));
+   cell.classList.add('cal-today');
+  }
+  if(items.length)open.append($('b',String(items.length)));
+  cell.append(open);
+  cell.onclick=e=>{if(e.target===cell)showDate(date);};
+  for(const t of items.slice(0,2)){
+   const chip=btn(t.title,'cal-chip',()=>openTaskMenu(t,calendarPerson(t)));
+   chip.dataset.priority=t.priority;
+   chip.title=t.title+' · '+(priorities[t.priority]||priorities.none)+(!person?' · '+calendarPerson(t).full_name:'');
+   chip.setAttribute('aria-label',chip.title);
+   if(calendarMovable(t)){
+    chip.draggable=true;
+    chip.ondragstart=e=>{
+     if(busy||!calendarReady){e.preventDefault();return;}
+     dragged=t.id;e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';
+    };
+    chip.ondragend=()=>{dragged=null;grid.querySelectorAll('.drop-target').forEach(el=>el.classList.remove('drop-target'));};
+   }
+   cell.append(chip);
+  }
+  if(items.length>2){
+   const more=btn('+'+(items.length-2)+' más','cal-overflow',()=>showDate(date));
+   more.setAttribute('aria-label','Ver las '+calendarCount(items.length)+' del '+calendarTitle(date));cell.append(more);
+  }
+  if(!items.length&&date===ctx.best)cell.append($('span','Día libre','cal-free-label'));
+  calendarDrop(cell,date);grid.append(cell);
+ }
+ calendarSwipe(grid);
+ for(const key of ['urgent','high','normal','low']){
+  const item=$('span',priorities[key]);item.dataset.priority=key;legend.append(item);
+ }
+ legend.append($('small','Toca «+2 más» para ver todas las tareas del día.'));
+ board.append(grid,legend);ctx.layout.append(board);
 }
 function calendarWeekView(ctx){
  const days=$('div','','cal-week'),summary=$('section','','cal-box cal-summary'),head=$('div','','cal-line');
  ctx.bar.append(ctx.groupButton('future'));
- for(const date of ctx.dates)days.append(calendarDay(ctx,date,false));
+ for(const date of ctx.dates)days.append(calendarDay(ctx,date));
  calendarSwipe(days);
  const thisWeek=monday(ctx.now)===ctx.dates[0];
  head.append($('h3',thisWeek?'Esta semana':'Carga semanal'),$('strong',calendarCount(ctx.total)));summary.append(head);
