@@ -2235,3 +2235,46 @@ dialog.cal-lift-dialog::backdrop{background:transparent;backdrop-filter:none}
  .cal-layout[data-view=month] .cal-nav .cal-now{padding:0 5px}
  .cal-layout[data-view=month] .cal-period{font-size:15px;gap:4px}
 }
+
+/* Let the shell's Havana wallpaper show through the calendar, just like
+   the weekly progress panel. Leave the plan mounted to preserve its scroll. */
+@media screen{
+ @supports selector(:has(+ dialog)){
+  html.cartel-cinematic #work-plan:has(~ dialog.plan-section-calendar[open]){
+   opacity:0;
+  }
+  /* The shared cinematic dialog theme uses important backgrounds. Scope
+     this exception to the calendar sibling, never task or history dialogs. */
+  html.cartel-cinematic #work-plan ~ dialog.plan-dialog.plan-section-calendar[open][aria-label]{
+   background:linear-gradient(145deg,var(--cartel-glass-raised,rgba(42,48,55,.44)),var(--cartel-glass,rgba(24,29,35,.38)))!important;
+   border-color:var(--cartel-glass-line,rgba(235,241,250,.20))!important;
+   box-shadow:inset 0 1px 0 #ffffff12,0 4px 14px #00000029!important;
+   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+   --surface:rgba(13,21,32,.22);--stroke:rgba(226,239,255,.18);--soft:#e2eaf7;
+  }
+  html.cartel-cinematic #work-plan ~ dialog.plan-section-calendar[open]::backdrop{
+   background:transparent!important;
+   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+  .plan-section-calendar .plan-dialog-head{background:rgba(10,17,27,.1)}
+  .plan-section-calendar .cal-box:not(.cal-month-pop .cal-box){background:rgba(10,17,27,.23)}
+  .plan-section-calendar .cal-month .cal-day:not(.cal-today):not(.drop-target):not(.cal-invalid):not(:hover){
+   background:rgba(16,26,39,.16);border-color:rgba(227,239,255,.11)
+  }
+  .plan-section-calendar .cal-month .cal-day[data-outside=true]{color:#b9cadb}
+  .plan-section-calendar .cal-month .cal-day[data-selected=true]:not(.cal-today){box-shadow:inset 0 0 0 1px #d1e3ff77}
+  .plan-section-calendar .cal-dayname,.plan-section-calendar .cal-date-open,.plan-section-calendar .cal-legend,
+  .plan-section-calendar .cal-period,.plan-section-calendar .cal-day .cal-load,.plan-section-calendar .cal-copy{
+   text-shadow:0 1px 4px #000a
+  }
+  .plan-section-calendar .cal-dayname{color:#dbe7f6}
+  .plan-section-calendar .cal-day .cal-chip{
+   background-color:#091525a6;
+   background-image:linear-gradient(color-mix(in srgb,var(--tone) 11%,transparent),color-mix(in srgb,var(--tone) 11%,transparent))
+  }
+  .plan-section-calendar .cal-day .cal-chip:hover{background-color:#081321d9}
+  @media(prefers-reduced-transparency:reduce){
+   html.cartel-cinematic #work-plan ~ dialog.plan-dialog.plan-section-calendar[open][aria-label]{background:#141c27!important}
+  }
+ }
+}
