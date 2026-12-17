@@ -1594,7 +1594,36 @@ function mountTaskReferencePicker(form){
  block.append(heading,controls,frame,status,gallery,camera);form.append(block);
  return {async read(){await pending;if(problem)throw problem;return photo;}};
 }
-function createWeekPicker(form,schedule){
+function createWeekPicker(form,schedule,worker){
+ const note=$('small','','wp-load-note');note.setAttribute('role','status');
+ let revision=0;
+ async function paintLoad(){
+  const id=++revision,from=start,user=worker.value;
+  note.textContent='Consultando carga…';
+  try{
+   const response=await rpc('work_plan_week',{p_from:from,p_to:from});
+   if(id!==revision||panel.hidden||!Array.isArray(response?.tasks)){if(id===revision&&!panel.hidden)note.textContent='Carga no disponible';return;}
+   const counts=new Map();
+   for(const t of response.tasks){
+    if(t.worker_id!==user||!['pending','in_progress'].includes(t.status)||!t.scheduled_on)continue;
+    counts.set(t.scheduled_on,(counts.get(t.scheduled_on)||0)+1);
+   }
+   Array.from(row.children).forEach((cell,i)=>{
+    const d=shift(from,i),n=counts.get(d)||0;
+    const ring=cell.querySelector('b');
+    ring.style.setProperty('--load-color',!n?'#52e3aa':n<=2?'#ffdf62':n<=4?'#ff9953':'#ff637b');
+    ring.style.setProperty('--load-end',Math.min(n,6)*60+'deg');
+    ring.dataset.count=n;
+    cell.title=!n?'Libre':n+(n===1?' tarea':' tareas');
+    cell.setAttribute('aria-label',human(d,{dateStyle:'full'})+', '+cell.title);
+   });
+   note.textContent='Tareas activas';
+   for(const [label,color] of [['0','#52e3aa'],['1–2','#ffdf62'],['3–4','#ff9953'],['5+','#ff637b']]){
+    const key=$('span',label);key.style.color=color;note.append(key);
+   }
+  }catch{if(id===revision)note.textContent='Carga no disponible';}
+ }
+ worker.addEventListener('change',()=>{if(!panel.hidden)render();});
  const day={value:''},trigger=btn('','wp-date',toggle),caption=$('span','Por distribuir');
  trigger.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffda03" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>';
  trigger.append(caption);trigger.setAttribute('aria-expanded','false');
@@ -1604,7 +1633,7 @@ function createWeekPicker(form,schedule){
  const back=btn('‹','',()=>moveWeek(-1)),next=btn('›','',()=>moveWeek(1));
  back.setAttribute('aria-label','Semana anterior');next.setAttribute('aria-label','Semana siguiente');
  const none=btn('Por distribuir','wp-none',()=>choose(''));
- bar.append(back,month,next);panel.append(bar,row,none);schedule.append(trigger);schedule.after(panel);
+ bar.append(back,month,next);panel.append(bar,row,note,none);schedule.append(trigger);schedule.after(panel);
  let start;
  function choose(date){
   day.value=date;caption.textContent=date?human(date,{weekday:'short',day:'numeric',month:'short'}):'Por distribuir';
@@ -1613,7 +1642,7 @@ function createWeekPicker(form,schedule){
  function close(focus=false){panel.hidden=true;trigger.setAttribute('aria-expanded','false');if(focus)trigger.focus({preventScroll:true});}
  function toggle(){
   if(!panel.hidden)return close();
-  start=monday(day.value||today());render();panel.hidden=false;trigger.setAttribute('aria-expanded','true');
+  start=monday(day.value||today());panel.hidden=false;render();trigger.setAttribute('aria-expanded','true');
   panel.scrollIntoView({block:'nearest'});
  }
  function moveWeek(n){start=shift(start,n*7);render(n);}
@@ -1628,6 +1657,7 @@ function createWeekPicker(form,schedule){
    if(d===now)cell.setAttribute('aria-current','date');
    row.append(cell);
   });
+  void paintLoad();
   none.setAttribute('aria-pressed',String(!day.value));
   if(direction&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)row.animate?.([{transform:'translateX('+direction*24+'px)',opacity:.4},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'});
  }
@@ -1654,7 +1684,7 @@ const taskWeek=task?.week_start||week;const priority=priorityField(form,task?.pr
  const schedule=$('div','','plan-create-schedule');form.insertBefore(schedule,title.closest('label'));
  priority.parentElement.querySelector('.plan-priority-field-label').hidden=true;
  schedule.append(priority.parentElement);
- day=createWeekPicker(form,schedule);
+ day=createWeekPicker(form,schedule,worker);
 }
 return async()=>{const args={p_worker:worker.value,p_week:!task&&day.value?monday(day.value):taskWeek,p_date:day.value||null,p_title:title.value,p_description:description.value,p_priority:priority.value};const photo=reference?await reference.read():null;if(!task)return rpc('work_plan_create_configured',{...args,p_photo:photo,p_requirement:'optional',p_budget:null});return rpc('work_plan_assign',{p_id:task?.id||null,...args,p_expected:task?.revision||null});};});}
 function configure(task,onlySchedule=false){
