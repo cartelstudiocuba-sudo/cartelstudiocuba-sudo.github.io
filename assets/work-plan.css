@@ -2062,8 +2062,8 @@ dialog.plan-section-calendar{
  .cal-detail h3 .cal-badge{font-size:10px;padding:3px 5px}
  .cal-task .plan-agenda-grip{flex-basis:27px}
  [data-view=week] .cal-task .cal-open{display:grid;grid-template-columns:4px minmax(0,1fr) auto;padding-inline:0;gap:7px 12px}
- [data-view=week] .cal-open:before{grid-row:1/3}
- [data-view=week] .cal-open .plan-report-icon{grid-column:3;grid-row:1/3}
+ [data-view=week] .cal-open:before{grid-row:1}
+ [data-view=week] .cal-open .plan-report-icon{grid-column:3;grid-row:1}
  [data-view=week] .cal-flag{min-width:0;justify-self:start;padding:3px 8px}
  .cal-pool .cal-group{padding:8px 4px}
  .cal-choice{margin-bottom:6px}

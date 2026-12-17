@@ -334,16 +334,17 @@ function calendarTaskRow(t,compact=false){
  row.dataset.priority=t.priority;
  if(calendarMovable(t))enableCalendarDrag(row,t);
  const open=btn('','cal-open',()=>calendarOpenTask(t)),copy=$('span','','cal-copy');
- copy.append($('strong',t.title));if(t.calendarSource)copy.append($('small','↻ Repetición prevista','cal-time'));appendMissed(copy,t);
- if(!person)copy.append($('small',p.full_name));
- if(!compact&&t.description){
-  const notes=t.description.replace(/\bOrigen\s*:\s*https?:\/\/(?:[\w-]+\.)*notion\.(?:com|so|site)\/\S+/gi,'').trim();
-  if(notes)copy.append($('small',notes,'cal-desc'));
+ copy.append($('strong',t.title));
+ open.append(copy);
+ if(compact){
+  if(t.calendarSource)copy.append($('small','↻ Repetición prevista','cal-time'));
+  appendMissed(copy,t);
+  if(!person)copy.append($('small',p.full_name));
+  const flag=$('span',priorities[t.priority]||priorities.none,'cal-flag');
+  flag.prepend(priorityFlagIcon(t.priority,'cal-flag-icon'));open.append(flag);
  }
- const flag=$('span',priorities[t.priority]||priorities.none,'cal-flag');
- if(compact)flag.prepend(priorityFlagIcon(t.priority,'cal-flag-icon'));
- open.append(copy,flag,dropdownIcon('chevron'));open.title=t.title;
- open.setAttribute('aria-label','Ver tarea: '+t.title+' · '+flag.textContent);
+ open.append(dropdownIcon('chevron'));open.title=t.title;
+ open.setAttribute('aria-label','Ver tarea: '+t.title+(compact?' · '+(priorities[t.priority]||priorities.none):''));
  row.append(open);return row;
 }
 function calendarSuggestion(ctx,kind){
@@ -380,11 +381,7 @@ function calendarDetails(ctx,compact){
  }
  const tasks=$('div','','cal-tasks');
  if(!rows.length)tasks.append($('p','Día libre','cal-empty'));
- for(const t of rows){
-  const card=calendarTaskRow(t,compact);
-  if(!compact&&t.start_time)card.querySelector('.cal-copy').prepend($('small',t.start_time.slice(0,5),'cal-time'));
-  tasks.append(card);
- }
+ for(const t of rows)tasks.append(calendarTaskRow(t,compact));
  panel.append(tasks);
  if(compact){
   const suggestion=calendarSuggestion(ctx,'month');if(suggestion)panel.append(suggestion);
