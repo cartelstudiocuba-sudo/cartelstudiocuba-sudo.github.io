@@ -1569,30 +1569,88 @@ async function prepareTaskReferencePhoto(file){
  }finally{URL.revokeObjectURL(url);}
 }
 function mountTaskReferencePicker(form){
- const block=$('section','','plan-task-photo-picker'),heading=$('h3','Fotografía de referencia (opcional)'),frame=$('div','','plan-task-photo-preview'),empty=$('span','▧  Sin fotografía'),image=$('img'),status=$('small','Una imagen de referencia para esta tarea.','plan-task-photo-status'),controls=$('div','','plan-task-photo-controls');
- image.alt='Vista previa de la fotografía de referencia';image.hidden=true;frame.append(empty,image);
- const gallery=$('input'),camera=$('input');for(const picker of [gallery,camera]){picker.type='file';picker.accept='image/*';picker.hidden=true;}camera.setAttribute('capture','environment');
- let generation=0,pending=Promise.resolve(null),photo=null,problem=null;
- const remove=btn('× Quitar','plan-secondary',()=>{if(busy)return;generation++;pending=Promise.resolve(null);photo=null;problem=null;image.removeAttribute('src');image.hidden=true;empty.hidden=false;remove.hidden=true;status.textContent='Una imagen de referencia para esta tarea.';gallery.value=camera.value='';});
- remove.hidden=true;status.setAttribute('role','status');status.setAttribute('aria-live','polite');
- const pick=async file=>{
-  if(!file)return;const token=++generation;photo=null;problem=null;image.hidden=true;empty.hidden=false;remove.hidden=false;status.textContent='Preparando fotografía…';
-  pending=(async()=>{try{const value=await prepareTaskReferencePhoto(file);if(token!==generation)return null;photo=value;image.src=value;image.hidden=false;empty.hidden=true;status.textContent='Fotografía lista para guardar.';return value;}catch(e){if(token===generation){problem=e;status.textContent=e.message;}return null;}})();
-  await pending;
+ const block=$('section','','wp-reference'),head=$('div','','wp-ref-head'),heading=$('h3','Foto de referencia'),controls=$('div','','wp-ref-pick'),frame=$('div','','wp-ref-frame'),status=$('small','','wp-ref-status');
+ const canvas=$('canvas'),ctx=canvas.getContext('2d'),tools=$('div','','wp-ref-tools');
+ canvas.setAttribute('aria-label','Foto de referencia. Activa Marcar para dibujar sobre la foto.');
+ status.setAttribute('role','status');
+ let generation=0,pending=Promise.resolve(),photo=null,problem=null,source=null,editing=false,stroke=null;
+ const strokes=[];
+ const mark=btn('Marcar','wp-ref-mark',()=>{if(!busy)setMode(!editing);});
+ const undo=btn('Deshacer','',()=>{if(!busy&&!stroke){strokes.pop();redraw();sync();}});
+ const remove=btn('Quitar','wp-ref-remove',()=>{if(!busy){generation++;pending=Promise.resolve();reset();}});
+ function sync(){
+  frame.hidden=!source;tools.hidden=!source;controls.hidden=!!source;remove.hidden=!(source||problem);
+  undo.disabled=!strokes.length;undo.hidden=!editing&&!strokes.length;
+  canvas.classList.toggle('drawing',editing);mark.setAttribute('aria-pressed',String(editing));
+  mark.textContent=editing?'Listo':'Marcar';
+  status.textContent=problem?problem.message:editing?'Dibuja con el dedo o el ratón. Las marcas se guardarán en la foto.':'';
+ }
+ function setMode(on){stroke=null;editing=on;sync();}
+ function reset(){
+  photo=source=problem=null;strokes.length=0;canvas.width=canvas.height=1;setMode(false);
+ }
+ function point(e){
+  const r=canvas.getBoundingClientRect();
+  return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];
+ }
+ function line(a,b,w){
+  ctx.lineCap='round';
+  for(const [color,size] of [['#141924',w*1.55],['#ffda03',w]]){
+   ctx.strokeStyle=color;ctx.lineWidth=size;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
+  }
+ }
+ function redraw(){
+  ctx.drawImage(source,0,0);
+  for(const path of strokes)path.points.forEach((p,i)=>line(path.points[i-1]||p,p,path.width));
+ }
+ canvas.onpointerdown=e=>{
+  if(busy||!editing||stroke||e.button!==0)return;
+  e.preventDefault();canvas.setPointerCapture(e.pointerId);
+  const p=point(e);
+  stroke={id:e.pointerId,width:4*canvas.width/canvas.getBoundingClientRect().width,points:[p]};
+  strokes.push(stroke);line(p,p,stroke.width);undo.disabled=false;
  };
- for(const input of [gallery,camera])input.onchange=()=>{const file=input.files?.[0];input.value='';if(!busy)void pick(file);};
- controls.append(btn('▧ Galería','plan-secondary',()=>{if(!busy)gallery.click();}),btn('▣ Tomar foto','plan-secondary',()=>{if(!busy)camera.click();}),remove);
- heading.hidden=true;block.setAttribute('aria-label','Foto de referencia opcional');
- const icons=[
-  ['Galería','<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/>'],
-  ['Tomar foto','<path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/>']
- ];
- icons.forEach(([name,path],i)=>{
-  const button=controls.children[i];button.title=name;button.setAttribute('aria-label',name);
-  button.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">'+path+'</svg>';
- });
- block.append(heading,controls,frame,status,gallery,camera);form.append(block);
- return {async read(){await pending;if(problem)throw problem;return photo;}};
+ canvas.onpointermove=e=>{
+  if(busy||stroke?.id!==e.pointerId)return;
+  const p=point(e),pts=stroke.points;line(pts[pts.length-1],p,stroke.width);pts.push(p);
+ };
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(stroke?.id===e.pointerId)stroke=null;};
+ function pick(file){
+  if(!file||busy)return;
+  const token=++generation;reset();status.textContent='Preparando fotografía…';
+  pending=(async()=>{
+   try{
+    const value=await prepareTaskReferencePhoto(file);
+    if(token!==generation)return;
+    const img=new Image();img.src=value;await img.decode();
+    if(token!==generation)return;
+    if(!ctx)throw Error('No se pudo abrir la foto.');
+    canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+    ctx.drawImage(img,0,0);source=img;photo=value;
+   }catch(e){if(token===generation)problem=e;}
+   if(token===generation)sync();
+  })();
+ }
+ for(const [label,path,capture] of [
+  ['Tomar foto','<path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/>',true],
+  ['Galería','<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/>',false]
+ ]){
+  const input=$('input');input.type='file';input.accept='image/*';input.hidden=true;
+  if(capture)input.setAttribute('capture','environment');
+  input.onchange=()=>{const file=input.files?.[0];input.value='';pick(file);};
+  const button=btn('','',()=>{if(!busy)input.click();});
+  button.innerHTML='<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">'+path+'</svg>';
+  button.append($('span',label));controls.append(button);block.append(input);
+ }
+ head.append(heading,remove);tools.append(mark,undo);frame.append(canvas);
+ block.append(head,controls,frame,tools,status);form.append(block);reset();
+ return {async read(){
+  await pending;if(problem)throw problem;
+  if(!strokes.length)return photo;
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw Error('No se pudieron guardar las marcas. Inténtalo de nuevo.');
+  return prepareTaskReferencePhoto(blob);
+ }};
 }
 function createWeekPicker(form,schedule,worker){
  const note=$('small','','wp-load-note');note.setAttribute('role','status');
