@@ -1436,7 +1436,19 @@ async function load(){clearTimeout(resumeTimer);const token=++serial;if(section=
 }
 function field(form,label,n){const l=$('label',label);l.append(n);form.append(l);return n;}
 function select(options,value){const s=$('select');for(const [v,t] of options){const o=$('option',t);o.value=v;s.append(o);}s.value=value;return s;}
-function modal(title,setup,options={}){const dialog=$('dialog','','plan-dialog');dialog.setAttribute('aria-label',title);const head=$('header','','plan-dialog-head');head.append($('h2',title),btn('×','plan-icon',()=>{if(!busy)dialog.close()}));const form=$('form','','plan-form'),error=$('p','','plan-message');error.setAttribute('role','status');const submit=$('button','Guardar','plan-primary');submit.type='submit';const action=setup(form,dialog);if(dialog.classList.contains('plan-create')){submit.textContent='Crear tarea';head.lastElementChild.setAttribute('aria-label','Cerrar');}form.append(error,submit);dialog.append(head,form);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;submit.disabled=true;error.textContent='Guardando…';try{await action();dialog.close();await load();}catch(e){error.textContent=e.message;}finally{busy=false;submit.disabled=false;}};if(options.liquidDateAnchor)openLiquidDateDialog(dialog,options.liquidDateAnchor);else dialog.showModal();}
+function modal(title,setup,options={}){const dialog=$('dialog','','plan-dialog');dialog.setAttribute('aria-label',title);const head=$('header','','plan-dialog-head');head.append($('h2',title),btn('×','plan-icon',()=>{if(!busy)dialog.close()}));const form=$('form','','plan-form'),error=$('p','','plan-message');error.setAttribute('role','status');const submit=$('button','Guardar','plan-primary');submit.type='submit';const action=setup(form,dialog);
+if(dialog.classList.contains('plan-create')){
+ submit.textContent='Crear tarea';
+ head.lastElementChild.setAttribute('aria-label','Cerrar');
+ head.insertBefore(submit,head.lastElementChild);
+ form.prepend(head);
+ form.append(error);
+ dialog.append(form);
+}else{
+ form.append(error,submit);
+ dialog.append(head,form);
+}
+document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;submit.disabled=true;error.textContent='Guardando…';try{await action();dialog.close();await load();}catch(e){error.textContent=e.message;}finally{busy=false;submit.disabled=false;}};if(options.liquidDateAnchor)openLiquidDateDialog(dialog,options.liquidDateAnchor);else dialog.showModal();}
 // Full-sized date dialog: native modal semantics and original dimensions, with
 // its own transparent SVG flight layer rather than the shared popup zoom.
 function openLiquidDateDialog(dialog,anchor){
@@ -1572,7 +1584,7 @@ function mountTaskReferencePicker(form){
  };
  for(const input of [gallery,camera])input.onchange=()=>{const file=input.files?.[0];input.value='';if(!busy)void pick(file);};
  controls.append(btn('▧ Galería','plan-secondary',()=>{if(!busy)gallery.click();}),btn('▣ Tomar foto','plan-secondary',()=>{if(!busy)camera.click();}),remove);
- heading.textContent='Foto de referencia';
+ heading.hidden=true;block.setAttribute('aria-label','Foto de referencia opcional');
  const icons=[
   ['Galería','<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/>'],
   ['Tomar foto','<path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/>']
@@ -1591,7 +1603,10 @@ const taskWeek=task?.week_start||week;const priority=priorityField(form,task?.pr
   const label=input.closest('label');label.firstChild.remove();form.insertBefore(label,priority.parentElement);
  }
  title.autofocus=true;
- const schedule=$('div','','plan-create-schedule');form.insertBefore(schedule,priority.parentElement);
+ const schedule=$('div','','plan-create-schedule');form.insertBefore(schedule,title.closest('label'));
+ priority.parentElement.querySelector('.plan-priority-field-label').hidden=true;
+ day.setAttribute('aria-label','Fecha');
+ day.parentElement.firstChild.remove();
  schedule.append(priority.parentElement,day.parentElement);
 }
 return async()=>{const args={p_worker:worker.value,p_week:taskWeek,p_date:day.value||null,p_title:title.value,p_description:description.value,p_priority:priority.value};const photo=reference?await reference.read():null;if(!task)return rpc('work_plan_create_configured',{...args,p_photo:photo,p_requirement:'optional',p_budget:null});return rpc('work_plan_assign',{p_id:task?.id||null,...args,p_expected:task?.revision||null});};});}
