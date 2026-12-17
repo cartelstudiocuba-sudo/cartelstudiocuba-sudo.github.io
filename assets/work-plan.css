@@ -1708,3 +1708,29 @@ dialog.plan-dialog.plan-create[open]{position:fixed;inset:0;box-sizing:border-bo
  .plan-create .plan-dialog-head>button[type=submit]::before{display:none}
  .plan-create .plan-create-form .plan-dialog-head h2{font-size:15px}
 }
+
+.plan-create .plan-dictation-field textarea + .plan-dictation-mic{top:50%;translate:0 -50%}
+.plan-create .wp-date,.plan-create .wp-week button{font:inherit;font-size:14px;font-weight:650;color:#f6f9ff;background:#0b12208c;border:1px solid #ffffff35;cursor:pointer;border-radius:11px;min-width:0;padding:0}
+.plan-create .wp-date{display:flex;align-items:center;gap:8px;height:45px;padding:0 11px}
+.plan-create .wp-date span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan-create .wp-date:after{content:"";width:7px;height:7px;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 2px 0 auto}
+.plan-create .wp-date[aria-expanded=true]{border-color:#ffda03}
+.plan-create .wp-date[aria-expanded=true]:after{transform:rotate(225deg);margin-top:4px}
+.plan-create .wp-week{min-width:0;padding:5px 10px 10px;background:#0b17287a;border:1px solid #ffffff30;border-radius:16px;touch-action:pan-y pinch-zoom;user-select:none;overflow:hidden}
+.plan-create .wp-week[hidden]{display:none}
+.plan-create .wp-week-bar{display:flex;align-items:center;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.plan-create .wp-week-bar strong:first-letter{text-transform:uppercase}
+.plan-create .wp-week-bar button{width:40px;height:38px;background:none;border:none;font-size:26px;line-height:1;color:#ffda03}
+.plan-create .wp-week-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-radius:11px;overflow:hidden;border:1px solid #ffffff30}
+.plan-create .wp-week .wp-day{display:grid;justify-items:center;align-content:center;gap:2px;position:relative;height:64px;padding-bottom:6px;border:0;border-radius:0;background:#ffffff05;font-size:12px}
+.plan-create .wp-day+.wp-day{border-left:1px solid #ffffff24}
+.plan-create .wp-day b{font-size:19px}
+.plan-create .wp-day[aria-current=date]:after{content:"";position:absolute;bottom:5px;width:6px;height:6px;background:#ffda03;border-radius:50%;box-shadow:0 0 0 1px #302a12}
+.plan-create .wp-week .wp-none{margin-top:9px;width:100%;height:41px}
+.plan-create .wp-week button[aria-pressed=true]{background:#ffda0321;border-color:#ffda03;color:#ffda03;box-shadow:inset 0 0 0 1px #ffda03;border-radius:10px}
+.plan-create .wp-none[aria-pressed=true]:before{content:"✓";margin-right:8px}
+.plan-create .wp-week button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+@media(hover:hover){.plan-create .wp-week button:hover{background:#ffffff1c}}
+@media(prefers-reduced-motion:no-preference){.plan-create .wp-week{animation:wpWeekIn .16s ease-out}@keyframes wpWeekIn{from{opacity:0;transform:translateY(-5px)}}}
+@media(max-width:440px){.plan-create .wp-date{font-size:13px;gap:4px;padding:0 6px}.plan-create .wp-date svg{width:16px;flex:none}.plan-create .wp-week{padding-inline:5px}.plan-create .wp-week .wp-day{font-size:11px}}
+@media(max-width:365px){.plan-create .wp-date svg{display:none}}
