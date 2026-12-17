@@ -1769,10 +1769,37 @@ function mountTaskReferencePicker(form){
  }};
 }
 function createWeekPicker(form,schedule,worker){
+ const suggestion=$('div','','wp-suggest'),summary=$('div'),suggestedDay=$('strong'),reason=$('small');
+ let recommended='';
+ const accept=btn('Elegir','wp-accept',()=>{
+  if(!recommended)return;
+  if(recommended<today()){render();return;}
+  choose(recommended);
+ });
+ summary.setAttribute('aria-live','polite');summary.append(suggestedDay,reason);
+ suggestion.append(summary,accept);suggestion.hidden=true;
+ function recommend(from,counts){
+  const now=today();
+  let lowest=Infinity,best;
+  // In chronological order, keep the earliest date when loads tie.
+  Array.from(row.children).forEach((cell,i)=>{
+   const date=shift(from,i),count=counts.get(date)||0;
+   if(date>=now&&count<lowest){lowest=count;recommended=date;best=cell;}
+  });
+  if(!best)return;
+  best.classList.add('wp-recommended');
+  best.setAttribute('aria-label',best.getAttribute('aria-label')+', día recomendado');
+  const label=human(recommended,{weekday:'long',day:'numeric'});
+  suggestedDay.textContent=label.charAt(0).toUpperCase()+label.slice(1);
+  reason.textContent=lowest===0?'Sin tareas pendientes':lowest===1?'1 tarea activa':lowest+' tareas activas';
+  accept.setAttribute('aria-label','Elegir '+human(recommended,{dateStyle:'full'}));
+  suggestion.hidden=false;
+ }
  const note=$('small','','wp-load-note');note.setAttribute('role','status');
  let revision=0;
  async function paintLoad(){
   const id=++revision,from=start,user=worker.value;
+  recommended='';suggestion.hidden=true;
   note.textContent='Consultando carga…';
   try{
    const response=await rpc('work_plan_week',{p_from:from,p_to:from});
@@ -1791,6 +1818,7 @@ function createWeekPicker(form,schedule,worker){
     cell.title=!n?'Libre':n+(n===1?' tarea':' tareas');
     cell.setAttribute('aria-label',human(d,{dateStyle:'full'})+', '+cell.title);
    });
+   recommend(from,counts);
    note.textContent='Tareas activas';
    for(const [label,color] of [['0','#52e3aa'],['1–2','#ffdf62'],['3–4','#ff9953'],['5+','#ff637b']]){
     const key=$('span',label);key.style.color=color;note.append(key);
@@ -1807,7 +1835,7 @@ function createWeekPicker(form,schedule,worker){
  const back=btn('‹','',()=>moveWeek(-1)),next=btn('›','',()=>moveWeek(1));
  back.setAttribute('aria-label','Semana anterior');next.setAttribute('aria-label','Semana siguiente');
  const none=btn('Por distribuir','wp-none',()=>choose(''));
- bar.append(back,month,next);panel.append(bar,row,note,none);schedule.append(trigger);schedule.after(panel);
+ bar.append(back,month,next);panel.append(bar,row,note,suggestion,none);schedule.append(trigger);schedule.after(panel);
  let start;
  function choose(date,restore=false){
   day.value=date;caption.textContent=date?human(date,{weekday:'short',day:'numeric',month:'short'}):'Por distribuir';
