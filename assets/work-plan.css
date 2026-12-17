@@ -1734,3 +1734,13 @@ dialog.plan-dialog.plan-create[open]{position:fixed;inset:0;box-sizing:border-bo
 @media(prefers-reduced-motion:no-preference){.plan-create .wp-week{animation:wpWeekIn .16s ease-out}@keyframes wpWeekIn{from{opacity:0;transform:translateY(-5px)}}}
 @media(max-width:440px){.plan-create .wp-date{font-size:13px;gap:4px;padding:0 6px}.plan-create .wp-date svg{width:16px;flex:none}.plan-create .wp-week{padding-inline:5px}.plan-create .wp-week .wp-day{font-size:11px}}
 @media(max-width:365px){.plan-create .wp-date svg{display:none}}
+
+.plan-create .wp-week .wp-day{height:78px;grid-template-rows:16px auto;gap:4px;padding:0 0 5px}
+.plan-create .wp-week .wp-day b{display:grid;place-items:center;position:relative;align-self:center;width:min(40px,96%);aspect-ratio:1;font-size:clamp(14px,4vw,17px);line-height:1}
+.plan-create .wp-day b:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--load-color,#506176) var(--load-end,0deg),#46556c 0);mask:radial-gradient(closest-side,transparent calc(100% - 3px),black calc(100% - 2.5px)),repeating-conic-gradient(#000 0deg 54deg,transparent 54deg 60deg);mask-composite:intersect}
+.plan-create .wp-day b[data-count="0"]:before{background:#52e3aa;mask:radial-gradient(closest-side,transparent calc(100% - 2px),black calc(100% - 1.5px))}
+.plan-create .wp-week .wp-day[aria-current=date]:after{bottom:3px;width:5px;height:5px}
+.plan-create .wp-load-note{display:flex;justify-content:center;align-items:center;gap:10px;color:#c7d3e3;font-size:12px;margin-top:7px}
+.plan-create .wp-load-note span{font-weight:700}
+.plan-create .wp-load-note span:before{content:"●";margin-right:3px;font-size:9px}
+@media(max-width:370px){.plan-create .wp-load-note{gap:6px;font-size:11px}}
