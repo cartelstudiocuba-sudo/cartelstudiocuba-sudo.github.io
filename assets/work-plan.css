@@ -1772,3 +1772,18 @@ dialog.plan-dialog.plan-create[open]{position:fixed;inset:0;box-sizing:border-bo
 .plan-create .wp-ref-head .wp-ref-remove{color:#ffb9bf;width:auto;padding:3px 5px}
 .plan-create .wp-ref-status{font-size:13px;color:#eff5ff}
 .plan-create .plan-create-form:has(.wp-ref-frame:not([hidden]))>button[type=submit]{border-radius:999px;min-height:49px;color:#101014;background:#ffda03;font-size:18px;font-weight:750}
+
+.plan-dictation-field{position:relative}
+.plan-dictation-field.is-dictating :is(input,textarea){visibility:hidden}
+.plan-dictation-field.is-dictating .plan-dictation-mic{position:relative;z-index:2}
+.plan-create .plan-dictation-field.is-dictating .plan-dictation-mic{position:absolute;top:50%;translate:0 -50%;right:3px}
+.plan-dictation-field .plan-dictation-feedback{position:absolute;inset:0 50px 0 0;box-sizing:border-box;margin:0;padding:0 10px;gap:8px;pointer-events:none;border-radius:11px;overflow:hidden}
+.plan-create .plan-dictation-field .plan-dictation-feedback{inset:0;padding-right:51px}
+.plan-dictation-field .plan-dictation-feedback:not([hidden]){display:grid;grid-template-columns:minmax(28px,1fr) auto auto}
+.plan-dictation-field .plan-dictation-wave{width:100%;justify-content:flex-start;gap:clamp(2px,1vw,5px)}
+.plan-dictation-field .plan-dictation-wave i{flex:1 1 3px;max-width:5px}
+.plan-dictation-field .plan-dictation-feedback[data-phase=finishing]{grid-template-columns:1fr;text-align:center}
+.plan-dictation-field .plan-dictation-feedback[data-phase=finishing] :is(.plan-dictation-wave,.plan-dictation-clock){display:none}
+.plan-dictation-notice{font-size:12px;color:#ffc1c9;line-height:1.3}
+.plan-dictation-notice:empty{display:none}
+.plan-dictation-mic:disabled{opacity:.55}
