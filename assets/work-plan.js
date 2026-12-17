@@ -190,7 +190,58 @@ const calendarTitle=d=>human(d,{weekday:'long',day:'numeric'}).replace(/^./,c=>c
 const calendarCount=n=>n+(n===1?' tarea':' tareas');
 const calendarActive=task=>window.CartelPlanTeam.activeTask(task);
 const calendarPerson=task=>data.people.find(p=>p.user_id===task.worker_id);
+// Calendar previews mirror work_plan_repeat_next. Only the server advances
+// a series or creates its next actionable task.
+function calendarRepeatsOn(t,date){
+ const current=t.repeat_occurrence_on||t.scheduled_on,anchor=t.repeat_anchor||current;
+ if(!current||date<=current||date===t.scheduled_on||(t.repeat_until&&date>t.repeat_until))return false;
+ const interval=Math.max(1,Number(t.repeat_interval)||1);
+ const day=new Date(date+'T12:00:00Z'),weekday=day.getUTCDay();
+ switch(t.repeat_kind){
+  case 'daily':case 'weekly':{
+   const delta=(day.getTime()-Date.parse(current+'T12:00:00Z'))/86400000;
+   return delta%(interval*(t.repeat_kind==='weekly'?7:1))===0;
+  }
+  case 'weekdays':return weekday>=1&&weekday<=5;
+  case 'workweek':return weekday!==0;
+  case 'monthly':case 'monthly_last_weekday':case 'yearly':{
+   const months=(Number(date.slice(0,4))-Number(current.slice(0,4)))*12+Number(date.slice(5,7))-Number(current.slice(5,7));
+   if(months<=0||months%(interval*(t.repeat_kind==='yearly'?12:1)))return false;
+   if(t.repeat_kind==='monthly_last_weekday'){
+    return weekday===new Date(anchor+'T12:00:00Z').getUTCDay()&&day.getUTCDate()+7>new Date(Date.UTC(day.getUTCFullYear(),day.getUTCMonth()+1,0)).getUTCDate();
+   }
+   const last=new Date(Date.UTC(day.getUTCFullYear(),day.getUTCMonth()+1,0)).getUTCDate();
+   return day.getUTCDate()===Math.min(Number(anchor.slice(8,10)),last);
+  }
+  default:return false;
+ }
+}
+function addCalendarRepeats(byDay,now){
+ const {first,last}=calendarRange();
+ const series=new Map(recurringTasks().map(t=>[t.id,t]));
+ for(const t of series.values()){
+  if(!calendarPerson(t)||['cancelled','deleted'].includes(t.status))continue;
+  for(let date=first>now?first:now;date<=last;date=shift(date,1)){
+   if(!calendarRepeatsOn(t,date))continue;
+   const rows=byDay.get(date)||[];
+   if(rows.some(r=>r.id===t.id||r.repeat_parent===t.id))continue;
+   rows.push({...t,scheduled_on:date,calendarSource:t,repeat_missed:0});
+   byDay.set(date,rows);
+  }
+ }
+}
+function calendarOpenTask(t){
+ const p=calendarPerson(t);
+ if(!t.calendarSource)return openTaskMenu(t,p);
+ const source=t.calendarSource;
+ const {dialog,body}=taskDialog('Repetición prevista','plan-repeat-preview');
+ body.append($('strong',t.title),$('span',human(t.scheduled_on,{dateStyle:'full'})+(t.start_time?' · '+t.start_time.slice(0,5):'')),
+  $('small',repeatRuleLabel(t.repeat_kind,t.repeat_interval,t.repeat_anchor||source.scheduled_on)),
+  btn('Ver serie recurrente','plan-secondary',()=>{dialog.close();openRecurringDetail(source,p);}));
+ dialog.showModal();
+}
 function calendarMovable(task){
+ if(task.calendarSource)return false;
  const p=calendarPerson(task);
  return !!(p&&(p.can_manage||p.is_self)&&calendarActive(task));
 }
@@ -282,8 +333,8 @@ function calendarTaskRow(t,compact=false){
  const p=calendarPerson(t),row=$('article','','cal-task');
  row.dataset.priority=t.priority;
  if(calendarMovable(t))enableCalendarDrag(row,t);
- const open=btn('','cal-open',()=>openTaskMenu(t,p)),copy=$('span','','cal-copy');
- copy.append($('strong',t.title));appendMissed(copy,t);
+ const open=btn('','cal-open',()=>calendarOpenTask(t)),copy=$('span','','cal-copy');
+ copy.append($('strong',t.title));if(t.calendarSource)copy.append($('small','↻ Repetición prevista','cal-time'));appendMissed(copy,t);
  if(!person)copy.append($('small',p.full_name));
  if(!compact&&t.description){
   const notes=t.description.replace(/\bOrigen\s*:\s*https?:\/\/(?:[\w-]+\.)*notion\.(?:com|so|site)\/\S+/gi,'').trim();
@@ -318,7 +369,7 @@ function calendarDetails(ctx,compact){
  header.append(title);
  if(compact){
 
-  panel.append(header,$('small',calendarCount(rows.length)+(rows.length===1?' activa':' activas'),'cal-number'));
+  panel.append(header,$('small',calendarCount(rows.length)+(rows.some(t=>t.calendarSource)?(rows.length===1?' prevista':' previstas'):rows.length===1?' activa':' activas'),'cal-number'));
  }else{
   title.append($('span',calendarCount(rows.length),'cal-badge'));
   const sort=select([['priority','Ordenar por prioridad'],['time','Ordenar por hora'],['title','Ordenar por nombre']],agenda.sort);
@@ -328,7 +379,7 @@ function calendarDetails(ctx,compact){
   header.append(sort);panel.append(header);
  }
  const tasks=$('div','','cal-tasks');
- if(!rows.length)tasks.append($('p','Sin tareas pendientes','cal-empty'));
+ if(!rows.length)tasks.append($('p','Día libre','cal-empty'));
  for(const t of rows){
   const card=calendarTaskRow(t,compact);
   if(!compact&&t.start_time)card.querySelector('.cal-copy').prepend($('small',t.start_time.slice(0,5),'cal-time'));
@@ -341,7 +392,7 @@ function calendarDetails(ctx,compact){
  return panel;
 }
 function calendarDay(ctx,date){
- const n=ctx.count(date),past=date<ctx.now;
+ const n=ctx.count(date);
  const day=btn('','cal-day',()=>{
   if(busy||!calendarReady)return;
   calendarAnchor=date;renderSectionPopup();
@@ -351,18 +402,18 @@ function calendarDay(ctx,date){
  if(todayDate)day.setAttribute('aria-current','date');
  day.dataset.best=String(date===ctx.best);
  day.setAttribute('aria-pressed',String(date===calendarAnchor));
- day.setAttribute('aria-label',human(date,{dateStyle:'full'})+' · '+calendarCount(n)+(date===ctx.best?' · Día sugerido':''));
+ day.setAttribute('aria-label',human(date,{dateStyle:'full'})+' · '+(n?calendarCount(n):'Día libre')+(date===ctx.best?' · Día sugerido':''));
  {
   const name=$('strong',human(date,{weekday:'long'}));
   name.append($('span',human(date,{weekday:'short'}).replace('.',''),'cal-short'));
   if(todayDate)name.append($('span','Hoy','cal-badge'));
   day.append(name);
  }
- const caption=n?calendarCount(n):'Libre';
+ const caption=n?calendarCount(n):'Día libre';
  const load=$('span',caption,'cal-load');
  load.dataset.small=n&&!todayDate?String(n):caption;
  day.append(calendarRing(date,n),load);
- if(!n&&!past)day.classList.add('cal-free');
+ if(!n)day.classList.add('cal-free');
  calendarDrop(day,date);
  return day;
 }
@@ -389,12 +440,12 @@ function calendarMonthView(ctx){
   popup.showModal();
  }
  for(let date=first;date<=last;date=shift(date,1)){
-  const outside=calendarMonth(date)!==calendarMonth(calendarAnchor),items=outside?[]:ctx.items(date);
+  const outside=calendarMonth(date)!==calendarMonth(calendarAnchor),items=ctx.items(date);
   const cell=$('div','','cal-day'),open=btn('','cal-date-open',()=>showDate(date));
   cell.dataset.outside=String(outside);cell.dataset.selected=String(date===calendarAnchor);
   cell.dataset.best=String(date===ctx.best);
   open.setAttribute('aria-haspopup','dialog');
-  open.setAttribute('aria-label',human(date,{dateStyle:'full'})+(outside?'':' · '+calendarCount(items.length)));
+  open.setAttribute('aria-label',human(date,{dateStyle:'full'})+' · '+(items.length?calendarCount(items.length):'Día libre'));
   open.append($('strong',String(Number(date.slice(-2)))));
   if(date===ctx.now){
    open.setAttribute('aria-current','date');open.append($('span','Hoy','cal-badge'));
@@ -404,9 +455,9 @@ function calendarMonthView(ctx){
   cell.append(open);
   cell.onclick=e=>{if(e.target===cell)showDate(date);};
   for(const t of items.slice(0,2)){
-   const chip=btn(t.title,'cal-chip',()=>openTaskMenu(t,calendarPerson(t)));
+   const chip=btn((t.calendarSource?'↻ ':'')+t.title,'cal-chip',()=>calendarOpenTask(t));
    chip.dataset.priority=t.priority;
-   chip.title=t.title+' · '+(priorities[t.priority]||priorities.none)+(!person?' · '+calendarPerson(t).full_name:'');
+   chip.title=(t.calendarSource?'Repetición prevista · ':'')+t.title+' · '+(priorities[t.priority]||priorities.none)+(!person?' · '+calendarPerson(t).full_name:'');
    chip.setAttribute('aria-label',chip.title);
    if(calendarMovable(t))enableCalendarDrag(chip,t,true);
    cell.append(chip);
@@ -415,7 +466,7 @@ function calendarMonthView(ctx){
    const more=btn('+'+(items.length-2)+' más','cal-overflow',()=>showDate(date));
    more.setAttribute('aria-label','Ver las '+calendarCount(items.length)+' del '+calendarTitle(date));cell.append(more);
   }
-  if(!items.length&&date===ctx.best)cell.append($('span','Día libre','cal-free-label'));
+  if(!items.length)cell.append($('span','Día libre','cal-free-label'));
   calendarDrop(cell,date);grid.append(cell);
  }
  calendarSwipe(grid);
@@ -438,7 +489,7 @@ function calendarWeekView(ctx){
   const bar=$('span','','cal-track'),fill=$('i');
   fill.style.width=n/peak*100+'%';bar.append(fill);
   row.dataset.free=String(!n);row.setAttribute('aria-pressed',String(date===calendarAnchor));
-  row.append($('span',human(date,{weekday:'short'}).replace('.','')),bar,$('b',n?String(n):'Libre'));
+  row.append($('span',human(date,{weekday:'short'}).replace('.','')),bar,$('b',n?String(n):'Día libre'));
   calendarDrop(row,date);chart.append(row);
  }
  summary.append(chart);
@@ -521,7 +572,7 @@ function calendarAllocation(ctx){
   row.setAttribute('aria-label',(ctx.chosen?'Asignar «'+ctx.chosen.title+'» al ':'Ver ')+human(date,{dateStyle:'full'})+' · '+calendarCount(items.length));
   const caption=$('span','','cal-dest-label'),name=$('strong',human(date,{weekday:'long'}));
   if(date===ctx.now)name.append($('span','Hoy','cal-badge'));
-  caption.append(name,$('small',items.length?calendarCount(items.length):'Libre'));
+  caption.append(name,$('small',items.length?calendarCount(items.length):'Día libre'));
   row.append(calendarRing(date,items.length),caption);
   const example=$('span','','cal-sample');
   if(best&&ctx.chosen){
@@ -562,11 +613,12 @@ function renderAgenda(target){
   if(!activeByDay.has(date))activeByDay.set(date,[]);
   activeByDay.get(date).push(task);
  }
+ addCalendarRepeats(activeByDay,now);
  for(const rows of activeByDay.values())rows.sort((a,b)=>(rank[a.priority]??4)-(rank[b.priority]??4));
  const items=d=>activeByDay.get(d)||[],count=d=>items(d).length;
  const dates=Array.from({length:7},(_,i)=>shift(monday(calendarAnchor),i));
  const groups={
-  current:{title:monday(now)===dates[0]?'Esta semana':'Semana visible',items:dates.flatMap(items)},
+  current:{title:monday(now)===dates[0]?'Esta semana':'Semana visible',items:dates.flatMap(items).filter(t=>!t.calendarSource)},
   backlog:{title:'Por distribuir',items:tasksForKey('undated').filter(selectedWorker)},
   future:{title:'Próximas semanas',items:tasksForKey('upcoming').filter(t=>t.scheduled_on>dates[6])}
  };

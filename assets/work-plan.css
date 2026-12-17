@@ -2278,3 +2278,16 @@ dialog.cal-lift-dialog::backdrop{background:transparent;backdrop-filter:none}
   }
  }
 }
+
+/* Keep every empty date legible without competing with task labels. */
+.cal-month .cal-day[data-outside=true]{opacity:.64}
+.cal-month .cal-free-label{background:#062c2d42;color:#7af6cd;text-shadow:0 1px 3px #001915}
+.cal-month .cal-day[data-best=true] .cal-free-label{border-color:#58ebbe66}
+.cal-chart .cal-bar b{width:66px;white-space:nowrap;text-transform:none}
+.cal-week .cal-day.cal-free .cal-load{white-space:normal;line-height:1.15}
+.plan-repeat-preview .plan-popup-body{display:grid;gap:12px;overflow-wrap:anywhere}
+.plan-repeat-preview .plan-popup-body>small{color:#ffdf61}
+@media(max-width:590px){
+ .cal-week .cal-day.cal-free[aria-current=date] .cal-load:after{content:"Día libre"}
+ .cal-week .cal-load{min-height:23px;display:grid;place-items:center}
+}
