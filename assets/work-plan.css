@@ -1643,7 +1643,7 @@ dialog.plan-remove-dialog::backdrop{background:#080a105e;backdrop-filter:blur(5p
 /* Override the shared glass theme only for task creation. */
 @layer planCreateGlass {
  dialog.plan-dialog.plan-create[open]{
-  background:linear-gradient(150deg,rgba(39,46,58,.59),rgba(13,18,27,.73))!important;
+  background:linear-gradient(150deg,rgba(39,46,58,.47),rgba(13,18,27,.62))!important;
   -webkit-backdrop-filter:blur(26px) saturate(125%)!important;backdrop-filter:blur(26px) saturate(125%)!important;
  }
  @media(prefers-reduced-transparency:reduce){dialog.plan-dialog.plan-create[open]{background:#19222d!important}}
@@ -1744,3 +1744,23 @@ dialog.plan-dialog.plan-create[open]{position:fixed;inset:0;box-sizing:border-bo
 .plan-create .wp-load-note span{font-weight:700}
 .plan-create .wp-load-note span:before{content:"●";margin-right:3px;font-size:9px}
 @media(max-width:370px){.plan-create .wp-load-note{gap:6px;font-size:11px}}
+
+.plan-create .wp-reference{display:grid;gap:8px;min-width:0}
+.plan-create .wp-reference [hidden],.plan-create .wp-ref-status:empty{display:none!important}
+.plan-create .wp-ref-head,.plan-create .wp-ref-tools{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.plan-create .wp-ref-head h3{margin:0;font-size:15px;font-weight:650;color:white}
+.plan-create .wp-ref-pick{display:grid;grid-template-columns:1fr 1fr;position:relative;border:1.5px dashed #c9ddf79e;border-radius:15px;background:#0a142947;overflow:hidden}
+.plan-create .wp-ref-pick:after{content:'';position:absolute;inset:18% auto 18% 50%;width:1px;background:#e6efff55;pointer-events:none}
+.plan-create .wp-reference button{cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:#f6faff;background:#1723389c;min-height:40px;border:1px solid #ffffff40;padding:6px 12px;border-radius:10px}
+.plan-create .wp-ref-pick button{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;min-height:84px;border:0;background:transparent}
+.plan-create .wp-ref-pick button:hover,.plan-create .wp-ref-pick button:focus-visible{background:#ffffff12;color:#ffda03}
+.plan-create .wp-ref-frame{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;place-items:center;background:#0a102575;border-radius:12px;overflow:hidden}
+.plan-create .wp-ref-frame canvas{display:block;width:auto;height:auto;max-width:100%;max-height:320px;max-height:min(35dvh,320px);user-select:none;-webkit-touch-callout:none}
+.plan-create .wp-ref-frame canvas.drawing{touch-action:none;cursor:crosshair}
+.plan-create .wp-ref-tools button{flex:1}
+.plan-create .wp-ref-tools .wp-ref-mark{color:#ffda03}
+.plan-create .wp-ref-mark[aria-pressed=false]:before{content:'✎';font-size:18px;margin-right:6px}
+.plan-create .wp-ref-mark[aria-pressed=true]{background:#ffda03;color:#151922}
+.plan-create .wp-ref-tools button:disabled{opacity:.5}
+.plan-create .wp-ref-head .wp-ref-remove{background:none;color:#ffb9bf;border:0;min-height:36px;padding:3px 5px}
+.plan-create .wp-ref-status{font-size:13px;color:#eff5ff}
