@@ -285,7 +285,10 @@ function calendarTaskRow(t,compact=false){
  const open=btn('','cal-open',()=>openTaskMenu(t,p)),copy=$('span','','cal-copy');
  copy.append($('strong',t.title));appendMissed(copy,t);
  if(!person)copy.append($('small',p.full_name));
- if(!compact&&t.description)copy.append($('small',t.description,'cal-desc'));
+ if(!compact&&t.description){
+  const notes=t.description.replace(/\bOrigen\s*:\s*https?:\/\/(?:[\w-]+\.)*notion\.(?:com|so|site)\/\S+/gi,'').trim();
+  if(notes)copy.append($('small',notes,'cal-desc'));
+ }
  const flag=$('span',priorities[t.priority]||priorities.none,'cal-flag');
  if(compact)flag.prepend(priorityFlagIcon(t.priority,'cal-flag-icon'));
  open.append(copy,flag,dropdownIcon('chevron'));open.title=t.title;
