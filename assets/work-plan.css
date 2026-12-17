@@ -1795,3 +1795,15 @@ dialog.plan-dialog.plan-create[open]{position:fixed;inset:0;box-sizing:border-bo
 
 .plan-create .wp-draft:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:7px;color:#e4edf7;font-size:14px}
 .plan-create .wp-draft button{border:0;background:none;font-size:13px;color:#ffcfca;min-height:32px;padding:4px 8px}
+
+.plan-create .wp-week .wp-day{height:87px;gap:14px}
+.plan-create .wp-week .wp-day.wp-recommended{background:linear-gradient(170deg,#52e3aa30,#52e3aa14);border-radius:10px}
+.plan-create .wp-week .wp-recommended:before,.plan-create .wp-suggest:before{content:'✦';color:#66fbc1;line-height:1}
+.plan-create .wp-week .wp-recommended:before{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-size:14px}
+.plan-create .wp-suggest:not([hidden]){display:flex;align-items:center;gap:10px;padding:7px 10px;margin-top:8px;background:linear-gradient(115deg,#37ce962e,#2b976c26);border:1px solid #6aefbc64;border-radius:12px}
+.plan-create .wp-suggest:before{font-size:23px}
+.plan-create .wp-suggest strong,.plan-create .wp-suggest small{display:block;line-height:1.25;color:white;font-size:14px}
+.plan-create .wp-suggest small{font-size:12px;color:#cff5e5;font-weight:450}
+.plan-create .wp-suggest .wp-accept{background:#64f2b7;color:#0b261e;border:none;font-size:14px;font-weight:750;min-height:38px;border-radius:22px;padding:0 17px;margin-left:auto}
+.plan-create .wp-suggest .wp-accept:hover{background:#9bfad3}
+@media(max-width:375px){.plan-create .wp-suggest:not([hidden]){gap:5px;padding:6px}.plan-create .wp-suggest:before{font-size:16px}.plan-create .wp-suggest .wp-accept{padding:0 12px}}
