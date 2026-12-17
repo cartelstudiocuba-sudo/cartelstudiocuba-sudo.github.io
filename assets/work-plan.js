@@ -1832,7 +1832,12 @@ function createWeekPicker(form,schedule,worker){
 function edit(task){const managers=data.people.filter(p=>task?canEditTask(p,task)&&p.user_id===task.worker_id:canCreateTask(p));if(!managers.length)return;modal(task?'Editar tarea':'Nueva tarea',(form,dialog)=>{const worker=field(form,'Trabajador',select(managers.map(p=>[p.user_id,p.full_name+' · '+p.role_title]),task?.worker_id||(managers.some(p=>p.user_id===person)?person:managers[0].user_id)));worker.disabled=!!task||managers.length===1;if(managers.length===1&&managers[0].is_self)worker.parentElement.hidden=true;if(!task){dialog.classList.add('plan-create');form.classList.add('plan-create-form');}
 const taskWeek=task?.week_start||week;const priority=priorityField(form,task?.priority||'normal');let day;if(task)day=field(form,'Distribución inicial',select([['','Por distribuir en la semana'],...Array.from({length:7},(_,i)=>{const d=shift(taskWeek,i);return [d,human(d,{weekday:'long',day:'numeric'})];})],task?.scheduled_on||''));const title=field(form,'Tarea',$('input'));title.required=true;title.maxLength=180;title.value=task?.title||'';const description=field(form,'Indicaciones',$('textarea'));description.maxLength=3000;description.value=task?.description||'';enableTaskDictation(form,dialog,title,'tarea');enableTaskDictation(form,dialog,description,'indicaciones');const reference=task?null:mountTaskReferencePicker(form);if(!task){
  for(const [input,name] of [[title,'Nombre de la tarea'],[description,'Indicaciones']]){
-  input.placeholder=name;input.setAttribute('aria-label',name);
+  input.required=true;input.placeholder=name;input.setAttribute('aria-label',name);
+  const star=$('span','*','wp-required-star');star.setAttribute('aria-hidden','true');
+  input.parentElement.append(star);
+  const validate=()=>input.setCustomValidity(input.value.trim()?'':input===title?'Escribe o dicta el nombre de la tarea.':'Escribe o dicta las indicaciones.');
+  input.addEventListener('input',validate);
+  input.addEventListener('invalid',validate);
   const label=input.closest('label');label.firstChild.remove();form.insertBefore(label,priority.parentElement);
  }
  title.autofocus=true;
@@ -1841,7 +1846,7 @@ const taskWeek=task?.week_start||week;const priority=priorityField(form,task?.pr
  schedule.append(priority.parentElement);
  day=createWeekPicker(form,schedule,worker);
 }
-return async()=>{const args={p_worker:worker.value,p_week:!task&&day.value?monday(day.value):taskWeek,p_date:day.value||null,p_title:title.value,p_description:description.value,p_priority:priority.value};const photo=reference?await reference.read():null;if(!task)return rpc('work_plan_create_configured',{...args,p_photo:photo,p_requirement:'optional',p_budget:null});return rpc('work_plan_assign',{p_id:task?.id||null,...args,p_expected:task?.revision||null});};});}
+return async()=>{if(!task&&(!title.value.trim()||!description.value.trim())){const missing=title.value.trim()?description:title;missing.focus();throw Error(missing===title?'Falta el nombre de la tarea.':'Faltan las indicaciones.');}const args={p_worker:worker.value,p_week:!task&&day.value?monday(day.value):taskWeek,p_date:day.value||null,p_title:title.value,p_description:description.value,p_priority:priority.value};const photo=reference?await reference.read():null;if(!task)return rpc('work_plan_create_configured',{...args,p_photo:photo,p_requirement:'optional',p_budget:null});return rpc('work_plan_assign',{p_id:task?.id||null,...args,p_expected:task?.revision||null});};});}
 function configure(task,onlySchedule=false){
  modal('Horario y recordatorios',form=>{
   form.append($('p',task.title,'plan-muted'));
