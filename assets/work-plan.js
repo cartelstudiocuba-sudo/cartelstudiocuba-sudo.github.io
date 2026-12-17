@@ -107,29 +107,85 @@ function calendarRange(){
  const last=calendarMode==='week'?shift(first,6):shift(monday(shift(calendarShiftMonth(calendarAnchor,1),-1)),6);
  return {first,last};
 }
-function agendaTask(t,p){
- const card=$('div','','plan-agenda-task');card.dataset.priority=t.priority;card.dataset.status=t.status;
- const movable=(p.is_self||p.can_manage)&&!['done','cancelled','deleted'].includes(t.status);
- const open=btn('','plan-agenda-task-open',()=>openTaskMenu(t,p));const copy=$('span','','plan-agenda-task-copy');copy.append($('strong',t.title));appendMissed(copy,t);if(!person)copy.append($('small',p.full_name));open.append(taskOriginIcon(t),copy);open.title=t.title;open.setAttribute('aria-label','Ver tarea: '+t.title);
- if(movable){
-  enableCalendarDrag(card,t);
+// Tap to open, drag the chip or grip immediately, hold a row to lift it while
+// keeping ordinary vertical scrolling available in long task lists.
+function enableCalendarDrag(card,t,chip=false){
+ if(!chip){
+  const grip=btn('⠿','plan-agenda-grip',e=>editTaskDate(t,false,e.currentTarget));
+  grip.setAttribute('aria-label','Cambiar fecha de '+t.title);
+  grip.title='Arrastra a un día o toca para elegir fecha';card.prepend(grip);
  }
- card.append(open);return card;
+ card.classList.add('cal-movable');
+ card.oncontextmenu=e=>e.preventDefault();
+ card.addEventListener('pointerdown',e=>{
+  if(busy||!calendarReady||e.isPrimary===false||e.button!==0||e.target.closest('.cal-info'))return;
+  const dialog=card.closest('dialog'),layout=card.closest('.cal-layout'),detail=dialog.classList.contains('cal-month-pop');
+  const pointer=e.pointerId,immediate=chip||e.pointerType!=='touch'||e.target.closest('.plan-agenda-grip');
+  const events=new AbortController(),options={signal:events.signal};
+  let x=e.clientX,y=e.clientY,ghost,target,label,timer,frame;
+  const pane=sectionPopup.body,targets=[...layout.querySelectorAll('.plan-agenda-day')];
+  function paint(){
+   if(!card.isConnected||!dialog.open){finish();return;}
+   const bounds=pane.getBoundingClientRect();
+   if(y<bounds.top+36)pane.scrollTop-=9;
+   if(y>bounds.bottom-36)pane.scrollTop+=9;
+   const next=targets.find(el=>{
+    const r=el.getBoundingClientRect();
+    return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+   });
+   if(target!==next){
+    target?.classList.remove('drop-target','cal-invalid');target=next;
+    const date=target?.dataset.day;
+    const blocked=date&&(date<today()||date<(t.original_week||t.week_start));
+    target?.classList.add(blocked?'cal-invalid':'drop-target');
+    label.textContent=blocked?'Fecha no disponible':date?human(date,{weekday:'long',day:'numeric',month:'short'}):'Suelta sobre un día';
+   }
+   const left=Math.max(6,Math.min(innerWidth-ghost.offsetWidth-6,x-ghost.offsetWidth/2));
+   ghost.style.transform='translate3d('+left+'px,'+(y<96?y+20:y-82)+'px,0) rotate(-2deg)';
+   frame=requestAnimationFrame(paint);
+  }
+  function lift(){
+   if(ghost||!card.isConnected||busy||!dialog.open)return;
+   card.setPointerCapture?.(pointer);
+   card.classList.add('cal-lifted');layout.classList.add('cal-moving');
+   if(detail)dialog.classList.add('cal-lift-dialog');
+   ghost=$('div','','cal-float');label=$('small','Suelta sobre un día');
+   ghost.setAttribute('aria-hidden','true');ghost.append($('strong',t.title),label);
+   dialog.append(ghost);paint();
+  }
+  function finish(drop=false){
+   clearTimeout(timer);events.abort();cancelAnimationFrame(frame);
+   if(!ghost)return;
+   const date=target?.dataset.day,valid=target?.classList.contains('drop-target');
+   ghost.remove();card.classList.remove('cal-lifted');layout.classList.remove('cal-moving');
+   dialog.classList.remove('cal-lift-dialog');target?.classList.remove('drop-target','cal-invalid');
+   if(card.hasPointerCapture?.(pointer))card.releasePointerCapture(pointer);
+   const stop=event=>{event.preventDefault();event.stopImmediatePropagation();};
+   card.addEventListener('click',stop,{capture:true,once:true});
+   setTimeout(()=>card.removeEventListener('click',stop,true),350);
+   if(!drop||!valid||date===(workDaysByTask.get(t)||t.scheduled_on))return;
+   if(detail)dialog.close();
+   void calendarAssign(t,date);
+  }
+  if(!immediate)timer=setTimeout(lift,230);
+  card.addEventListener('touchmove',ev=>{if(ghost&&ev.cancelable)ev.preventDefault();},{...options,passive:false});
+  window.addEventListener('pointermove',ev=>{
+   if(ev.pointerId!==pointer)return;
+   x=ev.clientX;y=ev.clientY;
+   if(!ghost&&Math.hypot(x-e.clientX,y-e.clientY)>6){if(immediate)lift();else finish();}
+  },options);
+  window.addEventListener('pointerup',ev=>{
+   if(ev.pointerId!==pointer)return;
+   if(ghost){x=ev.clientX;y=ev.clientY;cancelAnimationFrame(frame);paint();}
+   finish(true);
+  },options);
+  window.addEventListener('pointercancel',ev=>{if(ev.pointerId===pointer)finish();},options);
+  window.addEventListener('blur',()=>finish(),options);
+  dialog.addEventListener('close',()=>finish(),options);
+  dialog.addEventListener('cancel',ev=>{if(ghost)ev.preventDefault();finish();},options);
+ });
 }
-function enableCalendarDrag(card,t){
- const grip=btn('⠿','plan-agenda-grip',e=>editTaskDate(t,false,e.currentTarget));grip.setAttribute('aria-label','Distribuir '+t.title);grip.title='Arrastra a un día o toca para elegir fecha';card.prepend(grip);
-  card.draggable=true;card.ondragstart=e=>{if(busy){e.preventDefault();return;}dragged=t.id;e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');};card.ondragend=()=>{dragged=null;card.classList.remove('dragging');clearTargets();};
-  let origin=null,ghost=null;
-  function clearTargets(){document.querySelectorAll('.plan-agenda-day.drop-target').forEach(n=>n.classList.remove('drop-target'));}
-  function cleanup(){origin=null;ghost?.remove();ghost=null;card.classList.remove('dragging');clearTargets();}
-  grip.onpointerdown=e=>{if(e.pointerType==='mouse'||busy)return;origin={x:e.clientX,y:e.clientY};grip.setPointerCapture(e.pointerId);};
-  grip.onpointermove=e=>{if(!origin||!grip.hasPointerCapture(e.pointerId))return;if(!ghost&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)<7)return;if(!ghost){ghost=card.cloneNode(true);ghost.classList.add('plan-calendar-ghost');ghost.setAttribute('aria-hidden','true');ghost.style.width=Math.min(220,Math.max(120,card.offsetWidth))+'px';(card.closest('dialog')||document.body).append(ghost);card.classList.add('dragging');}ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';clearTargets();document.elementFromPoint(e.clientX,e.clientY)?.closest('.plan-agenda-day')?.classList.add('drop-target');};
-  grip.onpointerup=e=>{if(!origin)return;const moved=!!ghost,target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.plan-agenda-day');cleanup();if(grip.hasPointerCapture(e.pointerId))grip.releasePointerCapture(e.pointerId);if(moved){e.preventDefault();grip.onclick=()=>{};setTimeout(()=>{grip.onclick=e=>editTaskDate(t,false,e.currentTarget)},350);if(target&&!target.disabled&&calendarReady)void calendarAssign(t,target.dataset.day);}};
-  grip.onpointercancel=cleanup;grip.onlostpointercapture=cleanup;
-}
-// The visible date is shared by month, week, list and allocation. Keep the plan's
-// own week independent so closing the calendar never moves the underlying plan.
-const agenda={range:null,failed:false,group:'',query:'',taskId:null,sort:'priority',jump:false,notice:''};
+const agenda={range:null,failed:false,group:'',query:'',taskId:null,sort:'priority',notice:''};
 const calendarTitle=d=>human(d,{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase());
 const calendarCount=n=>n+(n===1?' tarea':' tareas');
 const calendarActive=task=>window.CartelPlanTeam.activeTask(task);
@@ -138,10 +194,10 @@ function calendarMovable(task){
  const p=calendarPerson(task);
  return !!(p&&(p.can_manage||p.is_self)&&calendarActive(task));
 }
-function calendarChange(mode,date,group='',jump=false){
+function calendarChange(mode,date,group=''){
  if(busy)return;
  if(agenda.group!==group||!group){agenda.taskId=null;agenda.query='';}
- Object.assign(agenda,{group,jump,notice:'',failed:false});
+ Object.assign(agenda,{group,notice:'',failed:false});
  calendarMode=mode;calendarAnchor=date;
  sectionPopup.body.scrollTop=0;
  const {first,last}=calendarRange();
@@ -152,11 +208,13 @@ function calendarChange(mode,date,group='',jump=false){
  }
 }
 function calendarPeriod(n){
- calendarChange(calendarMode,calendarMode==='week'?shift(calendarAnchor,n*7):calendarShiftMonth(calendarAnchor,n),agenda.group);
+ const month=calendarShiftMonth(calendarAnchor,n);
+ const day=Math.min(+calendarAnchor.slice(-2),+shift(calendarShiftMonth(month,1),-1).slice(-2));
+ calendarChange(calendarMode,calendarMode==='week'?shift(calendarAnchor,n*7):shift(month,day-1),agenda.group);
 }
 function calendarSwipe(node){
  let start=null;
- node.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null;},{passive:true});
+ node.addEventListener('touchstart',e=>{start=!e.target?.closest?.('.cal-movable')&&e.touches.length===1?e.touches[0]:null;},{passive:true});
  node.addEventListener('touchcancel',()=>{start=null;});
  node.addEventListener('touchend',e=>{
   if(!start)return;
@@ -175,13 +233,14 @@ function calendarHeader(){
  title.replaceChildren(calendarButton.firstElementChild.cloneNode(true),'Calendario');
  const tabs=$('div','','cal-tabs'),actions=$('div','','cal-actions');
  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Vista del calendario');
- for(const [key,label] of [['month','Mes'],['week','Semana'],['list','Lista']]){
-  const tab=btn(label,'cal-tab',()=>calendarChange(key,calendarAnchor,'',key==='list'));
-  tab.setAttribute('aria-pressed',String(calendarMode===key));tabs.append(tab);
- }
- if(!add.hidden){
-  const create=btn('Nueva tarea','cal-add',()=>edit(null,calendarAnchor>=today()?calendarAnchor:''));
-  create.title='Nueva tarea';create.setAttribute('aria-label','Nueva tarea');actions.append(create);
+ for(const [key,label,shape] of [
+  ['month','Mes','<path d="M7 13h2m2 0h2m2 0h2M7 17h2m2 0h2m2 0h2"/>'],
+  ['week','Semana','<path d="M9 10v11m6-11v11"/>']
+ ]){
+  const tab=btn(label,'cal-tab',()=>calendarChange(key,calendarAnchor)),icon=$('span');
+  icon.setAttribute('aria-hidden','true');
+  icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>'+shape+'</svg>';
+  tab.prepend(icon);tab.setAttribute('aria-pressed',String(calendarMode===key));tabs.append(tab);
  }
  actions.append(close);
  head.replaceChildren(title,tabs,actions);
@@ -190,10 +249,16 @@ function calendarNavigation(){
  const nav=$('div','','cal-nav'),weekView=calendarMode==='week',first=monday(calendarAnchor),last=shift(first,6);
  const prev=btn('‹','cal-arrow',()=>calendarPeriod(-1)),next=btn('›','cal-arrow',()=>calendarPeriod(1));
  prev.setAttribute('aria-label','Período anterior');next.setAttribute('aria-label','Período siguiente');
- const same=first.slice(0,7)===last.slice(0,7);
- const label=weekView?human(first,same?{day:'numeric'}:{day:'numeric',month:'short'})+' – '+human(last,{day:'numeric',month:same?'long':'short',...(last.slice(0,4)!==today().slice(0,4)?{year:'numeric'}:{})}):human(calendarAnchor,{month:'long',year:'numeric'});
- const period=$('strong',label.replace(/^./,c=>c.toUpperCase()));period.setAttribute('aria-live','polite');
- nav.append(prev,next,period,btn('Hoy','cal-now',()=>calendarChange(calendarMode,today(),agenda.group,true)));
+ const same=first.slice(0,7)===last.slice(0,7),crossYear=first.slice(0,4)!==last.slice(0,4);
+ const month=human(calendarAnchor,{month:'long'}).replace(/^./,c=>c.toUpperCase());
+ const full=d=>human(d,{day:'numeric',month:'short',year:'numeric'});
+ const period=$('strong','','cal-period');period.setAttribute('aria-live','polite');
+ if(weekView&&crossYear)period.textContent=full(first)+' – '+full(last);
+ else{
+  const label=weekView?human(first,same?{day:'numeric'}:{day:'numeric',month:'short'})+' – '+human(last,{day:'numeric',month:same?'long':'short'}):month;
+  period.append($('span',label),' ',$('small',calendarAnchor.slice(0,4)));
+ }
+ nav.append(prev,period,next,btn('Hoy','cal-now',()=>calendarChange(calendarMode,today(),agenda.group)));
  return nav;
 }
 function calendarRing(date,count,plain=false){
@@ -204,21 +269,10 @@ function calendarRing(date,count,plain=false){
 }
 function calendarDrop(cell,date){
  cell.classList.add('plan-agenda-day');cell.dataset.day=date;
- cell.ondragover=e=>{
-  if(!dragged||busy||!calendarReady||cell.disabled)return;
-  e.preventDefault();e.dataTransfer.dropEffect='move';cell.classList.add('drop-target');
- };
- cell.ondragleave=e=>{if(!cell.contains(e.relatedTarget))cell.classList.remove('drop-target');};
- cell.ondrop=e=>{
-  e.preventDefault();cell.classList.remove('drop-target');
-  const id=dragged;dragged=null;
-  const task=[...calendarTasks,...globalTasks(),...visibleTasks()].find(t=>t.id===id);
-  if(task)void calendarAssign(task,date);
- };
 }
 async function calendarAssign(task,date){
  if(busy||!calendarReady||!calendarMovable(task)||!selectedWorker(task))return;
- if(agenda.group&&date<today()){message.textContent='Elige hoy o un día posterior.';return;}
+ if(date<today()){message.textContent='Elige hoy o un día posterior.';return;}
  if(task.scheduled_on===date){message.textContent='Esta tarea ya está asignada a ese día.';return;}
  if(date<(task.original_week||task.week_start)){message.textContent='Elige una fecha desde la semana original de la tarea.';return;}
  // Keep revision checking and reloading in the same path as other date edits.
@@ -260,7 +314,7 @@ function calendarDetails(ctx,compact){
  if(day===ctx.now&&compact)title.append($('span','Hoy','cal-badge'));
  header.append(title);
  if(compact){
-  header.append(btn('Ver lista','cal-link',()=>calendarChange('list',day,'',true)));
+
   panel.append(header,$('small',calendarCount(rows.length)+(rows.length===1?' activa':' activas'),'cal-number'));
  }else{
   title.append($('span',calendarCount(rows.length),'cal-badge'));
@@ -280,7 +334,6 @@ function calendarDetails(ctx,compact){
  panel.append(tasks);
  if(compact){
   const suggestion=calendarSuggestion(ctx,'month');if(suggestion)panel.append(suggestion);
-  if(!add.hidden&&day>=ctx.now)panel.append(btn('Añadir al '+human(day,{weekday:'long',day:'numeric'}),'cal-add',()=>edit(null,day)));
  }
  return panel;
 }
@@ -313,13 +366,6 @@ function calendarDay(ctx,date){
 function calendarMonthView(ctx){
  const board=$('section','','cal-board'),grid=$('div','','cal-month'),legend=$('div','','cal-legend');
  const {first,last}=calendarRange();
- const groups=$('div','','cal-month-groups');
- for(const [key,group] of Object.entries(ctx.groups)){
-  const button=ctx.groupButton(key);
-  button.replaceChildren($('span',group.title),$('b',String(group.items.length)),dropdownIcon('down'));
-  groups.append(button);
- }
- ctx.bar.replaceChildren(ctx.bar.firstElementChild,groups);
  board.append(ctx.bar);
  for(const name of ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo']){
   const label=$('span',name,'cal-dayname');label.dataset.short=name.slice(0,3);grid.append(label);
@@ -359,14 +405,7 @@ function calendarMonthView(ctx){
    chip.dataset.priority=t.priority;
    chip.title=t.title+' · '+(priorities[t.priority]||priorities.none)+(!person?' · '+calendarPerson(t).full_name:'');
    chip.setAttribute('aria-label',chip.title);
-   if(calendarMovable(t)){
-    chip.draggable=true;
-    chip.ondragstart=e=>{
-     if(busy||!calendarReady){e.preventDefault();return;}
-     dragged=t.id;e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';
-    };
-    chip.ondragend=()=>{dragged=null;grid.querySelectorAll('.drop-target').forEach(el=>el.classList.remove('drop-target'));};
-   }
+   if(calendarMovable(t))enableCalendarDrag(chip,t,true);
    cell.append(chip);
   }
   if(items.length>2){
@@ -380,12 +419,12 @@ function calendarMonthView(ctx){
  for(const key of ['urgent','high','normal','low']){
   const item=$('span',priorities[key]);item.dataset.priority=key;legend.append(item);
  }
- legend.append($('small','Toca «+2 más» para ver todas las tareas del día.'));
+ legend.append($('small','Arrastra una tarea a otro día o toca la fecha para verlas todas.'));
  board.append(grid,legend);ctx.layout.append(board);
 }
 function calendarWeekView(ctx){
  const days=$('div','','cal-week'),summary=$('section','','cal-box cal-summary'),head=$('div','','cal-line');
- ctx.bar.append(ctx.groupButton('future'));
+
  for(const date of ctx.dates)days.append(calendarDay(ctx,date));
  calendarSwipe(days);
  const thisWeek=monday(ctx.now)===ctx.dates[0];
@@ -397,7 +436,7 @@ function calendarWeekView(ctx){
   fill.style.width=n/peak*100+'%';bar.append(fill);
   row.dataset.free=String(!n);row.setAttribute('aria-pressed',String(date===calendarAnchor));
   row.append($('span',human(date,{weekday:'short'}).replace('.','')),bar,$('b',n?String(n):'Libre'));
-  chart.append(row);
+  calendarDrop(row,date);chart.append(row);
  }
  summary.append(chart);
  const suggestion=calendarSuggestion(ctx,'week');if(suggestion)summary.append(suggestion);
@@ -444,7 +483,7 @@ function calendarPool(ctx){
     });
     const info=btn(chosen?'✓':'•••','cal-info',()=>openTaskMenu(t,p));
     info.setAttribute('aria-label','Ver detalles de '+t.title);
-    const caption=chosen?'Seleccionada':(priorities[t.priority]||priorities.none)+(t.scheduled_on?' · '+human(t.scheduled_on,{day:'numeric',month:'short'}):'');
+    const caption=chosen?'Seleccionada':(priorities[t.priority]||priorities.none)+(t.scheduled_on?' · '+human(workDaysByTask.get(t)||t.scheduled_on,{day:'numeric',month:'short'}):'');
     choose.append($('strong',t.title),$('small',caption+(!person?' · '+p.full_name:'')));
     choose.title=t.title;
     if(movable)choose.setAttribute('aria-pressed',String(chosen));
@@ -496,26 +535,6 @@ function calendarAllocation(ctx){
  hint.setAttribute('role','status');board.append(hint,days);
  ctx.layout.append(calendarPool(ctx),board);
 }
-function calendarList(ctx,rows){
- const grid=$('div','','plan-month-grid');grid.dataset.mode='list';
- const start=calendarMonth(calendarAnchor),end=calendarShiftMonth(start,1);
- for(let date=start;date<end;date=shift(date,1)){
-  const items=rows.filter(t=>t.scheduled_on===date);
-  const cell=$('section','','plan-month-cell'),head=$('div','','plan-month-cell-head');
-  cell.dataset.today=String(date===ctx.now);cell.dataset.selected=String(date===calendarAnchor);
-  head.append($('strong',human(date,{weekday:'long',day:'numeric',month:'short'})));
-  if(date===ctx.now)head.append($('span','Hoy','plan-month-today'));
-  if(items.length)head.append($('span',String(items.length),'plan-month-count'));
-  const cards=$('div','','plan-month-cell-tasks');
-  for(const t of items)cards.append(agendaTask(t,calendarPerson(t)));
-  cell.append(head,cards);calendarDrop(cell,date);grid.append(cell);
- }
- ctx.layout.append(ctx.bar,grid);
- if(agenda.jump){
-  agenda.jump=false;
-  requestAnimationFrame(()=>grid.querySelector('[data-selected=true]')?.scrollIntoView({block:'center'}));
- }
-}
 function renderAgenda(target){
  calendarHeader();
  if(!calendarReady){
@@ -527,39 +546,44 @@ function renderAgenda(target){
  }
  const now=today(),layout=$('div','','cal-layout');
  layout.dataset.view=agenda.group?'assign':calendarMode;
- const rows=filteredTasks(calendarTasks.filter(t=>selectedWorker(t)&&calendarPerson(t)),'all');
- // Use actual dates for load. The weekly plan projects overdue work separately.
- const activeByDay=new Map();
- for(const task of rows.filter(calendarActive)){
-  if(!activeByDay.has(task.scheduled_on))activeByDay.set(task.scheduled_on,[]);
-  activeByDay.get(task.scheduled_on).push(task);
+ // Reuse the plan's per-worker allocation so late tasks appear once, on
+ // their working date. The original date and revision stay intact for edits.
+ const weekly=tasksForKey('this_week'),byId=new Map();
+ for(const task of calendarTasks){
+  if(selectedWorker(task)&&calendarPerson(task)&&calendarActive(task)&&task.scheduled_on>=now)byId.set(task.id,task);
  }
+ for(const task of weekly)byId.set(task.id,task);
+ const activeByDay=new Map();
+ for(const task of filteredTasks([...byId.values()],'all')){
+  const date=workDaysByTask.get(task)||task.scheduled_on;
+  if(!activeByDay.has(date))activeByDay.set(date,[]);
+  activeByDay.get(date).push(task);
+ }
+ for(const rows of activeByDay.values())rows.sort((a,b)=>(rank[a.priority]??4)-(rank[b.priority]??4));
  const items=d=>activeByDay.get(d)||[],count=d=>items(d).length;
  const dates=Array.from({length:7},(_,i)=>shift(monday(calendarAnchor),i));
  const groups={
-  current:{title:'Esta semana',items:tasksForKey('this_week')},
+  current:{title:monday(now)===dates[0]?'Esta semana':'Semana visible',items:dates.flatMap(items)},
   backlog:{title:'Por distribuir',items:tasksForKey('undated').filter(selectedWorker)},
-  future:{title:'Próximas semanas',items:tasksForKey('upcoming')}
+  future:{title:'Próximas semanas',items:tasksForKey('upcoming').filter(t=>t.scheduled_on>dates[6])}
  };
  const chosen=groups[agenda.group]?.items.find(t=>t.id===agenda.taskId&&calendarMovable(t));
  if(!chosen)agenda.taskId=null;
  const available=dates.filter(d=>{
   if(d<now||calendarMode==='month'&&calendarMonth(d)!==calendarMonth(calendarAnchor))return false;
-  return !chosen||d>=(chosen.original_week||chosen.week_start||'')&&d!==chosen.scheduled_on;
+  return !chosen||d>=(chosen.original_week||chosen.week_start||'')&&d!==(workDaysByTask.get(chosen)||chosen.scheduled_on);
  });
  const best=available.reduce((prev,d)=>!prev||count(d)<count(prev)?d:prev,'');
- const groupButton=key=>{
-  const group=groups[key];
-  const b=btn(group.title+' · '+group.items.length,'cal-filter',()=>calendarChange('week',calendarAnchor<now?now:calendarAnchor,key));
-  b.dataset.group=key;return b;
- };
- const bar=$('div','','cal-toolbar');bar.append(calendarNavigation(),groupButton('backlog'));
- const ctx={now,dates,items,count,groups,chosen,best,bar,layout,groupButton,total:dates.reduce((sum,d)=>sum+count(d),0)};
+ const bar=$('div','','cal-toolbar');bar.append(calendarNavigation());
+ const ctx={now,dates,items,count,groups,chosen,best,bar,layout,total:dates.reduce((sum,d)=>sum+count(d),0)};
  if(agenda.group)calendarAllocation(ctx);
  else if(calendarMode==='month')calendarMonthView(ctx);
- else if(calendarMode==='week')calendarWeekView(ctx);
- else calendarList(ctx,rows);
+ else calendarWeekView(ctx);
  target.append(layout);
+ if(agenda.landed){
+  const landed=layout.querySelector('.plan-agenda-day[data-day="'+agenda.landed+'"]');
+  landed?.classList.add('cal-landed');agenda.landed='';
+ }
 }
 function navigatePlan(key){
  if(busy)return;
@@ -567,7 +591,7 @@ function navigatePlan(key){
  section=key;
  if(key==='calendar'){
   calendarMode='month';calendarAnchor=today();
-  Object.assign(agenda,{group:'',taskId:null,query:'',jump:false,notice:'',failed:false});
+  Object.assign(agenda,{group:'',taskId:null,query:'',notice:'',failed:false});
   calendarReady=false;calendarTasks=[];renderSectionPopup();void load();}
  else renderSectionPopup();
 }
@@ -1297,7 +1321,7 @@ function renderTaskMenu(dialog,body,t,p){
 async function refreshOpenTaskMenus(){
  for(const dialog of document.querySelectorAll('.plan-task-menu-dialog[open]')){
   if(dialog.dataset.incidentMode==='1'||dialog.dataset.recurringEditing==='1')continue;
-  const id=dialog.dataset.taskId;let task=[...calendarTasks,...data.tasks,...(data.weekly_done||[]),...(data.global||[]),...(data.recurring||[])].find(t=>t.id===id);
+  const id=dialog.dataset.taskId;let task=[...(data.global||[]),...calendarTasks,...data.tasks,...(data.weekly_done||[]),...(data.recurring||[])].find(t=>t.id===id);
   if(!task&&dialog.dataset.taskWeek){try{const result=await rpc('work_plan_week',{p_from:dialog.dataset.taskWeek,p_to:dialog.dataset.taskWeek});task=(result.tasks||[]).find(t=>t.id===id);}catch{}}
   if(!dialog.open)continue;const p=data.people.find(x=>x.user_id===task?.worker_id);
   if(task&&p)renderTaskMenu(dialog,dialog.querySelector('.plan-popup-body'),task,p);
@@ -1741,7 +1765,8 @@ function enableBoardDrag(card,top,t){
 async function mutate(action){if(busy)return;busy=true;message.textContent='Guardando…';try{await action();await load();}catch(e){await load();message.textContent=e.message;}finally{busy=false;}}
 async function schedule(t,date){const targetWeek=date?monday(date):week;if(targetWeek===t.week_start&&(t.scheduled_on||null)===date)return;if(date&&date<(t.original_week||t.week_start)){message.textContent='Selecciona una fecha desde la semana original de la tarea.';return;}await mutate(async()=>{
  await rpc('work_plan_distribute',{p_id:t.id,p_week:targetWeek,p_date:date,p_expected:t.revision});
- if(section==='calendar'&&agenda.group&&date){
+ if(section==='calendar'&&date){
+  agenda.landed=date;
   agenda.taskId=null;agenda.notice='«'+t.title+'» asignada al '+human(date,{weekday:'long',day:'numeric',month:'short'})+'.';
   calendarAnchor=date;
  }
