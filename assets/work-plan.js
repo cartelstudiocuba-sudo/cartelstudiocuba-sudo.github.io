@@ -1573,51 +1573,95 @@ function mountTaskReferencePicker(form){
  const canvas=$('canvas'),ctx=canvas.getContext('2d'),tools=$('div','','wp-ref-tools');
  canvas.setAttribute('aria-label','Foto de referencia. Activa Marcar para dibujar sobre la foto.');
  status.setAttribute('role','status');
- let generation=0,pending=Promise.resolve(),photo=null,problem=null,source=null,editing=false,stroke=null;
+ let generation=0,pending=Promise.resolve(),photo=null,problem=null,source=null,mode='circle',stroke=null,changing=false;
  const strokes=[];
- const mark=btn('Marcar','wp-ref-mark',()=>{if(!busy)setMode(!editing);});
- const undo=btn('Deshacer','',()=>{if(!busy&&!stroke){strokes.pop();redraw();sync();}});
- const remove=btn('Quitar','wp-ref-remove',()=>{if(!busy){generation++;pending=Promise.resolve();reset();}});
- function sync(){
-  frame.hidden=!source;tools.hidden=!source;controls.hidden=!!source;remove.hidden=!(source||problem);
-  undo.disabled=!strokes.length;undo.hidden=!editing&&!strokes.length;
-  canvas.classList.toggle('drawing',editing);mark.setAttribute('aria-pressed',String(editing));
-  mark.textContent=editing?'Listo':'Marcar';
-  status.textContent=problem?problem.message:editing?'Dibuja con el dedo o el ratón. Las marcas se guardarán en la foto.':'';
+ function icon(label,shape,action){
+  const button=btn('','',()=>{if(!busy&&!stroke)action();});
+  button.title=label;button.setAttribute('aria-label',label);
+  button.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+'</svg>';
+  return button;
  }
- function setMode(on){stroke=null;editing=on;sync();}
+ const circle=icon('Círculo','<circle cx="12" cy="12" r="10"/>',()=>selectMode('circle'));
+ const arrow=icon('Flecha','<path d="M4 20 20 4M10 4h10v10"/>',()=>selectMode('arrow'));
+ const pen=icon('Dibujo libre','<path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/>',()=>selectMode('pen'));
+ const undo=icon('Deshacer','<path d="M9 4 3 10l6 6M4 10h11a5 5 0 0 1 0 10h-2"/>',()=>{strokes.pop();redraw();sync();});
+ const change=icon('Cambiar foto','<path d="M13 3H3v18h18V11M18 2v6m-3-3h6M3 18l6-6 4 4 3-3 5 5"/><circle cx="8" cy="8" r="1"/>',()=>{changing=!changing;sync();});
+ const remove=btn('Quitar','wp-ref-remove',()=>{if(busy)return;generation++;pending=Promise.resolve();reset();});
+ const backdrop=$('img');backdrop.alt='';backdrop.className='wp-ref-blur';
+ function selectMode(next){mode=mode===next?'':next;changing=false;sync();}
+ function sync(){
+  frame.hidden=!source;controls.hidden=!!source&&!changing;remove.hidden=!(source||problem);pen.hidden=!source;
+  undo.disabled=!strokes.length;
+  canvas.classList.toggle('drawing',!!mode);
+  for(const [button,key] of [[circle,'circle'],[arrow,'arrow'],[pen,'pen']])button.setAttribute('aria-pressed',String(mode===key));
+  change.setAttribute('aria-expanded',String(changing));
+  status.textContent=problem?problem.message:changing?'Elige una foto para sustituir la actual y sus marcas.':'';
+ }
  function reset(){
-  photo=source=problem=null;strokes.length=0;canvas.width=canvas.height=1;setMode(false);
+  photo=source=problem=stroke=null;strokes.length=0;canvas.width=canvas.height=1;mode='circle';changing=false;
+  backdrop.removeAttribute('src');tools.classList.remove('at-top');sync();
  }
  function point(e){
   const r=canvas.getBoundingClientRect();
-  return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];
+  return [Math.max(0,Math.min(canvas.width,(e.clientX-r.left)*canvas.width/r.width)),Math.max(0,Math.min(canvas.height,(e.clientY-r.top)*canvas.height/r.height))];
  }
- function line(a,b,w){
-  ctx.lineCap='round';
-  for(const [color,size] of [['#141924',w*1.55],['#ffda03',w]]){
-   ctx.strokeStyle=color;ctx.lineWidth=size;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
+ function paint({kind,width,points}){
+  const [x,y]=points[0],[u,v]=points[points.length-1],length=Math.hypot(u-x,v-y);
+  ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=ctx.fillStyle='#ffda03';ctx.lineWidth=width;
+  ctx.beginPath();
+  if(kind==='circle'){
+   const r=Math.max(width*2,length<width?width*7:length/2);
+   const cx=Math.max(r,Math.min(canvas.width-r,(x+u)/2)),cy=Math.max(r,Math.min(canvas.height-r,(y+v)/2));
+   const size=Math.min(r,canvas.width/2,canvas.height/2);
+   ctx.arc(Math.min(cx,canvas.width-size),Math.min(cy,canvas.height-size),Math.max(.1,size-width/2),0,Math.PI*2);
+  }else if(kind==='arrow'){
+   const angle=Math.atan2(v-y,u-x),head=Math.min(width*4.8,length*.45);
+   ctx.moveTo(x,y);ctx.lineTo(u,v);
+   for(const a of [angle-.63,angle+.63]){ctx.moveTo(u,v);ctx.lineTo(u-head*Math.cos(a),v-head*Math.sin(a));}
+  }else{
+   ctx.moveTo(x,y);
+   for(let i=1;i<points.length-1;i++){
+    const [a,b]=points[i],[c,d]=points[i+1];ctx.quadraticCurveTo(a,b,(a+c)/2,(b+d)/2);
+   }
+   ctx.lineTo(u,v);
   }
+  ctx.stroke();
  }
  function redraw(){
   ctx.drawImage(source,0,0);
-  for(const path of strokes)path.points.forEach((p,i)=>line(path.points[i-1]||p,p,path.width));
+  for(const path of strokes)paint(path);
+  if(stroke)paint(stroke);
  }
  canvas.onpointerdown=e=>{
-  if(busy||!editing||stroke||e.button!==0)return;
+  if(busy||!source||!mode||stroke||e.button!==0)return;
   e.preventDefault();canvas.setPointerCapture(e.pointerId);
+  stroke={id:e.pointerId,kind:mode,width:4*canvas.width/canvas.getBoundingClientRect().width,points:[point(e)]};
+  redraw();
+ };
+ function update(e){
   const p=point(e);
-  stroke={id:e.pointerId,width:4*canvas.width/canvas.getBoundingClientRect().width,points:[p]};
-  strokes.push(stroke);line(p,p,stroke.width);undo.disabled=false;
+  if(stroke.kind==='pen')stroke.points.push(p);else stroke.points[1]=p;
+ }
+ canvas.onpointermove=e=>{if(stroke&&stroke.id===e.pointerId){update(e);redraw();}};
+ canvas.onpointerup=e=>{
+  if(!stroke||stroke.id!==e.pointerId)return;
+  update(e);
+  const [a,b]=stroke.points;
+  if(stroke.kind!=='arrow'||Math.hypot(a[0]-b[0],a[1]-b[1])>stroke.width)strokes.push(stroke);
+  stroke=null;redraw();sync();
  };
- canvas.onpointermove=e=>{
-  if(busy||stroke?.id!==e.pointerId)return;
-  const p=point(e),pts=stroke.points;line(pts[pts.length-1],p,stroke.width);pts.push(p);
- };
- canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(stroke?.id===e.pointerId)stroke=null;};
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(stroke&&stroke.id===e.pointerId){stroke=null;redraw();}};
+ // Let the toolbar move out of the way without moving the photo.
+ let drag=null;
+ tools.addEventListener('pointerdown',e=>{drag={y:e.clientY,id:e.pointerId,moved:false};});
+ tools.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId||Math.abs(e.clientY-drag.y)<18)return;
+  drag.moved=true;tools.classList.toggle('at-top',e.clientY<drag.y);
+ });
+ tools.addEventListener('click',e=>{if(drag?.moved&&e.detail){e.stopPropagation();e.preventDefault();}drag=null;},true);
  function pick(file){
   if(!file||busy)return;
-  const token=++generation;reset();status.textContent='Preparando fotografía…';
+  const token=++generation;problem=null;status.textContent='Preparando fotografía…';
   pending=(async()=>{
    try{
     const value=await prepareTaskReferencePhoto(file);
@@ -1625,10 +1669,10 @@ function mountTaskReferencePicker(form){
     const img=new Image();img.src=value;await img.decode();
     if(token!==generation)return;
     if(!ctx)throw Error('No se pudo abrir la foto.');
-    canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
-    ctx.drawImage(img,0,0);source=img;photo=value;
-   }catch(e){if(token===generation)problem=e;}
-   if(token===generation)sync();
+    reset();canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+    ctx.drawImage(img,0,0);source=img;photo=value;backdrop.src=value;
+    sync();
+   }catch(e){if(token===generation){if(!source)problem=e;sync();status.textContent=e.message;}}
   })();
  }
  for(const [label,path,capture] of [
@@ -1642,10 +1686,11 @@ function mountTaskReferencePicker(form){
   button.innerHTML='<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">'+path+'</svg>';
   button.append($('span',label));controls.append(button);block.append(input);
  }
- head.append(heading,remove);tools.append(mark,undo);frame.append(canvas);
- block.append(head,controls,frame,tools,status);form.append(block);reset();
+ head.append(heading,pen,remove);tools.append(circle,arrow,undo,change);frame.append(backdrop,canvas,tools);
+ block.append(head,frame,status,controls);form.append(block);reset();
  return {async read(){
   await pending;if(problem)throw problem;
+  if(stroke)throw Error('Termina la marca antes de guardar.');
   if(!strokes.length)return photo;
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
   if(!blob)throw Error('No se pudieron guardar las marcas. Inténtalo de nuevo.');
