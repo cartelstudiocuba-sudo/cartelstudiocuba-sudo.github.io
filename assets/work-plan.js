@@ -1438,11 +1438,9 @@ function field(form,label,n){const l=$('label',label);l.append(n);form.append(l)
 function select(options,value){const s=$('select');for(const [v,t] of options){const o=$('option',t);o.value=v;s.append(o);}s.value=value;return s;}
 function modal(title,setup,options={}){const dialog=$('dialog','','plan-dialog');dialog.setAttribute('aria-label',title);const head=$('header','','plan-dialog-head');head.append($('h2',title),btn('×','plan-icon',()=>{if(!busy)dialog.close()}));const form=$('form','','plan-form'),error=$('p','','plan-message');error.setAttribute('role','status');const submit=$('button','Guardar','plan-primary');submit.type='submit';const action=setup(form,dialog);
 if(dialog.classList.contains('plan-create')){
- submit.textContent='Crear tarea';
  head.lastElementChild.setAttribute('aria-label','Cerrar');
- head.insertBefore(submit,head.lastElementChild);
  form.prepend(head);
- form.append(error);
+ form.append(error,submit);
  dialog.append(form);
 }else{
  form.append(error,submit);
