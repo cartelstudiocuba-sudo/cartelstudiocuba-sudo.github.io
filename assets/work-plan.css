@@ -1640,7 +1640,15 @@ dialog.plan-remove-dialog::backdrop{background:#080a105e;backdrop-filter:blur(5p
 
 
 /* Nueva tarea compacta */
-dialog.plan-create[open]{width:min(468px,calc(100vw - 24px));height:auto;min-height:0;max-height:calc(100dvh - 24px);margin:auto;overflow:auto;display:block;background:linear-gradient(145deg,#29313bec,#121922f5);backdrop-filter:blur(24px);border:1px solid #ffffff42;border-radius:20px;padding:0}
+/* Override the shared glass theme only for task creation. */
+@layer planCreateGlass {
+ dialog.plan-dialog.plan-create[open]{
+  background:linear-gradient(150deg,rgba(39,46,58,.59),rgba(13,18,27,.73))!important;
+  -webkit-backdrop-filter:blur(26px) saturate(125%)!important;backdrop-filter:blur(26px) saturate(125%)!important;
+ }
+ @media(prefers-reduced-transparency:reduce){dialog.plan-dialog.plan-create[open]{background:#19222d!important}}
+}
+dialog.plan-dialog.plan-create[open]{position:fixed;inset:0;box-sizing:border-box;width:min(468px,calc(100vw - 24px));height:fit-content!important;min-height:0!important;max-height:calc(100dvh - 24px)!important;margin:auto!important;overflow:auto;display:block;border:1px solid #ffffff42;border-radius:20px;padding:0}
 .plan-create .plan-dialog-head{padding:16px 20px 0;border:0;background:none}
 .plan-create .plan-dialog-head h2{display:flex;align-items:center;gap:10px;font-size:21px}
 .plan-create .plan-dialog-head h2:before{content:"";width:23px;height:26px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26' fill='none' stroke='%23ffda03' stroke-width='2'%3E%3Cpath d='M8 5H4v19h16V5h-4M8 11h8M8 16h8'/%3E%3Crect x='8' y='2' width='8' height='5' rx='2'/%3E%3C/svg%3E")}
@@ -1649,22 +1657,40 @@ dialog.plan-create[open]{width:min(468px,calc(100vw - 24px));height:auto;min-hei
 .plan-create [hidden],.plan-create .plan-message:empty{display:none!important}
 .plan-create .plan-dictation-field{display:block;position:relative}
 .plan-create .plan-dictation-field :is(input,textarea){padding:12px 46px 12px 13px;width:100%;font-size:16px;display:block}
-.plan-create .plan-dictation-field textarea{min-height:76px;height:82px;resize:vertical}
+.plan-create .plan-dictation-field textarea{min-height:62px;height:68px;resize:vertical}
 .plan-create .plan-dictation-field :is(input,textarea)::placeholder{color:#c3cbd5}
 .plan-create .plan-dictation-mic{position:absolute;right:3px;top:3px;width:38px;height:38px;min-height:0;padding:7px}
 .plan-create .plan-dictation-mic[aria-pressed=false]{background:transparent;border-color:transparent;box-shadow:none;color:#ffda03}
 .plan-create .plan-create-schedule{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
 .plan-create .plan-create-schedule>*{min-width:0}
 .plan-create .plan-create-schedule :is(select,.plan-priority-trigger){width:100%;height:45px;min-width:0;font-size:14px;padding:6px 8px}
-.plan-create .plan-task-photo-picker{grid-template-columns:1fr auto;align-items:center;padding:7px 10px;background:#ffffff06}
-.plan-create .plan-task-photo-controls{display:flex;gap:6px}
-.plan-create .plan-task-photo-controls button{flex:0 0 auto;width:auto;min-width:40px;min-height:36px;padding:5px 8px;display:grid;place-items:center}
+.plan-create .plan-task-photo-picker{grid-template-columns:minmax(0,1fr);gap:8px;padding:0;border:0;background:none}
+.plan-create .plan-task-photo-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.plan-create .plan-task-photo-controls button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:43px;padding:6px 3px;font-size:14px;background:linear-gradient(#ffffff19,#ffffff0a);border:1px solid #ffffff38}
+.plan-create .plan-task-photo-controls button[aria-label]::after{content:attr(aria-label)}
+.plan-create .plan-task-photo-controls svg{color:#ffda03}
+.plan-create .plan-task-photo-controls button:last-child{grid-column:1/-1;color:#ffa4ac;min-height:34px}
+.plan-create .plan-task-photo-picker h3,.plan-create .plan-create-schedule label,.plan-create .plan-priority-field-label{color:#eef3fb;font-size:13px;font-weight:650;margin:0}
+.plan-create .plan-task-photo-picker h3::after{content:" · Opcional";font-weight:400;color:#c0cad6}
 .plan-create .plan-task-photo-preview,.plan-create .plan-task-photo-status{grid-column:1/-1}
 .plan-create .plan-task-photo-preview:has(img[hidden]),.plan-create .plan-task-photo-picker:has(button[hidden]) .plan-task-photo-status{display:none}
-.plan-create .plan-form>button[type=submit]{width:100%;background:#ffda03;color:#151515;font-size:17px;font-weight:750;min-height:46px;border-radius:11px}
+.plan-create .plan-form>button[type=submit]{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;background:linear-gradient(165deg,#ffe65d,#ffda03 65%);color:#121416;box-shadow:inset 0 1px #fff6,0 3px 12px #ffda031c;font-size:17px;font-weight:750;min-height:46px;border-radius:11px}
 @media(max-width:480px){
  .plan-create .plan-create-form{padding:14px}
  .plan-create .plan-create-schedule{gap:7px;grid-template-columns:46% 1fr}
  .plan-create .plan-create-schedule :is(select,.plan-priority-trigger){font-size:13px;padding:5px;grid-template-columns:20px 1fr 14px;gap:3px}
  .plan-create .plan-task-photo-picker:has(button:not([hidden]):last-child) .plan-task-photo-controls{grid-column:1/-1}
 }
+
+.plan-create .plan-dialog-head h2::before{background-color:#ffda0314;background-size:21px;border:1px solid #ffda0336;border-radius:11px;width:37px;height:37px}
+.plan-create .plan-dialog-head h2{margin:0}
+.plan-create .plan-dialog-head button{background:#ffffff0d;border-color:#ffffff29;box-shadow:none}
+.plan-create .plan-dictation-field :is(input,textarea),.plan-create .plan-create-schedule :is(select,.plan-priority-trigger){background-color:#0b12208c;border-color:#ffffff35;box-sizing:border-box;color:white}
+.plan-create .plan-dictation-field .plan-dictation-mic[aria-pressed=false]{background:#ffda0312;border-radius:9px}
+.plan-create .plan-create-schedule select{padding-left:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffda03' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M7 3v4m10-4v4M3 10h18M8 15h3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:9px center;background-size:18px}
+.plan-create select option{background:#17212d;color:#fff}
+.plan-create .plan-form>button[type=submit]::before{content:"";width:17px;height:17px;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat}
+.plan-create :is(button,input,textarea,select):focus-visible{outline:2px solid #ffda03;outline-offset:2px}
+.plan-create button:not(:disabled):hover{filter:brightness(1.15);border-color:#ffda0380}
+.plan-create button:not(:disabled):active{transform:scale(.98)}
+@media(max-width:360px){.plan-create .plan-create-schedule select{padding-left:5px;background-image:none}.plan-create .plan-task-photo-controls button{font-size:12px;gap:5px}}
