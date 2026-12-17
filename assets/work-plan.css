@@ -1754,13 +1754,21 @@ dialog.plan-dialog.plan-create[open]{position:fixed;inset:0;box-sizing:border-bo
 .plan-create .wp-reference button{cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:#f6faff;background:#1723389c;min-height:40px;border:1px solid #ffffff40;padding:6px 12px;border-radius:10px}
 .plan-create .wp-ref-pick button{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;min-height:84px;border:0;background:transparent}
 .plan-create .wp-ref-pick button:hover,.plan-create .wp-ref-pick button:focus-visible{background:#ffffff12;color:#ffda03}
-.plan-create .wp-ref-frame{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;place-items:center;background:#0a102575;border-radius:12px;overflow:hidden}
-.plan-create .wp-ref-frame canvas{display:block;width:auto;height:auto;max-width:100%;max-height:320px;max-height:min(35dvh,320px);user-select:none;-webkit-touch-callout:none}
+
+.plan-create .wp-ref-frame{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);min-width:0;min-height:100px;place-items:center;background:#121722;border-radius:16px;overflow:hidden}
+.plan-create .wp-ref-frame .wp-ref-blur{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(18px) brightness(.55);transform:scale(1.2);pointer-events:none;z-index:-1}
+.plan-create .wp-ref-frame canvas{display:block;width:auto;height:auto;max-height:48vh;max-height:min(50dvh,520px);max-width:100%;user-select:none;-webkit-touch-callout:none}
 .plan-create .wp-ref-frame canvas.drawing{touch-action:none;cursor:crosshair}
-.plan-create .wp-ref-tools button{flex:1}
-.plan-create .wp-ref-tools .wp-ref-mark{color:#ffda03}
-.plan-create .wp-ref-mark[aria-pressed=false]:before{content:'✎';font-size:18px;margin-right:6px}
-.plan-create .wp-ref-mark[aria-pressed=true]{background:#ffda03;color:#151922}
-.plan-create .wp-ref-tools button:disabled{opacity:.5}
-.plan-create .wp-ref-head .wp-ref-remove{background:none;color:#ffb9bf;border:0;min-height:36px;padding:3px 5px}
+.plan-create .wp-ref-frame .wp-ref-tools{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:0;align-items:center;max-width:96%;border:1px solid #ffffff80;background:linear-gradient(130deg,#202127dc,#383a43c4);box-shadow:0 4px 16px #0005,inset 0 1px 1px #ffffff29;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:20px;padding:3px 7px;touch-action:none;user-select:none}
+.plan-create .wp-ref-frame .wp-ref-tools.at-top{top:10px;bottom:auto}
+.plan-create .wp-ref-tools button,.plan-create .wp-ref-head button{background:none;border:0;display:grid;place-items:center;min-width:0;padding:0;width:clamp(46px,14vw,62px);height:46px;color:white}
+.plan-create .wp-ref-tools button:last-child{position:relative;margin-left:5px}
+.plan-create .wp-ref-tools button:last-child:before{content:"";position:absolute;left:-3px;top:9px;bottom:9px;width:1px;background:#ffffff66}
+.plan-create .wp-ref-tools button:is([aria-pressed=true],[aria-expanded=true]),.plan-create .wp-ref-head button[aria-pressed=true]{color:#ffda03}
+.plan-create .wp-ref-tools button:disabled{opacity:.45}
+.plan-create .wp-ref-head h3{margin-right:auto}
+.plan-create .wp-ref-head button{width:36px;height:36px;min-height:36px}
+.plan-create .wp-ref-head button svg{width:20px}
+.plan-create .wp-ref-head .wp-ref-remove{color:#ffb9bf;width:auto;padding:3px 5px}
 .plan-create .wp-ref-status{font-size:13px;color:#eff5ff}
+.plan-create .plan-create-form:has(.wp-ref-frame:not([hidden]))>button[type=submit]{border-radius:999px;min-height:49px;color:#101014;background:#ffda03;font-size:18px;font-weight:750}
