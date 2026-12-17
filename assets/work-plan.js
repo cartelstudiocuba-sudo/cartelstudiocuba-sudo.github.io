@@ -1053,45 +1053,116 @@ function renderHistory(target){
   for(const k of Object.keys(sum))sum[k]+=r[k];
   closed.set(r.week_start,sum);
  }
- if(closed.size){
-  const summary=$('details','','plan-weekly-results');
-  summary.append($('summary','Cierres semanales'));
-  for(const [start,r] of closed){
-   const range=human(start,{day:'numeric',month:'short'})+' – '+human(shift(start,6),{day:'numeric',month:'short',year:'numeric'});
-   summary.append($('p',range+' · '+r.done+' de '+r.total+' completadas ('+Math.round(100*r.done/r.total)+' %) · '+r.carried+' pendientes para la semana siguiente'));
-  }
-  target.append(summary);
+ const head=target.closest('dialog').querySelector('.plan-dialog-head'),close=head.querySelector('.plan-icon');
+ head.querySelector('.ht-tools')?.remove();
+ const svg=paths=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
+ if(!head.querySelector('.ht-logo')){
+  const logo=$('span','','ht-logo');logo.innerHTML=svg('<path d="M3 3v6h6M3 9a9 9 0 1 1 0 6M12 7v5l4 2"/>');
+  head.querySelector('h2').prepend(logo);close.textContent='×';
  }
- const filters=$('div','','plan-history-filters'),search=$('input');search.type='search';search.placeholder='Buscar tarea, cambio o responsable…';search.className='plan-task-search';search.value=historyQuery;
- const info=$('p','Los movimientos nuevos guardan los cambios exactos. Los registros anteriores muestran el último estado disponible.','plan-history-note');
- const result=$('div','','plan-history-list');const feedback=$('p','','plan-muted');feedback.setAttribute('role','status');
- const more=btn('Cargar más','plan-secondary',()=>void fetchEvents(false));more.hidden=true;target.append(filters,search,info,result,feedback,more);
- let offset=0,request=0,timer=null,previousDay='';
- function drawFilters(){
-  filters.replaceChildren();
+ const tools=$('div','','ht-tools'),box=$('label','','ht-search'),search=$('input');
+ box.innerHTML=svg('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>');
+ search.type='search';search.placeholder='Buscar tarea, cambio o responsable';search.setAttribute('aria-label',search.placeholder);search.value=historyQuery;box.append(search);
+ const dateBox=$('label','','ht-date'),month=$('select');
+ dateBox.innerHTML=svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/>');
+ month.setAttribute('aria-label','Mes del movimiento');
+ const now=today(),cap=s=>s[0].toUpperCase()+s.slice(1);
+ month.add(new Option('Todos los meses',''));
+ for(let i=0;i<60;i++){
+  const first=new Date(Date.UTC(+now.slice(0,4),+now.slice(5,7)-1-i,1)).toISOString().slice(0,10);
+  month.add(new Option(cap(human(first,{month:'long',year:first.slice(0,4)===now.slice(0,4)?undefined:'numeric'})),first.slice(0,7)));
+ }
+ month.value=sectionPopup.historyMonth??now.slice(0,7);
+ dateBox.append(month);tools.append(box,dateBox);head.insertBefore(tools,close);
+ const filters=$('div','','ht-filters'),results=$('div','','ht-results'),feedback=$('p','','ht-feedback');
+ feedback.setAttribute('role','status');
+ const more=btn('Cargar más','plan-secondary',()=>fetchPage(false));more.hidden=true;
+ target.append(filters,results,feedback,more);
   const icons={all:'<path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6h.1M3 12h.1M3 18h.1"/>',created:'<path d="M12 5v14M5 12h14"/>',changed:'<path d="M4 7h16l-4-4m4 4-4 4M20 17H4l4-4m-4 4 4 4"/>',done:'<path d="m4 12 5 5L20 6"/>',cancelled:'<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/>',deleted:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>'};
-  for(const [key,label] of [['all','Todos'],['created','Creadas'],['changed','Cambios'],['done','Completadas'],['cancelled','Canceladas'],['deleted','Eliminadas']]){
-   const b=btn('','plan-history-filter',()=>{historyFilter=key;drawFilters();void fetchEvents(true);});b.dataset.kind=key;b.setAttribute('aria-pressed',String(key===historyFilter));
-   const icon=$('span','','plan-history-filter-icon');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg>';
-   b.append(icon,$('span',label));filters.append(b);
+ const kinds={all:'Todos',created:'Creadas',changed:'Cambios',done:'Completadas',cancelled:'Canceladas',deleted:'Eliminadas'};
+ const counts={},buttons={};
+ for(const [key,label] of Object.entries(kinds)){
+  const b=btn('','ht-filter',()=>{historyFilter=key;draw();});
+  b.dataset.kind=key;b.innerHTML=svg(icons[key]);counts[key]=$('span','0');b.append(label,counts[key]);buttons[key]=b;filters.append(b);
+ }
+ const toggle=btn('Cierres','ht-filter ht-closeweeks',()=>{weeks.hidden=!weeks.hidden;toggle.setAttribute('aria-expanded',String(!weeks.hidden))});
+ toggle.setAttribute('aria-expanded','false');toggle.title='Cierres semanales';filters.append(toggle);
+ const weeks=$('section','','ht-weeks');weeks.hidden=true;weeks.append($('strong','Cierres semanales'));filters.after(weeks);
+ if(!closed.size)weeks.append($('p','Todavía no hay cierres semanales.'));
+ for(const [start,r] of closed){
+  const range=human(start,{day:'numeric',month:'short'})+' – '+human(shift(start,6),{day:'numeric',month:'short',year:'numeric'});
+  weeks.append($('p',range+' · '+r.done+' de '+r.total+' completadas ('+(r.total?Math.round(100*r.done/r.total):0)+' %) · '+r.carried+' pendientes para la semana siguiente'));
+ }
+ const clock=new Intl.DateTimeFormat('es-CU',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'America/Havana'});
+ const calendar=new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/Havana'});
+ function classify(e){
+  if(e.event==='deleted')return 'deleted';
+  if(e.event==='created')return 'created';
+  const state=e.changes?.status?.after??e.snapshot_status;
+  if((e.changes?.status||e.event==='baseline')&&['done','cancelled','deleted'].includes(state))return state;
+  return 'changed';
+ }
+ function appendEvent({e,when,kind},group){
+  const row=$('div','','ht-row'),time=$('time',clock.format(when)),card=$('details','','ht-card'),summary=$('summary');
+  time.dateTime=when.toISOString();row.dataset.kind=kind;
+  const action=historyEventTitle(e);
+  const tag=e.event==='baseline'?'Registro previo':({created:'Creada',done:'Completada',deleted:'Eliminada',cancelled:'Cancelada'})[kind]||
+   (action==='Fecha de tarea modificada'?'Cambio de fecha':action==='Prioridad modificada'?'Prioridad':action==='Responsable cambiado'?'Responsable':'Cambio');
+  summary.innerHTML=svg(icons[kind]);summary.append($('strong',e.title||'Sin título'),$('span',e.actor_name||'Sistema','ht-actor'),$('b',tag,'ht-tag'),$('i','','ht-arrow'));
+  const body=$('div','','ht-detail');body.append($('strong',action));
+  if(e.worker_name)body.append($('p','Responsable · '+e.worker_name));
+  if(e.event==='baseline')body.append($('p','Este registro muestra el último estado disponible.'));
+  for(const [key,change] of Object.entries(e.changes||{})){
+   const line=$('div','','plan-history-change');
+   line.append($('strong',historyFields[key]||key),$('span',(Object.hasOwn(change,'before')?historyValue(key,change.before)+' → ':'')+historyValue(key,change.after)));body.append(line);
   }
+  card.append(summary,body);row.append(time,card);group.append(row);
  }
- function appendEvent(event){
-  const when=new Date(event.occurred_at),day=new Intl.DateTimeFormat('es-CU',{dateStyle:'long',timeZone:'America/Havana'}).format(when);
-  if(day!==previousDay){result.append($('h3',day,'plan-history-day'));previousDay=day;}
-  const card=$('article','','plan-history-event'),mark=$('span',event.event==='created'?'＋':event.snapshot_status==='deleted'?'×':event.snapshot_status==='done'?'✓':'↻','plan-history-icon');mark.dataset.kind=event.snapshot_status;
-  const body=$('div','','plan-history-body'),top=$('div','','plan-history-top');top.append($('strong',historyEventTitle(event)),$('time',new Intl.DateTimeFormat('es-CU',{hour:'2-digit',minute:'2-digit',timeZone:'America/Havana'}).format(when)));body.append(top,$('h4',event.title),$('small',event.actor_name+(person?'':' · '+event.worker_name),'plan-muted'));
-  const details=$('details','','plan-history-details');details.append($('summary','Ver detalles'));
-  for(const [key,change] of Object.entries(event.changes||{})){const row=$('div','','plan-history-change');row.append($('strong',historyFields[key]||key),$('span',(Object.hasOwn(change,'before')?historyValue(key,change.before)+' → ':'')+historyValue(key,change.after)));details.append(row);}
-  if(details.childElementCount>1)body.append(details);card.append(mark,body);result.append(card);
+ let records=[],offset=0,request=0,timer,hasMore=false;
+ function draw(){
+  const rows=records.filter(r=>r.day.startsWith(month.value));
+  for(const key in buttons){
+   counts[key].textContent=String(key==='all'?rows.length:rows.filter(r=>r.kind===key).length)+(hasMore?'+':'');
+   buttons[key].setAttribute('aria-pressed',String(historyFilter===key));
+  }
+  results.replaceChildren();
+  const groups=new Map();
+  for(const row of rows){
+   if(historyFilter!=='all'&&historyFilter!==row.kind)continue;
+   if(!groups.has(row.day))groups.set(row.day,[]);
+   groups.get(row.day).push(row);
+  }
+  for(const [day,items] of groups){
+   const title=$('h3',cap(human(day,{weekday:'long',day:'numeric',month:'long',year:day.slice(0,4)===now.slice(0,4)?undefined:'numeric'})));
+   title.append($('small',items.length===1?'1 movimiento':items.length+' movimientos'));
+   const group=$('section','','ht-group');group.append(title);items.forEach(r=>appendEvent(r,group));results.append(group);
+  }
+  feedback.textContent=hasMore?'Los contadores incluyen los movimientos cargados.':groups.size?'':'No hay movimientos con estos filtros.';
+  more.hidden=!hasMore;
  }
- async function fetchEvents(reset){
-  if(!result.isConnected)return;const token=++request;if(reset){offset=0;previousDay='';result.replaceChildren();}more.hidden=true;feedback.textContent='Cargando movimientos…';
-  try{const events=await rpc('work_plan_history',{p_week:null,p_worker:person||null,p_kind:historyFilter,p_search:historyQuery,p_offset:offset});if(token!==request||!result.isConnected)return;
-   const page=(events||[]).slice(0,100);page.forEach(appendEvent);offset+=page.length;more.hidden=events.length<=100;feedback.textContent=offset?offset+' movimientos mostrados':'No hay movimientos con estos filtros.';
-  }catch(e){if(token===request&&result.isConnected){feedback.textContent=e.message||'No se pudo consultar el historial.';more.hidden=false;}}
+ async function fetchPage(reset){
+  const token=++request;
+  if(reset){records=[];offset=0;hasMore=false;draw();}
+  more.hidden=true;feedback.textContent='Cargando movimientos…';
+  try{
+   do{
+    const page=await rpc('work_plan_history',{p_week:null,p_worker:person||null,p_kind:'all',p_search:historyQuery,p_offset:offset})||[];
+    if(token!==request||!results.isConnected)return;
+    for(const e of page.slice(0,100)){
+     const when=new Date(e.occurred_at),parts=calendar.formatToParts(when);
+     const day=['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
+     records.push({e,when,day,kind:classify(e)});offset++;
+    }
+    const last=records.at(-1)?.day.slice(0,7);
+    hasMore=page.length>100&&(!month.value||last>=month.value);
+    if(!month.value||last<=month.value)break;
+   }while(hasMore);
+   draw();
+  }catch(e){if(token===request){feedback.textContent=e.message||'No se pudo consultar el historial.';more.hidden=false;}}
  }
- search.oninput=()=>{historyQuery=search.value.trim();clearTimeout(timer);timer=setTimeout(()=>void fetchEvents(true),250);};drawFilters();void fetchEvents(true);
+ month.onchange=()=>{sectionPopup.historyMonth=month.value;clearTimeout(timer);fetchPage(true)};
+ search.oninput=()=>{historyQuery=search.value.trim();request++;clearTimeout(timer);timer=setTimeout(()=>fetchPage(true),250)};
+ fetchPage(true);
 }
 function filteredTasks(rows,key){return rows.filter(t=>key==='all'?!['cancelled','deleted'].includes(t.status):Object.hasOwn(rank,key)?!['cancelled','deleted'].includes(t.status)&&t.priority===key:t.status===key).sort((a,b)=>(a.scheduled_on||'9999').localeCompare(b.scheduled_on||'9999')||rank[a.priority]-rank[b.priority]||String(a.created_at||'').localeCompare(String(b.created_at||'')));}
 function taskDialog(title,cls){
