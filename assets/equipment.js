@@ -2275,14 +2275,14 @@ function ordersView(){
  #content .po .po-nav button[aria-pressed=true]{color:#ffda03;border-color:currentColor}
  #content .po-nav span{border-radius:12px;background:#ffffff15;font-size:11px;padding:2px 6px}
  #content .po .po-tools button{border-radius:13px;background:#ffffff10;border:1px solid #ffffff20;width:40px;padding:0;color:white}
- #content .po :is(.po-tools,.po-panel,.po-note) button{
+ #content .po :is(.po-tools,.po-panel) button{
   background:rgba(10,19,30,.32)!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:12px!important;
   box-shadow:none!important;text-shadow:none!important;transform:none!important;filter:none!important;appearance:none;
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:background-color .16s,border-color .16s!important
  }
- #content .po :is(.po-tools,.po-panel,.po-note) button:is(:hover,:active,[aria-expanded=true],.filtered){background:rgba(255,255,255,.16)!important;border-color:#ffffff73!important}
- #content .po :is(.po-tools,.po-panel,.po-note) button:focus-visible{outline:2px solid white;outline-offset:2px}
- #content .po :is(.po-tools,.po-panel,.po-note) button::before,#content .po :is(.po-tools,.po-panel,.po-note) button::after{content:none!important}
+ #content .po :is(.po-tools,.po-panel) button:is(:hover,:active,[aria-expanded=true],.filtered){background:rgba(255,255,255,.16)!important;border-color:#ffffff73!important}
+ #content .po :is(.po-tools,.po-panel) button:focus-visible{outline:2px solid white;outline-offset:2px}
+ #content .po :is(.po-tools,.po-panel) button::before,#content .po :is(.po-tools,.po-panel) button::after{content:none!important}
  #content .po-tools input,#content .po-panel :is(input,select){width:100%;min-width:0;height:40px;min-height:40px;border-radius:12px;font-size:14px;background:rgba(10,19,30,.32)!important;color:white;border:1px solid #ffffff26;padding:0 10px;color-scheme:dark}
  #content .po-tools input{width:225px;flex:1}
  #content .po-panel{display:flex;gap:9px;align-items:end;flex-wrap:wrap;background:linear-gradient(115deg,#ffffff12,#ffffff03),rgba(12,20,31,.32)!important;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);padding:12px;border-radius:16px;border:1px solid #ffffff35;box-shadow:inset 0 1px #ffffff14,0 5px 16px #0001}
@@ -2292,32 +2292,25 @@ function ordersView(){
  #content .po .equipment-order-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
  #content .po h3{font-size:17px;margin:0}
  #content .po .muted{font-size:13px;margin:4px 0;color:#c4ced9}
- #content .po .po-note{padding:10px 14px;border-radius:12px;background:#39321e;color:#ffe477;font-size:13px;display:flex;align-items:center;justify-content:space-between}
  #content .po summary{font-size:13px}
  #content .po details{min-width:0;overflow:auto}
  #content .po button:hover{filter:brightness(1.16)}
  @media(max-width:860px){#content .po-nav,#content .po-tools{width:100%}#content .po .po-nav button{flex:1;padding:0 2px;font-size:clamp(10px,3.05vw,13px);gap:3px}#content .po-nav span{padding:2px 4px;font-size:10px}#content .po-tools input{width:0;font-size:16px}#content .po-panel label{flex-basis:42%}}
  `);
  let group=['returns','overdue','delivered'].includes(status)?1:['history','returned','cancelled'].includes(status)?2:0;
- let state=['requested','preparing','overdue','returned','cancelled'].includes(status)?status:'',date='',demo=false;
+ let state=['requested','preparing','overdue','returned','cancelled'].includes(status)?status:'',date='';
  const bucket=o=>pendingReturn(o)>0?1:['returned','cancelled','delivered'].includes(o.status)?2:0;
  const shortDay=d=>d?new Date(d+'T12:00:00').toLocaleDateString('es',{day:'numeric',month:'short',...(d.slice(0,4)!==today().slice(0,4)?{year:'numeric'}:{})}):'Sin fecha';
- const sample=['Sesión · Luna','Videoclip · Brisa','Entrevista · Alba'].map((project,i)=>({
-  project,responsible:['Alejandra','Carlos','María'][i],requested_on:today(),due_on:today(),status:['requested','delivered','returned'][i],
-  lines:[{name:['Cámara principal','Trípode','Micrófono'][i],category:['Cámara','Medios','Sonido'][i],requested:1,delivered:i?1:0,returned:i===2?1:0}]
- }));
  const query=searchInput('Buscar pedido…',draw);
  const icon=(title,path,fn,cls='')=>{const el=b('',cls,fn);el.title=title;el.setAttribute('aria-label',title);el.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';return el;};
  const filters=icon('Filtros y vista','M3 7h4m4 0h10M3 17h10m4 0h4M7 4v6m10 4v6',()=>toggle('filters'));
  
  const plus=icon('Nueva solicitud','M12 4v16M4 12h16',()=>editOrder(),'po-plus');
  tools.append(query,filters);if(canOrder())tools.append(plus);
- const note=n('div',null,'po-note');note.append(n('span','Ejemplos · Sin efecto en el inventario'),b('Salir','',()=>switchDemo(false)));
- bar.append(nav,tools);wrap.append(style,bar,panel,note,results);content.append(wrap);
+ bar.append(nav,tools);wrap.append(style,bar,panel,results);content.append(wrap);
  const labels=['Solicitudes','Salidas activas','Historial'];
  const buttons=labels.map((label,i)=>{const el=b(label,'',()=>{group=i;state='';status=['pending','returns','history'][group];toggle('');draw();});el.append(n('span'));nav.append(el);return el;});
  function reset(){status=['pending','returns','history'][group];state=date=search=orderCategory=query.value='';orderSort='recent';}
- function switchDemo(on){demo=on;reset();group=0;status='pending';toggle('');draw();}
  function toggle(key){
   key=key&&panel.dataset.key===key?'':key;panel.dataset.key=key;panel.hidden=!key;panel.replaceChildren();
   filters.setAttribute('aria-expanded',String(key==='filters'));  if(!key)return;
@@ -2327,29 +2320,27 @@ function ordersView(){
   fieldFor('Categoría',select([['','Todas'],...categories.map(c=>[c,c])],orderCategory,v=>{orderCategory=v;draw();}));
   fieldFor('Orden',select([['recent','Más recientes'],['oldest','Más antiguos'],['due','Devolución'],['name','Proyecto A–Z']],orderSort,v=>{orderSort=v;draw();}));
   fieldFor('Vista',select([['list','Lista'],['cards','Tarjetas']],orderView,v=>{orderView=v;draw();}));
-  if(!demo)panel.append(b('Ver ejemplos','',()=>switchDemo(true)));
   panel.append(b('Limpiar','',()=>{reset();toggle('');draw();}),b('Listo','primary',()=>toggle('')));
  }
  wrap.addEventListener('keydown',e=>{if(e.key==='Escape')toggle('');});
  toggle('');
  function draw(){
-  const source=demo?sample:data.orders;
+  const source=data.orders;
   buttons.forEach((el,i)=>{el.lastChild.textContent=source.filter(o=>bucket(o)===i).length;el.setAttribute('aria-pressed',String(group===i));});
-  note.hidden=!demo;plus.hidden=demo;filters.classList.toggle('filtered',!!(date||state||orderCategory));
+  filters.classList.toggle('filtered',!!(date||state||orderCategory));
   results.replaceChildren();results.classList.toggle('equipment-order-list',orderView==='list');
   const orders=source.filter(o=>{
    if(bucket(o)!==group||(date&&date!==o.requested_on))return false;
    const late=!!o.due_on&&o.due_on<today();
    const matchesStatus=!state||(state==='overdue'?late:state==='current'?!late:o.status===state);
-   const items=demo?o.lines:o.lines.map(l=>item(l.item_id)).filter(Boolean);
+   const items=o.lines.map(l=>item(l.item_id)).filter(Boolean);
    return matchesStatus&&groupingMatches({category:orderCategory,query:search},[o.project,o.responsible,...(o.kits||[]).map(k=>k.name)],items);
   }).sort((a,b)=>orderSort==='name'?String(a.project).localeCompare(String(b.project),'es'):orderSort==='due'?String(a.due_on||'9999').localeCompare(String(b.due_on||'9999')):orderSort==='oldest'?String(a.requested_on).localeCompare(String(b.requested_on)):String(b.requested_on).localeCompare(String(a.requested_on)));
   for(const o of orders){
    const card=n('article',null,'card equipment-order-card'),title=n('div',null,'equipment-order-heading'),copy=n('div');
    copy.append(n('h3',o.project),n('p',o.responsible+' · '+shortDay(o.requested_on)+(o.due_on&&o.due_on!==o.requested_on?' → '+shortDay(o.due_on):''),'muted'));if(o.kits?.length)copy.append(n('p','Kits: '+o.kits.map(k=>k.name).join(' · '),'muted'));title.append(copy,badge(orderNames[o.status]));card.append(title);
-   const details=table(['Equipo','Solicitado','Entregado','Devuelto'],o.lines.map(l=>[(demo?l.name:item(l.item_id)?.name)||'—',l.requested,l.delivered,l.returned]));
+   const details=table(['Equipo','Solicitado','Entregado','Devuelto'],o.lines.map(l=>[item(l.item_id)?.name||'—',l.requested,l.delivered,l.returned]));
    if(orderView==='list'){const expand=n('details');expand.append(n('summary','Ver detalle · '+o.lines.length+(o.lines.length===1?' referencia':' referencias')),details);card.append(expand);}else card.append(details);
-   if(demo){results.append(card);continue;}
    const actions=n('div',null,'actions');
    if(manage()&&o.status==='requested')actions.append(b('Preparar y reservar','primary',()=>simpleAction('prepare',o.id)));
    if(manage()&&['requested','preparing'].includes(o.status)&&o.lines.every(l=>l.delivered===0))actions.append(b('Cancelar pedido','',()=>{if(confirm('¿Cancelar este pedido?'))simpleAction('cancel_order',o.id);}));
