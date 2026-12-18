@@ -790,9 +790,9 @@ function markEquipmentValidation(target,message){
   target.setAttribute('aria-describedby',[target.getAttribute('aria-describedby'),feedback.id].filter(Boolean).join(' '));
   target.after(feedback);
 }
-function startEquipmentWizard(root,sections,validateExtra){
-  const labels=['Categoría e identificación','Ubicación y kit'];
-  const descriptions=['Selecciona la categoría y completa la información del equipo.','Indica letra o número, agrupación física, kit y ubicación.'];
+function startEquipmentWizard(root,sections,validateExtra,config={}){
+  const labels=config.labels||['Categoría e identificación','Ubicación y kit'];
+  const descriptions=config.descriptions||['Selecciona la categoría y completa la información del equipo.','Indica letra o número, agrupación física, kit y ubicación.'];
   const progress=n('div',null,'equipment-wizard-progress'),caption=n('p',null,'equipment-wizard-description'),footer=form.querySelector('footer');
   const back=b('‹ Anterior','equipment-wizard-back',()=>show(step-1)),next=b('Continuar ›','primary equipment-wizard-next',()=>advance());
   const indicators=labels.map((label,index)=>{const chip=b('','equipment-wizard-step',()=>{if(index<step)show(index);else if(index>step)advance();});chip.append(n('span',String(index+1)),n('small',label));progress.append(chip);return chip;});
@@ -2206,9 +2206,60 @@ function editOrder(initialKit,direct=false){
  function manualLines(){return [...lines.children].map(row=>({item_id:row.querySelector('[name=order_item]').value,quantity:Number(row.querySelector('input[type=number]').value)})).filter(x=>x.item_id);}
  function expanded(){const totals=new Map();for(const x of manualLines())totals.set(x.item_id,(totals.get(x.item_id)||0)+x.quantity);for(const id of chosen){const kit=(data.kits||[]).find(k=>k.id===id);if(kit)for(const {p,quantity} of kitContents(kit))totals.set(p.id,(totals.get(p.id)||0)+quantity);}return [...totals].sort(([a],[b])=>a.localeCompare(b)).map(([item_id,quantity])=>({item_id,quantity}));}
  function drawPreview(){preview.replaceChildren(n('h3',direct?'Equipos de la salida':'Contenido del pedido'));const rows=expanded();if(direct)verified.checked=false;if(rows.length)preview.append(table(['Equipo','Cantidad','Disponible','Estado',...(direct?['Recibe / especialidad']:[])],rows.map(x=>{const p=item(x.item_id),label=n('div',null,'equipment-order-condition-copy');label.append(n('strong',p?.name||'Equipo'));const note=equipmentConditionNote(p);if(note){const details=n('details');details.append(n('summary',equipmentHistoryLabel(p)||'Observaciones de estado'),note);label.append(details);}const cells=[label,x.quantity,available(p),x.quantity<=available(p)?'Disponible':'Insuficiente'];if(direct){const receiver=n('input');receiver.placeholder='Responsable general';receiver.value=receivers.get(x.item_id)||'';receiver.oninput=()=>receivers.set(x.item_id,receiver.value);cells.push(receiver);}return cells;})));else preview.append(n('p','Selecciona un kit o equipo.','muted'));}
- for(const k of data.kits||[]){const label=n('label',null,'kit-order-option'),check=n('input');check.type='checkbox';check.checked=chosen.has(k.id);check.onchange=()=>{if(check.checked)chosen.add(k.id);else chosen.delete(k.id);drawPreview();};label.append(check,n('span',k.name+' · '+kitContents(k).length+' referencias'));kitList.append(label);}
+ for(const k of data.kits||[]){const label=n('label',null,'kit-order-option'),check=n('input');check.type='checkbox';check.checked=chosen.has(k.id);check.onchange=()=>{if(check.checked)chosen.add(k.id);else chosen.delete(k.id);drawPreview();};label.append(check,n('span',k.name+' · '+kitContents(k).length+(kitContents(k).length===1?' referencia':' referencias')));kitList.append(label);}
  function add(){const row=n('div',null,'ops-order-line'),slot=n('div'),qty=n('input');equipmentChoice(slot,'Equipo','order_item','',[['','Seleccionar equipo'],...data.items.filter(p=>p.retired<p.quantity).map(p=>[p.id,p.name+' · '+available(p)+' disponibles'])],drawPreview);qty.type='number';qty.min=1;qty.step=1;qty.required=true;qty.value=1;qty.setAttribute('aria-label','Cantidad');qty.oninput=drawPreview;row.append(slot,qty,b('×','',()=>{row.remove();drawPreview();}));lines.append(row);drawPreview();}
  wrap.append(n('h3','Kits operativos'),kitList,n('h3','Equipos adicionales'),lines,b('＋ Agregar equipo','',add),preview);root.append(wrap);if(direct){const check=n('label',null,'ops-check wide');check.append(verified,n('span','Confirmo que comprobé cantidades, accesorios, estado y funcionamiento con quienes reciben los medios.'));root.append(check);field(root,'Observaciones de entrega','notes','','textarea',{wide:true});$('save').textContent='Registrar salida';}drawPreview();
+ if(direct)return;
+ const info=n('section',null,'wide po-info'),review=n('section',null,'wide po-review'),summary=n('p'),find=n('input'),count=n('p',null,'muted');
+ info.append(...[...root.children].filter(x=>x!==wrap));
+ review.append(summary,preview);
+ find.type='search';find.placeholder='Buscar un kit…';find.setAttribute('aria-label','Buscar un kit');
+ const options=[...kitList.children];
+ function narrow(){
+  const matches=options.filter(el=>normalize(el.textContent).includes(normalize(find.value.trim())));
+  const limit=Number(find.dataset.limit||4);
+  options.forEach(el=>el.hidden=true);
+  matches.slice(0,limit).forEach(el=>el.hidden=false);
+  count.textContent=chosen.size+(chosen.size===1?' kit seleccionado · ':' kits seleccionados · ')+matches.length+' resultados';
+  if(matches.length>limit)count.append(b('Ver más','',()=>{find.dataset.limit=limit+4;narrow();}));
+ }
+ find.oninput=()=>{find.dataset.limit=4;narrow();};kitList.addEventListener('change',narrow);
+ wrap.classList.add('po-pick');kitList.before(find);kitList.after(count);narrow();
+ const style=n('style',`
+ #editor:has(.po-info){width:min(540px,94vw)!important;max-height:92dvh!important;overflow:auto;background:linear-gradient(140deg,#ffffff12,transparent),rgba(13,21,32,.69)!important;backdrop-filter:blur(26px) saturate(145%);-webkit-backdrop-filter:blur(26px) saturate(145%);border:1px solid #ffffff38!important;border-radius:22px!important;color:white}
+ #editor:has(.po-info) :is(#form,#fields,.dialog-head,footer){background:transparent!important}
+ #editor:has(.po-info) [hidden]{display:none!important}
+ #editor:has(.po-info) .equipment-wizard-progress{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px}
+ #editor:has(.po-info) .equipment-wizard-step{padding:6px 3px!important;min-width:0;gap:5px;justify-content:center}
+ #editor:has(.po-info) .equipment-wizard-step small{font-size:12px!important}
+ #editor:has(.po-info) #fields{display:block!important;max-height:49dvh;overflow:auto}
+ #editor .po-info{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+ #editor .po-info label{min-width:0}
+ #editor .po-info label:nth-child(-n+2){grid-column:1/-1}
+ #editor:has(.po-info) input:not([type=checkbox]){min-width:0;width:100%;background:#0003!important;border:1px solid #ffffff36!important;border-radius:12px!important;color:white;color-scheme:dark}
+ #editor .po-pick .kit-order-options{grid-template-columns:1fr!important;gap:6px;margin-top:10px}
+ #editor .po-pick .kit-order-option{background:#ffffff0d;border:1px solid #ffffff22;border-radius:12px;padding:10px;cursor:pointer}
+ #editor .po-pick .kit-order-option:has(:checked){background:#ffda0318;border-color:#ffda0388}
+ #editor .po-pick input{accent-color:#ffda03}
+ #editor .po-pick p{display:flex;align-items:center;justify-content:space-between}
+ #editor .po-review{overflow-wrap:anywhere;overflow:auto}
+ #editor:has(.po-info) footer{flex-wrap:wrap;gap:6px}
+ @media(max-width:440px){#editor:has(.po-info) footer button{padding:8px;font-size:12px}#editor .po-info{grid-template-columns:1fr}#editor:has(.po-info) .equipment-wizard-step{flex-direction:column}}
+ `);
+ root.replaceChildren(style,info,wrap,review);
+ $('save').textContent='Crear pedido';
+ activeEquipmentWizard=startEquipmentWizard(root,[info,wrap,review],index=>{
+  if(index===0){
+   const v=values();
+   if(v.due_on&&v.due_on<v.requested_on)throw Error('La devolución debe ser igual o posterior a la fecha del pedido.');
+   summary.textContent=[v.project,v.responsible,v.requested_on,v.due_on].filter(Boolean).join(' · ');
+  }
+  if(index===1){
+   if(manualLines().length!==lines.children.length)throw Error('Selecciona un equipo en cada fila o elimina las filas vacías.');
+   if(!expanded().length)throw Error('Selecciona un kit o agrega un equipo.');
+   drawPreview();
+  }
+ },{labels:['Proyecto','Equipos','Resumen'],descriptions:['Completa los datos de la producción.','Elige kits o agrega equipos individuales.','Revisa las cantidades antes de crear el pedido.']});
 }
 let orderCategory='',orderSort='recent',orderView='list';
 function ordersView(){
@@ -2226,11 +2277,11 @@ function ordersView(){
  #content .po .po-tools button{border-radius:13px;background:#ffffff10;border:1px solid #ffffff20;width:40px;padding:0;color:white}
  #content .po .po-tools .po-plus{background:#ffda03;color:#101217}
  #content .po .po-tools button[aria-expanded=true],#content .po .po-tools button.filtered{color:#ffda03;background:#353126}
- #content .po-tools input,#content .po-panel :is(input,select){width:100%;min-width:0;height:40px;min-height:40px;border-radius:12px;font-size:14px;background:#15191ec9;color:white;border:1px solid #ffffff26;padding:0 10px;color-scheme:dark}
+ #content .po-tools input,#content .po-panel :is(input,select){width:100%;min-width:0;height:40px;min-height:40px;border-radius:12px;font-size:14px;background:rgba(10,19,30,.32)!important;color:white;border:1px solid #ffffff26;padding:0 10px;color-scheme:dark}
  #content .po-tools input{width:225px;flex:1}
- #content .po-panel{display:flex;gap:9px;align-items:end;flex-wrap:wrap;background:#131921d9;padding:12px;border-radius:16px;border:1px solid #ffffff20}
+ #content .po-panel{display:flex;gap:9px;align-items:end;flex-wrap:wrap;background:linear-gradient(115deg,#ffffff12,#ffffff03),rgba(12,20,31,.32)!important;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);padding:12px;border-radius:16px;border:1px solid #ffffff35;box-shadow:inset 0 1px #ffffff14,0 5px 16px #0001}
  #content .po-panel label{flex:1 1 135px;font-size:12px;display:grid;gap:5px;color:#ced6df;min-width:0}
- #content .po-panel button{font-size:13px;min-height:40px}
+ #content .po-panel select option{background:#1b2532;color:white}#content .po-panel button{font-size:13px;min-height:40px}
  #content .po .equipment-order-card{padding:14px 16px;background:linear-gradient(115deg,#29313ad9,#161b24db);border-radius:18px;border:1px solid #ffffff21;backdrop-filter:blur(16px);overflow-wrap:anywhere}
  #content .po .equipment-order-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
  #content .po h3{font-size:17px;margin:0}
@@ -2252,9 +2303,9 @@ function ordersView(){
  const query=searchInput('Buscar pedido…',draw);
  const icon=(title,path,fn,cls='')=>{const el=b('',cls,fn);el.title=title;el.setAttribute('aria-label',title);el.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';return el;};
  const filters=icon('Filtros y vista','M3 7h4m4 0h10M3 17h10m4 0h4M7 4v6m10 4v6',()=>toggle('filters'));
- const more=icon('Más opciones','M5 12h.5m6 0h.5m6 0h.5',()=>toggle('more'));
+ 
  const plus=icon('Nueva solicitud','M12 4v16M4 12h16',()=>editOrder(),'po-plus');
- tools.append(query,filters,more);if(canOrder())tools.append(plus);
+ tools.append(query,filters);if(canOrder())tools.append(plus);
  const note=n('div',null,'po-note');note.append(n('span','Ejemplos · Sin efecto en el inventario'),b('Salir','',()=>switchDemo(false)));
  bar.append(nav,tools);wrap.append(style,bar,panel,note,results);content.append(wrap);
  const labels=['Solicitudes','Salidas activas','Historial'];
@@ -2263,19 +2314,14 @@ function ordersView(){
  function switchDemo(on){demo=on;reset();group=0;status='pending';toggle('');draw();}
  function toggle(key){
   key=key&&panel.dataset.key===key?'':key;panel.dataset.key=key;panel.hidden=!key;panel.replaceChildren();
-  filters.setAttribute('aria-expanded',String(key==='filters'));more.setAttribute('aria-expanded',String(key==='more'));
-  if(key==='more'){
-   if(!demo&&canOrder())panel.append(b('Nueva solicitud','',()=>editOrder()));
-   if(!demo&&manage()){const share=b('Compartir formulario · Próximamente','',null);share.disabled=true;panel.append(share);}
-   panel.append(b(demo?'Salir de ejemplos':'Ver ejemplos','',()=>switchDemo(!demo)));return;
-  }
-  if(!key)return;
+  filters.setAttribute('aria-expanded',String(key==='filters'));  if(!key)return;
   function fieldFor(label,el){const row=n('label',label);row.append(el);panel.append(row);}
   const day=n('input');day.type='date';day.value=date;day.onchange=()=>{date=day.value;draw();};fieldFor('Fecha del pedido',day);
   fieldFor('Estado',select([['','Todos'],...[[['requested','Solicitado'],['preparing','En preparación']],[['overdue','Vencidas'],['current','En plazo']],[['returned','Devuelto'],['cancelled','Cancelado']]][group]],state,v=>{state=v;status=['pending','returns','history'][group];draw();}));
   fieldFor('Categoría',select([['','Todas'],...categories.map(c=>[c,c])],orderCategory,v=>{orderCategory=v;draw();}));
   fieldFor('Orden',select([['recent','Más recientes'],['oldest','Más antiguos'],['due','Devolución'],['name','Proyecto A–Z']],orderSort,v=>{orderSort=v;draw();}));
   fieldFor('Vista',select([['list','Lista'],['cards','Tarjetas']],orderView,v=>{orderView=v;draw();}));
+  if(!demo)panel.append(b('Ver ejemplos','',()=>switchDemo(true)));
   panel.append(b('Limpiar','',()=>{reset();toggle('');draw();}),b('Listo','primary',()=>toggle('')));
  }
  wrap.addEventListener('keydown',e=>{if(e.key==='Escape')toggle('');});
