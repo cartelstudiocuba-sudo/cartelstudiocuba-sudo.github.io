@@ -2275,8 +2275,14 @@ function ordersView(){
  #content .po .po-nav button[aria-pressed=true]{color:#ffda03;border-color:currentColor}
  #content .po-nav span{border-radius:12px;background:#ffffff15;font-size:11px;padding:2px 6px}
  #content .po .po-tools button{border-radius:13px;background:#ffffff10;border:1px solid #ffffff20;width:40px;padding:0;color:white}
- #content .po .po-tools .po-plus{background:#ffda03;color:#101217}
- #content .po .po-tools button[aria-expanded=true],#content .po .po-tools button.filtered{color:#ffda03;background:#353126}
+ #content .po :is(.po-tools,.po-panel,.po-note) button{
+  background:rgba(10,19,30,.32)!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:12px!important;
+  box-shadow:none!important;text-shadow:none!important;transform:none!important;filter:none!important;appearance:none;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:background-color .16s,border-color .16s!important
+ }
+ #content .po :is(.po-tools,.po-panel,.po-note) button:is(:hover,:active,[aria-expanded=true],.filtered){background:rgba(255,255,255,.16)!important;border-color:#ffffff73!important}
+ #content .po :is(.po-tools,.po-panel,.po-note) button:focus-visible{outline:2px solid white;outline-offset:2px}
+ #content .po :is(.po-tools,.po-panel,.po-note) button::before,#content .po :is(.po-tools,.po-panel,.po-note) button::after{content:none!important}
  #content .po-tools input,#content .po-panel :is(input,select){width:100%;min-width:0;height:40px;min-height:40px;border-radius:12px;font-size:14px;background:rgba(10,19,30,.32)!important;color:white;border:1px solid #ffffff26;padding:0 10px;color-scheme:dark}
  #content .po-tools input{width:225px;flex:1}
  #content .po-panel{display:flex;gap:9px;align-items:end;flex-wrap:wrap;background:linear-gradient(115deg,#ffffff12,#ffffff03),rgba(12,20,31,.32)!important;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);padding:12px;border-radius:16px;border:1px solid #ffffff35;box-shadow:inset 0 1px #ffffff14,0 5px 16px #0001}
