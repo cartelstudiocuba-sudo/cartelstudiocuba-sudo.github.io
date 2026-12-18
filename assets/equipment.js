@@ -2320,7 +2320,7 @@ function ordersView(){
   fieldFor('Categoría',select([['','Todas'],...categories.map(c=>[c,c])],orderCategory,v=>{orderCategory=v;draw();}));
   fieldFor('Orden',select([['recent','Más recientes'],['oldest','Más antiguos'],['due','Devolución'],['name','Proyecto A–Z']],orderSort,v=>{orderSort=v;draw();}));
   fieldFor('Vista',select([['list','Lista'],['cards','Tarjetas']],orderView,v=>{orderView=v;draw();}));
-  panel.append(b('Limpiar','',()=>{reset();toggle('');draw();}),b('Listo','primary',()=>toggle('')));
+  panel.append(b('Limpiar','',()=>{reset();toggle('');draw();}));
  }
  wrap.addEventListener('keydown',e=>{if(e.key==='Escape')toggle('');});
  toggle('');
