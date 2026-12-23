@@ -6,6 +6,9 @@
   const tabs = {resumen:'Resumen',pendientes:'Pendientes',accesorios:'Accesorios',asignacion:'Asignación',tecnica:'Ficha técnica',recepcion:'Recepción',documentos:'Documentos',inspecciones:'Inspecciones'};
   const states = ['Pendiente de revisión','Operativo','En taller','Detenido'];
   const paths = {
+    expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+    shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6',
+    tasks:'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 13l3 3 5-5',
     truck:'M2 5h12v12H7m-4 0H2V5m12 4h4l4 5v3h-2m-4 0h-2M5 15a2 2 0 1 0 .001 4A2 2 0 0 0 5 15m13 0a2 2 0 1 0 .001 4A2 2 0 0 0 18 15',
     plus:'M12 5v14M5 12h14',close:'m6 6 12 12M6 18 18 6',back:'m14 6-6 6 6 6',next:'m10 6 6 6-6 6',
     edit:'M3 21l4-1L21 6l-3-3L4 17zM15 6l3 3',
@@ -173,7 +176,7 @@
       photos=media;history=entries;
       drawHero();
       $('tabs').replaceChildren(...Object.entries(tabs).map(([key,label])=>{
-        const symbol={resumen:'grid',pendientes:'alert',accesorios:'key',asignacion:'person',tecnica:'bolt',recepcion:'truck',documentos:'file',inspecciones:'check'}[key];
+        const symbol={resumen:'grid',pendientes:'tasks',accesorios:'key',asignacion:'person',tecnica:'bolt',recepcion:'truck',documentos:'file',inspecciones:'check'}[key];
         const b=button(label,()=>switchTab(key),symbol);
         b.setAttribute('aria-label',label);
         b.append(el('span','compact',{resumen:'Resumen',pendientes:'Pendientes',accesorios:'Accesorios',asignacion:'Asignación',tecnica:'Técnica',recepcion:'Recepción',documentos:'Docs.',inspecciones:'Revisión'}[key]));
@@ -192,10 +195,27 @@
     const available=photos.filter(p=>p.category!=='Documentos');
 
     const slides=v.cover?[{title:v.name,image:v.cover},...available]:available;
+    const album=el('div','album'), strip=el('div','filmstrip');
+    album.append(visual,strip);
     visual.append(cover);
     if(slides.length){
+      const alternatives=slides.filter(item=>item.thumbnail);
+      // Prefer exterior views and varied details in the original vehicle dossier.
+      const featured=v.name.toUpperCase().includes('TE-C680')
+        ? [30,31,32,34,41,43].map(n=>alternatives.find(p=>p.position===n)).filter(Boolean) : [];
+      const thumbs=[...new Set([...featured,...alternatives])].slice(0,6).map(item=>{
+        const index=slides.indexOf(item), thumb=el('button');
+        thumb.type='button';
+        thumb.setAttribute('aria-label','Mostrar '+item.title+' · '+(index+1));
+        thumb.append(image(item.thumbnail,''));
+        thumb.onclick=()=>select(index);
+        strip.append(thumb);
+        return {index,thumb};
+      });
       const select=index=>{
+
         heroIndex=(index+slides.length)%slides.length;
+        for(const t of thumbs) t.thumb.setAttribute('aria-pressed',String(t.index===heroIndex));
         const item=slides[heroIndex];
         const img=image(item.image||item.thumbnail,item.title);
         cover.replaceChildren(img);
@@ -206,6 +226,12 @@
       };
       select(heroIndex);
       cover.onclick=()=>viewPhotos(slides,heroIndex,null,select);
+      const expand=el('button','expand-photo');
+      expand.type='button';
+      expand.setAttribute('aria-label','Ampliar fotografía');
+      expand.append(icon('expand'));
+      expand.onclick=cover.onclick;
+      visual.append(expand);
       if(slides.length>1){
         for(const [step,symbol,label] of [[-1,'back','Foto anterior'],[1,'next','Foto siguiente']]){
           const arrow=el('button','hero-arrow hero-'+symbol);
@@ -217,6 +243,7 @@
         }
         visual.onkeydown=event=>{
           if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight') return;
+          if(event.defaultPrevented) return;
           event.preventDefault();
           select(heroIndex+(event.key==='ArrowLeft'?-1:1));
         };
@@ -231,7 +258,7 @@
     const facts=el('div','facts');
     const latest=history.find(entry=>entry.mileage!=null);
     const km=latest?Math.max(v.mileage||0,latest.mileage):v.mileage;
-    for(const [symbol,label,value] of [['plate','Matrícula',v.plate||'Pendiente'],['gauge','Kilometraje',mileage(km)],['person','Custodio',v.custodian||'Por asignar'],['calendar','Entrega',formatDate(v.received_on)]]){
+    for(const [symbol,label,value] of [['plate','Matrícula',v.plate||'Pendiente'],['gauge','Kilometraje',mileage(km)],['person','Custodio',v.custodian||'Sin asignar'],['calendar','Entrega',formatDate(v.received_on)]]){
       const block=el('div'),title=el('small');
       title.append(icon(symbol),document.createTextNode(label));
       block.append(title,el('strong',null,value));
@@ -246,9 +273,9 @@
         item.append(icon(['battery','bolt','key'][i]),el('strong',null,value),el('small',null,label));
         stats.append(item);
       });
-      text.append(stats);
+      album.append(stats);
     }
-    $('hero').replaceChildren(visual,text);
+    $('hero').replaceChildren(album,text);
   }
   function switchTab(key){
     tab=key;
@@ -527,31 +554,39 @@
     const v=current, data=v.dossier, grid=el('div','columns');
     const ids=box('Identificación','plate');
     ids.append(rows([['Chasis',v.chassis],['Motor',v.motor],['Última inspección',history.length?formatDate(history[0].inspected_on):'Sin registrar']]));
-    if(v.notes) ids.append(el('p','note',v.notes));
-    grid.append(ids);
+    if(v.notes){
+      const notes=el('details','vehicle-notes');
+      notes.append(el('summary',null,'Observaciones'),el('p','note',v.notes));
+      ids.append(notes);
+    }
+    const owner=box('Recepción y custodia','person');
+    const custody=(data.sections||[]).find(s=>s.tab==='resumen' && /custodia/i.test(s.title));
+    const info=custody?.rows||[];
+    const reception=info.find(([label])=>/recepción interna|recepción del vehículo/i.test(label));
+    owner.append(rows([['Entrega del proveedor',formatDate(v.received_on)],reception||['Recepción interna','Sin registrar'],['Custodio',v.custodian||'Sin asignar']]));
+    const extra=info.filter(row=>row!==reception);
+    if(v.assigned_on) extra.push(['Entrega al trabajador',formatDate(v.assigned_on)]);
+    if(extra.length){
+      const more=el('details','vehicle-notes');
+      more.append(el('summary',null,'Detalle de recepción'),rows(extra));
+      owner.append(more);
+    }
+    grid.append(ids,owner);
     page.append(grid);
-    if(data.dates){
-      const dates=box('Garantía y servicio','calendar'),timeline=el('div','timeline');
+    const dates=box('Garantía y servicio','shield');
+    if(data.dates?.length){
+      const timeline=el('div','timeline');
       data.dates.forEach(([iso,label,period])=>{
         const cell=el('div');
-        cell.append(el('small',null,period),el('strong',null,formatDate(iso)),el('span',null,label));
+        cell.append(el('strong',null,formatDate(iso)),el('span',null,[label,period].filter(Boolean).join(' · ')));
         timeline.append(cell);
       });
-      dates.append(timeline,el('p','note','Fechas de referencia calculadas desde la entrega. Confirmar la emisión de la garantía y la cita con el proveedor.'));
-      grid.append(dates);
-    }
-    else {
-      const dates=box('Garantía y servicio','calendar');
-      dates.append(el('p','note','Sin fechas registradas.'));
-      grid.append(dates);
-    }
-    const custody=(data.sections||[]).find(s=>s.tab==='resumen' && /custodia/i.test(s.title));
-    if(custody) page.append(infoGroup(custody,true));
-    else {
-      const owner=box('Recepción y custodia','person');
-      owner.append(rows([['Entrega del proveedor',formatDate(v.received_on)],['Custodio',v.custodian||'Sin asignar'],['Entrega al trabajador',formatDate(v.assigned_on)]]));
-      page.append(owner);
-    }
+      const note=el('small','date-hint','Fechas por confirmar');
+      note.title='Fechas de referencia calculadas desde la entrega. Confirmar la garantía y la cita con el proveedor.';
+      dates.children[0].append(note);
+      dates.append(timeline);
+    }else dates.append(el('p','note','Sin fechas registradas.'));
+    page.append(dates);
   }
   function batteryList(page,items){
     const panel=box('Banco de baterías','battery');
