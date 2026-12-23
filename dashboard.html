@@ -379,6 +379,8 @@ async function configurePersonalNavigation(user,data){
   const investmentAccess=lookup('investment_proposal_caps');
   const technicalAccess=lookup('technical_access_allowed');
   const equipmentAccess=lookup('equipment_caps');
+  const transportAccess=(data.home_role==='administrador'||(!chiefHome&&views.some(v=>v.code==='inventory_admin')))
+    ?lookup('transport_access'):null;
   const protocols=protocolDirectory(client);
   try{
    const result=await inventoryAccess;
@@ -420,9 +422,18 @@ async function configurePersonalNavigation(user,data){
   grouped.get('Recursos Humanos').push({group:'Recursos Humanos',title:'Mi plaza',url:'/mi-plaza.html',icon:'♙'});
   const protocolRoles=await protocols;
   grouped.set('Protocolos',[{group:'Protocolos',title:'Biblioteca de protocolos',url:'/protocolos.html',icon:'▤'}]);
-  const menuOrder=['Organización','Inventario','Finanzas','Recursos Humanos','Protocolos',handoverLabel];
+  if(transportAccess){
+   const {data:allowed,error}=await transportAccess;
+   if(!error&&allowed===true){
+    grouped.set('Transporte',[{
+     group:'Transporte',title:'Fichas de vehículos',url:'/transporte.html',
+     icon:'<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h12v12H7m-4 0H2V5m12 4h4l4 5v3h-2m-4 0h-2"/><circle cx="5" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg>'
+    }]);
+   }
+  }
+  const menuOrder=['Organización','Inventario','Transporte','Finanzas','Recursos Humanos','Protocolos',handoverLabel];
   const menuGroups=[...grouped];
-  if(chiefHome||['gestor_tecnico','administrador','manager_general'].includes(data.home_role)||data.fridge_technical===true){const rank=name=>{const i=menuOrder.indexOf(name);return i<0?menuOrder.length:i;};menuGroups.sort(([a],[b])=>rank(a)-rank(b));}
+  if(grouped.has('Transporte')||chiefHome||['gestor_tecnico','administrador','manager_general'].includes(data.home_role)||data.fridge_technical===true){const rank=name=>{const i=menuOrder.indexOf(name);return i<0?menuOrder.length:i;};menuGroups.sort(([a],[b])=>rank(a)-rank(b));}
   menuGroups.forEach(([name,items])=>{
    const wrap=document.createElement('div');wrap.className='personal-nav-group';
    const parent=document.createElement('button');parent.type='button';parent.className='nav-parent';parent.innerHTML='<span class="ico">'+items[0].icon+'</span><span>'+name+'</span><span class="chev">›</span>';

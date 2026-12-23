@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Transporte · El Cartel Studio</title>
+  <link rel="stylesheet" href="/assets/transporte.css?v=1">
+  <script defer src="/assets/vendor/supabase-2.117.3.min.js"></script>
+  <script defer src="/assets/loading-runtime.js?v=20261214-connection-guard"></script>
+  <script defer src="/assets/transporte.js?v=1"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><span id="mark"></span><h1>Transporte</h1></div>
+      <div class="tools" id="tools" hidden>
+        <button type="button" id="fleet">Vehículos</button>
+        <button type="button" id="add" class="yellow">Nuevo vehículo</button>
+      </div>
+    </header>
+    <p id="notice" role="status">Cargando vehículos…</p>
+    <div id="list" hidden></div>
+    <article id="detail" hidden>
+      <section id="hero"></section>
+      <nav id="tabs" aria-label="Secciones de la ficha"></nav>
+      <div id="section"></div>
+    </article>
+  </main>
+  <dialog id="popup" aria-labelledby="dialog-title">
+    <div class="modal-head"><h2 id="dialog-title"></h2><button class="icon" aria-label="Cerrar" id="close"></button></div>
+    <div id="body"></div>
+    <p id="form-error" role="alert" hidden></p>
+    <div class="modal-foot" id="foot" hidden>
+      <button id="cancel" type="button">Cancelar</button>
+      <button id="submit" class="yellow" type="submit" form="editor">Guardar</button>
+    </div>
+  </dialog>
+</body>
+</html>
