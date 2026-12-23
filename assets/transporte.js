@@ -131,10 +131,14 @@
     for(const v of vehicles){
       const b=el('button','fleet-card');
       const cover=v.cover?image(v.cover,v.name):icon('truck');
-      const caption=el('div');
-      caption.append(status(v),el('h2',null,v.name),el('p',null,[v.category,v.year,v.plate].filter(Boolean).join(' · ')));
-      caption.append(el('p','fleet-meta',countLabel(v)+' · '+(v.custodian||'Sin asignar')));
-      b.append(cover,caption);
+      const caption=el('div','fleet-caption');
+      caption.append(el('h2',null,v.name),el('p',null,[v.category,v.year,v.plate].filter(Boolean).join(' · ')),status(v));
+      const summary=el('div','fleet-summary'),pending=el('div','fleet-pending'),owner=el('div','fleet-owner');
+      const count=openCount(v);
+      pending.append(el('strong',null,count),el('span',null,count===1?'Pendiente':'Pendientes'));
+      owner.append(el('small',null,'Custodio'),el('strong',null,v.custodian||'Sin asignar'));
+      summary.append(pending,owner);
+      b.append(cover,caption,summary);
       b.onclick=()=>showVehicle(v);
       list.append(b);
     }

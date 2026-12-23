@@ -110,15 +110,27 @@ details dl {margin:0 20px 20px;border-top:1px solid var(--line)}
 .docs {gap:8px}
 .docs button {justify-content:flex-start;text-align:left;min-height:52px}
 .docs small {margin-left:auto;white-space:nowrap}
-#list {display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(0,min(100%,332px)));justify-content:start;align-items:start}
-.fleet-card {display:grid;grid-template-columns:36% minmax(0,1fr);gap:12px;width:100%;text-align:left;padding:10px;border-radius:15px}
-.fleet-card img,.fleet-card>.symbol {display:flex;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#090d12;border-radius:10px}
+#list {display:grid;gap:14px;grid-template-columns:repeat(auto-fill,min(100%,320px));justify-content:start;align-items:start}
+.fleet-card {position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:15px;width:100%;text-align:left;padding:16px 14px 14px;border-radius:15px;background:#18212e;border-color:#34404f}
+.fleet-card:before {content:"";position:absolute;left:0;top:17px;width:4px;height:55px;border-radius:2px;background:var(--accent)}
+.fleet-card img,.fleet-card>.symbol {display:flex;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#090d12;border-radius:15px}
 .fleet-card div {min-width:0;overflow-wrap:anywhere}
-.fleet-card .status {padding:4px 8px;font-size:11px}
-.fleet-card h2 {margin:7px 0 3px;font-size:16px;letter-spacing:-.35px}
-.fleet-card p {font-size:12px}
-.fleet-card .fleet-meta {margin-top:7px;color:var(--accent)}
-@media(max-width:360px){.fleet-card {grid-template-columns:31% minmax(0,1fr);gap:8px;padding:8px}}
+.fleet-card .status {margin-top:7px;padding:4px 8px;font-size:11px}
+.fleet-card .tone0 {color:#ffdc47;background:#3c351e}
+.fleet-card h2 {margin:0 0 4px;font-size:16px;letter-spacing:-.35px}
+.fleet-card p {font-size:12px;font-weight:400}
+.fleet-summary {grid-column:1/-1;display:grid;grid-template-columns:minmax(0,139fr) minmax(0,145fr);gap:8px}
+.fleet-summary>div {min-height:57px;border-radius:10px;display:flex;justify-content:center}
+.fleet-pending {align-items:center;gap:9px;color:#ffdc47;background:#373224;padding:6px}
+.fleet-pending strong {font-size:26px;line-height:1}
+.fleet-owner {flex-direction:column;gap:3px;padding:8px 13px;background:#27313e}
+.fleet-owner small {font-size:11px;font-weight:400}
+.fleet-owner strong {font-size:14px}
+@media(max-width:350px){
+ .fleet-card {grid-template-columns:31% minmax(0,1fr);gap:10px;padding:12px}
+ .fleet-pending {gap:5px;font-size:12px}
+ .fleet-owner {padding:8px}
+}
 .fleet-card:hover {border-color:var(--accent)}
 dialog {color:inherit;background:#18212c;border:1px solid #ffffff2e;border-radius:19px;padding:0;max-width:calc(100% - 20px);width:620px;max-height:91vh;max-height:91dvh;overflow:hidden;box-shadow:0 20px 85px #0009}
 dialog[open] {display:flex;flex-direction:column;position:fixed;top:50%;bottom:auto;left:0;right:0;margin:0 auto;transform:translateY(-50%)}
