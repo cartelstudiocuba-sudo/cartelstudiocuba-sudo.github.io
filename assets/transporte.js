@@ -228,7 +228,7 @@
     const blocks=(dossier.sections||[]).filter(s=>
       (s.tab==='recepcion' && /accesorios/i.test(s.title)?'accesorios':s.tab)===key);
     if(key==='pendientes') pendingList(page);
-    if(key==='accesorios') accessories(page);
+    if(key==='accesorios') return accessories(page);
     if(key==='asignacion') assignment(page);
     if(key==='resumen') overview(page);
     if(key==='tecnica' && dossier.batteries) batteryList(page,dossier.batteries);
@@ -313,32 +313,92 @@
     panel.append(list);page.append(panel);
   }
   function accessories(page){
-    const v=current,items=v.accessory_items||[],panel=box('Accesorios','key');
+    const v=current,items=v.accessory_items||[],bar=el('div','line accessory-bar'),heading=el('h3');
+    const mediaFor=item=>(item?.photo_ids||[]).map(id=>photos.find(p=>p.id===id&&p.category==='Accesorios')).filter(Boolean);
     const edit=index=>{
-      const old=items[index];
+      const old=items[index], previous=old?.owner||'none';
       const form=editor(old?'Editar accesorio':'Nuevo accesorio','Guardar',async data=>{
-        if(!data.name||!Number.isSafeInteger(+data.quantity)||+data.quantity<1) invalid('Indica el accesorio y una cantidad entera mayor que cero.');
-        const next=items.slice();
-        next[index]={...data,quantity:+data.quantity};
-        return saveSection(v,{accessory_items:next});
+        const amount=Number(data.quantity);
+        if(!data.name||!Number.isSafeInteger(amount)||amount<1||amount>2147483647) invalid('Indica el accesorio y una cantidad entera mayor que cero.');
+        const files=Array.from(upload.files||[]);
+        if(files.length>5) invalid('Puedes añadir hasta cinco fotos por vez.');
+        const additions=[];
+        for(const file of files){
+          const image=await coverData(file),thumbnail=await coverData(file,180);
+          if(image.length>1600000||thumbnail.length>120000) invalid('La foto es demasiado grande. Prueba con otra imagen.');
+          additions.push({image,thumbnail});
+        }
+        if(ended) return;
+        const saved=await get(db.rpc('transport_save_accessory',{
+          p_vehicle:v.id,p_version:v.updated_at,p_index:index,p_name:data.name,p_quantity:amount,
+          p_note:data.note||null,p_owner:data.owner||previous,p_photos:additions
+        }));
+        v.updated_at=saved.updated_at;
+        v.accessory_items=saved.accessory_items;
+        return ()=>{
+          if(current!==v||ended) return;
+          photos.push(...saved.media);
+          drawHero();switchTab('accesorios');
+        };
       });
-      field(form,'name','Accesorio',old?.name,{required:true});
+      field(form,'name','Nombre del accesorio',old?.name,{required:true});
       field(form,'quantity','Cantidad',old?.quantity??1,{type:'number',required:true}).min=1;
-      field(form,'note','Observaciones',old?.note,{wide:true,area:true}).maxLength=600;
+      field(form,'note','Descripción',old?.note,{wide:true,area:true}).maxLength=2000;
+      const owner=field(form,'owner','Asignado a','',{choices:[],wide:true});
+      owner.add(new Option('Sin asignar','none'));
+      owner.add(new Option('Custodio del vehículo · '+(v.custodian||'Sin asignar'),'vehicle'));
+      if(!['none','vehicle'].includes(previous)) owner.add(new Option(old.holder||'Usuario registrado',previous));
+      owner.value=previous;
+      get(db.rpc('transport_assignees')).then(users=>{
+        if(!owner.isConnected)return;
+        for(const user of users.sort((a,b)=>a.display_name.localeCompare(b.display_name,'es'))){
+          if(user.user_id!==previous) owner.add(new Option([user.display_name,user.position_title].filter(Boolean).join(' · '),user.user_id));
+        }
+      }).catch(()=>{if(owner.isConnected) form.append(el('p','wide note','No se pudo cargar la lista de trabajadores. Puedes conservar la asignación actual.'));});
+      const upload=field(form,'photo','Añadir fotos',null,{type:'file',wide:true});
+      upload.accept='image/*';upload.multiple=true;
+      const preview=el('div','wide accessory-preview');
+      const drawPreview=()=>{
+        preview.replaceChildren();
+        for(const p of mediaFor(old)) preview.append(image(p.thumbnail,p.title));
+      };
+      drawPreview();form.append(preview);
+      upload.onchange=()=>{
+        drawPreview();
+        for(const file of Array.from(upload.files).slice(0,5)){
+          const img=el('img'),url=URL.createObjectURL(file);
+          img.alt=file.name;img.onload=img.onerror=()=>URL.revokeObjectURL(url);
+          img.src=url;preview.prepend(img);
+        }
+      };
     };
-    const links=el('div','pills');
-    links.append(button('Añadir accesorio',()=>edit(items.length),'plus','yellow'));
-    const gallery=photos.filter(p=>p.category==='Accesorios');
-    if(gallery.length) links.append(button('Fotos',()=>photoGrid(gallery,'Accesorios'),'camera'));
-    panel.append(links);
+    heading.append(icon('key'),document.createTextNode('Accesorios'));
+    bar.append(heading,button('Añadir accesorio',()=>edit(items.length),'plus','yellow'));
+    page.append(bar);
+    const list=el('div','accessory-list');
     items.forEach((item,i)=>{
-      const row=el('div','line accessory-row'),copy=el('div');
-      copy.append(el('strong',null,item.quantity+' × '+item.name));
+      const row=el('article','accessory-row'),copy=el('div','accessory-copy'),media=mediaFor(item);
+      const photo=el('button','accessory-photo');
+      photo.type='button';
+      photo.setAttribute('aria-label',(media.length?'Ver fotos de ':'Añadir foto a ')+item.name);
+      if(media.length){
+        photo.append(image(media[0].thumbnail,item.name));
+        if(media.length>1)photo.append(el('span',null,'+'+(media.length-1)));
+        photo.onclick=()=>viewPhotos(media,0);
+      }else{
+        photo.append(icon('camera'));photo.onclick=()=>edit(i);
+      }
+      copy.append(el('strong',null,item.name));
       if(item.note) copy.append(el('p','note',item.note));
-      row.append(copy,button('Editar',()=>edit(i),'edit'));panel.append(row);
+      const qty=el('div','accessory-qty'),owner=el('div','accessory-owner');
+      qty.append(el('small',null,'Cantidad'),el('strong',null,item.quantity));
+      const person=item.owner==='vehicle'?v.custodian:item.holder;
+      owner.append(el('small',null,item.owner==='vehicle'?'Custodio del vehículo':'Asignado a'),el('strong',null,person||'Sin asignar'));
+      const pencil=button('',()=>edit(i),'edit','accessory-pencil');
+      pencil.setAttribute('aria-label','Editar '+item.name);pencil.title='Editar '+item.name;
+      row.append(photo,copy,qty,owner,pencil);list.append(row);
     });
-    if(!items.length) panel.append(el('p','note','Todavía no se han añadido accesorios manualmente.'));
-    page.append(panel);
+    page.append(list);
   }
   function assignment(page){
     const v=current,panel=box('Asignación','person'),linked=!!v.assigned_user_id;
@@ -560,7 +620,8 @@
         saving=false;
         if(!ended){close(); await done();}
       }catch(error){
-        const message=error.code==='23505'?'Ya existe esta ficha o esta inspección vinculada. Actualiza antes de volver a intentarlo.':
+        const message=error.code==='40001'?'La ficha cambió en otra sesión. Recarga la página antes de editar.':
+          error.code==='23505'?'Ya existe esta ficha o esta inspección vinculada. Actualiza antes de volver a intentarlo.':
           error.code==='42501'?'Verifica tu acceso y la tarea seleccionada.':
           error.code==='23514'?'Revisa los campos obligatorios y las medidas.':
           error.userMessage||'No se pudo guardar. Revisa la conexión e inténtalo otra vez.';
@@ -570,13 +631,13 @@
     return form;
   }
   function invalid(message){throw {userMessage:message};}
-  async function coverData(file){
+  async function coverData(file,limit=1000){
     const src=URL.createObjectURL(file);
     try{
       const img=new Image();
       img.src=src;
       await img.decode();
-      const ratio=Math.min(1,1000/Math.max(img.width,img.height));
+      const ratio=Math.min(1,limit/Math.max(img.width,img.height));
       const canvas=el('canvas');
       canvas.width=Math.round(img.width*ratio);
       canvas.height=Math.round(img.height*ratio);

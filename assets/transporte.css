@@ -245,8 +245,6 @@ input[type=file] {font-size:12px}
 .task-row {display:flex;flex-direction:row;align-items:center;gap:12px;padding:15px 0;cursor:pointer}
 .task-row input {flex:none;width:19px;height:19px;min-height:0;margin:0;accent-color:var(--accent)}
 .task-row input:checked+span {color:var(--muted);text-decoration:line-through}
-.accessory-row {border-top:1px solid var(--line);margin-top:14px;padding-top:14px;overflow-wrap:anywhere}
-.accessory-row button {flex:none}
 @media(min-width:801px){
  .visual {aspect-ratio:auto;min-height:clamp(305px,27vw,430px)}
 }
@@ -255,3 +253,30 @@ input[type=file] {font-size:12px}
  #tabs button {padding:11px 3px}
 }
 @media(min-width:1231px){#tabs button {flex:1;padding:14px 7px}}
+.accessory-bar {background:var(--card);border:1px solid var(--line);border-radius:15px;padding:12px 16px}
+.accessory-bar h3 .symbol,.accessory-pencil .symbol {color:var(--accent)}
+.accessory-list {display:grid;gap:9px;min-width:0}
+.accessory-row {display:grid;grid-template-columns:76px minmax(0,1fr) 90px minmax(135px,22%) 40px;align-items:center;gap:16px;padding:12px 16px;border:1px solid var(--line);border-radius:15px;background:var(--card);overflow-wrap:anywhere}
+.accessory-row:hover {border-color:#ffffff40}
+.accessory-photo {position:relative;padding:0;width:76px;height:76px;overflow:hidden;background:var(--shade)}
+.accessory-photo img {width:100%;height:100%;object-fit:contain}
+.accessory-photo>span:not(.symbol) {position:absolute;right:3px;bottom:3px;background:#080c12de;color:white;padding:2px 5px;border-radius:6px;font-size:11px}
+.accessory-copy .note {margin:4px 0 0;line-height:1.45}
+.accessory-qty small,.accessory-owner small {display:block;margin-bottom:4px}
+.accessory-qty strong {font-size:17px}
+.accessory-pencil {width:40px;padding:0}
+.accessory-preview {display:flex;flex-wrap:wrap;gap:7px}
+.accessory-preview:empty {display:none}
+.accessory-preview img {width:64px;height:64px;object-fit:contain;border-radius:9px;background:var(--shade)}
+@media(max-width:720px){
+ .accessory-bar {padding:10px;flex-wrap:wrap}
+ .accessory-bar button {font-size:12px;padding:8px}
+ .accessory-bar h3 {font-size:14px}
+ .accessory-row {grid-template-columns:66px minmax(0,1fr) 36px;gap:10px;padding:11px;align-items:start}
+ .accessory-photo {width:66px;height:66px}
+ .accessory-pencil {grid-row:1;grid-column:3;width:36px}
+ .accessory-copy {grid-row:1;grid-column:2}
+ .accessory-qty {grid-column:1;grid-row:2;text-align:center}
+ .accessory-owner {grid-column:2/-1;grid-row:2}
+ .accessory-copy .note {font-size:12px}
+}
