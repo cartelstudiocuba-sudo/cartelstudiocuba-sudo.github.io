@@ -329,48 +329,62 @@ input[type=file] {font-size:12px}
 /* Ficha de vehículo con galería y navegación en dos filas */
 body:has(#detail:not([hidden])) {background:#0c0c0e;--card:#19191c;--shade:#101013;--line:#ffffff24}
 main:has(#detail:not([hidden])) {--pad:clamp(14px,2.1vw,30px);padding-top:0}
-main:has(#detail:not([hidden])) header {background:var(--card);margin-inline:calc(-1 * var(--pad));padding:13px var(--pad);border-bottom:1px solid var(--line)}
+main:has(#detail:not([hidden])) header {background:var(--card);margin-inline:calc(-1 * var(--pad));padding:9px var(--pad);margin-bottom:14px;border-bottom:1px solid var(--line)}
 @media(min-width:800px){main:has(#detail:not([hidden])) .brand:after {content:"/     Ficha del vehículo";white-space:pre;color:var(--muted);margin-left:20px;font-size:15px}}
-#detail {display:grid;grid-template-columns:minmax(0,40fr) minmax(0,59fr);gap:16px clamp(16px,1.75vw,32px);align-items:start;grid-template-rows:auto auto 1fr}
+#detail {display:grid;grid-template-columns:minmax(0,37fr) minmax(0,63fr);gap:12px clamp(16px,1.75vw,32px);align-items:start;grid-template-rows:auto auto 1fr}
 #hero {display:contents}
 .album {grid-column:1;grid-row:1/4;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(9px,.9vw,18px)}
-.album .visual {aspect-ratio:4/3;min-height:0;height:auto;width:100%;border-radius:15px;overflow:hidden}
+.album .visual {aspect-ratio:4/3;max-height:clamp(270px,44vh,450px);min-height:0;height:auto;width:100%;border-radius:15px;overflow:hidden}
 .expand-photo {position:absolute;left:12px;top:12px;background:#10151dee;padding:0;width:34px;height:34px;display:grid;place-items:center}
 .expand-photo:hover {background:#15161b;color:var(--accent)}
-.filmstrip {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,.65vw,14px);margin-top:clamp(9px,1vw,18px)}
-.filmstrip:empty {display:none}
-.filmstrip button {display:block;width:100%;min-width:0;height:auto;min-height:0;aspect-ratio:1;padding:0;border:0;overflow:hidden;border-radius:10px}
+.photo-rail {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px;margin-top:9px}
+.rail-arrow {width:30px;min-height:40px;padding:0;background:transparent;border:0;color:var(--muted)}
+.rail-arrow:not(:disabled):hover {background:#ffffff0c;color:var(--accent)}
+.rail-arrow:disabled {opacity:.25;cursor:default}
+.filmstrip {display:flex;position:relative;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x proximity}
+.filmstrip::-webkit-scrollbar {display:none}
+@media(prefers-reduced-motion:no-preference){.filmstrip {scroll-behavior:smooth}}
+.filmstrip button {display:block;flex:0 0 clamp(46px,calc((100% - 30px)/6),68px);min-width:0;min-height:0;height:clamp(44px,4vw,60px);padding:0;border:0;overflow:hidden;border-radius:7px;scroll-snap-align:start;opacity:.75}
 .filmstrip img {display:block;width:100%;height:100%;object-fit:cover}
-.filmstrip button:is(:hover,[aria-pressed=true]) {outline:2px solid var(--accent);outline-offset:2px}
-.album .stats {margin:0;padding:clamp(18px,2.7vw,60px) 0;border:0;gap:0}
+.filmstrip button:is(:hover,:focus-visible,[aria-pressed=true]) {opacity:1;outline:2px solid var(--accent);outline-offset:-2px}
+.album .stats {margin:0;padding:16px 0 6px;border:0;gap:0}
 .album .stats>div {padding:2px 0 2px 8%;border-left:1px solid var(--line)}
 .album .stats>div:first-child {border:0}
-.album .stats strong,.overview .facts strong {font-size:clamp(14px,1.27vw,23px)}
-.album .stats small,.overview .facts small,.overview .status {font-size:clamp(12px,.96vw,17px)}
+.album .stats strong,.overview .facts strong {font-size:14px;font-weight:400}
+.album .stats small,.overview .facts small,.overview .status {font-size:12px;font-weight:400}
 #detail .overview {padding:0 2px}
-.overview h2 {font-size:clamp(28px,2.85vw,58px);margin:8px 0 4px}
-.overview .type {font-size:clamp(14px,1.2vw,23px);word-spacing:5px}
-.overview .facts {grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:clamp(14px,1.45vw,26px) 0 9px}
+.overview h2 {font-size:clamp(22px,1.65vw,28px);font-weight:550;letter-spacing:-.55px;margin:5px 0 2px}
+.overview .type {font-size:13px;word-spacing:2px}
+.overview .facts {grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:13px 0 3px}
 .overview .facts>div+div {padding-left:clamp(8px,1vw,19px);border-left:1px solid var(--line)}
 #tabs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;border:0;overflow:visible}
-#tabs button {font-size:clamp(13px,1.04vw,19px);padding:0 clamp(8px,1.1vw,18px);min-height:clamp(40px,3vw,55px);background:#28282b;color:var(--text);border:0;border-radius:10px;justify-content:flex-start;gap:10px}
+#tabs button {font-size:13px;font-weight:400;padding:0 clamp(8px,1.1vw,18px);min-height:35px;background:#202023;color:var(--text);border:0;border-radius:8px;justify-content:flex-start;gap:10px}
 #tabs button:hover {background:#38383d}
-#tabs button[aria-pressed=true] {background:var(--accent);color:#0e0e10}
+#tabs button[aria-pressed=true] {background:#ffda0317;color:var(--accent);box-shadow:inset 0 0 0 1px #ffda0345}
 #tabs button .symbol {display:inline-flex}
 #section {min-width:0}
-#detail:has([data-tab=resumen][aria-pressed=true]) .album {align-self:stretch;display:flex;flex-direction:column}
-.album .stats {margin-block:auto}
-#tabs:has([data-tab=resumen][aria-pressed=true]) + #section .box {padding:clamp(12px,1.15vw,22px) clamp(12px,1.4vw,26px)}
+#detail .timeline {margin-top:12px;gap:10px}
+#detail .timeline div {gap:2px}
+#detail .symbol svg {width:16px;height:16px}
+#detail .hero-arrow {width:34px;height:34px;min-height:34px}
+#detail .see-all {min-height:29px;padding:5px 10px;font-weight:400}
+#detail .overview button {font-weight:400}
+main:has(#detail:not([hidden])) h1 {font-size:19px;font-weight:500}
+@media(max-width:1130px) and (min-width:961px){
+ #section .columns :is(dt,dd){font-size:12px}
+ .album .stats strong {font-size:12px}
+}
+#tabs:has([data-tab=resumen][aria-pressed=true]) + #section .box {padding:12px 15px;border-radius:12px}
 #section .columns .box h3 {margin-bottom:9px}
 #section .columns dl>div {grid-template-columns:auto minmax(0,1fr);padding:4px 0;gap:8px;border-top:1px solid var(--line)}
-#section .columns :is(dt,dd) {font-size:clamp(12px,1.05vw,18px);line-height:1.35}
-#section .columns dd {text-align:right;font-weight:650}
+#section .columns :is(dt,dd) {font-size:13px;line-height:1.35}
+#section .columns dd {text-align:right;font-weight:400}
 .vehicle-notes summary {padding:5px 2px 0;font-size:12px;color:var(--muted);font-weight:500}
-#section h3 {font-size:clamp(16px,1.32vw,24px)}
-.date-hint {margin-left:auto;color:var(--muted);font-size:clamp(12px,1vw,17px);font-weight:400}
-.timeline div {border-left:3px solid var(--accent)}
-.timeline strong {font-size:clamp(15px,1.28vw,24px)}
-.timeline span {font-size:clamp(12px,.96vw,17px);color:var(--muted)}
+#section h3 {font-size:15px;font-weight:500}
+.date-hint {margin-left:auto;color:var(--muted);font-size:12px;font-weight:400}
+.timeline div {border-left:2px solid var(--accent)}
+.timeline strong {font-size:14px;font-weight:500}
+.timeline span {font-size:12px;font-weight:400;color:var(--muted)}
 @media(max-width:1130px){
  #tabs button {gap:5px;padding:5px;justify-content:center;font-size:12px}
  .album .stats>div {padding-left:5%;gap:4px}

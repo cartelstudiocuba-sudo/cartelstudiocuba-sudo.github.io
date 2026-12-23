@@ -196,26 +196,60 @@
 
     const slides=v.cover?[{title:v.name,image:v.cover},...available]:available;
     const album=el('div','album'), strip=el('div','filmstrip');
-    album.append(visual,strip);
+    album.append(visual);
     visual.append(cover);
     if(slides.length){
-      const alternatives=slides.filter(item=>item.thumbnail);
-      // Prefer exterior views and varied details in the original vehicle dossier.
-      const featured=v.name.toUpperCase().includes('TE-C680')
-        ? [30,31,32,34,41,43].map(n=>alternatives.find(p=>p.position===n)).filter(Boolean) : [];
-      const thumbs=[...new Set([...featured,...alternatives])].slice(0,6).map(item=>{
-        const index=slides.indexOf(item), thumb=el('button');
+      const thumbs=slides.map((item,index)=>{
+        const thumb=el('button');
         thumb.type='button';
-        thumb.setAttribute('aria-label','Mostrar '+item.title+' · '+(index+1));
-        thumb.append(image(item.thumbnail,''));
+        thumb.setAttribute('aria-label','Mostrar '+item.title+' · '+(index+1)+' de '+slides.length);
+        thumb.append(image(item.thumbnail||item.image,''));
         thumb.onclick=()=>select(index);
         strip.append(thumb);
-        return {index,thumb};
+        return thumb;
       });
+      if(slides.length>1){
+        const rail=el('div','photo-rail');
+        rail.setAttribute('role','group');
+        rail.setAttribute('aria-label','Miniaturas del vehículo');
+        const move=(step,symbol,label)=>{
+          const arrow=el('button','rail-arrow');
+          arrow.type='button';
+          arrow.setAttribute('aria-label',label);
+          arrow.title=label;
+          arrow.append(icon(symbol));
+          arrow.onclick=()=>{
+            const pitch=thumbs[1].offsetLeft-thumbs[0].offsetLeft;
+            strip.scrollBy({left:step*pitch*Math.max(1,Math.floor(strip.clientWidth/pitch)-1)});
+          };
+          return arrow;
+        };
+        const prev=move(-1,'back','Miniaturas anteriores');
+        const next=move(1,'next','Miniaturas siguientes');
+        const sync=()=>{
+          prev.disabled=strip.scrollLeft<=1;
+          next.disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1;
+        };
+        strip.onscroll=sync;
+        rail.append(prev,strip,next);
+        album.append(rail);
+        if(typeof ResizeObserver!=='undefined'){
+          const observer=new ResizeObserver(()=>{
+            if(!strip.isConnected) return observer.disconnect();
+            sync();
+          });
+          observer.observe(strip);
+        }
+      }
       const select=index=>{
-
         heroIndex=(index+slides.length)%slides.length;
-        for(const t of thumbs) t.thumb.setAttribute('aria-pressed',String(t.index===heroIndex));
+        thumbs.forEach((thumb,i)=>thumb.setAttribute('aria-pressed',String(i===heroIndex)));
+        const active=thumbs[heroIndex];
+        if(strip.clientWidth){
+          const left=active.offsetLeft, right=left+active.offsetWidth;
+          if(left<strip.scrollLeft || right>strip.scrollLeft+strip.clientWidth)
+            strip.scrollTo({left:left-(strip.clientWidth-active.offsetWidth)/2});
+        }
         const item=slides[heroIndex];
         const img=image(item.image||item.thumbnail,item.title);
         cover.replaceChildren(img);
