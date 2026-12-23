@@ -301,15 +301,27 @@
       switchTab(tab);
     };
   }
+  const pendingCategories=['Garantía','Documentación','Reparación','Inversión','Carga','Mantenimiento','Seguridad','Otros'];
+  const categoryFilters=new WeakMap();
   function pendingList(page){
-    const v=current, items=pendingItems(v),panel=el('section','box pending-panel');
+    const v=current,items=pendingItems(v),panel=el('section','box pending-panel');
+    const categoryOf=item=>item.category||(item.group==='Recomendaciones de inversión'?'Inversión':item.group==='Carga por confirmar'?'Carga':'Otros');
+    const used=new Set(items.map(categoryOf));
+    const choices=[...new Set([...pendingCategories,...used])];
+    const active=categoryFilters.get(v)||new Set();
+    categoryFilters.set(v,active);
+    for(const key of active) if(!used.has(key)) active.delete(key);
     const add=button('Añadir pendiente',()=>{
       const form=editor('Nuevo pendiente','Añadir',async data=>{
         if(!data.text) invalid('Escribe el pendiente.');
-        return saveSection(v,{pending_items:[...items,{text:data.text,done:false}]});
+        const category=data.category||'Otros';
+        const refresh=await saveSection(v,{pending_items:[...items,{text:data.text,done:false,category}]});
+        if(active.size) active.add(category);
+        return refresh;
       });
       const input=field(form,'text','Descripción','',{area:true,wide:true,required:true});
       input.maxLength=600;
+      field(form,'category','Categoría',active.size===1?[...active][0]:'Otros',{choices,required:true,wide:true});
       input.focus();
     },'plus','yellow');
     const head=el('div','line pending-head'),heading=el('h3');
@@ -317,31 +329,53 @@
     head.append(heading,add);
     panel.append(head);
     if(!items.length) panel.append(el('p','note','Sin pendientes.'));
-    const list=el('ul','task-list');
-    let lastGroup='';
+    const list=el('ul','task-list'),filters=el('div','category-filters');
+    filters.setAttribute('role','group');
+    filters.setAttribute('aria-label','Combinar categorías');
+    const options=[];
+    function filterRows(){
+      for(const [key,chip] of options) chip.setAttribute('aria-pressed',String(key?active.has(key):!active.size));
+      for(const row of list.children) row.hidden=!!active.size&&!active.has(row.dataset.category);
+    }
+    for(const key of ['',...choices.filter(c=>used.has(c))]){
+      const chip=button(key||'Todas',()=>{
+        if(!key) active.clear();
+        else if(active.has(key)) active.delete(key);
+        else active.add(key);
+        filterRows();
+      });
+      chip.dataset.category=key;
+      options.push([key,chip]);filters.append(chip);
+    }
+    if(items.length) panel.append(filters);
     items.map((item,index)=>({item,index})).sort((a,b)=>Number(a.item.done)-Number(b.item.done)).forEach(({item,index})=>{
-      const group=item.done?'Completados':item.group||'';
-      if(group && group!==lastGroup) list.append(el('li','pending-group',group));
-      if(!group && lastGroup) list.append(el('li','pending-group','Otros pendientes'));
-      lastGroup=group;
-      const row=el('li'),label=el('label','task-row'),check=el('input');
+      const row=el('li','pending-entry'),label=el('label','task-row'),check=el('input');
+      const category=categoryOf(item),picker=el('select','category-picker');
+      row.dataset.category=category;
+      picker.setAttribute('aria-label','Categoría de '+item.text);
+      for(const key of choices) picker.add(new Option(key,key));
+      picker.value=category;
       check.type='checkbox';check.checked=item.done;
-      check.onchange=async()=>{
-        const done=check.checked;
-        for(const control of panel.querySelectorAll('input,button')) control.disabled=true;
+      const update=async patch=>{
+        const controls=panel.querySelectorAll('input,button,select');
+        for(const control of controls) control.disabled=true;
         try{
-          const next=items.map((entry,i)=>i===index?{...entry,done}:entry);
+          const next=items.map((entry,i)=>i===index?{...entry,...patch}:entry);
           const refresh=await saveSection(v,{pending_items:next});
+          if(patch.category&&active.size) active.add(patch.category);
           refresh();
         }catch(error){
-          check.checked=item.done;
-          for(const control of panel.querySelectorAll('input,button')) control.disabled=false;
+          check.checked=item.done;picker.value=category;
+          for(const control of controls) control.disabled=false;
           if(current===v&&!ended) notice(error.userMessage||'No se pudo actualizar el pendiente.',()=>load(v.id));
         }
       };
+      check.onchange=()=>update({done:check.checked});
+      picker.onchange=()=>update({category:picker.value});
       label.append(check,el('span',null,item.text));
-      row.append(label);list.append(row);
+      row.append(label,picker);list.append(row);
     });
+    filterRows();
     panel.append(list);page.append(panel);
   }
   function accessories(page){

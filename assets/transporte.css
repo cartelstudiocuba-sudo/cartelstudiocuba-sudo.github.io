@@ -128,7 +128,6 @@ details dl {margin:0 20px 20px;border-top:1px solid var(--line)}
 .fleet-card .fleet-pending:hover {border-color:var(--accent);background:#494024}
 .pending-head {flex-wrap:wrap;margin-bottom:12px}
 .pending-head h3 {margin:0}
-.task-list .pending-group {padding:16px 0 10px;color:var(--accent);font-weight:650}
 .pending-panel .task-row {padding:12px 0}
 .pending-panel .task-row span {min-width:0;overflow-wrap:anywhere}
 @media(max-width:380px){.fleet-pending .symbol{display:none}}
@@ -303,3 +302,26 @@ input[type=file] {font-size:12px}
 .hero-arrow:hover,.hero-arrow:focus-visible {background:#121923e6;color:var(--accent);border-color:var(--accent)}
 .hero-arrow:active {transform:translateY(-50%) scale(.94)}
 @media(max-width:580px){.hero-back{left:7px}.hero-next{right:7px}}
+.category-filters {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.pending-panel [data-category] {--tag:#c2cddc}
+.pending-panel [data-category="Garantía"] {--tag:#83d2ff}
+.pending-panel [data-category="Documentación"] {--tag:#c6acff}
+.pending-panel [data-category="Reparación"] {--tag:#ffa888}
+.pending-panel [data-category="Inversión"],.pending-panel [data-category=""] {--tag:#ffda03}
+.pending-panel [data-category="Carga"] {--tag:#73e2b4}
+.pending-panel [data-category="Mantenimiento"] {--tag:#76e0ed}
+.pending-panel [data-category="Seguridad"] {--tag:#ff9eac}
+.category-filters button,.category-picker {font-size:12px;font-weight:620;border-radius:18px;min-height:32px;padding:6px 11px}
+.category-filters button {color:var(--muted)}
+.category-filters button[aria-pressed=true],.category-picker {color:var(--tag);background-color:#ffffff08;border-color:var(--tag);background-color:color-mix(in srgb,var(--tag) 9%,transparent);border-color:color-mix(in srgb,var(--tag) 34%,transparent)}
+.category-filters button:hover,.category-picker:hover {border-color:var(--tag)}
+.pending-entry {display:grid;grid-template-columns:minmax(0,1fr) 142px;align-items:center;gap:16px}
+.category-picker {cursor:pointer;justify-self:end;width:100%;text-align:center;text-align-last:center;min-height:34px;padding:5px}
+.category-picker option {background:#18212c;color:var(--text)}
+@media(max-width:580px){
+ .pending-entry {grid-template-columns:minmax(0,1fr);gap:0}
+ .pending-panel .task-row {padding-bottom:6px}
+ .category-picker {width:142px;margin-bottom:11px}
+ .category-filters {flex-wrap:nowrap;overflow-x:auto;padding:3px 0 6px}
+ .category-filters button {flex:none}
+}
