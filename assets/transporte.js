@@ -129,17 +129,16 @@
     list.replaceChildren();
     notice(vehicles.length?'':'Registra el primer vehículo para crear su ficha.');
     for(const v of vehicles){
-      const b=el('button','fleet-card');
+      const b=el('article','fleet-card');
       const cover=v.cover?image(v.cover,v.name):icon('truck');
       const caption=el('div','fleet-caption');
       caption.append(el('h2',null,v.name),el('p',null,[v.category,v.year,v.plate].filter(Boolean).join(' · ')),status(v));
-      const summary=el('div','fleet-summary'),pending=el('div','fleet-pending'),owner=el('div','fleet-owner');
-      const count=openCount(v);
-      pending.append(el('strong',null,count),el('span',null,count===1?'Pendiente':'Pendientes'));
+      const summary=el('div','fleet-summary'),pending=button('Pendientes',()=>showVehicle(v,'pendientes'),'alert','fleet-pending'),owner=el('div','fleet-owner');
+      const open=button('',()=>showVehicle(v),null,'fleet-open');
+      open.setAttribute('aria-label','Abrir ficha de '+v.name);
       owner.append(el('small',null,'Custodio'),el('strong',null,v.custodian||'Sin asignar'));
       summary.append(pending,owner);
-      b.append(cover,caption,summary);
-      b.onclick=()=>showVehicle(v);
+      b.append(cover,caption,summary,open);
       list.append(b);
     }
     window.scrollTo(0,0);
@@ -256,13 +255,6 @@
   function pendingItems(v){
     return v.pending_items ?? (v.dossier.flags||[]).map(text=>({text,done:false}));
   }
-  function openCount(v){
-    return pendingItems(v).filter(item=>!item.done).length;
-  }
-  function countLabel(v){
-    const n=openCount(v);
-    return n===1?'1 pendiente':n+' pendientes';
-  }
   async function saveSection(v,patch){
     const saved=await get(db.from('transport_vehicles').update(patch)
       .eq('id',v.id).eq('updated_at',v.updated_at)
@@ -276,7 +268,7 @@
     };
   }
   function pendingList(page){
-    const v=current, items=pendingItems(v),panel=box('Pendientes de recepción','alert');
+    const v=current, items=pendingItems(v),panel=el('section','box pending-panel');
     const add=button('Añadir pendiente',()=>{
       const form=editor('Nuevo pendiente','Añadir',async data=>{
         if(!data.text) invalid('Escribe el pendiente.');
@@ -286,12 +278,18 @@
       input.maxLength=600;
       input.focus();
     },'plus','yellow');
-    const head=el('div','line task-head');
-    head.append(el('strong',null,countLabel(v)),add);
+    const head=el('div','line pending-head'),heading=el('h3');
+    heading.append(icon('alert'),document.createTextNode('Pendientes'));
+    head.append(heading,add);
     panel.append(head);
-    if(!items.length) panel.append(el('p','note','Sin pendientes de recepción.'));
+    if(!items.length) panel.append(el('p','note','Sin pendientes.'));
     const list=el('ul','task-list');
+    let lastGroup='';
     items.map((item,index)=>({item,index})).sort((a,b)=>Number(a.item.done)-Number(b.item.done)).forEach(({item,index})=>{
+      const group=item.done?'Completados':item.group||'';
+      if(group && group!==lastGroup) list.append(el('li','pending-group',group));
+      if(!group && lastGroup) list.append(el('li','pending-group','Otros pendientes'));
+      lastGroup=group;
       const row=el('li'),label=el('label','task-row'),check=el('input');
       check.type='checkbox';check.checked=item.done;
       check.onchange=async()=>{
@@ -439,9 +437,6 @@
     ids.append(rows([['Chasis',v.chassis],['Motor',v.motor],['Última inspección',history.length?formatDate(history[0].inspected_on):'Sin registrar']]));
     if(v.notes) ids.append(el('p','note',v.notes));
     grid.append(ids);
-    const pending=box('Pendientes de recepción','alert');
-    pending.append(button(countLabel(v)+' · Ver lista',()=>switchTab('pendientes'),'next'));
-    grid.append(pending);
     page.append(grid);
     if(data.dates){
       const dates=box('Garantía y servicio','calendar'),timeline=el('div','timeline');
@@ -451,8 +446,9 @@
         timeline.append(cell);
       });
       dates.append(timeline,el('p','note','Fechas de referencia calculadas desde la entrega. Confirmar la emisión de la garantía y la cita con el proveedor.'));
-      page.append(dates);
+      grid.append(dates);
     }
+    pendingList(page);
   }
   function batteryList(page,items){
     const panel=box('Banco de baterías','battery');
