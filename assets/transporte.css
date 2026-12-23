@@ -273,7 +273,13 @@ input[type=file] {font-size:12px}
 .accessory-copy .note {margin:4px 0 0;line-height:1.45}
 .accessory-qty small,.accessory-owner small {display:block;margin-bottom:4px}
 .accessory-qty strong {font-size:17px}
-.accessory-pencil {width:40px;padding:0}
+.accessory-pencil {display:grid;place-items:center;width:40px;height:40px;padding:0;gap:0}
+.accessory-pencil .symbol {margin:0}
+.remove-accessory {justify-self:start;color:#ff9a9f;border-color:#ff787844;background:#ff656510}
+.remove-accessory:hover {background:#ff656524}
+.confirm-removal #submit {color:white;background:#bc3341}
+.confirm-removal #submit:hover {background:#a52734}
+.removal-note {font-size:13px;color:var(--muted)}
 .accessory-preview {display:flex;flex-wrap:wrap;gap:7px}
 .accessory-preview:empty {display:none}
 .accessory-preview img {width:64px;height:64px;object-fit:contain;border-radius:9px;background:var(--shade)}

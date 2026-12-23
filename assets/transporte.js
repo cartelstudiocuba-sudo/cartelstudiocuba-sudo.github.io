@@ -8,7 +8,8 @@
   const paths = {
     truck:'M2 5h12v12H7m-4 0H2V5m12 4h4l4 5v3h-2m-4 0h-2M5 15a2 2 0 1 0 .001 4A2 2 0 0 0 5 15m13 0a2 2 0 1 0 .001 4A2 2 0 0 0 18 15',
     plus:'M12 5v14M5 12h14',close:'m6 6 12 12M6 18 18 6',back:'m14 6-6 6 6 6',next:'m10 6 6 6-6 6',
-    edit:'m4 16-1 5 5-1L21 7l-4-4L4 16Zm10-10 4 4',
+    edit:'M3 21l4-1L21 6l-3-3L4 17zM15 6l3 3',
+    trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
     grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
     camera:'M3 7h4l2-3h6l2 3h4v13H3V7Zm9 2a4 4 0 1 0 .01 8A4 4 0 0 0 12 9',
     file:'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h5',
@@ -229,7 +230,7 @@
     if(key==='pendientes') pendingList(page);
     if(key==='accesorios') return accessories(page);
     if(key==='asignacion') assignment(page);
-    if(key==='resumen') overview(page);
+    if(key==='resumen') return overview(page);
     if(key==='tecnica' && dossier.batteries) batteryList(page,dossier.batteries);
     if(key==='documentos') documentList(page);
     if(key==='inspecciones') inspectionList(page);
@@ -313,6 +314,26 @@
   function accessories(page){
     const v=current,items=v.accessory_items||[],bar=el('div','line accessory-bar'),heading=el('h3');
     const mediaFor=item=>(item?.photo_ids||[]).map(id=>photos.find(p=>p.id===id&&p.category==='Accesorios')).filter(Boolean);
+    const remove=index=>{
+      if(saving||ended||current!==v) return;
+      const item=items[index];
+      const form=editor('Eliminar accesorio','Eliminar',async data=>{
+        if(!data.reason) invalid('Escribe el motivo de la eliminación.');
+        const saved=await get(db.rpc('transport_remove_accessory',{
+          p_vehicle:v.id,p_version:v.updated_at,p_index:index,p_reason:data.reason
+        }));
+        v.updated_at=saved.updated_at;
+        v.accessory_items=saved.accessory_items;
+        return ()=>{
+          if(current===v&&!ended) switchTab('accesorios');
+        };
+      });
+      popup.classList.add('confirm-removal');
+      form.append(el('strong','wide',item.quantity+' × '+item.name),el('p','wide removal-note','Se retirará del inventario de '+v.name+'. El motivo quedará registrado.'));
+      const reason=field(form,'reason','Motivo de la eliminación','',{area:true,required:true,wide:true});
+      reason.maxLength=1000;
+      reason.focus();
+    };
     const edit=index=>{
       const old=items[index], previous=old?.owner||'none';
       const form=editor(old?'Editar accesorio':'Nuevo accesorio','Guardar',async data=>{
@@ -361,6 +382,7 @@
         for(const p of mediaFor(old)) preview.append(image(p.thumbnail,p.title));
       };
       drawPreview();form.append(preview);
+      if(old) form.append(button('Eliminar accesorio',()=>remove(index),'trash','wide remove-accessory'));
       upload.onchange=()=>{
         drawPreview();
         for(const file of Array.from(upload.files).slice(0,5)){
@@ -392,7 +414,10 @@
       qty.append(el('small',null,'Cantidad'),el('strong',null,item.quantity));
       const person=item.owner==='vehicle'?v.custodian:item.holder;
       owner.append(el('small',null,item.owner==='vehicle'?'Custodio del vehículo':'Asignado a'),el('strong',null,person||'Sin asignar'));
-      const pencil=button('',()=>edit(i),'edit','accessory-pencil');
+      const pencil=el('button','accessory-pencil');
+      pencil.type='button';
+      pencil.append(icon('edit'));
+      pencil.onclick=()=>edit(i);
       pencil.setAttribute('aria-label','Editar '+item.name);pencil.title='Editar '+item.name;
       row.append(photo,copy,qty,owner,pencil);list.append(row);
     });
@@ -448,7 +473,18 @@
       dates.append(timeline,el('p','note','Fechas de referencia calculadas desde la entrega. Confirmar la emisión de la garantía y la cita con el proveedor.'));
       grid.append(dates);
     }
-    pendingList(page);
+    else {
+      const dates=box('Garantía y servicio','calendar');
+      dates.append(el('p','note','Sin fechas registradas.'));
+      grid.append(dates);
+    }
+    const custody=(data.sections||[]).find(s=>s.tab==='resumen' && /custodia/i.test(s.title));
+    if(custody) page.append(infoGroup(custody,true));
+    else {
+      const owner=box('Recepción y custodia','person');
+      owner.append(rows([['Entrega del proveedor',formatDate(v.received_on)],['Custodio',v.custodian||'Sin asignar'],['Entrega al trabajador',formatDate(v.assigned_on)]]));
+      page.append(owner);
+    }
   }
   function batteryList(page,items){
     const panel=box('Banco de baterías','battery');
