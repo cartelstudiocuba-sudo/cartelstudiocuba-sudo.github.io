@@ -25,7 +25,15 @@
     zoom:'M10 3a7 7 0 1 0 .01 14A7 7 0 0 0 10 3Zm5 12 6 6M7 10h6m-3-3v6'
   };
   let vehicles=[], current=null, photos=[], history=[], tab='resumen', epoch=0, userId=null, ended=false, saving=false;
-  let photoRequest=0;
+  let photoRequest=0,heroIndex=0;
+  const photoLoads=new WeakMap();
+  function fullPhoto(item){
+    if(photoLoads.has(item)) return photoLoads.get(item);
+    const pending=get(db.from('transport_photos').select('image_data').eq('id',item.id).single())
+      .then(data=>data.image_data).catch(error=>{photoLoads.delete(item);throw error;});
+    photoLoads.set(item,pending);
+    return pending;
+  }
   const el=(tag,cls,value)=>{
     const node=document.createElement(tag);
     if(cls) node.className=cls;
@@ -146,7 +154,7 @@
   }
   async function showVehicle(v,section='resumen'){
     const version=++epoch;
-    current=v;
+    current=v;heroIndex=0;
     tab=section;photos=[];history=[];
     $('fleet').hidden=false;
     $('list').hidden=true;
@@ -183,14 +191,39 @@
     const cover=el('button','cover');
     const available=photos.filter(p=>p.category!=='Documentos');
 
-    if(v.cover){
-      cover.append(image(v.cover,v.name));
-      cover.onclick=()=>viewPhotos([{title:v.name,image:v.cover},...available],0);
-      cover.setAttribute('aria-label','Ampliar foto del vehículo');
+    const slides=v.cover?[{title:v.name,image:v.cover},...available]:available;
+    visual.append(cover);
+    if(slides.length){
+      const select=index=>{
+        heroIndex=(index+slides.length)%slides.length;
+        const item=slides[heroIndex];
+        const img=image(item.image||item.thumbnail,item.title);
+        cover.replaceChildren(img);
+        cover.setAttribute('aria-label','Ampliar '+item.title+' · '+(heroIndex+1)+' de '+slides.length);
+        if(!item.image) fullPhoto(item).then(src=>{
+          if(img.isConnected&&!ended) img.src=src;
+        }).catch(()=>{img.title='Vista previa · Toca para cargar la foto completa';});
+      };
+      select(heroIndex);
+      cover.onclick=()=>viewPhotos(slides,heroIndex,null,select);
+      if(slides.length>1){
+        for(const [step,symbol,label] of [[-1,'back','Foto anterior'],[1,'next','Foto siguiente']]){
+          const arrow=el('button','hero-arrow hero-'+symbol);
+          arrow.type='button';arrow.title=label;
+          arrow.setAttribute('aria-label',label);
+          arrow.append(icon(symbol));
+          arrow.onclick=()=>select(heroIndex+step);
+          visual.append(arrow);
+        }
+        visual.onkeydown=event=>{
+          if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight') return;
+          event.preventDefault();
+          select(heroIndex+(event.key==='ArrowLeft'?-1:1));
+        };
+      }
     }else{
       cover.append(icon('truck'));cover.disabled=true;
     }
-    visual.append(cover);
     if(available.length) visual.append(button(`${available.length} fotos`,()=>photoGrid(available,'Galería del vehículo'),'camera','see-all'));
     const text=el('div','overview'), heading=el('div','line');
     heading.append(status(v),button('Editar',()=>editVehicle(v),'edit','subtle-button'));
@@ -584,10 +617,11 @@
       $('body').append(grid);
     }
   }
-  async function viewPhotos(items,index,returnTitle){
+  async function viewPhotos(items,index,returnTitle,onSlide){
     if(!items.length) return;
     const slide=(index+items.length)%items.length;
     const item=items[slide];
+    if(onSlide && slide!==heroIndex) onSlide(slide);
     modal(item.title,'viewer');
     const request=photoRequest;
     const frame=el('div','frame');
@@ -601,18 +635,18 @@
     frame.append(img);
     if(returnTitle) info.append(button('Galería',()=>photoGrid(items,returnTitle),'grid'));
     if(items.length>1){
-      const prev=button('Anterior',()=>viewPhotos(items,slide-1,returnTitle),'back','prev');
-      const next=button('Siguiente',()=>viewPhotos(items,slide+1,returnTitle),'next','next');
+      const prev=button('Anterior',()=>viewPhotos(items,slide-1,returnTitle,onSlide),'back','prev');
+      const next=button('Siguiente',()=>viewPhotos(items,slide+1,returnTitle,onSlide),'next','next');
       info.append(prev,el('span',null,`${slide+1} / ${items.length}`),next);
     }
     info.append(zoom);
     $('body').append(frame,info);
     if(item.image) return;
     try{
-      const data=await get(db.from('transport_photos').select('image_data').eq('id',item.id).single());
-      if(request===photoRequest) img.src=data.image_data;
+      const src=await fullPhoto(item);
+      if(request===photoRequest) img.src=src;
     }catch(error){
-      if(request===photoRequest) info.append(button('Reintentar',()=>viewPhotos(items,slide,returnTitle)));
+      if(request===photoRequest) info.append(button('Reintentar',()=>viewPhotos(items,slide,returnTitle,onSlide)));
     }
   }
   function field(form,name,label,value='',options={}){

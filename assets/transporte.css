@@ -295,3 +295,11 @@ input[type=file] {font-size:12px}
  .accessory-owner {grid-column:2/-1;grid-row:2}
  .accessory-copy .note {font-size:12px}
 }
+
+.hero-arrow {position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #ffffff50;border-radius:50%;color:white;background:#080e18bd;backdrop-filter:blur(9px);box-shadow:0 3px 12px #0003}
+.hero-arrow .symbol svg {width:23px;height:23px}
+.hero-back {left:12px}
+.hero-next {right:12px}
+.hero-arrow:hover,.hero-arrow:focus-visible {background:#121923e6;color:var(--accent);border-color:var(--accent)}
+.hero-arrow:active {transform:translateY(-50%) scale(.94)}
+@media(max-width:580px){.hero-back{left:7px}.hero-next{right:7px}}
