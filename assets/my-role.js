@@ -59,7 +59,7 @@ function render(profile){
  for(const [label,value,subtitle,icon,color] of [['Jornada',profile.work_days,profile.schedule,'▦','#258bd0'],['Modalidad',profile.modality,'','⌖','#1b9978'],['Tipo de vínculo',profile.employment_type,'','▣','#8863cb'],['Forma de pago',profile.payment_frequency,profile.payment_method,'◉','#c58235'],['Ubicación',profile.location,'','⌖','#5f7f99']]){
   if(!valid(value)&&!valid(subtitle))continue;const card=btn('','role-condition',()=>openSection('conditions'));card.style.setProperty('--condition',color);const box=el('div');box.append(el('small',label),el('strong',value||'—'));if(valid(subtitle))box.append(el('span',subtitle));card.append(el('span',icon,'role-condition-icon'),box);info.append(card);
  }
- root.append(info);
+ root.append(info);showVehicles();
  const days=norm(profile.work_days);
  if(/lunes a (viernes|sabado|domingo)/.test(days)){
   const week=el('section','','role-week');week.append(el('h2','Mi jornada semanal'));const grid=el('div','','role-week-grid');const count=days.includes('domingo')?7:days.includes('sabado')?6:5;
@@ -72,12 +72,26 @@ function render(profile){
  actions.append(btn('Ver contenido completo ›','role-primary',()=>openSection('all')),btn('Protocolos operativos · '+protocolCount+' ›','role-secondary',()=>openProtocols()));root.append(actions);
  if(profile.updated_at)root.append(el('p','Contenido de la plaza actualizado · '+new Date(profile.updated_at).toLocaleDateString('es-CU'),'role-updated'));
 }
+function showVehicles(){
+ const panel=el('section','','role-week');
+ panel.hidden=true;
+ root.append(panel);
+ client.rpc('transport_my_vehicles').then(({data,error})=>{
+  if(error||!data?.length||!panel.isConnected)return;
+  panel.append(el('h2','Transporte asignado'));
+  for(const v of data){
+   const since=new Date(v.assigned_on+'T12:00:00').toLocaleDateString('es-CU');
+   panel.append(el('strong',v.vehicle_name),el('p',[v.vehicle_category,v.vehicle_plate,'Desde el '+since].filter(Boolean).join(' · '),'role-muted'));
+  }
+  panel.hidden=false;
+ },()=>{});
+}
 async function init(){
  root.replaceChildren(el('p','Cargando el contenido de tu plaza…','knowledge-status'));
  try{
   const [profileResult,library]=await Promise.all([client.rpc('staff_my_role_profile'),CartelKnowledge.getLibrary(client)]);
   if(profileResult.error)throw profileResult.error;profiles=Array.isArray(profileResult.data)?profileResult.data:[];documents=library.documents||[];
-  if(!profiles.length){root.replaceChildren(el('p','Tu cuenta todavía no tiene una plaza asignada.','knowledge-empty'));return;}
+  if(!profiles.length){root.replaceChildren(el('p','Tu cuenta todavía no tiene una plaza asignada.','knowledge-empty'));showVehicles();return;}
   const docId=new URLSearchParams(location.search).get('doc'),doc=documents.find(x=>x.id===docId);const docRole=doc?profiles.find(p=>String(doc.id).startsWith(p.id+':')):null;const initial=docRole||profiles.find(p=>norm(p.title)==='gestor tecnico')||profiles[0];
   render(initial);if(doc&&doc.category!=='Protocolos')CartelKnowledge.openDocument(doc,client);
  }catch(e){root.replaceChildren(el('p','No se pudo consultar el contenido de tu plaza.','knowledge-empty'),btn('Reintentar','role-primary',init));}

@@ -3,7 +3,7 @@
   const db = CartelLoad.createClient('https://jhumvctocphyiwhszeaz.supabase.co','sb_publishable_ZHV-5dlsjfamQpfUOsgumg_G-vN84Gn',{auth:{persistSession:true,autoRefreshToken:true,storage:localStorage}});
   const $ = id => document.getElementById(id);
   const popup = $('popup');
-  const tabs = {resumen:'Resumen',tecnica:'Ficha técnica',recepcion:'Recepción',documentos:'Documentos',inspecciones:'Inspecciones'};
+  const tabs = {resumen:'Resumen',pendientes:'Pendientes',accesorios:'Accesorios',asignacion:'Asignación',tecnica:'Ficha técnica',recepcion:'Recepción',documentos:'Documentos',inspecciones:'Inspecciones'};
   const states = ['Pendiente de revisión','Operativo','En taller','Detenido'];
   const paths = {
     truck:'M2 5h12v12H7m-4 0H2V5m12 4h4l4 5v3h-2m-4 0h-2M5 15a2 2 0 1 0 .001 4A2 2 0 0 0 5 15m13 0a2 2 0 1 0 .001 4A2 2 0 0 0 18 15',
@@ -112,7 +112,7 @@
       vehicles=records;
       $('tools').hidden=false;
       const found=vehicles.find(v=>v.id===selected);
-      if(found || vehicles.length===1) await showVehicle(found||vehicles[0]);
+      if(found) await showVehicle(found);
       else showFleet();
     }catch(error){
       if(version===epoch) notice('No se pudo cargar Transporte.',()=>load(selected));
@@ -133,6 +133,7 @@
       const cover=v.cover?image(v.cover,v.name):icon('truck');
       const caption=el('div');
       caption.append(status(v),el('h2',null,v.name),el('p',null,[v.category,v.year,v.plate].filter(Boolean).join(' · ')));
+      caption.append(el('p','fleet-meta',countLabel(v)+' · '+(v.custodian||'Sin asignar')));
       b.append(cover,caption);
       b.onclick=()=>showVehicle(v);
       list.append(b);
@@ -160,10 +161,10 @@
       photos=media;history=entries;
       drawHero();
       $('tabs').replaceChildren(...Object.entries(tabs).map(([key,label])=>{
-        const symbol={resumen:'grid',tecnica:'bolt',recepcion:'truck',documentos:'file',inspecciones:'check'}[key];
+        const symbol={resumen:'grid',pendientes:'alert',accesorios:'key',asignacion:'person',tecnica:'bolt',recepcion:'truck',documentos:'file',inspecciones:'check'}[key];
         const b=button(label,()=>switchTab(key),symbol);
         b.setAttribute('aria-label',label);
-        b.append(el('span','compact',{resumen:'Resumen',tecnica:'Técnica',recepcion:'Recepción',documentos:'Docs.',inspecciones:'Revisión'}[key]));
+        b.append(el('span','compact',{resumen:'Resumen',pendientes:'Pendientes',accesorios:'Accesorios',asignacion:'Asignación',tecnica:'Técnica',recepcion:'Recepción',documentos:'Docs.',inspecciones:'Revisión'}[key]));
         b.dataset.tab=key;
         return b;
       }));
@@ -220,13 +221,17 @@
     const page=$('section');
     page.replaceChildren();
     const dossier=current.dossier;
-    const blocks=(dossier.sections||[]).filter(s=>s.tab===key);
+    const blocks=(dossier.sections||[]).filter(s=>
+      (s.tab==='recepcion' && /accesorios/i.test(s.title)?'accesorios':s.tab)===key);
+    if(key==='pendientes') pendingList(page);
+    if(key==='accesorios') accessories(page);
+    if(key==='asignacion') assignment(page);
     if(key==='resumen') overview(page);
     if(key==='tecnica' && dossier.batteries) batteryList(page,dossier.batteries);
     if(key==='documentos') documentList(page);
     if(key==='inspecciones') inspectionList(page);
     if(key==='recepcion' || key==='tecnica'){
-      const groups=key==='recepcion'?['Desperfectos','Accesorios']:['Identificación','Exterior','Cabina','Carrocería y mecánica','Electricidad'];
+      const groups=key==='recepcion'?['Desperfectos']:['Identificación','Exterior','Cabina','Carrocería y mecánica','Electricidad'];
       const links=el('div','pills');
       for(const group of groups){
         const list=photos.filter(p=>p.category===group);
@@ -244,18 +249,135 @@
     }
     if(!page.childElementCount) page.append(el('p','empty','Sin datos en esta sección. Puedes completar la ficha en Editar.'));
   }
+  function pendingItems(v){
+    return v.pending_items ?? (v.dossier.flags||[]).map(text=>({text,done:false}));
+  }
+  function openCount(v){
+    return pendingItems(v).filter(item=>!item.done).length;
+  }
+  function countLabel(v){
+    const n=openCount(v);
+    return n===1?'1 pendiente':n+' pendientes';
+  }
+  async function saveSection(v,patch){
+    const saved=await get(db.from('transport_vehicles').update(patch)
+      .eq('id',v.id).eq('updated_at',v.updated_at)
+      .select('updated_at,pending_items,accessory_items,custodian,assigned_user_id,assigned_on').maybeSingle());
+    if(!saved) invalid('La ficha cambió en otra sesión. Recarga la página para ver los últimos cambios.');
+    Object.assign(v,saved);
+    return ()=>{
+      if(current!==v||ended) return;
+      drawHero();
+      switchTab(tab);
+    };
+  }
+  function pendingList(page){
+    const v=current, items=pendingItems(v),panel=box('Pendientes de recepción','alert');
+    const add=button('Añadir pendiente',()=>{
+      const form=editor('Nuevo pendiente','Añadir',async data=>{
+        if(!data.text) invalid('Escribe el pendiente.');
+        return saveSection(v,{pending_items:[...items,{text:data.text,done:false}]});
+      });
+      const input=field(form,'text','Descripción','',{area:true,wide:true,required:true});
+      input.maxLength=600;
+      input.focus();
+    },'plus','yellow');
+    const head=el('div','line task-head');
+    head.append(el('strong',null,countLabel(v)),add);
+    panel.append(head);
+    if(!items.length) panel.append(el('p','note','Sin pendientes de recepción.'));
+    const list=el('ul','task-list');
+    items.map((item,index)=>({item,index})).sort((a,b)=>Number(a.item.done)-Number(b.item.done)).forEach(({item,index})=>{
+      const row=el('li'),label=el('label','task-row'),check=el('input');
+      check.type='checkbox';check.checked=item.done;
+      check.onchange=async()=>{
+        const done=check.checked;
+        for(const control of panel.querySelectorAll('input,button')) control.disabled=true;
+        try{
+          const next=items.map((entry,i)=>i===index?{...entry,done}:entry);
+          const refresh=await saveSection(v,{pending_items:next});
+          refresh();
+        }catch(error){
+          check.checked=item.done;
+          for(const control of panel.querySelectorAll('input,button')) control.disabled=false;
+          if(current===v&&!ended) notice(error.userMessage||'No se pudo actualizar el pendiente.',()=>load(v.id));
+        }
+      };
+      label.append(check,el('span',null,item.text));
+      row.append(label);list.append(row);
+    });
+    panel.append(list);page.append(panel);
+  }
+  function accessories(page){
+    const v=current,items=v.accessory_items||[],panel=box('Accesorios','key');
+    const edit=index=>{
+      const old=items[index];
+      const form=editor(old?'Editar accesorio':'Nuevo accesorio','Guardar',async data=>{
+        if(!data.name||!Number.isSafeInteger(+data.quantity)||+data.quantity<1) invalid('Indica el accesorio y una cantidad entera mayor que cero.');
+        const next=items.slice();
+        next[index]={...data,quantity:+data.quantity};
+        return saveSection(v,{accessory_items:next});
+      });
+      field(form,'name','Accesorio',old?.name,{required:true});
+      field(form,'quantity','Cantidad',old?.quantity??1,{type:'number',required:true}).min=1;
+      field(form,'note','Observaciones',old?.note,{wide:true,area:true}).maxLength=600;
+    };
+    const links=el('div','pills');
+    links.append(button('Añadir accesorio',()=>edit(items.length),'plus','yellow'));
+    const gallery=photos.filter(p=>p.category==='Accesorios');
+    if(gallery.length) links.append(button('Fotos',()=>photoGrid(gallery,'Accesorios'),'camera'));
+    panel.append(links);
+    items.forEach((item,i)=>{
+      const row=el('div','line accessory-row'),copy=el('div');
+      copy.append(el('strong',null,item.quantity+' × '+item.name));
+      if(item.note) copy.append(el('p','note',item.note));
+      row.append(copy,button('Editar',()=>edit(i),'edit'));panel.append(row);
+    });
+    if(!items.length) panel.append(el('p','note','Todavía no se han añadido accesorios manualmente.'));
+    page.append(panel);
+  }
+  function assignment(page){
+    const v=current,panel=box('Asignación','person'),linked=!!v.assigned_user_id;
+    panel.append(rows([['Usuario vinculado',linked?v.custodian:'Sin asignar'],['Fecha de entrega',linked?formatDate(v.assigned_on):'—']]));
+    if(!linked&&v.custodian) panel.append(el('p','note','Custodio registrado sin vincular: '+v.custodian));
+    const actions=el('div','pills task-head');
+    const assign=button(linked?'Cambiar usuario':'Asignar usuario',async()=>{
+      assign.disabled=true;
+      try{
+        const users=await get(db.rpc('transport_assignees'));
+        if(current!==v||!assign.isConnected||ended) return;
+        if(!users.length){panel.append(el('p','note','No hay trabajadores activos con cuenta habilitada.'));return;}
+        const form=editor('Asignar vehículo','Confirmar asignación',async data=>{
+          if(!data.assigned_user_id||!data.assigned_on) invalid('Selecciona un usuario y la fecha de entrega.');
+          return saveSection(v,data);
+        });
+        const select=field(form,'assigned_user_id','Usuario de la plataforma','',{choices:[],wide:true,required:true});
+        select.add(new Option('Selecciona un trabajador',''));
+        for(const user of users.sort((a,b)=>a.display_name.localeCompare(b.display_name,'es')))
+          select.add(new Option([user.display_name,user.position_title].filter(Boolean).join(' · '),user.user_id));
+        const date=field(form,'assigned_on','Fecha de entrega',today(),{type:'date',required:true,wide:true});
+        date.max=today();if(v.received_on)date.min=v.received_on;
+        form.append(el('p','note wide','El vehículo aparecerá en Mi plaza del usuario seleccionado.'+(linked?' Se retirará del perfil de '+v.custodian+'.':'')));
+      }catch(error){
+        if(assign.isConnected) panel.append(el('p','note','No se pudo consultar el directorio. Vuelve a intentarlo.'));
+      }finally{assign.disabled=false;}
+    },'person','yellow');
+    actions.append(assign);
+    if(linked) actions.append(button('Retirar asignación',()=>{
+      const form=editor('Retirar asignación','Retirar',()=>saveSection(v,{assigned_user_id:null,assigned_on:null}));
+      form.append(el('p','wide','Se retirará '+v.name+' del perfil de '+v.custodian+'.'));
+    },'close'));
+    panel.append(actions);page.append(panel);
+  }
   function overview(page){
     const v=current, data=v.dossier, grid=el('div','columns');
     const ids=box('Identificación','plate');
     ids.append(rows([['Chasis',v.chassis],['Motor',v.motor],['Última inspección',history.length?formatDate(history[0].inspected_on):'Sin registrar']]));
     if(v.notes) ids.append(el('p','note',v.notes));
     grid.append(ids);
-    if(data.flags){
-      const pending=box('Pendientes de recepción','alert'),list=el('ul');
-      data.flags.forEach(item=>list.append(el('li',null,item)));
-      pending.append(list);
-      grid.append(pending);
-    }
+    const pending=box('Pendientes de recepción','alert');
+    pending.append(button(countLabel(v)+' · Ver lista',()=>switchTab('pendientes'),'next'));
+    grid.append(pending);
     page.append(grid);
     if(data.dates){
       const dates=box('Garantía y servicio','calendar'),timeline=el('div','timeline');
@@ -482,7 +604,8 @@
     field(form,'color','Color',v.color);
     field(form,'chassis','Chasis',v.chassis);
     field(form,'motor','Motor',v.motor);
-    field(form,'custodian','Custodio',v.custodian);
+    if(v.assigned_user_id) form.append(el('p','note wide','Custodio: '+v.custodian+' · Modificar en Asignación'));
+    else if(v.custodian) field(form,'custodian','Custodio sin vincular',v.custodian);
     field(form,'received_on','Entrega del proveedor',v.received_on,{type:'date'});
     field(form,'mileage','Kilometraje (km)',v.mileage,{type:'number'});
     field(form,'photo','Foto de portada',null,{type:'file'}).accept='image/*';
@@ -588,3 +711,4 @@
   });
   load();
 })();
+
