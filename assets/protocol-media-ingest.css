@@ -1,0 +1,16 @@
+.media-ingest-dialog .energy-photo,.knowledge-art[data-art="media-ingest"]{background:#172635 url('/assets/protocol-media-ingest.webp') 0 0/300% 300% no-repeat;aspect-ratio:1}
+.media-ingest-dialog .energy-step .energy-photo{width:min(100%,340px)}
+.media-ingest-dialog .energy-hero a{display:inline-block;margin:10px 0;color:#ffda03}
+.ingest-tools:not(:empty){margin:12px 0;padding:12px;background:#10141b;border-radius:12px;line-height:1.65;color:white;font-size:14px}
+.ingest-tools textarea{font:inherit;color:inherit;width:100%;background:transparent;border:1px solid #ffffff40;padding:8px;box-sizing:border-box}
+.ingest-tools button{background:#ffda03;color:#111;padding:8px 12px;border-radius:9px;cursor:pointer}
+.media-ingest-dialog .energy-step .energy-photo[data-chapter="1"]{background-position:0% 0%}
+.media-ingest-dialog .energy-step .energy-photo[data-chapter="2"]{background-position:50% 0%}
+.media-ingest-dialog .energy-step .energy-photo[data-chapter="3"]{background-position:100% 0%}
+.media-ingest-dialog .energy-step .energy-photo[data-chapter="4"]{background-position:0% 50%}
+.media-ingest-dialog .energy-step .energy-photo[data-chapter="5"]{background-position:50% 50%}
+.media-ingest-dialog .energy-step .energy-photo[data-chapter="6"]{background-position:100% 50%}
+.media-ingest-dialog .energy-step .energy-photo[data-chapter="7"]{background-position:0% 100%}
+.media-ingest-dialog .energy-step .energy-photo[data-chapter="8"]{background-position:50% 100%}
+.media-ingest-dialog .energy-step .energy-photo[data-chapter="9"]{background-position:100% 100%}
+.media-ingest-dialog .energy-step .energy-photo[data-chapter="10"]{background-position:100% 100%}

@@ -1,0 +1,46 @@
+EL CARTEL STUDIO  /  AUDIOVISUALES
+RECEPCIÓN Y ENTREGA DE TOMAS
+Completar una nota por jornada de grabación. Usar hora de La Habana.
+Estado inicial     RECIBIDO
+Otros estados      EN DESCARGA / EN VERIFICACIÓN / CON INCIDENCIA / LISTO PARA EDICIÓN / RECIBIDO POR EDICIÓN / CERRADO
+
+PROYECTO
+Artista o cliente ____________________  Proyecto __________________________
+Fecha de grabación ___________________  Jornada ______  Locación ___________
+Recibido el __________________________  Hora _________
+Entrega ______________________________  Recibe ____________________________
+Editor asignado ______________________  Gestor Operativo __________________
+Carpeta compartida _______________________________________________________
+
+ORIGINALES  /  Repetir esta línea por tarjeta, disco o entrega digital
+ID ______  Cámara o audio ______  Entrega ______  Capacidad nominal ____ GB
+Datos ocupados ______ bytes (_____ GB)  Archivos ____  Clips ____  Audios ____
+Estado físico / excepciones ____________________  Custodio actual __________
+Fuentes esperadas ____  Recibidas ____  Pendientes ________________________
+Total del material original ______ bytes (_____ GB)  No sumar los respaldos.
+Total de archivos ____  Clips de video ____  Audios ____  Otros ____
+
+CONTROL DE COPIAS  /  Registrar solo resultados comprobados
+Copia de trabajo local ___________________________  Resultado ______________
+Respaldo independiente __________________________  Resultado ______________
+Copia externa autorizada ________________________  Resultado ______________
+Aplicación y método de verificación _______________________________________
+Informe por fuente y destino ______________________________________________
+Archivos verificados ____ de ____  Diferencias ____  Errores de lectura ____
+
+CONTROL DE CONTENIDO
+Clips revisados de principio a fin ____ de ____  Audios revisados ____ de ____
+Revisión automática __________________  Revisión visual y auditiva __________
+Archivos pendientes de revisión ___________________________________________
+Incidencias (fuente, archivo, código de tiempo, síntoma, acción y responsable)
+__________________________________________________________________________
+Resultado y alcance real de la revisión ___________________________________
+Verificó _____________________  Fecha y hora _______________________________
+
+ENTREGA
+Estado actual ______________________  Ruta probada desde edición ___________
+Aviso al Gestor Operativo y al editor (fecha, hora y canal) ________________
+Editor que confirmó apertura _______________________  Fecha y hora _________
+Autorización de reutilización por cada soporte (sin firma, conservar)
+ID ______  Autorizó ___________________  Fecha y hora ______  Evidencia ______
+Devuelto a ____________________________  Fecha y hora _______________________
