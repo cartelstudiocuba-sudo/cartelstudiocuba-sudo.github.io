@@ -14,3 +14,17 @@
 .media-ingest-dialog .energy-step .energy-photo[data-chapter="8"]{background-position:50% 100%}
 .media-ingest-dialog .energy-step .energy-photo[data-chapter="9"]{background-position:100% 100%}
 .media-ingest-dialog .energy-step .energy-photo[data-chapter="10"]{background-position:100% 100%}
+.media-proxy-dialog .energy-photo,.knowledge-art[data-art="media-proxy"]{background:#172635 url('/assets/protocol-media-proxy.webp') 0 0/300% 300% no-repeat;aspect-ratio:1}
+.media-proxy-dialog .energy-step .energy-photo{width:min(100%,340px)}
+.media-proxy-dialog .energy-hero a{display:inline-block;margin:10px 0;color:#ffda03}
+.media-proxy-dialog .energy-step .energy-photo[data-chapter="1"]{background-position:0% 0%}
+.media-proxy-dialog .energy-step .energy-photo[data-chapter="2"]{background-position:50% 0%}
+.media-proxy-dialog .energy-step .energy-photo[data-chapter="3"]{background-position:100% 0%}
+.media-proxy-dialog .energy-step .energy-photo[data-chapter="4"]{background-position:0% 50%}
+.media-proxy-dialog .energy-step .energy-photo[data-chapter="5"]{background-position:50% 50%}
+.media-proxy-dialog .energy-step .energy-photo[data-chapter="6"]{background-position:100% 50%}
+.media-proxy-dialog .energy-step .energy-photo[data-chapter="7"]{background-position:0% 100%}
+.media-proxy-dialog .energy-step .energy-photo[data-chapter="8"]{background-position:50% 100%}
+.media-proxy-dialog .energy-step .energy-photo[data-chapter="9"]{background-position:100% 100%}
+.media-proxy-dialog .energy-step .energy-photo[data-chapter="10"]{background-position:100% 100%}
+.media-proxy-dialog .energy-hero a,.media-ingest-dialog .energy-hero a{margin-right:18px}

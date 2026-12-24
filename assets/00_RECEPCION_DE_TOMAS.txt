@@ -37,6 +37,21 @@ __________________________________________________________________________
 Resultado y alcance real de la revisión ___________________________________
 Verificó _____________________  Fecha y hora _______________________________
 
+PROXIES Y PROYECTO DE PREMIERE
+Estado de proxies __________________  Responsable ________________________
+Fecha y hora _______________________  Editor _____________________________
+Por cámara y tarjeta (repetir) ______  FPS de captura ____  FPS del clip ____
+Códec y resolución de origen __________  Ajuste y resolución de proxy ______
+Clips seleccionados ____  Generados ____  Vinculados ____  Revisados ____
+Volumen original ______ GB  Volumen de proxies ______ GB  Fallidos ______
+Ruta de 07_PROXY ________________________________________________________
+Ruta de 08_PROYECTO_PREMIERE y archivo .prproj __________________________
+[ ] Sin medios desconectados  [ ] Alternancia  [ ] Tiempo y audio coinciden
+Incidencias, excepciones y solución ______________________________________
+Aviso al Gestor Operativo y al editor ____________________________________
+Apertura desde la estación del editor (nombre y hora) ____________________
+Autorización de limpieza de proxies (nombre y fecha) _____________________
+
 ENTREGA
 Estado actual ______________________  Ruta probada desde edición ___________
 Aviso al Gestor Operativo y al editor (fecha, hora y canal) ________________
